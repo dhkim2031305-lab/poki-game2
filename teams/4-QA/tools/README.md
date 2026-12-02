@@ -1,0 +1,17 @@
+# QA 하네스 (EDD2-24)
+
+QA는 게임 코드를 고치지 않아요. 점검 도구는 여기에만 둬요. 공용 훅 `.claude/hooks/session-start.sh`는 안 건드려요(바꿀 일이 생기면 사용자에게 먼저 물어요).
+
+## smoke.js — 화면 캡처·콘솔 에러 (1단계)
+```bash
+NODE_PATH=$(npm root -g) node teams/4-QA/tools/smoke.js [사이트=web] [대기초=6]
+```
+- 개발 서버(`tools/server.js`)를 빈 포트로 잠깐 띄워 `/<사이트>/`를 열어요.
+- 폰 세로 390×700 · 폰 가로 700×390 · PC 1280×720 세 화면을 캡처해요.
+- 콘솔 에러, 실패한 요청(404 등), 가로 스크롤을 세요. 하나라도 있으면 종료 코드 1이에요.
+- 결과: `teams/4-QA/shots/<날짜>/<사이트>-<화면>.png`, `report-<사이트>.json`
+- Playwright는 컨테이너에 이미 있어요. 다시 설치하지 않아요.
+
+## 다음 단계 (개발 대전 빌드 나오면)
+- `duel.js`: 브라우저 2~6개로 빠른 대전·친구 방 접속, 두 화면 상태 비교(checklist §4)
+- 네트워크 지연 100/300ms·패킷 손실·끊김 5초 흉내(checklist §9) — CDP `Network.emulateNetworkConditions`
