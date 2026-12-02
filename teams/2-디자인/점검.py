@@ -27,6 +27,9 @@ SPECS = {
     'weapon': (None, None, (288, 240)),
     'skill/u': (None, None, (256, 256)),
     'skill/prop': (192, None, None),
+    'attack': (256, 6, None),      # 기본 공격 몸 6칸 옆모습 (EDD2 아티팩트 가져오기)
+    'skill/prep': (256, 6, None),  # 준비 그림 (기 모으기·바닥 예고)
+    'fx/melee': (256, 6, None),    # 근거리 연타 궤적
 }
 
 
