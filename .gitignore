@@ -1,0 +1,25 @@
+dist/
+node_modules/
+poki-game-env.zip
+poki-game-update.zip
+
+# GPT 작업 로그
+**/codex.log
+**/codex-*.log
+teams/2-디자인/review/skill-alive/*.log
+teams/2-디자인/gpt-art/round22-alive/**/log.txt
+teams/2-디자인/gpt-art/round22-alive/run.log
+teams/2-디자인/gpt-art/round22-alive/run*.log
+teams/2-디자인/gpt-art/round23-nano/*.log
+teams/2-디자인/gpt-art/round23-nano/w/*/log.txt
+teams/2-디자인/gpt-art/round23-nano/w/*/claim
+teams/2-디자인/gpt-art/round22-alive/*.log
+teams/2-디자인/preview/alive58/a/
+teams/2-디자인/preview/alive58/files.json
+teams/2-디자인/gpt-art/round23-nano/final/
+teams/2-디자인/gpt-art/round23-nano/refeather.log
+teams/2-디자인/gpt-art/round23-nano/body.log
+__pycache__/
+teams/2-디자인/gpt-art/round23-nano/after2.log
+teams/2-디자인/gpt-art/hires-run.log
+teams/2-디자인/gpt-art/round23-nano/motion.log
