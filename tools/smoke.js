@@ -1,0 +1,51 @@
+// 개발팀 실행 확인 도구 (게임 코드는 건드리지 않아요)
+// 쓰는 법: npm run smoke            → /web/ 확인
+//          npm run smoke -- poki web → 여러 사이트
+// 하는 일: 개발 서버를 켜고 → 헤드리스 크롬으로 열어 → 타이틀 → 장수 고르기 → 전투까지 진행 → 콘솔 에러·화면 캡처
+// 캡처: dist/smoke/<사이트>-<장면>.png (git 제외)
+const { spawn } = require('child_process');
+const path = require('path'), fs = require('fs');
+const root = path.join(__dirname, '..');
+const sites = process.argv.slice(2).length ? process.argv.slice(2) : ['web'];
+const outDir = path.join(root, 'dist', 'smoke');
+fs.mkdirSync(outDir, { recursive: true });
+
+let chromium;
+try { ({ chromium } = require('playwright')); } catch { console.error('playwright가 없어요. 클라우드 세션에는 깔려 있어요.'); process.exit(2); }
+
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function waitFor(p, fn, ms) { const end = Date.now() + ms; while (Date.now() < end) { if (await p.evaluate(fn).catch(() => false)) return true; await wait(200); } return false; }
+
+(async () => {
+  const server = spawn(process.execPath, [path.join(__dirname, 'server.js')], { cwd: root, stdio: 'ignore' });
+  await wait(1200);
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  let fail = 0;
+  for (const site of sites) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    const errs = [];
+    page.on('pageerror', e => errs.push(e.message));
+    page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+    const step = [];
+    try {
+      await page.goto(`http://localhost:8080/${site}/`);
+      step.push(['로딩→타이틀', await waitFor(page, () => window.G && G.scene === 'title', 30000)]);
+      await page.screenshot({ path: path.join(outDir, `${site}-title.png`) });
+      await page.mouse.click(640, 400); await wait(800);
+      await page.keyboard.press('Enter'); await wait(800);
+      await page.keyboard.press('Enter');
+      step.push(['전투 시작', await waitFor(page, () => G.scene === 'play' && !!G.hero, 20000)]);
+      await wait(3000);
+      await page.screenshot({ path: path.join(outDir, `${site}-play.png`) });
+    } catch (e) { errs.push('도구 오류: ' + e.message); }
+    // 광고 SDK가 localhost에서 내는 에러는 따로 봐요
+    const ok = step.every(s => s[1]) && errs.length === 0;
+    if (!ok) fail++;
+    console.log(`${ok ? '✔' : '✘'} /${site}/  ${step.map(([n, v]) => `${n} ${v ? 'OK' : '실패'}`).join(' · ')}  콘솔 에러 ${errs.length}건`);
+    errs.slice(0, 5).forEach(e => console.log('   - ' + e.slice(0, 200)));
+    await page.close();
+  }
+  await browser.close(); server.kill();
+  console.log(`캡처: ${path.relative(root, outDir)}/`);
+  process.exit(fail ? 1 : 0);
+})();

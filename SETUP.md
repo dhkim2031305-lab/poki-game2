@@ -90,6 +90,8 @@ npm run build -- poki          # 한 사이트만
 npm run build -- poki web      # 여러 개
 npm run build:single           # 한 파일 HTML: dist/single.html (그림·스크립트를 모두 넣은 web판, 약 10.6MB)
 npm run build:single -- --preview   # 미리보기용 dist/single-preview.html (진단 표시)
+npm run smoke                  # 실행 확인 (G2 개발팀, 2026-12-02): 서버 켜고 헤드리스 크롬으로 타이틀→전투, 콘솔 에러·캡처(dist/smoke/)
+npm run smoke -- poki web      # 여러 사이트
 ```
 
 개발 서버 주소:

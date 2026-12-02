@@ -7,6 +7,7 @@
     "dev": "node tools/server.js",
     "build": "node tools/build.js",
     "build:single": "node tools/build-single.js",
-    "build:preview-split": "node tools/build-preview-split.js"
+    "build:preview-split": "node tools/build-preview-split.js",
+    "smoke": "node tools/smoke.js"
   }
 }
