@@ -17,7 +17,8 @@ import sys
 from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'assets')
-ZIP_LIMIT_MB = 10
+ZIP_LIMIT_MB = 250   # 사이트 한도 (사용자 2026-12-03 "한도에 맞춰서", 개발 EDD2-19). 첫 다운로드 50MB·모바일 20MB는 개발팀이 봐요
+FILE_LIMIT = 1500
 
 # 폴더: (칸 높이, 가로 칸 수 또는 None, 고정 크기 또는 None)
 SPECS = {
@@ -109,7 +110,10 @@ def main():
     problems += len(bad)
     if '--색만' not in args:
         rows, total = sizes()
-        print(f'\n## 3. 용량 — 전체 {total / 1e6:.1f}MB (ZIP 기준 {ZIP_LIMIT_MB}MB)')
+        n = sum(len(fs) for _, _, fs in os.walk(ROOT))
+        print(f'\n파일 {n}개 (한도 {FILE_LIMIT})' + (' ⚠️ 넘음' if n > FILE_LIMIT else ''))
+        problems += n > FILE_LIMIT
+        print(f'\n## 3. 용량 — 전체 {total / 1e6:.1f}MB (사이트 한도 {ZIP_LIMIT_MB}MB)')
         for s, n in rows:
             print(f'- {n}: {s / 1e6:.2f}MB')
         if total / 1e6 > ZIP_LIMIT_MB:
