@@ -68,6 +68,9 @@ def purple_ratio(path):
     return hit / opaque * 100 if opaque else 0.0
 
 
+BODY_UI = ('dir/', 'walk/', 'pose/', 'hero/', 'attack/', 'weapon/', 'flag/', 'title-bg', 'room')   # 금지 색 적용 (EDD2-14: 효과는 예외)
+
+
 def check_colors(limit):
     bad = []
     for dirpath, _, files in os.walk(ROOT):
@@ -75,8 +78,9 @@ def check_colors(limit):
             if f.endswith('.webp'):
                 p = os.path.join(dirpath, f)
                 r = purple_ratio(p)
-                if r >= limit:
-                    bad.append((r, os.path.relpath(p, ROOT)))
+                rel = os.path.relpath(p, ROOT)
+                if r >= limit and rel.startswith(BODY_UI):
+                    bad.append((r, rel))
     return [f'{n}: 보라·분홍 {r:.0f}%' for r, n in sorted(bad, reverse=True)]
 
 
@@ -100,7 +104,7 @@ def main():
         print('\n'.join('- ' + b for b in bad) or '- 모두 맞아요')
         problems += len(bad)
     bad = check_colors(limit)
-    print(f'\n## 2. 보라·분홍 {limit:g}% 이상 — {len(bad)}개 (장수·UI는 금지, 효과는 사용자 결정 EDD2-14)')
+    print(f'\n## 2. 보라·분홍 {limit:g}% 이상 — {len(bad)}개 (장수 몸·UI만 검사, 스킬·맞음 효과는 예외 — EDD2-14)')
     print('\n'.join('- ' + b for b in bad) or '- 없어요')
     problems += len(bad)
     if '--색만' not in args:
