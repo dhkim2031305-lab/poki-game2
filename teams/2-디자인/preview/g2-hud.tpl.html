@@ -1,0 +1,234 @@
+<title>장수 대전 화면 시안</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE occasion (game), calm and grounded like game 1
+   IDEA the phone itself: each screen shown in a landscape phone frame at 844x390
+   PICTURE the 1v1 battle HUD on the castle courtyard map, real hero sprites
+   COLOUR game 1 iron ground #0F1116, parchment ink, old gold; team blue #4C9BE8 vs orange #F08A3C
+   TYPE system UI (game uses system fonts only)
+   LAYOUT stacked phone frames, notes beside on wide screens, under on phones */
+:root{color-scheme:dark;--bg:#0F1116;--panel:#18161A;--gold:#D9AE4F;--gold2:#FFD166;--edge:#8C6B32;--ink:#F2E3C6;--sub:#B1A599;--blue:#4C9BE8;--orange:#F08A3C;--hp:#3DDC97;--low:#FF5A5F;--iron:#2C2A30}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans KR","Noto Sans",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3vw,44px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.08;letter-spacing:-.02em;margin:0 0 8px}
+h2{font-size:22px;margin:0 0 6px;line-height:1.2}
+.lead{color:var(--sub);margin:0;max-width:68ch}
+.row{display:grid;grid-template-columns:minmax(0,1fr);gap:14px 28px;margin-top:26px;align-items:start}
+@media(min-width:980px){.row{grid-template-columns:minmax(0,2.3fr) minmax(0,1fr)}}
+.note{color:var(--sub);font-size:15px}
+.note b{color:var(--ink)}
+.note ul{margin:6px 0 0;padding-left:18px}
+.note li{margin:3px 0}
+.phone{position:relative;width:100%;aspect-ratio:844/390;border-radius:26px;background:#050608;padding:2.2%;box-shadow:0 0 0 2px #2a2c33}
+.vp{position:relative;width:100%;height:100%;overflow:hidden;border-radius:14px}
+.scr{position:absolute;left:0;top:0;width:844px;height:390px;transform-origin:0 0;font-size:14px;overflow:hidden}
+.map{background:#35343D center/cover}
+.spr{position:absolute;width:96px;height:96px;transform:translate(-50%,-94%)}
+.ring{position:absolute;width:64px;height:22px;border-radius:50%;transform:translate(-50%,-50%)}
+.r-me{border:3px solid var(--gold2);box-shadow:0 0 10px rgba(255,209,102,.6)}
+.r-al{border:3px solid var(--blue)}
+.r-en{border:3px dashed var(--orange)}
+.mark{position:absolute;transform:translate(-50%,-100%);color:var(--gold2);font-size:16px;line-height:1}
+.dash{position:absolute;width:48px;height:15px;border-radius:50%;transform:translate(-50%,-50%);border:3px solid transparent;border-top-color:rgba(217,174,79,.55);border-left-color:rgba(217,174,79,.55)}
+.hp{position:absolute;display:flex;align-items:center;gap:8px}
+.hp.r{flex-direction:row-reverse}
+.pt{width:38px;height:38px;border-radius:50%;background:#222 center 12%/150% no-repeat;border:2px solid var(--blue);flex:none}
+.pt.me{border-color:var(--gold2)}
+.pt.en{border-color:var(--orange)}
+.bar{width:210px;height:13px;border-radius:4px;background:#24222a;border:2px solid var(--blue);position:relative;overflow:hidden}
+.bar.en{border-color:var(--orange)}
+.bar i{position:absolute;top:0;bottom:0;left:0;background:var(--hp)}
+.bar u{position:absolute;top:0;bottom:0;background:rgba(242,227,198,.85)}
+.hp.r .bar i{left:auto;right:0}
+.sm .bar{width:118px;height:9px;border-width:1.5px}
+.sm .pt{width:26px;height:26px;border-width:1.5px}
+.score{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:rgba(24,22,26,.82);border:1.5px solid var(--edge);border-radius:12px;padding:3px 12px;font-weight:700;font-variant-numeric:tabular-nums;font-size:18px}
+.dot{width:10px;height:10px;border-radius:50%;border:2px solid var(--blue)}
+.dot.f{background:var(--blue)}
+.dot.o{border-color:var(--orange)}
+.dot.o.f{background:var(--orange)}
+.pause{position:absolute;right:14px;top:12px;width:34px;height:34px;border-radius:9px;background:var(--iron);display:grid;place-items:center}
+.stick{position:absolute;left:126px;top:281px;width:128px;height:128px;margin:-64px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.22)}
+.stick::after{content:"";position:absolute;left:36px;top:36px;width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.45)}
+.pad{position:absolute;left:726px;top:272px}
+.big{position:absolute;width:104px;height:104px;margin:-52px;border-radius:50%;border:3px solid var(--gold);background:rgba(217,174,79,.2);display:grid;place-items:center}
+.arw{position:absolute;width:44px;height:44px;margin:-22px;border-radius:12px;border:2px solid var(--gold);background:rgba(24,22,26,.7);display:grid;place-items:center}
+.cnt{position:absolute;right:-7px;top:-8px;min-width:19px;height:19px;border-radius:10px;background:var(--gold);color:#1A1410;font:700 12px/19px system-ui;text-align:center;padding:0 4px}
+.fx{position:absolute;width:110px;height:110px;transform:translate(-50%,-50%);mix-blend-mode:screen}
+.tag{position:absolute;font-size:11px;color:var(--ink);background:rgba(15,17,22,.78);border:1px solid var(--edge);border-radius:6px;padding:1px 6px;white-space:nowrap}
+.cards{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:10px;align-items:end;background:rgba(24,22,26,.86);border:1.5px solid var(--edge);border-radius:14px;padding:8px 12px}
+.card{width:68px;height:84px;border-radius:9px;border:2px solid var(--edge);background:#211f24 center/62px no-repeat}
+.timer{width:40px;height:40px;border-radius:50%;background:conic-gradient(var(--gold) 0 66%,#3a363e 0);display:grid;place-items:center;align-self:center}
+.timer b{width:30px;height:30px;border-radius:50%;background:#211f24;display:grid;place-items:center;font-size:15px}
+.menu{background:radial-gradient(120% 90% at 50% 0%,#232029 0%,#0F1116 70%)}
+.mtitle{position:absolute;left:0;right:0;top:34px;text-align:center;font-size:24px;font-weight:800;letter-spacing:-.01em}
+.mmr{position:absolute;right:62px;top:12px;height:34px;display:flex;align-items:center;gap:6px;padding:0 12px;border-radius:9px;background:var(--panel);border:1.5px solid var(--edge);color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}
+.back{position:absolute;left:14px;top:12px;width:34px;height:34px;border-radius:9px;background:var(--iron);display:grid;place-items:center}
+.modes{position:absolute;left:62px;right:62px;top:96px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.mode{height:236px;border-radius:16px;background:var(--panel);border:2px solid var(--edge);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+.mode.on{border-color:var(--gold2);box-shadow:0 0 0 2px rgba(255,209,102,.35)}
+.mode svg{width:120px;height:76px}
+.mode b{font-size:16px}
+.mode small{color:var(--sub);font-size:12px;line-height:1.35}
+.res{background:radial-gradient(90% 120% at 25% 60%,#2b2416 0%,#0F1116 65%)}
+.cut{position:absolute;left:40px;bottom:0;height:330px}
+.lose{position:absolute;right:54px;bottom:24px;height:150px}
+.won{position:absolute;left:400px;top:70px}
+.won h3{margin:0;font-size:56px;line-height:1;color:var(--gold2);letter-spacing:-.02em}
+.won .sc{font-size:22px;font-weight:700;margin-top:8px;font-variant-numeric:tabular-nums}
+.won .mm{margin-top:14px;font-size:17px;font-variant-numeric:tabular-nums;color:var(--sub)}
+.won .mm b{color:var(--gold)}
+.won .mm em{font-style:normal;color:var(--hp);font-weight:700}
+.btns{position:absolute;left:400px;top:262px;display:flex;gap:12px}
+.btn{height:50px;padding:0 22px;border-radius:12px;display:flex;align-items:center;gap:8px;font-weight:700}
+.btn.p{background:var(--gold);color:#1A1410}
+.btn.s{background:var(--iron);color:var(--ink)}
+.sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:18px}
+.chip{border-radius:12px;overflow:hidden;border:1px solid #2a2c33;background:var(--panel)}
+.chip i{display:block;height:64px}
+.chip p{margin:0;padding:8px 10px;font-size:14px;line-height:1.35}
+.chip p span{display:block;color:var(--sub);font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:16px;margin-top:10px;font-size:14px;color:var(--sub)}
+.legend span{display:flex;align-items:center;gap:8px}
+.lr{width:40px;height:14px;border-radius:50%}
+footer{color:var(--sub);font-size:13px}
+@media(prefers-reduced-motion:no-preference){.fx{animation:pop 1.6s ease-out infinite}@keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}12%{opacity:1}55%{opacity:.9;transform:translate(-50%,-50%) scale(1.05)}100%{opacity:0}}}
+</style>
+
+<div class="band">
+  <h1>장수 대전 화면 시안 v1</h1>
+  <p class="lead">폰 가로 844×390 기준이에요. 게임 1 색(철색·양피지·낡은 금)에 <b style="color:var(--blue)">우리 팀 파랑</b>과 <b style="color:var(--orange)">상대 팀 주황</b>만 더했어요. 장수 그림은 실제 게임 그림이고, 맵은 1번 성채 안뜰(게임 1 방)이에요. 화면 글자는 확인용 한국어예요.</p>
+
+  <div class="row">
+    <div class="phone"><div class="vp"><div class="scr map" style="background-image:url({{room}})">
+      <div class="ring r-me" style="left:300px;top:250px"></div>
+      <div class="dash" style="left:300px;top:250px"></div>
+      <img class="spr" src="{{me}}" style="left:300px;top:252px" alt="">
+      <div class="mark" style="left:300px;top:162px">▼</div>
+      <div class="ring r-en" style="left:566px;top:226px"></div>
+      <img class="spr" src="{{foe}}" style="left:566px;top:228px" alt="">
+      <img class="fx" src="{{hit}}" style="left:560px;top:190px" alt="">
+      <div class="hp" style="left:20px;top:12px"><div class="pt me" style="background-image:url({{fme}})"></div><div class="bar"><i style="width:72%"></i></div></div>
+      <div class="hp r" style="right:60px;top:12px"><div class="pt en" style="background-image:url({{ffoe}})"></div><div class="bar en"><i style="width:44%"></i><u style="right:44%;width:9%"></u></div></div>
+      <div class="score"><span class="dot f"></span><span class="dot"></span>&nbsp;1 : 0&nbsp;<span class="dot o"></span><span class="dot o"></span></div>
+      <div class="pause"><svg width="14" height="16"><rect width="5" height="16" fill="#F2E3C6"/><rect x="9" width="5" height="16" fill="#F2E3C6"/></svg></div>
+      <div class="stick"></div>
+      <div class="pad">
+        <div class="big" style="left:0;top:0"><svg width="40" height="40" viewBox="0 0 40 40"><path d="M6 34 30 10M24 8h8v8" stroke="#F2E3C6" stroke-width="4" fill="none" stroke-linecap="round"/></svg></div>
+        <div class="arw" style="left:-86px;top:0">◀<span class="cnt">5</span></div>
+        <div class="arw" style="left:0;top:-82px">▲<span class="cnt">4</span></div>
+        <div class="arw" style="left:86px;top:-24px">▶</div>
+        <div class="arw" style="left:-64px;top:72px">▼<span class="cnt">2</span></div>
+      </div>
+    </div></div></div>
+    <div class="note">
+      <h2>1대1 경기</h2>
+      <ul>
+        <li><b>나</b>는 금 고리 + 머리 위 ▼. 상대는 <b>주황 톱니 고리</b>라 색을 못 봐도 모양으로 갈려요.</li>
+        <li>체력은 <b>막대만</b>(숫자 없음). 방금 깎인 부분이 흰색으로 0.4초 남아요(오른쪽).</li>
+        <li>가운데 위: 3판 2선승 점 2개씩 + 점수.</li>
+        <li>내 발밑 안쪽 금빛 호 = <b>대시 다시 쓰기까지</b> 차오르는 중 (0.8초).</li>
+        <li>오른손: 게임 1 그대로 큰 원(쏘기) + 화살표 4개. 숫자 배지 = 남은 횟수 (스킬1 5 · 스킬2 4 · 무적 2).</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="phone"><div class="vp"><div class="scr map" style="background-image:url({{room}});background-size:130%">
+      <div class="ring r-al" style="left:200px;top:180px"></div><img class="spr" src="{{a1}}" style="left:200px;top:182px" alt="">
+      <div class="ring r-me" style="left:290px;top:262px"></div><img class="spr" src="{{me}}" style="left:290px;top:264px" alt=""><div class="mark" style="left:290px;top:174px">▼</div>
+      <div class="ring r-al" style="left:160px;top:300px"></div><img class="spr" src="{{a2}}" style="left:160px;top:302px" alt="">
+      <div class="ring r-en" style="left:600px;top:160px"></div><img class="spr" src="{{e1}}" style="left:600px;top:162px" alt="">
+      <div class="ring r-en" style="left:520px;top:248px"></div><img class="spr" src="{{foe}}" style="left:520px;top:250px" alt="">
+      <div class="ring r-en" style="left:680px;top:280px"></div><img class="spr" src="{{e2}}" style="left:680px;top:282px" alt="">
+      <div class="hp sm" style="left:16px;top:10px"><div class="pt me" style="background-image:url({{fme}})"></div><div class="bar"><i style="width:80%"></i></div></div>
+      <div class="hp sm" style="left:16px;top:42px"><div class="pt" style="background-image:url({{fa1}})"></div><div class="bar"><i style="width:55%"></i></div></div>
+      <div class="hp sm" style="left:16px;top:74px"><div class="pt" style="background-image:url({{fa2}})"></div><div class="bar"><i style="width:20%;background:var(--low)"></i></div></div>
+      <div class="hp sm r" style="right:56px;top:10px"><div class="pt en" style="background-image:url({{fe1}})"></div><div class="bar en"><i style="width:90%"></i></div></div>
+      <div class="hp sm r" style="right:56px;top:42px"><div class="pt en" style="background-image:url({{ffoe}})"></div><div class="bar en"><i style="width:62%"></i></div></div>
+      <div class="hp sm r" style="right:56px;top:74px"><div class="pt en" style="background-image:url({{fe2}})"></div><div class="bar en"><i style="width:0"></i></div></div>
+      <div class="score"><span class="dot"></span><span class="dot"></span>&nbsp;0 : 0&nbsp;<span class="dot o"></span><span class="dot o"></span></div>
+      <div class="pause"><svg width="14" height="16"><rect width="5" height="16" fill="#F2E3C6"/><rect x="9" width="5" height="16" fill="#F2E3C6"/></svg></div>
+      <div class="cards"><div class="card" style="background-image:url({{cards0}})"></div><div class="card" style="background-image:url({{cards1}})"></div><div class="card" style="background-image:url({{cards2}})"></div><div class="timer"><b>2</b></div></div>
+      <span class="tag" style="left:300px;top:110px">화폐 먹음 → 내 화면에만 카드 3장 · 3초 · 게임은 안 멈춤</span>
+    </div></div></div>
+    <div class="note">
+      <h2>3대3 팀전 + 카드 고르기</h2>
+      <ul>
+        <li>위쪽 양옆에 팀원 3명씩 작은 막대. 내 줄이 맨 위(금 테두리).</li>
+        <li>우리 팀은 <b>파랑 실선</b>, 상대는 <b>주황 톱니</b>. 같은 나라끼리 붙어도 고리로 갈려요.</li>
+        <li>쓰러진 장수는 막대가 비고 얼굴이 남아요 (회색 처리 안 함 — 게임 1 존중 원칙).</li>
+        <li>카드 3장은 화면 아래에 작게, 남은 초 고리와 함께 (GDD M-9). 조이스틱·버튼과 안 겹치게 가운데.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="phone"><div class="vp"><div class="scr menu">
+      <div class="back"><svg width="14" height="16"><path d="M12 1 3 8l9 7" stroke="#F2E3C6" stroke-width="3" fill="none"/></svg></div>
+      <div class="mtitle">모드 고르기</div>
+      <div class="mmr">MMR 1,032</div>
+      <div class="pause"><svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6" stroke="#F2E3C6" stroke-width="3" fill="none" stroke-dasharray="3 2.2"/></svg></div>
+      <div class="modes">
+        <div class="mode on"><svg viewBox="0 0 120 76"><circle cx="30" cy="22" r="12" fill="#4C9BE8"/><rect x="16" y="38" width="28" height="30" rx="10" fill="#4C9BE8"/><circle cx="90" cy="22" r="12" fill="#F08A3C"/><rect x="76" y="38" width="28" height="30" rx="10" fill="#F08A3C"/><text x="60" y="48" fill="#F2E3C6" font-size="18" font-weight="800" text-anchor="middle">VS</text></svg><b>1대1 · 사람</b><small>빠른 대전 · 친구 방<br>MMR 바뀜</small></div>
+        <div class="mode"><svg viewBox="0 0 120 76"><circle cx="30" cy="22" r="12" fill="#4C9BE8"/><rect x="16" y="38" width="28" height="30" rx="10" fill="#4C9BE8"/><rect x="78" y="10" width="24" height="24" rx="6" fill="#F08A3C"/><circle cx="86" cy="22" r="3" fill="#18161A"/><circle cx="94" cy="22" r="3" fill="#18161A"/><rect x="76" y="38" width="28" height="30" rx="6" fill="#F08A3C"/><text x="60" y="48" fill="#F2E3C6" font-size="18" font-weight="800" text-anchor="middle">VS</text></svg><b>1대1 · AI</b><small>맵을 내가 골라요<br>MMR 안 바뀜</small></div>
+        <div class="mode"><svg viewBox="0 0 120 76"><g fill="#4C9BE8"><circle cx="18" cy="26" r="8"/><circle cx="36" cy="20" r="9"/><rect x="8" y="38" width="40" height="28" rx="10"/></g><g fill="#F08A3C"><circle cx="84" cy="20" r="9"/><circle cx="102" cy="26" r="8"/><rect x="72" y="38" width="40" height="28" rx="10"/></g><text x="60" y="48" fill="#F2E3C6" font-size="16" font-weight="800" text-anchor="middle">VS</text></svg><b>팀전 · 사람</b><small>2대2 · 3대3<br>동시 · 교대</small></div>
+        <div class="mode"><svg viewBox="0 0 120 76"><g fill="#4C9BE8"><circle cx="18" cy="26" r="8"/><circle cx="36" cy="20" r="9"/><rect x="8" y="38" width="40" height="28" rx="10"/></g><g fill="#F08A3C"><rect x="76" y="12" width="18" height="18" rx="5"/><rect x="94" y="18" width="16" height="16" rx="5"/><rect x="72" y="38" width="40" height="28" rx="6"/></g><text x="60" y="48" fill="#F2E3C6" font-size="16" font-weight="800" text-anchor="middle">VS</text></svg><b>팀전 · AI</b><small>사람 팀이 모이면<br>같은 수의 AI 팀</small></div>
+      </div>
+    </div></div></div>
+    <div class="note">
+      <h2>모드 고르기</h2>
+      <ul>
+        <li>GDD 2절 모드 4개를 한 줄로. 그림만 봐도 "사람 vs 사람 / 사람 vs AI"가 갈리게 사람은 둥근 머리, AI는 네모 머리.</li>
+        <li>MMR은 <b>숫자</b>로 오른쪽 위에 늘 보여요 (GDD 2-8).</li>
+        <li>팀전을 누르면 다음 화면에서 인원(2대2·3대3)과 방식(동시·교대)을 골라요 (GDD 2-5).</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="phone"><div class="vp"><div class="scr res">
+      <img class="cut" src="{{win}}" alt="">
+      <img class="lose" src="{{lose}}" alt="">
+      <div class="won"><h3>승리</h3><div class="sc">2 : 1</div><div class="mm">MMR <b>1,032 → 1,050</b> <em>+18</em></div></div>
+      <div class="btns"><div class="btn p">▶ 다시 하기</div><div class="btn s">☰ 메뉴</div></div>
+    </div></div></div>
+    <div class="note">
+      <h2>결과</h2>
+      <ul>
+        <li>이긴 장수는 <b>컷인 그림</b>을 크게, 진 장수도 <b>같은 그림 그대로</b> 작게 (회색·찢김 없음).</li>
+        <li>MMR 오름은 초록, 내림은 호박색 — 빨강은 안 써요.</li>
+        <li>이 화면 다음에 경기 끝 광고 (GDD 1-13).</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="band">
+  <h2>팀 색 · 맵 테마 5개 [제안]</h2>
+  <div class="legend">
+    <span><i class="lr r-me"></i>나 (금 실선)</span>
+    <span><i class="lr r-al"></i>우리 팀 (파랑 실선)</span>
+    <span><i class="lr r-en"></i>상대 팀 (주황 톱니)</span>
+  </div>
+  <div class="sw">
+    <div class="chip"><i style="background:url({{room}}) center/cover"></i><p>1 성채 안뜰<span>돌기둥 · 나무 상자 · 게임 1 방 재활용</span></p></div>
+    <div class="chip"><i style="background:linear-gradient(160deg,#dfe6eb,#C9D3DA 55%,#9aa6ae)"></i><p>2 눈 덮인 산 요새<span>얼음 바위 · 장작 더미</span></p></div>
+    <div class="chip"><i style="background:linear-gradient(160deg,#d9b97f,#C8A46A 55%,#9c7c48)"></i><p>3 사막 옛 터<span>무너진 돌기둥 · 큰 항아리</span></p></div>
+    <div class="chip"><i style="background:linear-gradient(160deg,#5f7d47,#4F6B3A 55%,#33462a)"></i><p>4 숲 속 목책 진지<span>통나무 방벽 · 바위</span></p></div>
+    <div class="chip"><i style="background:linear-gradient(160deg,#8c6a48,#7A5A3C 55%,#4b3a2a)"></i><p>5 항구 부두<span>화물 상자 · 밧줄 통</span></p></div>
+  </div>
+  <p class="note" style="margin-top:14px">2~5번은 색만 정한 단계예요. 테마를 승인하시면 바닥 1장 + 구조물 2종(4단계 시트)을 맵마다 주문해요. 자세한 규칙은 <b>teams/2-디자인/style-guide.md</b>.</p>
+  <footer>G2 디자인팀 · EDD2-21 · 2026-12-03 · 초안 v1</footer>
+</div>
+
+<script>
+{
+  const fit = () => document.querySelectorAll('.scr').forEach(s => { s.style.transform = 'scale(' + (s.parentElement.clientWidth / 844) + ')'; });
+  const ro = new ResizeObserver(fit);
+  document.querySelectorAll('.vp').forEach(v => ro.observe(v));
+  fit();
+}
+</script>
