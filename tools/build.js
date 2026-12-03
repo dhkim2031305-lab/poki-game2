@@ -30,7 +30,10 @@ function zip(entries) { // entries: [{ name, data }]
   return Buffer.concat([...locals, cd, end]);
 }
 
-const MAX_KB = 10240;  // 업로드 ZIP 목표 10MB (사용자 결정 2026-11-25 "게임 파일 용량 걍 더 늘려") · 첫 로딩은 가볍게(나라 그림은 고른 뒤)
+// 용량 기준 = 사이트 한도 (G2 사용자 결정 2026-12-03 "한도에 맞춰서", EDD2-19). 예전 게임 1 목표 ZIP 10MB는 없앴어요.
+//   CrazyGames: 전체 250MB · 파일 1,500개 · 첫 다운로드 50MB(모바일 홈 20MB) — 첫 다운로드는 npm run smoke로 재요
+//   itch.io(web판): 파일 1,000개 · 전체 500MB
+const LIMIT = { totalKB: 250 * 1024, files: 1500, itchFiles: 1000 };
 const want = process.argv.slice(2);
 const ids = want.length ? want : Object.keys(PLATFORMS);
 const bad = ids.filter(i => !PLATFORMS[i]);
@@ -50,5 +53,9 @@ for (const id of ids) {
   const out = path.join(DIST, `${id}.zip`);
   fs.writeFileSync(out, zip(entries));
   const kb = fs.statSync(out).size / 1024;
-  console.log(`✔ dist/${id}.zip  (${entries.length}개 파일, ${kb.toFixed(1)}KB)${warn ? `\n  ⚠ ${warn}` : ''}${kb > MAX_KB ? `\n  ⚠ 목표 ${MAX_KB}KB(10MB)를 넘었어요` : ''}`);
+  const over = [];
+  if (kb > LIMIT.totalKB) over.push(`전체 ${(kb / 1024).toFixed(1)}MB > 사이트 한도 250MB`);
+  if (entries.length > LIMIT.files) over.push(`파일 ${entries.length}개 > 사이트 한도 ${LIMIT.files}개`);
+  if (id === 'web' && entries.length > LIMIT.itchFiles) over.push(`파일 ${entries.length}개 > itch.io 한도 ${LIMIT.itchFiles}개`);
+  console.log(`✔ dist/${id}.zip  (${entries.length}개 파일, ${(kb / 1024).toFixed(1)}MB)${warn ? `\n  ⚠ ${warn}` : ''}${over.map(o => `\n  ⚠ ${o}`).join('')}`);
 }
