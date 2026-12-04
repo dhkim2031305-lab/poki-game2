@@ -1,0 +1,336 @@
+diff --git a/src/game.js b/src/game.js
+index 31902eb..4e405f4 100644
+--- a/src/game.js
++++ b/src/game.js
+@@ -4,6 +4,7 @@
+ (() => {
+   const { COUNTRIES, CURRENCY_MUL, CURRENCY_SYM, BAL, TEMP, FIELD, SKILL_COL } = window.DATA;
+   const UI = window.UI, I18N = window.I18N, AUDIO = window.AUDIO, COL = UI.COL;
++  const SIM_STEP = 1 / 60;
+   const ELEM_COAT = {
+     skills: {
+       'chile-2': 'wind', 'hungary-2': 'earth', 'poland-2': 'fire', 'chile-1': 'wind',
+@@ -236,7 +237,8 @@
+     aliens: [], shots: [], eshots: [], items: [], fx: [], zones: [], marks: [], timers: [], ents: [], parts: [], msgs: [], shake: 0, hurtFlash: 0,
+     touchUI: (() => { try { return matchMedia('(pointer: coarse)').matches; } catch { return false; } })(), load: 0, titleHeroes: [], result: null, panel: null, ending: null,   // touchUI: 터치 기기면 첫 터치 전부터 터치 버튼, PC 안내 숨김 (QA F3)
+   };
+-  const rnd = a => a[Math.floor(Math.random() * a.length)];
++  const fxRand = () => Math.random();   // 화면 효과 전용 — 승패에 영향 없음
++  const fxRnd = a => a[Math.floor(fxRand() * a.length)];
+   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+   const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+   // 같은 맵 규칙: 라운드마다 같은 순서가 나오게 고정 시드
+@@ -586,6 +588,7 @@
+     r.itemSkills = [0, 0, 0];
+     r.itemMods = { atk: 1, cooldown: 1, size: 1, reach: 1, move: 1, pierce: 0, split: 0 };
+     G.hero = {
++      team: 'A',
+       x: FIELD.W / 2, y: FIELD.H / 2 + 30, r: 14 * ACTOR_SCALE, hp: st.hp, maxHp: st.hp, dir: { x: 1, y: 0 }, moving: false, walkT: 0,
+       inv: 0, skillT: 0, dash: null, barrage: null, meleeCd: 0, rangedCd: 0, atkT: 0, dead: false, deadT: 0, hitT: 0,
+     };
+@@ -601,7 +604,7 @@
+   function spawnAlien(type) {
+     const r = G.run, w = r.wave, d = FIELD.doors[Math.floor(r.rng() * 4)], j = (r.rng() - .5) * 40;
+     const a = {
+-      type, x: d.x + (d.dx ? 0 : j), y: d.y + (d.dy ? 0 : j), dx: d.dx, dy: d.dy, entering: true,
++      team: 'X', type, x: d.x + (d.dx ? 0 : j), y: d.y + (d.dy ? 0 : j), dx: d.dx, dy: d.dy, entering: true,
+       hp: type === 'boss' ? w.boss : w.hp, max: type === 'boss' ? w.boss : w.hp,
+       speed: w.speed * (type === 'boss' ? TEMP.BOSS_SPEED_MUL : type === 'shooter' ? 0.9 : 1),
+       flash: 0, shootT: type === 'boss' ? 2 : 1 + r.rng(), seed: r.rng() * 10, vx: 0, kb: { x: 0, y: 0 }, recoil: 0,
+@@ -1066,9 +1069,11 @@
+   }
+ 
+   // ---------- 전투 ----------
++  // 전투원: 대전에서는 장수 여럿이 팀을 나눠 싸워요. 지금은 장수 1명(team 'A') vs 외계인(team 'X').
++  function targetsOf(owner) { return G.aliens; }   // 나중에: owner와 다른 팀의 장수·구조물
+   function aimAt(maxAngle, x, y) {
+     const h = G.hero; let bestA = null, bd = Infinity;
+-    for (const a of G.aliens) {
++    for (const a of targetsOf(G.hero)) {
+       if (a.entering && !inFloor(a)) continue;
+       const dx = a.x - x, dy = a.y - y, d = Math.hypot(dx, dy);
+       const ang = Math.acos(clamp((dx * h.dir.x + dy * h.dir.y) / (d || 1), -1, 1));
+@@ -1116,7 +1121,7 @@
+     if (P.gun) { const tp = weaponTip(ang0, 12); basicFx('bayonet', tp.x, tp.y, .06, { h0: h.y - tp.y, a: ang0 }); }   // 총검 끝 흰 짧은 섬광
+     else G.fx.push({ kind: 'melee', m: mk, x: x + Math.cos(ang0) * 6, y: y - 26 + Math.sin(ang0) * 4, h0: 26 - Math.sin(ang0) * 4, a: ang0, t: mk === 'spin' || mk === 'rapid' ? 0 : life * 2 / 6, life });
+     const hits = [];
+-    for (const a of G.aliens) {
++    for (const a of targetsOf(G.hero)) {
+       const dx = a.x - x, dy = a.y - y, d = Math.hypot(dx, dy);
+       if (a.dead || d > meleeRange() + a.r) continue;
+       let da = Math.abs(Math.atan2(dy, dx) - ang0); if (da > Math.PI) da = Math.PI * 2 - da;
+@@ -1255,7 +1260,7 @@
+     if (motion && !moving && !contacts && !o.motionQuiet) motionImpact(source, x, y, r, { angle: o.motionAngle });
+     if (blast && !o.periodic && !o.skip) skillBlast(source, x, y, r);
+     let n = 0;
+-    for (const a of G.aliens) {
++    for (const a of targetsOf(G.hero)) {
+       if (a.dead || a.entering || !onSkillFloor(a) || (o.skip && o.skip.has(a))) continue;
+       const ex = a.x - x, ey = a.y - y, d = Math.hypot(ex, ey) || 1;
+       if (d < r + a.r * .5 && (!o.test || o.test(a, ex, ey, d))) {
+@@ -1303,7 +1308,7 @@
+       }
+     } else motionImpact(source, x1, y1, w, { x0, y0, angle: Math.atan2(dy, dx) });
+     let n = 0;
+-    for (const a of G.aliens) {
++    for (const a of targetsOf(G.hero)) {
+       if (a.dead || a.entering || !onSkillFloor(a) || skip?.has(a) || distSeg(a.x, a.y, x0, y0, x1, y1) >= w + a.r * .5) continue;
+       n++;
+       skip?.add(a);
+@@ -1611,7 +1616,7 @@
+   // 튕기는 도끼 (슬로바키아 2): 맞으면 가까운 다음 외계인으로 (최대 3번)
+   function ricochet(a, s) {
+     if (s.bounces <= 0) return;
+-    const nx = G.aliens.filter(b => !b.dead && !b.entering && !s.chain.has(b) && onSkillFloor(b) && Math.hypot(b.x - a.x, b.y - a.y) < 240).sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0];
++    const nx = targetsOf(G.hero).filter(b => !b.dead && !b.entering && !s.chain.has(b) && onSkillFloor(b) && Math.hypot(b.x - a.x, b.y - a.y) < 240).sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0];
+     if (!nx) return;
+     const ex = nx.x - a.x, ey = nx.y - a.y, d = Math.hypot(ex, ey) || 1, sp = TEMP.SHOT_SPEED;
+     G.shots.push(Object.assign({}, s, { x: a.x, y: a.y, vx: ex / d * sp, vy: ey / d * sp, life: .9, age: 0, bounces: s.bounces - 1, ox: 0, oy: 0, y0: a.y, gy: a.y, ty: a.y - 22, artHit: false, launched: false }));
+@@ -2279,7 +2284,7 @@
+       if (m.k === 'cannon') { startCannon(o); return false; }
+       // 그 자리를 중심으로 터져요 (GDD 0-17). 장수에서 뻗는 모양(사자의 포효·팔랑크스·균열)과 장수 둘레(튀르키예 1 예외)·움직이는 회전베기는 장수 자리에서
+       const h = ['orbit', 'spinMove', 'fear', 'phalanx', 'crack'].includes(m.k) ? HERO : { x: o.tx, y: o.ty };
+-      const chainTargets = hit => G.aliens.filter(a => !a.dead && !a.entering && !hit.has(a) && onSkillFloor(a) && Math.hypot(a.x - h.x, a.y - h.y) < RANGE.chain3)
++      const chainTargets = hit => targetsOf(G.hero).filter(a => !a.dead && !a.entering && !hit.has(a) && onSkillFloor(a) && Math.hypot(a.x - h.x, a.y - h.y) < RANGE.chain3)
+         .sort((p, q) => Math.hypot(p.x - h.x, p.y - h.y) - Math.hypot(q.x - h.x, q.y - h.y));
+       if (m.k === 'pull') { hitCircle(h.x, h.y, R, o.dmg * m.mul, { each: (a, nx, ny) => { a.kb = { x: -nx * 320, y: -ny * 320 }; a.stun = .25; } }); }   // 아일랜드 1: 끌어당기기
+       else if (m.k === 'grow') {   // 덴마크 2: 맞힌 수만큼 원이 커져 한 번 더
+@@ -2604,7 +2609,7 @@
+   // 끌지 않고 쓸 때의 자리: 전장에서 가장 가까운 외계인, 없으면 바라보는 방향 앞 120 (GDD 0-17)
+   function autoTarget() {
+     const h = G.hero; let best = null, bd = 1e9;
+-    for (const a of G.aliens) { if (a.dead || a.entering) continue; const d = Math.hypot(a.x - h.x, a.y - h.y); if (d < bd) { bd = d; best = a; } }
++    for (const a of targetsOf(G.hero)) { if (a.dead || a.entering) continue; const d = Math.hypot(a.x - h.x, a.y - h.y); if (d < bd) { bd = d; best = a; } }
+     return best ? { x: best.x, y: best.y } : { x: h.x + h.dir.x * 120, y: h.y + h.dir.y * 120 * .8 };
+   }
+   // 스킬 대표 그림 (13차 60장): 그림 한 장을 코드로 키우기·늘이기·돌리기·사라지기. 판정·조준 표시는 그대로
+@@ -2792,7 +2797,7 @@
+       const offs = d.k === 'clones' ? [0, 30, -30] : [0];   // 스웨덴 1: 은빛 분신 2명이 양옆에서
+       if (d.gT <= 0) { const lite = feelOn(); d.gT = NO_AFTER ? .03 : lite ? AFTER.GHOST_GAP : .045; const g = heroLookNow(); for (const o of offs) if (!NO_AFTER || (o && AFTER_EXC.clones)) G.fx.push({ kind: 'ghost', x: h.x - dy * o, y: h.y + dx * o * .8, cell: g.cell, flip: g.flip, folder: g.folder, t: 0, life: NO_AFTER ? .035 : AFTER.GHOST_LIFE, clone: !!o, dash: d, lite: lite && !o }); }   // 잔상 줄이기: 0.075초마다 0.15초 → 동시에 최대 2개
+ 
+-      for (const o of (d.k === 'leap' || (d.k === 'turtle' && d.t === 0) ? [] : offs)) for (const a of G.aliens) if (!a.dead && !a.entering && !d.hit.has(a) && onSkillFloor(a) && Math.hypot(a.x - (h.x - dy * o), a.y - (h.y + dx * o * .8)) < a.r + width) {
++      for (const o of (d.k === 'leap' || (d.k === 'turtle' && d.t === 0) ? [] : offs)) for (const a of targetsOf(G.hero)) if (!a.dead && !a.entering && !d.hit.has(a) && onSkillFloor(a) && Math.hypot(a.x - (h.x - dy * o), a.y - (h.y + dx * o * .8)) < a.r + width) {
+         d.hit.add(a); let dmg = d.dmg;
+         if (d.k === 'focus') { if (!d.first) { d.first = a; dmg = d.base * m.first; } else dmg = d.base * m.rest; }   // 스페인 1: 첫 마리에 몰아서
+         if (d.k === 'accel') dmg = d.base * (m.from + (m.to - m.from) * Math.min(1, d.t / d.dur));   // 뒤에 맞을수록 세게
+@@ -2955,7 +2960,7 @@
+       updateZoneLink(z, dt);
+       if (z.flightOrigin && z.releaseT == null) z.releaseT = z.t;
+       if (z.t < 0) return;
+-      if (z.rooted) for (const a of G.aliens) {
++      if (z.rooted) for (const a of targetsOf(G.hero)) {
+         if (a.dead || z.rooted.has(a) || !inStatusZone(a, z)) continue;
+         z.rooted.add(a);
+         a.fernRootUntil = G.combatT + (a.type === 'boss' ? .25 : .5);
+@@ -2973,7 +2978,7 @@
+         if (z.launch) AUDIO.play('impact');
+         if (z.k === 'ring6') motionImpact(z.source, z.x, z.y, RANGE.zone);
+         if (z.k === 'ring6') {   // QA 고침 2026-11-27: 도착 안쪽 피해는 경계 횟수와 별도예요.
+-          for (const a of G.aliens) {
++          for (const a of targetsOf(G.hero)) {
+             if (a.dead || a.entering || !onSkillFloor(a)) continue;
+             const inside = Math.hypot(a.x - z.x, (a.y - z.y) / RANGE.ring6Ratio) < RANGE.zone;
+             z.inside.set(a, inside);
+@@ -3001,7 +3006,7 @@
+       }
+       if (z.k === 'trap') {   // 스위스 1: 처음 들어온 외계인에게 창이 한 번 크게 → 구역 사라짐
+         if (z.t <= .2) return;
+-        const a = G.aliens.find(alien => !alien.dead && !alien.entering &&
++        const a = targetsOf(G.hero).find(alien => !alien.dead && !alien.entering &&
+           onSkillFloor(alien) && Math.abs(alien.x - z.x) / RANGE.zone + Math.abs(alien.y - z.y) / (RANGE.zone * RANGE.zoneEdgeRatio) < 1);
+         if (!a) return;
+         if (z.source) skillBlast(z.source, a.x, a.y, 50);
+@@ -3017,7 +3022,7 @@
+       }
+       if (z.k === 'ring6') {   // 스웨덴 2: 활성 원진의 경계 피해 (한 마리 최대 3번)
+         if (z.t < 0) return;
+-        for (const a of G.aliens) { if (a.dead || a.entering || !onSkillFloor(a)) continue; const inn = Math.hypot(a.x - z.x, (a.y - z.y) / RANGE.ring6Ratio) < RANGE.zone, was = z.inside.get(a);
++        for (const a of targetsOf(G.hero)) { if (a.dead || a.entering || !onSkillFloor(a)) continue; const inn = Math.hypot(a.x - z.x, (a.y - z.y) / RANGE.ring6Ratio) < RANGE.zone, was = z.inside.get(a);
+           if (was != null && was !== inn && (z.cnt.get(a) || 0) < z.mod.max) { motionImpact(z.source, a.x, a.y, 30, { local: true }); z.cnt.set(a, (z.cnt.get(a) || 0) + 1); damage(a, z.base * z.mod.mul, 0, 0, false, { skill: true, afterX: z.x, afterY: z.y }); AUDIO.play('impSlash'); }
+           z.inside.set(a, inn); }
+         return;
+@@ -3026,7 +3031,7 @@
+         if (z.t < 0 || z.boom) return;
+         const gatherDt = Math.max(0, Math.min(z.t, z.life) - Math.max(0, z.t - dt));
+         const effect = AFTER_EFFECT['canada-2'];
+-        for (const a of G.aliens) {
++        for (const a of targetsOf(G.hero)) {
+           if (a.dead || a.entering || a.type === 'boss' || !onSkillFloor(a)) continue;
+           const ex = z.x - a.x, ey = z.y - a.y, d = Math.hypot(ex, ey);
+           if (d <= 8 || d >= RANGE.zone) continue;
+@@ -4325,7 +4330,7 @@
+     }
+   }
+ 
+-  function nearestWaveDistance(e, contacts = G.aliens) {
++  function nearestWaveDistance(e, contacts = targetsOf(G.hero)) {
+     let distance = Infinity;
+     for (const a of contacts) {
+       if (a.dead || a.entering || !onSkillFloor(a)) continue;
+@@ -4608,7 +4613,7 @@
+     }
+     if (k === 'cone') [x, y] = coneOrigin(x0, y0, tx, ty, mod.back);
+     if (k === 'chain3') {
+-      const target = G.aliens.filter(a => !a.dead && !a.entering && onSkillFloor(a))
++      const target = targetsOf(G.hero).filter(a => !a.dead && !a.entering && onSkillFloor(a))
+         .sort((a, b) => Math.hypot(a.x - tx, a.y - ty) - Math.hypot(b.x - tx, b.y - ty))[0];
+       if (target && Math.hypot(target.x - tx, target.y - ty) < RANGE.chain3) ({ x, y } = target);
+     }
+@@ -4626,7 +4631,7 @@
+     if (kind === 'charge') {
+       const { x, y, r, angle } = e;
+       const k = e.source.motionCast.mod.k;
+-      const contacts = G.aliens.filter(a => {
++      const contacts = targetsOf(G.hero).filter(a => {
+         if (a.dead || a.entering || !onSkillFloor(a)) return false;
+         const ex = a.x - x, ey = a.y - y, d = Math.hypot(ex, ey);
+         if (d >= r + a.r * .5) return false;
+@@ -4833,7 +4838,7 @@
+             { flat, height: flat ? size * .42 : size, angle, add: id === 'chile-2' });
+         }
+       } else if (z.k === 'trap') {
+-        const target = G.aliens.some(a => !a.dead && !a.entering && onSkillFloor(a)
++        const target = targetsOf(G.hero).some(a => !a.dead && !a.entering && onSkillFloor(a)
+           && Math.abs(a.x - z.x) / RANGE.zone + Math.abs(a.y - z.y) / (RANGE.zone * RANGE.zoneEdgeRatio) < 1);
+         motionRise({ ...e, t: -Math.max(.0001, time), prep: clamp((.46 - time) / .35, 0, 1), waiting: !target });
+       } else if (!z.boom && time > 0) {
+@@ -4897,7 +4902,7 @@
+       // 충돌의 예고만 그려요. 실제 착지는 기존 충돌 검사 결과를 사용해요.
+       const dx = Math.cos(angle), dy = Math.sin(angle), speed = Math.hypot(s.vx, s.vy);
+       let target = null, distance = Math.min(s.life, kind === 'charge' ? 1.4 : .35) * speed;
+-      for (const a of G.aliens) {
++      for (const a of targetsOf(G.hero)) {
+         if (a.dead || s.chain?.has(a) || s.hits?.has(a) || !onSkillFloor(a)) continue;
+         const x = a.x - s.x, y = a.y - s.y;
+         const along = x * dx + y * dy, cross = x * dy - y * dx, reach = a.r + shotRadius(s);
+@@ -5198,7 +5203,7 @@
+     const [x0, y0] = path(q0), [x1, y1] = path(q1);
+     const width = LINK_WIDTH[style] * skillSizeRatio(owner.source?.id ?? owner.id) / 2, length = Math.hypot(x1 - x0, y1 - y0) || 1;
+     const hits = owner.linkHits ||= new Map();
+-    for (const a of G.aliens) {
++    for (const a of targetsOf(G.hero)) {
+       if (a.dead || a.entering || !onSkillFloor(a) || hits.has(a) || distSeg(a.x, a.y, x0, y0, x1, y1) >= width + a.r * .5) continue;
+       const dx = (x1 - x0) / length, dy = (y1 - y0) / length;
+       const q = clamp((a.x - x0) * dx + (a.y - y0) * dy, 0, length);
+@@ -5393,8 +5398,8 @@
+   // 공격 방향으로 튀는 파편 (delay초 뒤 시작)
+   function shardBurst(x, y, dir, color, n, speedMul = 1, delay = 0, h0 = 20) {
+     for (let i = 0; i < n && G.parts.length < 150; i++) {
+-      const a = dir + (Math.random() - .5) * 1.2, v = (90 + Math.random() * 70) * speedMul;
+-      G.parts.push({ x, y, h0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: .08 + Math.random() * .06, t: -delay, color, s: 1.5 + Math.random() });
++      const a = dir + (fxRand() - .5) * 1.2, v = (90 + fxRand() * 70) * speedMul;
++      G.parts.push({ x, y, h0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: .08 + fxRand() * .06, t: -delay, color, s: 1.5 + fxRand() });
+     }
+   }
+   function hurt(dmg, fromX, fromY) {
+@@ -5423,8 +5428,8 @@
+   }
+   function burst(x, y, color, n, sp) {
+     for (let i = 0; i < n && G.parts.length < 150; i++) {
+-      const a = Math.random() * Math.PI * 2, v = sp * (.4 + Math.random() * .8);
+-      G.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: .25 + Math.random() * .1, t: 0, color, s: 1.5 + Math.random() * 1.2 });
++      const a = fxRand() * Math.PI * 2, v = sp * (.4 + fxRand() * .8);
++      G.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: .25 + fxRand() * .1, t: 0, color, s: 1.5 + fxRand() * 1.2 });
+     }
+   }
+   const inFloor = a => { const f = FIELD.floor; return a.x > f.x0 + 4 && a.x < f.x1 - 4 && a.y > f.y0 + 4 && a.y < f.y1 - 4; };
+@@ -5616,7 +5621,7 @@
+       if (s.noHit) return;
+       const hitRadius = s.skill ? shotRadius(s) : (s.hits ? (s.kind === 'quake' ? s.radius ?? QUAKE.radius : 8) : 6);
+       if (s.hits) {   // 꿰뚫는 탄(부메랑·충격파): 지나가며 맞히고, 한 번 지날 때 같은 외계인은 한 번만
+-        for (const a of G.aliens) if (s.life > 0 && !a.dead && (!s.skill || onSkillFloor(a)) && !s.hits.has(a) && (s.x - a.x) ** 2 + (s.y - a.y) ** 2 < (a.r + hitRadius) ** 2) {
++        for (const a of targetsOf(G.hero)) if (s.life > 0 && !a.dead && (!s.skill || onSkillFloor(a)) && !s.hits.has(a) && (s.x - a.x) ** 2 + (s.y - a.y) ** 2 < (a.r + hitRadius) ** 2) {
+           motionShotHit(s, a);
+           shotSkillContact(s, a);
+           barrageImpact(s, a.x, a.y);
+@@ -5626,7 +5631,7 @@
+       }
+       if (s.life <= 0 && !s.skill && s.kind === 'water') G.fx.push({ kind: 'splash', x: s.x, y: s.y - 22, t: 0, life: 0.4 });
+       const gunK = (s.kind === 'beam' || s.kind === 'bullet') && FX.GUN[G.country.key] ? G.country.key : null;
+-      for (const a of G.aliens) {
++      for (const a of targetsOf(G.hero)) {
+         if (s.life <= 0) break;
+         if (a.dead || (s.skill && !onSkillFloor(a)) || s.pierced?.has(a) || s.chain?.has(a) || s.volley?.has(a)) continue;
+         if ((s.x - a.x) ** 2 + (s.y - a.y) ** 2 >= (a.r + hitRadius) ** 2) continue;
+@@ -5687,27 +5692,27 @@
+     const old = r.money; r.money = +(r.money - BAL.D).toFixed(2);
+     if (r.money <= 0) return bankrupt(false);
+     G.scene = 'roundPanel';
+-    G.panel = { t: 0, old, now: r.money, line: t_(rnd(['round.clear.1', 'round.clear.2'])), round: r.round };
++    G.panel = { t: 0, old, now: r.money, line: t_(fxRnd(['round.clear.1', 'round.clear.2'])), round: r.round };
+     AUDIO.play('roundClear'); later(() => AUDIO.coins(4), 450);
+   }
+   function bankrupt(final) {
+     const r = G.run;
+     r.bankrupts++;
+-    const line = r.bankrupts === 1 ? t_('bankrupt.first.' + String(1 + Math.floor(Math.random() * 10)).padStart(2, '0'))
+-      : t_('bankrupt.again.0' + (1 + Math.floor(Math.random() * 3)));
++    const line = r.bankrupts === 1 ? t_('bankrupt.first.' + String(1 + Math.floor(fxRand() * 10)).padStart(2, '0'))
++      : t_('bankrupt.again.0' + (1 + Math.floor(fxRand() * 3)));
+     AUDIO.coins(3);
+     showResult('bankrupt', { line, final });
+   }
+   function startEnding() {
+     G.scene = 'ending';
+     const top = G.country.rank === 1;   // 끝 화면 (GDD 0-4 "1위만 클리어", 사용자 2026-11-26): 1위 = 진짜 클리어 · 2~15위 = "여기까지"
+-    G.ending = { t: 0, top, line: top ? t_(rnd(['round.clear.1', 'round.clear.2'])) : t_('end.far.a'), fell: false };
++    G.ending = { t: 0, top, line: top ? t_(fxRnd(['round.clear.1', 'round.clear.2'])) : t_('end.far.a'), fell: false };
+     AUDIO.play('gameClear');
+   }
+   function updateEnding(dt) {
+     const e = G.ending; e.t += dt;
+-    if (e.t < 2.2 && Math.random() < .5) burst(FIELD.W / 2 + (Math.random() - .5) * 300, FIELD.H * .2 + Math.random() * 200, COL.glow, 1, 40);
+-    if (e.top) { if (e.t > 4.2) showResult('clear', { line: t_('end.after.' + String(1 + Math.floor(Math.random() * 10)).padStart(2, '0')) }); return; }   // 1위: 쓰러지지 않고 클리어 + 죽은 뒤 문구 10개 중 하나
++    if (e.t < 2.2 && fxRand() < .5) burst(FIELD.W / 2 + (fxRand() - .5) * 300, FIELD.H * .2 + fxRand() * 200, COL.glow, 1, 40);
++    if (e.top) { if (e.t > 4.2) showResult('clear', { line: t_('end.after.' + String(1 + Math.floor(fxRand() * 10)).padStart(2, '0')) }); return; }   // 1위: 쓰러지지 않고 클리어 + 죽은 뒤 문구 10개 중 하나
+     if (e.t > 4.6) showResult('far', { line: t_('end.far.01') });   // 2~15위: 서 있고 "여기까지" (클리어·실패 아닌 따로 결과)
+   }
+   function showResult(kind, o = {}) {
+@@ -5901,7 +5906,7 @@
+     }
+     const sh = ctx.createRadialGradient(VW / 2, VH * .26, 20, VW / 2, VH * .26, 300); sh.addColorStop(0, 'rgba(10,8,6,.55)'); sh.addColorStop(1, 'rgba(10,8,6,0)'); ctx.fillStyle = sh; ctx.fillRect(0, 0, VW, VH * .6);
+     // 장수 4명: 더미 위에 서요 (판마다 무작위)
+-    if (!G.titleHeroes.length) { const pool = COUNTRIES.map(c => c.key).sort(() => Math.random() - .5); G.titleHeroes = pool.slice(0, 4); }
++    if (!G.titleHeroes.length) { const pool = COUNTRIES.map(c => c.key).sort(() => fxRand() - .5); G.titleHeroes = pool.slice(0, 4); }
+     (hasBg ? [[.09, .86], [.23, .80], [.77, .80], [.91, .86]] : [[.1, .93], [.24, .86], [.76, .86], [.9, .93]]).forEach(([u, f], i) => UI.hero(G.titleHeroes[i], VW * u, VH * f, 150, { flip: i >= 2, sy: reduceMotion ? 1 : 1 + Math.sin(t * 2.2 + i * 1.7) * .015 }));
+     // 제목: 나라를 고르기 전엔 영어
+     const title = lastCountry == null ? I18N.t.call({ lang: 'en' }, 'title') : t_('title');
+@@ -5989,7 +5994,7 @@
+     let sx = 0, sy = 0;
+     if (settings.shake) {
+       const shake = reduceMotion ? G.shake / 2 : G.fx.reduce((amount, e) => e.type === 'skillShake' ? Math.max(amount, e.amount) : amount, G.shake / 2);
+-      if (shake > 0) { sx = (Math.random() * 2 - 1) * shake; sy = (Math.random() * 2 - 1) * shake; }
++      if (shake > 0) { sx = (fxRand() * 2 - 1) * shake; sy = (fxRand() * 2 - 1) * shake; }
+       if (G.kick && (!reduceMotion || G.kick.amount == null)) {
+         const { x, y, t, amount } = G.kick;
+         const k = amount != null ? Math.max(0, 1 - t / .10)
+@@ -7100,6 +7105,7 @@
+     window.addEventListener('error', e => diag.err((e.message || 'error') + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno));
+     window.addEventListener('unhandledrejection', e => diag.err('promise: ' + (e.reason && (e.reason.message || e.reason))));
+   }
++  let simAcc = 0;
+   function loop(t) {
+     if (R3D.lost) {
+       fullscreenControls.hidden = true;
+@@ -7109,7 +7115,7 @@
+       return;
+     }
+     const elapsedMs = t - lastT || 0;
+-    let left = Math.min(elapsedMs / 1000, .25);
++    simAcc += Math.min(elapsedMs / 1000, .25);
+     lastT = t;
+     if (fpsPass < 2 && sampledFrame && !document.hidden && elapsedMs > 0) {
+       fpsMs += elapsedMs;
+@@ -7127,7 +7133,11 @@
+       }
+     }
+     try {
+-      while (left > 0) { const step = Math.min(left, 1 / 30); update(step); left -= step; }
++      for (let steps = 0; simAcc >= SIM_STEP && steps < 8; steps++) {
++        simAcc -= SIM_STEP;
++        update(SIM_STEP);
++      }
++      if (simAcc >= SIM_STEP) simAcc %= SIM_STEP;
+       draw();
+     } catch (err) { console.error(err); diag?.err(err && (err.stack || err.message) || String(err)); }
+     sampledFrame = G.scene === 'play' && !G.paused && !G.itemPick && !portrait() && !document.hidden;

@@ -23,9 +23,12 @@ async function waitFor(p, fn, ms) { const end = Date.now() + ms; while (Date.now
   let fail = 0;
   for (const site of sites) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-    const errs = [];
-    page.on('pageerror', e => errs.push(e.message));
-    page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+    const errs = [], sdk = [];
+    // 사이트 SDK가 localhost에서 내는 에러(COOP 무시·browsingTopics·광고 404)는 따로 세요. 우리 파일 404는 errs로.
+    const SDK_NOISE = /Cross-Origin-Opener-Policy|browsingTopics|Failed to load resource/;
+    page.on('pageerror', e => (SDK_NOISE.test(e.message) && !/localhost:8080/.test(e.stack || '') ? sdk : errs).push(e.message));   // 우리 코드 에러는 스택에 localhost:8080이 있어요
+    page.on('console', m => { if (m.type() === 'error') (SDK_NOISE.test(m.text()) ? sdk : errs).push(m.text()); });
+    page.on('response', r => { if (r.status() >= 400 && r.url().startsWith('http://localhost:8080/')) errs.push(`${r.status()} ${r.url()}`); });
     const step = [];
     try {
       await page.goto(`http://localhost:8080/${site}/`);
@@ -41,7 +44,7 @@ async function waitFor(p, fn, ms) { const end = Date.now() + ms; while (Date.now
     // 광고 SDK가 localhost에서 내는 에러는 따로 봐요
     const ok = step.every(s => s[1]) && errs.length === 0;
     if (!ok) fail++;
-    console.log(`${ok ? '✔' : '✘'} /${site}/  ${step.map(([n, v]) => `${n} ${v ? 'OK' : '실패'}`).join(' · ')}  콘솔 에러 ${errs.length}건`);
+    console.log(`${ok ? '✔' : '✘'} /${site}/  ${step.map(([n, v]) => `${n} ${v ? 'OK' : '실패'}`).join(' · ')}  게임 에러 ${errs.length}건${sdk.length ? ` (사이트 SDK 쪽 ${sdk.length}건은 제외)` : ''}`);
     errs.slice(0, 5).forEach(e => console.log('   - ' + e.slice(0, 200)));
     await page.close();
   }

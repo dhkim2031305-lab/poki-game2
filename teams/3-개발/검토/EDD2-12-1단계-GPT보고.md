@@ -1,0 +1,7 @@
+Edited only `src/game.js`.
+
+1. **Fixed timestep.** Added `SIM_STEP = 1 / 60` and a persistent accumulator. The loop caps elapsed time at 0.25 seconds, runs at most eight updates per frame, discards excess whole steps, and draws once per frame. [Step constant](/home/user/poki-game2/src/game.js:7) · [Frame loop](/home/user/poki-game2/src/game.js:7108)
+2. **Randomness.** Routed particles, screen shake, title hero shuffle, and flavor text through `fxRand`. Renamed `rnd` to `fxRnd` because both callers select flavor text. The audit found zero gameplay uses of `Math.random()`, so no calls moved to the seeded RNG. [Random helpers](/home/user/poki-game2/src/game.js:240)
+3. **Targeting.** Added team `A` to the hero and team `X` to aliens. Routed all 21 hero targeting and hit-test references through `targetsOf(G.hero)`, including motion and wave previews. `targetsOf` returns the current alien array. Direct list access remains for lifecycle, AI, revive push-back, boss music, and scene rendering. [Hero team](/home/user/poki-game2/src/game.js:591) · [Alien team](/home/user/poki-game2/src/game.js:607) · [Target helper](/home/user/poki-game2/src/game.js:1073) · [Wave targeting](/home/user/poki-game2/src/game.js:4333)
+
+`node --check src/game.js` passed. Browser gameplay and visuals were not tested.
