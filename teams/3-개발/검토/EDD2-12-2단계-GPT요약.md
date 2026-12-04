@@ -1,0 +1,3 @@
+Refactored `src/game.js` so the local controller fills a shared hero command. Hero movement and attack selection read that command, and skills and invulnerability execute once from its action queue. Discrete actions can still execute during hitstop while movement and combat timers stay frozen.
+
+`node --check src/game.js` and targeted Node smoke checks passed. Browser gameplay and visual parity remain unverified. The [line-numbered report](/home/user/poki-game2/command-refactor-report.md) documents the remaining direct input reads and the timing edge cases introduced by queuing.
