@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Orbit Hop</title>
+<style>
+  :root { --bg: #0b0f2a; --fg: #f4f1ff; --accent: #ffd34d; }
+  html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden;
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  canvas { display: block; }
+  #mute { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px;
+    border: 0; border-radius: 50%; background: rgba(255,255,255,.12); color: var(--fg); font-size: 20px; cursor: pointer; }
+  #mute:focus-visible { outline: 2px solid var(--accent); }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Orbit Hop 게임 화면"></canvas>
+<button id="mute" aria-label="소리 끄기/켜기">🔊</button>
+<script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js" async onerror="window.__noPoki=true"></script>
+<script>
+(() => {
+'use strict';
+// ---------- Poki SDK 어댑터 (SDK가 없어도 동작) ----------
+const Poki = {
+  ready: false,
+  sdk() { return (window.PokiSDK && !window.__noPoki) ? window.PokiSDK : null; },
+  init() {
+    const wait = (n) => {
+      const s = this.sdk();
+      if (s) { s.init().then(() => { this.ready = true; }).catch(() => { this.ready = true; })
+               .finally(() => { try { s.gameLoadingFinished(); } catch (e) {} }); }
+      else if (n > 0 && !window.__noPoki) setTimeout(() => wait(n - 1), 100);
+    };
+    wait(30);
+  },
+  start() { const s = this.sdk(); if (s && this.ready) try { s.gameplayStart(); } catch (e) {} },
+  stop()  { const s = this.sdk(); if (s && this.ready) try { s.gameplayStop(); } catch (e) {} },
+  breakThen(cb) {
+    const s = this.sdk();
+    if (!s || !this.ready) return cb();
+    Sound.pause(true);
+    s.commercialBreak().catch(() => {}).finally(() => { Sound.pause(false); cb(); });
+  }
+};
+Poki.init();
+
+// ---------- 사운드 ----------
+const Sound = {
+  ctx: null, muted: false, paused: false,
+  ensure() { if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+             if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
+  pause(p) { this.paused = p; },
+  tone(f1, f2, dur, type = 'sine', vol = 0.15) {
+    if (this.muted || this.paused || !this.ctx) return;
+    const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(this.ctx.destination); o.start(t); o.stop(t + dur);
+  },
+  jump() { this.tone(300, 700, 0.12, 'triangle'); },
+  land(combo) { this.tone(500 + combo * 60, 900 + combo * 80, 0.12, 'sine', 0.18); },
+  coin() { this.tone(900, 1500, 0.1, 'square', 0.06); },
+  die() { this.tone(400, 60, 0.5, 'sawtooth', 0.12); }
+};
+const muteBtn = document.getElementById('mute');
+let savedMute = false; try { savedMute = localStorage.getItem('oh_mute') === '1'; } catch (e) {}
+Sound.muted = savedMute; muteBtn.textContent = savedMute ? '🔇' : '🔊';
+muteBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+muteBtn.addEventListener('click', (e) => {
+  e.stopPropagation(); Sound.muted = !Sound.muted; muteBtn.textContent = Sound.muted ? '🔇' : '🔊';
+  try { localStorage.setItem('oh_mute', Sound.muted ? '1' : '0'); } catch (err) {}
+  muteBtn.blur();
+});
+
+// ---------- 화면 ----------
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const VW = 360;                 // 논리 화면 너비
+let W, H, k, VH;
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  k = Math.min(W / VW, H / 560);
+  VH = H / k;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener('resize', resize); resize();
+
+// ---------- 유틸 ----------
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const PALETTE = [['#ff7a9c', '#ff4d7a'], ['#6ad1ff', '#2f9bff'], ['#9dff8a', '#3fcf5a'],
+                 ['#c99bff', '#8a5cff'], ['#ffb86b', '#ff8a2f'], ['#7cf5e0', '#22c9b0']];
+let best = 0; try { best = +localStorage.getItem('oh_best') || 0; } catch (e) {}
+
+// 배경 별 (패럴랙스)
+const bgStars = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), z: rand(0.15, 0.6), s: rand(0.6, 1.8) }));
+
+// ---------- 게임 상태 ----------
+let state = 'title';   // title | play | over
+let planets, coins, particles, trail, player, camY, score, coinCount, combo, time, shake, overT, flash;
+
+function makePlanet(prev, idx) {
+  const d = Math.min(idx / 40, 1);                     // 난이도 0..1
+  const r = rand(30 - 10 * d, 42 - 12 * d);
+  let x;
+  do { x = rand(55, VW - 55); } while (prev && Math.abs(x - prev.x) < 50);
+  const y = prev ? prev.y - rand(150 + 40 * d, 190 + 60 * d) : 0;
+  const moving = idx > 8 && Math.random() < 0.25 + 0.35 * d;
+  return { bx: x, x, y, r, idx, col: PALETTE[idx % PALETTE.length], visited: false,
+           amp: moving ? rand(30, 70) : 0, freq: rand(0.6, 1.2) + d * 0.6, ph: rand(0, 6.28), face: Math.random() < 0.5 ? 0 : 1 };
+}
+
+function reset() {
+  planets = []; coins = []; particles = []; trail = [];
+  let p = null;
+  for (let i = 0; i < 8; i++) { p = makePlanet(p, i); if (i === 0) p.x = p.bx = VW / 2; planets.push(p); }
+  for (let i = 1; i < planets.length; i++) maybeCoin(planets[i - 1], planets[i]);
+  const p0 = planets[0]; p0.visited = true;
+  player = { mode: 'orbit', planet: p0, a: Math.PI / 2 * 3, dir: 1, x: 0, y: 0, vx: 0, vy: 0, flyT: 0, last: null };
+  placeOnOrbit();
+  camY = p0.y - VH * 0.18; score = 0; coinCount = 0; combo = 0; time = 0; shake = 0; flash = 0;
+}
+function maybeCoin(a, b) {
+  if (Math.random() < 0.55) coins.push({ x: (a.bx + b.bx) / 2 + rand(-30, 30), y: (a.y + b.y) / 2, got: false, t: rand(0, 6) });
+}
+const orbitR = (p) => p.r + 16;
+function orbitSpeed() { return 2.4 + Math.min(score, 50) * 0.035; }  // rad/s 기준
+function placeOnOrbit() {
+  const p = player.planet, R = orbitR(p);
+  player.x = p.x + Math.cos(player.a) * R; player.y = p.y + Math.sin(player.a) * R;
+}
+
+function tap() {
+  Sound.ensure();
+  if (state === 'title') { state = 'play'; reset(); Poki.start(); return; }
+  if (state === 'over') {
+    if (overT < 0.6) return;
+    state = 'wait';
+    Poki.breakThen(() => { reset(); state = 'play'; Poki.start(); });
+    return;
+  }
+  if (state === 'play' && player.mode === 'orbit') {
+    const sp = 430 + Math.min(score, 40) * 3;
+    player.vx = -Math.sin(player.a) * player.dir * sp;
+    player.vy =  Math.cos(player.a) * player.dir * sp;
+    player.last = player.planet; player.mode = 'fly'; player.flyT = 0;
+    burst(player.x, player.y, '#ffffff', 6, 90);
+    Sound.jump();
+  }
+}
+addEventListener('pointerdown', (e) => { if (e.target === muteBtn) return; e.preventDefault(); tap(); }, { passive: false });
+addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowUp') { e.preventDefault(); if (!e.repeat) tap(); } });
+// 스크롤 방지 (Poki 권장)
+addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
+
+function burst(x, y, col, n, sp) {
+  for (let i = 0; i < n; i++) {
+    const a = rand(0, 6.28), v = rand(sp * 0.3, sp);
+    particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rand(0.4, 0.8), t: 0, col, s: rand(2, 4) });
+  }
+}
+
+function die() {
+  state = 'over'; overT = 0; shake = 12; flash = 0.5;
+  burst(player.x, player.y, '#ffd34d', 24, 220);
+  Sound.die(); Poki.stop();
+  if (score > best) { best = score; try { localStorage.setItem('oh_best', best); } catch (e) {} }
+}
+
+// ---------- 업데이트 ----------
+function update(dt) {
+  time += dt;
+  for (const p of planets) p.x = p.bx + (p.amp ? Math.sin(time * p.freq + p.ph) * p.amp : 0);
+  for (const c of coins) c.t += dt;
+
+  if (state === 'play') {
+    if (player.mode === 'orbit') {
+      player.a += player.dir * orbitSpeed() * dt * (44 / orbitR(player.planet));
+      placeOnOrbit();
+    } else {
+      player.flyT += dt;
+      player.x += player.vx * dt; player.y += player.vy * dt;
+      for (const p of planets) {
+        if (p === player.last && player.flyT < 0.35) continue;
+        const dx = player.x - p.x, dy = player.y - p.y, d = Math.hypot(dx, dy);
+        if (d < orbitR(p) + 4) {
+          const cross = dx * player.vy - dy * player.vx;
+          player.dir = cross >= 0 ? 1 : -1;
+          player.a = Math.atan2(dy, dx); player.planet = p; player.mode = 'orbit';
+          placeOnOrbit();
+          if (!p.visited) {
+            p.visited = true;
+            const gain = p.idx - Math.max(...planets.filter(q => q !== p && q.visited).map(q => q.idx));
+            combo = player.flyT < 0.45 ? combo + 1 : 0;
+            score += Math.max(1, gain) + (combo >= 2 ? 1 : 0);
+            burst(p.x, p.y - p.r, p.col[0], 14, 160);
+            Sound.land(Math.min(combo, 6));
+          }
+          break;
+        }
+      }
+      if (player.mode === 'fly') {
+        const off = player.x < -30 || player.x > VW + 30 || player.y > camY + VH / 2 + 40 || player.y < camY - VH / 2 - 80;
+        if (off || player.flyT > 2.2) die();
+      }
+    }
+    // 코인
+    for (const c of coins) if (!c.got && Math.hypot(c.x - player.x, c.y - player.y) < 20) {
+      c.got = true; coinCount++; score++; burst(c.x, c.y, '#ffd34d', 10, 120); Sound.coin();
+    }
+    // 행성 생성/정리
+    while (planets[planets.length - 1].y > camY - VH) {
+      const last = planets[planets.length - 1], np = makePlanet(last, last.idx + 1);
+      planets.push(np); maybeCoin(last, np);
+    }
+    planets = planets.filter(p => p.y < camY + VH || p === player.planet);
+    coins = coins.filter(c => c.y < camY + VH);
+    // 트레일
+    trail.push({ x: player.x, y: player.y }); if (trail.length > 14) trail.shift();
+    // 카메라
+    const target = player.planet.y - VH * 0.18;
+    camY += (Math.min(target, camY) - camY) * Math.min(1, dt * 3);
+  } else if (state === 'over') overT += dt;
+
+  for (const p of particles) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.96; p.vy *= 0.96; }
+  particles = particles.filter(p => p.t < p.life);
+  shake = Math.max(0, shake - dt * 40); flash = Math.max(0, flash - dt);
+}
+
+// ---------- 그리기 ----------
+function draw() {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#1a1150'); g.addColorStop(1, '#0b0f2a');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // 배경 별
+  const cy = camY || 0;
+  for (const s of bgStars) {
+    const y = ((s.y * H - cy * s.z * k * 0.5) % H + H) % H;
+    ctx.globalAlpha = 0.3 + s.z; ctx.fillStyle = '#fff';
+    ctx.fillRect(s.x * W, y, s.s, s.s);
+  }
+  ctx.globalAlpha = 1;
+
+  if (state === 'title') { drawTitle(); return; }
+
+  ctx.save();
+  const sx = shake ? rand(-shake, shake) : 0, sy = shake ? rand(-shake, shake) : 0;
+  ctx.translate(W / 2 + sx, H / 2 + sy); ctx.scale(k, k); ctx.translate(-VW / 2, -camY);
+
+  // 궤도 점선 (현재 행성)
+  if (player.mode === 'orbit' && state === 'play') {
+    const p = player.planet;
+    ctx.setLineDash([3, 7]); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(p.x, p.y, orbitR(p), 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    // 조준선
+    const tx = -Math.sin(player.a) * player.dir, ty = Math.cos(player.a) * player.dir;
+    ctx.strokeStyle = 'rgba(255,211,77,.5)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(player.x, player.y); ctx.lineTo(player.x + tx * 46, player.y + ty * 46); ctx.stroke();
+  }
+  for (const p of planets) drawPlanet(p);
+  for (const c of coins) if (!c.got) drawCoin(c);
+  // 트레일
+  if (state === 'play' || state === 'wait') {
+    trail.forEach((t, i) => { ctx.globalAlpha = i / trail.length * 0.5; ctx.fillStyle = '#ffd34d';
+      ctx.beginPath(); ctx.arc(t.x, t.y, 2 + i * 0.35, 0, 6.28); ctx.fill(); });
+    ctx.globalAlpha = 1;
+    drawPlayer();
+  }
+  for (const p of particles) { ctx.globalAlpha = 1 - p.t / p.life; ctx.fillStyle = p.col; ctx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  if (flash) { ctx.fillStyle = `rgba(255,255,255,${flash * 0.6})`; ctx.fillRect(0, 0, W, H); }
+  drawHUD();
+  if (state === 'over' || state === 'wait') drawOver();
+}
+
+function drawPlanet(p) {
+  ctx.fillStyle = 'rgba(0,0,0,.25)';
+  ctx.beginPath(); ctx.arc(p.x + 4, p.y + 5, p.r, 0, 6.28); ctx.fill();
+  const gr = ctx.createRadialGradient(p.x - p.r * 0.4, p.y - p.r * 0.4, p.r * 0.1, p.x, p.y, p.r);
+  gr.addColorStop(0, p.col[0]); gr.addColorStop(1, p.col[1]);
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.28); ctx.fill();
+  // 얼굴
+  ctx.fillStyle = '#1b1040';
+  const e = p.r * 0.28;
+  ctx.beginPath(); ctx.arc(p.x - e, p.y - 2, 2.6, 0, 6.28); ctx.arc(p.x + e, p.y - 2, 2.6, 0, 6.28); ctx.fill();
+  ctx.strokeStyle = '#1b1040'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  if (p.face) ctx.arc(p.x, p.y + 4, 4, 0.15 * Math.PI, 0.85 * Math.PI); else ctx.arc(p.x, p.y + 6, 3, 0, 6.28);
+  ctx.stroke();
+  if (p.visited) { ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.28); ctx.fill(); }
+}
+function drawCoin(c) {
+  const w = Math.abs(Math.cos(c.t * 3)) * 8 + 1;
+  ctx.fillStyle = '#ffd34d'; ctx.beginPath(); ctx.ellipse(c.x, c.y, w, 9, 0, 0, 6.28); ctx.fill();
+  ctx.fillStyle = '#fff3b0'; ctx.beginPath(); ctx.ellipse(c.x - w * 0.25, c.y - 2, w * 0.3, 3, 0, 0, 6.28); ctx.fill();
+}
+function drawPlayer() {
+  const ang = player.mode === 'orbit' ? player.a + Math.PI / 2 * player.dir : Math.atan2(player.vy, player.vx);
+  ctx.save(); ctx.translate(player.x, player.y); ctx.rotate(ang);
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, 9, 0, 6.28); ctx.fill();
+  ctx.fillStyle = '#6ad1ff'; ctx.beginPath(); ctx.ellipse(3, 0, 4.5, 5.5, 0, 0, 6.28); ctx.fill();
+  ctx.fillStyle = '#ff4d7a'; ctx.beginPath(); ctx.moveTo(-8, -5); ctx.lineTo(-14, 0); ctx.lineTo(-8, 5); ctx.fill();
+  ctx.restore();
+}
+function text(s, x, y, size, col = '#f4f1ff', align = 'center', weight = 800) {
+  ctx.font = `${weight} ${size}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = align; ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillText(s, x + 2, y + 3);
+  ctx.fillStyle = col; ctx.fillText(s, x, y);
+}
+function drawHUD() {
+  const s = Math.max(0.8, Math.min(k, 1.6));
+  text(String(score), W / 2, 50 * s, 44 * s);
+  text('★ ' + coinCount, 16, 28 * s, 18 * s, '#ffd34d', 'left');
+  if (combo >= 2 && state === 'play') text('COMBO x' + combo, W / 2, 88 * s, 16 * s, '#9dff8a');
+}
+function drawTitle() {
+  const s = Math.max(0.8, Math.min(k, 1.6)), t = performance.now() / 1000;
+  // 데모 행성
+  ctx.save(); ctx.translate(W / 2, H * 0.5); ctx.scale(s, s);
+  drawPlanet({ x: 0, y: 0, r: 46, col: PALETTE[1], face: 1, visited: false });
+  const a = t * 2.2; player = player || {};
+  const px = Math.cos(a) * 64, py = Math.sin(a) * 64;
+  ctx.save(); ctx.translate(px, py); ctx.rotate(a + Math.PI / 2);
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 9, 0, 6.28); ctx.fill();
+  ctx.fillStyle = '#6ad1ff'; ctx.beginPath(); ctx.ellipse(3, 0, 4.5, 5.5, 0, 0, 6.28); ctx.fill();
+  ctx.restore(); ctx.restore();
+  text('ORBIT HOP', W / 2, H * 0.24, 46 * s, '#ffd34d', 'center', 900);
+  text('궤도를 돌다가 탭해서 다음 행성으로!', W / 2, H * 0.24 + 44 * s, 15 * s, '#f4f1ff', 'center', 600);
+  ctx.globalAlpha = 0.6 + Math.sin(t * 4) * 0.4;
+  text('탭하여 시작', W / 2, H * 0.76, 22 * s);
+  ctx.globalAlpha = 1;
+  if (best) text('최고 기록 ' + best, W / 2, H * 0.76 + 36 * s, 15 * s, '#c99bff', 'center', 700);
+}
+function drawOver() {
+  const s = Math.max(0.8, Math.min(k, 1.6));
+  ctx.fillStyle = 'rgba(11,15,42,.6)'; ctx.fillRect(0, 0, W, H);
+  text('우주 미아!', W / 2, H * 0.32, 40 * s, '#ff7a9c', 'center', 900);
+  text('점수 ' + score, W / 2, H * 0.32 + 56 * s, 26 * s);
+  text((score >= best && score > 0 ? '새 기록! ' : '최고 ') + best, W / 2, H * 0.32 + 92 * s, 18 * s, '#ffd34d');
+  if (state === 'over' && overT > 0.6) {
+    ctx.globalAlpha = 0.6 + Math.sin(performance.now() / 250) * 0.4;
+    text('탭하여 다시하기', W / 2, H * 0.68, 22 * s);
+    ctx.globalAlpha = 1;
+  }
+}
+
+// ---------- 루프 ----------
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.033, (now - lastT) / 1000); lastT = now;
+  if (state !== 'title') update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+reset(); state = 'title';
+if (/[?&]debug\b/.test(location.search)) window.__oh = { get state() { return state; }, get player() { return player; },
+  get planets() { return planets; }, get score() { return score; }, orbitR };
+requestAnimationFrame(loop);
+document.addEventListener('visibilitychange', () => { lastT = performance.now(); });
+})();
+</script>
+</body>
+</html>
