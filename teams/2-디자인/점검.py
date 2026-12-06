@@ -31,6 +31,8 @@ SPECS = {
     'attack': (256, 6, None),      # 기본 공격 몸 6칸 옆모습 (EDD2 아티팩트 가져오기)
     'skill/prep': (256, 6, None),  # 준비 그림 (기 모으기·바닥 예고)
     'fx/melee': (256, 6, None),    # 근거리 연타 궤적
+    'struct': (256, 4, None),      # 구조물 4단계 (EDD2-31)
+    'map': (None, None, (2340, 1320)),  # 나라별 맵 바닥 (EDD2-28, 3대3 크기)
 }
 
 
@@ -69,7 +71,7 @@ def purple_ratio(path):
     return hit / opaque * 100 if opaque else 0.0
 
 
-BODY_UI = ('dir/', 'walk/', 'pose/', 'hero/', 'attack/', 'weapon/', 'flag/', 'title-bg', 'room')   # 금지 색 적용 (EDD2-14: 효과는 예외)
+BODY_UI = ('map/', 'struct/', 'dir/', 'walk/', 'pose/', 'hero/', 'attack/', 'weapon/', 'flag/', 'title-bg', 'room')   # 금지 색 적용 (EDD2-14: 효과는 예외)
 
 
 def check_colors(limit):
