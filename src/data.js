@@ -1,7 +1,7 @@
 // 게임 데이터 — teams/1-기획/balance.md 를 그대로 옮긴 상수예요.
 // 수치를 바꾸려면 balance.md 를 먼저 고치고(기획팀) 여기에 맞춰요.
 (() => {
-  // 30개국 (게임 순위 순서). gdp = 1인당 GDP USD PPP 2024, money = 시작 돈(1위=100)
+  // 30개국 원본 표. GDP와 순위는 아래 명목 GDP 표에서 갱신해요.
   // lang = 대표 언어, cur = 통화 코드(아이템 그림 이름), sym = 통화 기호, iso = 국기 파일
   // melee = 치기 효과, ranged = 쏘기 (style-guide.md "나라별 치기·쏘기")
   //   탄: arrow(활)·beam(미국 에너지 소총)·bullet(핀란드 소총)·sling(투석기) — 물총은 사용자가 취소 / 던지기: axe·mace(회전), polearm(곧게), boomerang(돌아옴)
@@ -40,7 +40,7 @@
     C('mexico', 'mx', 26110, 16.5, 'es', 'MXN', '$', 'México', 'Mexico', '멕시코', 'slash', 'wave', '¡México! ¡Aguanta!'),
     C('colombia', 'co', 23021, 14.6, 'es', 'COP', '$', 'Colombia', 'Colombia', '콜롬비아', 'slash', 'wave', '¡Colombia! ¡Aguanta!'),
   ];
-  COUNTRIES.forEach((c, i) => { c.rank = i + 1; });
+  COUNTRIES.forEach((c, i) => { c.no = i + 1; });
 
   // 통화 아이템 환율 순위 (1위 ×5.00 … 20위 ×1.50) · 배율 = 5.0 − (순위−1) × 3.5/19
   const CURRENCY_ORDER = 'GBP CHF EUR USD CAD AUD NZD ILS PLN CNY DKK SEK MXN CZK TRY JPY HUF CLP KRW COP'.split(' ');
@@ -54,6 +54,12 @@
     D: 7.5,                       // 라운드당 감소량 (1~5라운드를 깰 때마다)
     BANKRUPT_GIFT: 3.75,          // 파산 이어하기로 받는 돈 = D × 0.5
     // 돈 M → 배율: F = 0.4 + 0.6·M/100 (HP·공격력), S = 0.7 + 0.3·M/100 (이동 속도)
+    arena: { w: 1560, h: 880 },
+    view: { w: 1040, h: 585 },
+    structures: {
+      hp: 150,
+      layout: [['pillar', .5, .435], ['pillar', .5, .565], ['crate', .33, .5], ['crate', .67, .5]]
+    },
     BASE: { hp: 100, melee: 15, ranged: 8, speed: 220 },
     TOP1: { F: 2, S: 1.2 },   // 1위만 압도적으로: 체력·공격·스킬 ×2, 이동 ×1.2, 돈이 줄어도 끝까지 (사용자 "1위는 압도적으로 쌔게" → "2배", 2026-11-25)
     MELEE_CD: 0.4, RANGED_CD: 0.3,
@@ -63,8 +69,8 @@
     SKILL_SHARED: false,          // false = 1번·2번 **각각** 5번 (사용자 "1. 각각 5번") · true면 합쳐서 5번
     INVULN_PER_ROUND: 2,          // 무적은 라운드마다 2번 (사용자 "무적스킬은 라운드당 2번")
     REVIVE_INVULN: 2.0,
-    // 고유 스킬 유형별 수치 (balance.md 확정, 사용자 "추천대로"): 피해 = 80 × F
-    SKILL: { DMG: 80,   // 40 → 80 (사용자 확정 2026-11-25, 팀장 전달) · 범위·시간 그대로
+    // 고유 스킬 유형별 수치. 대전 기본 피해는 DUEL.BASE.skill에서 정해요.
+    SKILL: {
       DASH_DIST: 260, DASH_TIME: 0.35, AREA_R: 140, BARRAGE_TIME: 1.5, BARRAGE_N: 8, BARRAGE_DIV: 4,
       ZONE_D: 180, ZONE_TIME: 3, ZONE_TICK: 0.5, ZONE_DIV: 3 },
     ITEM_LIFE: 10, ITEMS_PER_ROUND: 2,
@@ -80,7 +86,7 @@
     ],
   };
 
-  // 나라별 고유 스킬 — teams/1-기획/skills.md (전부 확정 2026-11-25) · 순위 순서
+  // 나라별 고유 스킬 — teams/1-기획/skills.md (전부 확정 2026-11-25) · 원본 번호 순서
   // type: dash 돌진 · area 범위 · barrage 연사 · zone 설치 (방어는 GDD 0-15로 없앰) / shout: 그 나라에서 유명한 말 (번역 안 함)
   const SK = (type, shout, mod = {}) => ({ type, shout, mod });   // mod = 나라별 특징 (기획 승인 뒤 채워요)
   const SKILLS = [
@@ -186,15 +192,47 @@
     ITEM_CURS: [['KRW', 'JPY'], ['MXN', 'SEK'], ['PLN', 'NZD'], ['CAD', 'USD'], ['EUR', 'CHF'], ['GBP', 'CNY']],
   };
 
+  // teams/1-기획/balance.md §§1-1, 1-2, 2 · 라운드 규칙은 GDD §§2-6, 2-9.
+  const DUEL = {
+    arena: { w: 1560, h: 880 },
+    view: { w: 1040, h: 585 },
+    structures: {
+      hp: 150,
+      layout: [['pillar', .5, .435], ['pillar', .5, .565], ['crate', .33, .5], ['crate', .67, .5]]
+    },
+    BASE: { hp: 100, melee: 15, ranged: 8, skill: 30, speed: 220 },
+    POWER: { first: 1.3, second: 1.1, spread: .2 },
+    SPEED: { first: 1.03, second: 1.02, spread: .04 },
+    dash: { distance: 150, time: .15, cooldown: .8, tapTime: .25 },
+    skillUses: 5, invulnUses: 2, wins: 3,
+    reaction: .15, aiSkillGap: 5, skillReach: 300,
+    idleTime: 10, hiddenTime: 5, bannerTime: 2.5, koTime: .85,
+    // 근거리 3타 기절 (GDD 3절, 사용자 2026-12-06 확정): 0.62초 안 이어 친 3타째가 맞으면 기절 · 다시 맞으면 처음부터 · 무적 중엔 안 걸림
+    comboStun: .6,
+    // 고유 스킬 피해 = 스킬 한 번 쓸 때 상대 한 명에게 총합 30 × 순위 배율 (balance.md 1-4, 사용자 2026-12-06 "추천대로")
+    //   skillScale: 여러 번 맞히는 스킬을 나눠 주는 비율 — 개발팀 실측(멈춘 상대·거리 150, 2026-12-06)에서 30×배율을 10% 넘은 스킬만
+    //   그래도 넘으면 상한(30×배율)에서 멈춰요.
+    skillScale: { 'usa-1': .48, 'germany-1': .82, 'italy-2': .38, 'mexico-2': .66, 'australia-1': .83, 'spain-1': .67, 'netherlands-1': .72,
+      'switzerland-1': .67, 'switzerland-2': .63, 'israel-1': .41, 'ireland-1': .9, 'austria-1': .9, 'denmark-2': .77, 'czechia-2': .74,
+      'chile-2': .78, 'portugal-2': .75 },
+  };
+
   // 전장: room.webp(1280×720)를 기준 화면 높이 390에 맞춘 좌표. 바닥은 벽 안쪽
   const FIELD = { W: 1280 * 390 / 720, H: 390 };
-  FIELD.floor = { x0: 50, y0: 52, x1: FIELD.W - 50, y1: FIELD.H - 42 };
-  FIELD.doors = [
-    { x: FIELD.W / 2, y: 30, dx: 0, dy: 1 },            // 위
-    { x: FIELD.W - 30, y: FIELD.H / 2, dx: -1, dy: 0 }, // 오른쪽
-    { x: FIELD.W / 2, y: FIELD.H - 22, dx: 0, dy: -1 }, // 아래
-    { x: 30, y: FIELD.H / 2, dx: 1, dy: 0 },            // 왼쪽
-  ];
+  const DUEL_FIELD = { W: DUEL.arena.w, H: DUEL.arena.h };
+  const wallX = Math.round(DUEL_FIELD.W * .07), wallY = Math.round(DUEL_FIELD.H * .07);
+  DUEL_FIELD.floor = { x0: wallX, y0: wallY, x1: DUEL_FIELD.W - wallX, y1: DUEL_FIELD.H - wallY };
 
-  window.DATA = { COUNTRIES, SKILLS, SKILLS2, SKILL_MOD, SKILL_COL, CURRENCY_ORDER, CURRENCY_MUL, CURRENCY_SYM, BAL, TEMP, FIELD };
+  // 명목 GDP 2026 (십억 달러). 원본 번호와 스킬 연결을 유지한 채 순위만 다시 부여해요.
+  const RANK_2026 = [['usa', 32642.4], ['germany', 5471.3], ['japan', 4342.0], ['france', 3554.2], ['italy', 2701.7], ['canada', 2490.3],
+    ['korea', 2245.8], ['mexico', 2176.2], ['australia', 2110.7], ['spain', 2085.3], ['turkiye', 1818.0], ['netherlands', 1423.9],
+    ['switzerland', 1135.7], ['poland', 1133.1], ['israel', 747.0], ['sweden', 745.1], ['ireland', 710.0], ['austria', 616.9],
+    ['colombia', 572.7], ['denmark', 499.4], ['czechia', 428.0], ['chile', 402.2], ['portugal', 375.2], ['finland', 338.6],
+    ['greece', 304.6], ['newzealand', 273.4], ['hungary', 265.9], ['slovakia', 167.1], ['luxembourg', 108.3], ['lithuania', 104.7]];
+  const countryByKey = new Map(COUNTRIES.map(c => [c.key, c]));
+  const moneyByRank = COUNTRIES.map(c => c.money);
+  COUNTRIES.splice(0, COUNTRIES.length, ...RANK_2026.map(([key, gdp], i) =>
+    Object.assign(countryByKey.get(key), { gdp, rank: i + 1, money: moneyByRank[i] })));
+
+  window.DATA = { COUNTRIES, SKILLS, SKILLS2, SKILL_MOD, SKILL_COL, CURRENCY_ORDER, CURRENCY_MUL, CURRENCY_SYM, BAL, TEMP, FIELD, DUEL_FIELD, DUEL };
 })();

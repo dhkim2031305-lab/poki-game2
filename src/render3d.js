@@ -1,15 +1,18 @@
 // 2.5D 렌더러 (B안 · 사용자 결정 "b안" 2026-11-25) — Three.js r149 (src/vendor/three.min.js, MIT)
-// 바닥·벽·문 = 진짜 3D (살짝 기운 원근 카메라, 조명, 그림자)
+// 바닥·벽 = 진짜 3D (살짝 기운 원근 카메라, 조명, 그림자)
 // 장수·외계인·화폐 = 카메라를 보는 2D 판(빌보드) · 스킬 효과 = 3D 판 · HUD와 일부 연출 = 2D 캔버스
 (() => {
   const T = window.THREE, FIELD = window.DATA.FIELD, UI = window.UI;
   const R = { ok: false, built: false };
   window.R3D = R;
   if (!T) return;
+  const { DUEL, DUEL_FIELD } = window.DATA;
   const W = FIELD.W, H = FIELD.H;
-  // 벽: room 그림의 벽 띠와 같은 자리 (위 46 · 옆 42 · 아래 38), 앞 벽은 낮게 잘라 안이 보이게
-  const WALL = { h: 30, top: 46, side: 42, bottom: 352, low: 9, door: 34 };
-  const { x0, y0, x1, y1 } = FIELD.floor;
+  const scale = DUEL.view.h / H;
+  const arenaW = DUEL_FIELD.W / scale, arenaH = DUEL_FIELD.H / scale;
+  const x0 = DUEL_FIELD.floor.x0 / scale, x1 = DUEL_FIELD.floor.x1 / scale;
+  const y0 = DUEL_FIELD.floor.y0 / scale, y1 = DUEL_FIELD.floor.y1 / scale;
+  const WALL = { h: 30, low: 9 };
   const boundsPlanes = (left, back, right, front) => [
     new T.Plane(new T.Vector3(1, 0, 0), -left),
     new T.Plane(new T.Vector3(-1, 0, 0), right),
@@ -17,10 +20,14 @@
     new T.Plane(new T.Vector3(0, 0, -1), front),
   ];
   const floorPlanes = boundsPlanes(x0, y0, x1, y1);
-  const arenaPlanes = boundsPlanes(0, 0, W, H);
+  const arenaPlanes = boundsPlanes(0, 0, arenaW, arenaH);
   const effectTopPlane = new T.Plane();
   const effectPlanes = [...arenaPlanes, effectTopPlane];
-  let arenaPath, effectTopY, arenaMaterials;
+  let effectTopY, arenaMaterials;
+  const baseCamera = new T.Vector3(), follow = new T.Vector2(), groundCenter = new T.Vector2();
+  const cameraBounds = { left: 0, right: 0, back: 0, front: 0 };
+  const viewProjection = new T.Matrix4();
+  let following = false;
   const PITCH = 56;                 // 카메라가 내려다보는 각도(도) — 90이면 위에서 똑바로
   let renderer, scene, camera, gl, sun, impactLight;
   const camUp = new T.Vector3(), v1 = new T.Vector3(), v2 = new T.Vector3();
@@ -151,122 +158,94 @@
     const t = texOf(im, name); t.wrapS = t.wrapT = T.RepeatWrapping; t.needsUpdate = true; return t;
   }
   // 문 앞 바닥 빛: 왼쪽 보라 · 오른쪽 초록 (room 그림에 있던 빛을 코드로)
-  function doorGlowTex() {
-    const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d');
-    for (const [cx, col] of [[104, '202,87,229'], [152, '184,215,39']]) {
-      const g = x.createRadialGradient(cx, 0, 0, cx, 0, 100); g.addColorStop(0, `rgba(${col},.5)`); g.addColorStop(.4, `rgba(${col},.18)`); g.addColorStop(1, `rgba(${col},0)`);
-      x.fillStyle = g; x.fillRect(0, 0, 256, 128);
-    }
-    return canvasTex(c);
-  }
-
   // ---------- 방 만들기 (에셋 로딩 뒤 처음 그릴 때 한 번) ----------
   // 벽 상자: 옆면 = wall(가로 60단위마다 반복, 세로 = 높이 30), 윗면 = wall-top(긴 쪽으로 반복, 짧은 쪽 = 두께)
   // pillar = 기둥 그림을 네 옆면에 (그림 가운데 기둥 부분만)
-  function wallBox(x0, z0, x1, z1, h, mats, kind = 'wall') {
+  function wallBox(x0, z0, x1, z1, h, mats) {
     const g = new T.BoxGeometry(x1 - x0, h, z1 - z0);
     g.translate((x0 + x1) / 2, h / 2, (z0 + z1) / 2);
     const p = g.attributes.position, uv = g.attributes.uv, alongX = x1 - x0 >= z1 - z0, t = alongX ? z1 - z0 : x1 - x0;
     for (let i = 0; i < p.count; i++) {
       const face = Math.floor(i / 4), X = p.getX(i), Y = p.getY(i), Z = p.getZ(i);
       if (face === 2) {
-        if (kind === 'pillar') uv.setXY(i, (X - x0) / (x1 - x0) * .25, (Z - z0) / (z1 - z0));
-        else if (alongX) uv.setXY(i, X / (t * 4), (Z - z0) / t);
+        if (alongX) uv.setXY(i, X / (t * 4), (Z - z0) / t);
         else uv.setXY(i, Z / (t * 4), (X - x0) / t);
       } else if (face === 3) uv.setXY(i, 0, 0);
-      else if (kind === 'pillar') { const u = face < 2 ? (Z - z0) / (z1 - z0) : (X - x0) / (x1 - x0); uv.setXY(i, .3 + u * .4, .015 + Y / h * .97); }
       else uv.setXY(i, (face < 2 ? Z : X) / 60, Y / WALL.h);
     }
     const m = new T.Mesh(g, mats); m.castShadow = true; m.receiveShadow = true; scene.add(m);
     return m;
   }
+  // 나라별 맵 바닥 (디자인팀 src/assets/map/<나라>.webp, 2340×1320 · 가장자리 7% 벽 띠 포함): 싸움터 전체에 한 장으로 깔아요. 없으면 돌바닥 반복
+  R.setFloorMap = name => {
+    R.wantFloor = name;
+    if (!R.floorMesh) return false;
+    const im = name && UI.img[name];
+    if (!im || !im.naturalWidth) { R.floorMesh.material = R.floorBase; return false; }
+    const key = 'floormap|' + name;
+    let m = R.floorMaps?.[key];
+    if (!m) { const t = texOf(im, name); m = new T.MeshLambertMaterial({ map: t }); (R.floorMaps ??= {})[key] = m; }
+    R.floorMesh.material = m;
+    return true;
+  };
   function build() {
     const room = UI.img.room; if (!room || !room.naturalWidth) return false;
     const floorT = repTex('3d/floor'), wallT = repTex('3d/wall'), topT = repTex('3d/wall-top');
-    const pilIm = UI.img['3d/pillar'], archIm = UI.img['3d/door-arch'];
     const roomTex = texOf(room, 'room');
     // 바닥: 돌바닥 텍스처 반복(약 260단위) · 없으면 room 그림
     let floorMat;
-    if (floorT) { floorT.repeat.set(W / 260, H / 260); floorMat = new T.MeshLambertMaterial({ map: floorT }); }
-    else floorMat = new T.MeshLambertMaterial({ map: roomTex });
-    const floor = new T.Mesh(new T.PlaneGeometry(W, H), floorMat);
-    floor.rotation.x = -Math.PI / 2; floor.position.set(W / 2, 0, H / 2); floor.receiveShadow = true; scene.add(floor);
+    if (floorT) { floorT.repeat.set(arenaW / 260, arenaH / 260); floorMat = new T.MeshLambertMaterial({ map: floorT }); }
+    else floorMat = new T.MeshLambertMaterial({ color: 0x403c42 });
+    const floor = R.floorMesh = new T.Mesh(new T.PlaneGeometry(arenaW, arenaH), floorMat);
+    R.floorBase = floorMat;
+    floor.rotation.x = -Math.PI / 2; floor.position.set(arenaW / 2, 0, arenaH / 2); floor.receiveShadow = true; scene.add(floor);
     // 가장자리 어둡게 (방 조명)
-    const vig = new T.Mesh(new T.PlaneGeometry(W, H), new T.MeshBasicMaterial({ map: gradTex([[0, 'rgba(6,5,10,0)'], [.62, 'rgba(6,5,10,.05)'], [1, 'rgba(6,5,10,.55)']], 256, 256), transparent: true, depthWrite: false }));
-    vig.rotation.x = -Math.PI / 2; vig.position.set(W / 2, .3, H / 2); vig.scale.set(1.15, 1.25, 1); vig.renderOrder = -5; scene.add(vig);
+    const vig = new T.Mesh(new T.PlaneGeometry(arenaW, arenaH), new T.MeshBasicMaterial({ map: gradTex([[0, 'rgba(6,5,10,0)'], [.62, 'rgba(6,5,10,.05)'], [1, 'rgba(6,5,10,.55)']], 256, 256), transparent: true, depthWrite: false }));
+    vig.rotation.x = -Math.PI / 2; vig.position.set(arenaW / 2, .3, arenaH / 2); vig.renderOrder = -5; scene.add(vig);
 
     const side = new T.MeshLambertMaterial(wallT ? { map: wallT } : { color: 0x5A5560 });
     const top = new T.MeshLambertMaterial(topT ? { map: topT, color: 0xB4ADBA } : { map: roomTex });
     const mats = [side, side, top, side, side, side];
-    const d = WALL.door, cx = W / 2, cz = H / 2;
-    // 위 벽 (문 자리 비움)
-    wallBox(0, 0, cx - d, WALL.top, WALL.h, mats); wallBox(cx + d, 0, W, WALL.top, WALL.h, mats);
-    // 양옆 벽
-    for (const [x0, x1] of [[0, WALL.side], [W - WALL.side, W]]) {
-      wallBox(x0, WALL.top, x1, cz - d, WALL.h, mats); wallBox(x0, cz + d, x1, WALL.bottom, WALL.h * .6, mats);
-    }
-    // 앞 벽: 낮게 (안이 가려지지 않게)
-    wallBox(0, WALL.bottom, cx - d, H, WALL.low, mats); wallBox(cx + d, WALL.bottom, W, H, WALL.low, mats);
-    for (const x0 of [0, W - WALL.side]) wallBox(x0, WALL.bottom - 40, x0 + WALL.side, WALL.bottom, WALL.low + 10, mats);
-    // 기둥 (room 그림의 기둥 자리) — pillar 그림
-    const pilT = pilIm && pilIm.naturalWidth ? texOf(pilIm, '3d/pillar') : null;
-    const pm = pilT ? new T.MeshLambertMaterial({ map: pilT, alphaTest: .5 }) : side;
-    const pmats = [pm, pm, top, pm, pm, pm];
-    const pil = [[.155, 0], [.305, 0], [.695, 0], [.845, 0], [0, .33], [1, .33]];
-    for (const [u, v] of pil) {
-      const px = u === 0 ? WALL.side / 2 : u === 1 ? W - WALL.side / 2 : W * u, pz = v === 0 ? WALL.top / 2 : H * v;
-      wallBox(px - 11, pz - 11, px + 11, pz + 11, WALL.h + 16, pmats, 'pillar');
-    }
-    // 문: door-arch 그림(아치 + 안쪽 어둠·보라/초록 빛)을 벽 안쪽 면에 세워요 + 바닥에 문 빛
-    const archT = archIm && archIm.naturalWidth ? texOf(archIm, '3d/door-arch') : null;
-    const archMat = archT ? new T.MeshLambertMaterial({ map: archT, transparent: true, alphaTest: .4, side: T.DoubleSide }) : null;
-    const voidMat = new T.MeshBasicMaterial({ color: 0x07060B });
-    const glowMat = new T.MeshBasicMaterial({ map: doorGlowTex(), transparent: true, blending: T.AdditiveBlending, depthWrite: false });
-    // (x, z) = 벽 안쪽 면의 문 가운데, rotY = 방 안쪽을 보게, t = 벽 두께
-    const AW = 108, AH = 70;   // 아치 판: 그림 속 아치 폭(0.785) ≈ 85 → 문 구멍 68을 덮어요. 높이는 벽 위로 조금 솟게 눌러요
-    const door = (x, z, rotY, hgt, t, arch) => {
-      const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = rotY; scene.add(g);
-      const back = new T.Mesh(new T.PlaneGeometry(d * 2, hgt), voidMat); back.position.set(0, hgt / 2, -t * .45); g.add(back);
-      if (arch && archMat) {
-        const a = new T.Mesh(new T.PlaneGeometry(AW, AH), archMat); a.position.set(0, AH / 2 - AH * (1 - .921), 1.5); a.castShadow = true; a.receiveShadow = true; g.add(a);
-      }
-      const fl = new T.Mesh(new T.PlaneGeometry(150, 75), glowMat); fl.rotation.x = -Math.PI / 2; fl.position.set(0, .5, 37); fl.renderOrder = -4; g.add(fl);
-      return g;
-    };
-    door(cx, WALL.top, 0, WALL.h, WALL.top, true);
-    door(WALL.side, cz, Math.PI / 2, WALL.h, WALL.side, true);
-    door(W - WALL.side, cz, -Math.PI / 2, WALL.h, WALL.side, true);
-    door(cx, WALL.bottom, Math.PI, WALL.low, WALL.top, false);
+    wallBox(0, 0, arenaW, y0, WALL.h, mats);
+    wallBox(0, y0, x0, y1, WALL.h, mats);
+    wallBox(x1, y0, arenaW, y1, WALL.h, mats);
+    wallBox(0, y1, arenaW, arenaH, WALL.low, mats);
 
     // 조명: 은은한 환경광 + 왼쪽 위 앞에서 오는 따뜻한 빛 (그림자는 오른쪽 뒤로)
     scene.add(new T.HemisphereLight(0xC9C2DC, 0x3A3346, .62));
     sun = new T.DirectionalLight(0xFFE6C4, .62);
-    sun.position.set(W * .5 - 260, 520, H * .5 + 180); sun.target.position.set(W / 2, 0, H / 2);
+    sun.position.set(arenaW * .5 - 260, 520, arenaH * .5 + 180); sun.target.position.set(arenaW / 2, 0, arenaH / 2);
     scene.add(sun); scene.add(sun.target);
     sun.castShadow = !R.low;
-    const sc = sun.shadow.camera; sc.left = -470; sc.right = 470; sc.top = 380; sc.bottom = -380; sc.near = 100; sc.far = 1400;
+    const sc = sun.shadow.camera; sc.left = -arenaW * .65; sc.right = arenaW * .65; sc.top = arenaH * .85; sc.bottom = -arenaH * .85; sc.near = 100; sc.far = 1400;
     { const big = pixelCap >= 2 && !coarse; sun.shadow.mapSize.set(big ? 2048 : 1024, big ? 2048 : 1024); }   sun.shadow.bias = -0.0015; sun.shadow.normalBias = .6;   // 폰(터치)은 화질 2여도 그림자 맵 1024 유지
     // 불투명한 방 표면이 보이는 픽셀만 스킬 빌보드에 허용해요.
-    arenaMaterials = new Set([floorMat, side, top, pm, voidMat]);
+    arenaMaterials = new Set([floorMat, side, top]);
     if (!R.low) for (const mat of arenaMaterials) {
       Object.assign(mat, { stencilWrite: true, stencilRef: 1, stencilZPass: T.ReplaceStencilOp });
     }
     fitCamera();
-    arenaPath = projectArena();
-    // NDC y <= 벽 뒷변 윗면의 y. 투영 행렬의 y/w 부등식을 월드 평면으로 만들어요.
-    const topNdc = v1.set(W / 2, WALL.h, 0).project(camera).y;
-    effectTopY = (1 - topNdc) * H / 2;
-    const vp = new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements;
-    effectTopPlane.setComponents(topNdc * vp[3] - vp[1], topNdc * vp[7] - vp[5],
-      topNdc * vp[11] - vp[9], topNdc * vp[15] - vp[13]).normalize();
-    return (R.built = true);
+    baseCamera.copy(camera.position);
+    const center = R.unproj(W / 2, H / 2);
+    groundCenter.set(center.x, center.y);
+    // Bound the entire viewport footprint, including its wider far corners.
+    const far = R.unproj(0, 0), near = R.unproj(W, H);
+    cameraBounds.left = -far.x;
+    cameraBounds.right = arenaW - (W - far.x);
+    cameraBounds.back = -far.y;
+    cameraBounds.front = arenaH - near.y;
+    R.resetFollow();
+    R.follow(arenaW / 2, arenaH / 2, 0);
+    R.built = true;
+    if (R.wantFloor) R.setFloorMap(R.wantFloor);
+    return true;
   }
 
   // 카메라: PITCH도로 내려다보며 방 전체(먼 벽 위 ~ 앞 벽)가 화면에 꼭 차게 거리를 맞춰요
   function fitCamera() {
     const th = PITCH * Math.PI / 180, dir = new T.Vector3(0, -Math.sin(th), -Math.cos(th));
     // 먼 벽은 윗면 앞쪽 모서리까지만 (그 위는 HUD 자리라 조금 잘려도 돼요) → 캐릭터가 더 크게
-    const pts = [[WALL.side, WALL.h, WALL.top], [W - WALL.side, WALL.h, WALL.top], [WALL.side * .5, 0, WALL.bottom + 8], [W - WALL.side * .5, 0, WALL.bottom + 8], [W / 2, WALL.h * .6, WALL.top * .5]].map(p => new T.Vector3(...p));
+    const pts = [[42, WALL.h, 46], [W - 42, WALL.h, 46], [21, 0, 360], [W - 21, 0, 360], [W / 2, WALL.h * .6, 23]].map(p => new T.Vector3(...p));
     let zc = H / 2;
     const place = D => { camera.position.set(W / 2, 0, zc).addScaledVector(dir, -D); camera.lookAt(W / 2, 0, zc); camera.updateMatrixWorld(); };
     const ext = () => { let y0 = 9, y1 = -9, xm = 0; for (const p of pts) { v1.copy(p).project(camera); y0 = Math.min(y0, v1.y); y1 = Math.max(y1, v1.y); xm = Math.max(xm, Math.abs(v1.x)); } return { y0, y1, xm }; };
@@ -278,31 +257,29 @@
     camUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
   }
 
-  // 고정 경기 카메라에서 바닥과 벽의 투영 면을 합쳐 2D 효과에도 같은 외곽을 써요.
-  function projectArena() {
-    const path = new Path2D();
-    scene.updateMatrixWorld(true);
-    scene.traverse(mesh => {
-      if (!mesh.isMesh) return;
-      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-      if (!mats.some(mat => arenaMaterials.has(mat))) return;
-      const { index, attributes: { position } } = mesh.geometry;
-      const points = Array.from({ length: position.count }, (_, i) => {
-        v1.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld).project(camera);
-        return [(v1.x + 1) * W / 2, (1 - v1.y) * H / 2];
-      });
-      for (let i = 0; i < index.count; i += 3) {
-        const a = points[index.getX(i)], b = points[index.getX(i + 1)], c = points[index.getX(i + 2)];
-        const cross = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-        if (cross >= 0) continue;
-        path.moveTo(...a); path.lineTo(...b); path.lineTo(...c); path.closePath();
-      }
-    });
-    return path;
-  }
+  R.resetFollow = () => { following = false; };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  R.follow = (x, y, dt, shakeX = 0, shakeY = 0) => {
+    const tx = clamp(x - groundCenter.x, cameraBounds.left, cameraBounds.right);
+    const ty = clamp(y - groundCenter.y, cameraBounds.back, cameraBounds.front);
+    const weight = following ? 1 - Math.exp(-12 * dt) : 1;
+    follow.x += (tx - follow.x) * weight;
+    follow.y += (ty - follow.y) * weight;
+    following = true;
+    camera.position.copy(baseCamera);
+    camera.position.x += clamp(follow.x + shakeX, cameraBounds.left, cameraBounds.right);
+    camera.position.z += clamp(follow.y + shakeY, cameraBounds.back, cameraBounds.front);
+    camera.updateMatrixWorld();
+
+    const topNdc = v1.set(camera.position.x, WALL.h, 0).project(camera).y;
+    effectTopY = clamp((1 - topNdc) * H / 2, 0, H);
+    const vp = viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements;
+    effectTopPlane.setComponents(topNdc * vp[3] - vp[1], topNdc * vp[7] - vp[5],
+      topNdc * vp[11] - vp[9], topNdc * vp[15] - vp[13]).normalize();
+  };
+
   R.clipArena = ctx => {
     ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
-    ctx.clip(arenaPath);
   };
 
   R.clipEffectTop = ctx => {
@@ -385,7 +362,7 @@
       m.material.needsUpdate = true;
     }
     // 효과와 벽 뒤 캐릭터는 깊이를 검사하고, 캐릭터와 효과는 발 위치 순서로 겹쳐요.
-    m.material.depthTest = o.top ? false : (!!o.effect || y < WALL.top + 4);   // top: 항상 맨 앞 (거북선 접촉 불꽃 — QA M20)
+    m.material.depthTest = o.top ? false : (!!o.effect || !!o.depth || y < y0 + 4);   // top: 항상 맨 앞 (거북선 접촉 불꽃 — QA M20)
     m.renderOrder = o.renderOrder ?? (100 + y + (o.orderOffset || 0));
     m.castShadow = o.shadow !== false;
     if (o.alien) alienSprites.push(m);
@@ -451,7 +428,7 @@
   R.backdrop = (t, cw, ch, still) => {
     if (!R.begin()) return false;
     savePos.copy(camera.position); saveQ.copy(camera.quaternion);
-    const a = still ? 0 : Math.sin(t * .12) * .5, r = 760, cxz = [W / 2, H / 2];
+    const a = still ? 0 : Math.sin(t * .12) * .5, r = 760, cxz = [arenaW / 2, arenaH / 2];
     camera.position.set(cxz[0] + Math.sin(a) * r * .55, 520, cxz[1] + Math.cos(a) * r * .55);
     camera.aspect = cw / ch; camera.updateProjectionMatrix(); camera.lookAt(cxz[0], 0, cxz[1]);
     renderer.setViewport(0, 0, view.cw, view.ch); renderer.clear(true, true, !R.low); renderer.render(scene, camera);
@@ -469,11 +446,11 @@
   };
   // 전장 좌표의 화면 점 → 바닥(높이 hgt) 위 점 (마우스 조준)
   const ray = new T.Raycaster(), nd = new T.Vector2();
-  R.unproj = (fx, fy, hgt = 0) => {
+  R.unproj = (fx, fy, hgt = 0, point = {}) => {
     if (!camera) return null;
     nd.set(fx / W * 2 - 1, 1 - fy / H * 2); ray.setFromCamera(nd, camera);
     const o = ray.ray.origin, d = ray.ray.direction; if (Math.abs(d.y) < 1e-4) return null;
-    const k = (hgt - o.y) / d.y; return { x: o.x + d.x * k, y: o.z + d.z * k };
+    const k = (hgt - o.y) / d.y; point.x = o.x + d.x * k; point.y = o.z + d.z * k; return point;
   };
   // 저사양 대응은 세션 안에서만 적용해요. 화면 크기가 바뀌어도 배율을 유지해요.
   R.low = false;

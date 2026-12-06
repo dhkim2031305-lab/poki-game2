@@ -1,9 +1,51 @@
-// 강한 놈만 살아남는 세상 — 게임 본체 (1차)
-// 기준: teams/1-기획/GDD.md · balance.md · monetization.md · texts.md / teams/2-디자인/ui.md · style-guide.md · sound.md
+// 장수 대전 — 게임 본체
+// 대전 규칙: teams/1-기획/GDD.md · balance.md
 // 광고·SDK는 window.Platform 만 불러요.
 (() => {
-  const { COUNTRIES, CURRENCY_MUL, CURRENCY_SYM, BAL, TEMP, FIELD, SKILL_COL } = window.DATA;
+  const { COUNTRIES, CURRENCY_MUL, BAL, TEMP, FIELD: ROOM, DUEL_FIELD: FIELD, SKILL_COL, DUEL } = window.DATA;
   const UI = window.UI, I18N = window.I18N, AUDIO = window.AUDIO, COL = UI.COL;
+  // Convert duel coordinates at the rendering boundary so the original room keeps its wall geometry.
+  const roomRenderer = window.R3D;
+  const roomScale = DUEL.view.h / ROOM.H;
+  const viewW = DUEL.view.w, viewH = DUEL.view.h;
+  const roomPoint = { x: 0, y: 0 };
+  const inRoom = value => value / roomScale;
+  function clipRoom(context, clip) {
+    const transform = context.getTransform();
+    context.scale(roomScale, roomScale);
+    clip(context);
+    context.setTransform(transform);
+  }
+  const R3D = Object.assign(Object.create(roomRenderer), {
+    proj(x, y, height = 0) {
+      const p = roomRenderer.proj(inRoom(x), inRoom(y), inRoom(height));
+      return { x: p.x * roomScale, y: p.y * roomScale, s: p.s };
+    },
+    unproj(x, y, height = 0, point = {}) {
+      const p = roomRenderer.unproj(inRoom(x), inRoom(y), inRoom(height), roomPoint);
+      if (!p) return null;
+      point.x = p.x * roomScale;
+      point.y = p.y * roomScale;
+      return point;
+    },
+    sprite(tex, x, y, height, motion = {}, options = {}) {
+      roomRenderer.sprite(tex, inRoom(x), inRoom(y), inRoom(height),
+        { ...motion, ox: inRoom(motion.ox || 0), oy: inRoom(motion.oy || 0) },
+        { ...options, below: inRoom(options.below || 0), lift: inRoom(options.lift || 0) });
+    },
+    decal(tex, x, y, width, depth, options = {}) {
+      roomRenderer.decal(tex, inRoom(x), inRoom(y), inRoom(width), inRoom(depth),
+        { ...options, lift: inRoom(options.lift || 0) });
+    },
+    blob(x, y, radius, alpha, effect) {
+      roomRenderer.blob(inRoom(x), inRoom(y), inRoom(radius), alpha, effect);
+    },
+    impactLight(x, y, intensity) {
+      roomRenderer.impactLight(inRoom(x), inRoom(y), intensity);
+    },
+    clipArena(context) { clipRoom(context, roomRenderer.clipArena); },
+    clipEffectTop(context) { clipRoom(context, roomRenderer.clipEffectTop); }
+  });
   const SIM_STEP = 1 / 60;
   const ELEM_COAT = {
     skills: {
@@ -136,7 +178,7 @@
   const saveSettings = () => store.set('settings', settings);
   function showWebGLNotice() {
     UI.hits = [];
-    I18N.set(store.get('langPick', null) || I18N.deviceLang());
+    I18N.set(store.get('langPick', null) || 'en');
     const retry = document.createElement('button');
     retry.type = 'button';
     retry.lang = I18N.lang;
@@ -195,17 +237,15 @@
     return;
   }
   AUDIO.enabled = settings.sound;
-  const best = store.get('best', {});     // 나라 key → { rounds, kills }
   let lastCountry = store.get('lastCountry', null);
+  if (Number.isInteger(lastCountry)) lastCountry = COUNTRIES.find(c => c.no === lastCountry + 1)?.key;
   // 언어 (GDD 0-6, 2026-11-26 사용자 "첫화면과 메뉴만 영어"): 나라 고르기 전 화면 = 영어 · 나라 고른 뒤 게임 안 = 그 나라 언어 · 설정 Language로 고르면 그 언어가 모든 화면에 우선
-  const PAUSE_LANG = 'country';   // [확정 2026-11-27 사용자 결정] 일시정지 메뉴 언어: 'country' = 그 나라 언어 · 'en' = 영어로 바꾸려면 이 한 줄만
   let langPick = store.get('langPick', null);   // 플레이어가 고른 언어 (예전 'lang' 저장값은 자동으로 들어간 것도 섞여 있어서 안 써요)
-  const IN_GAME = { loading: 1, play: 1, roundPanel: 1, ending: 1, result: 1, ad: 1 };
+  const IN_GAME = { loading: 1, play: 1, result: 1, ad: 1 };
   function wantLang() {
     if (langPick) return langPick;
-    const c = G.scene === 'loading' ? COUNTRIES[G.sel] : G.country;
+    const c = G.country;
     if (!c || !IN_GAME[G.scene]) return 'en';
-    if (G.scene === 'play' && G.paused && !G.hold && PAUSE_LANG === 'en') return 'en';
     return c.lang;
   }
   const syncLang = () => { const l = wantLang(); if (I18N.lang !== l) I18N.set(l); };
@@ -219,8 +259,8 @@
     W = window.innerWidth; H = window.innerHeight;
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
     U = Math.min(W / 844, H / 390); VW = W / U; VH = H / U; UI.VW = VW; UI.VH = VH;
-    fieldBox.s = Math.min(VW / FIELD.W, VH / FIELD.H);
-    fieldBox.x = (VW - FIELD.W * fieldBox.s) / 2; fieldBox.y = (VH - FIELD.H * fieldBox.s) / 2;
+    fieldBox.s = Math.min(VW / viewW, VH / viewH);
+    fieldBox.x = (VW - viewW * fieldBox.s) / 2; fieldBox.y = (VH - viewH * fieldBox.s) / 2;
     UI.hits = [];
     R3D.resize(W, H, DPR);
     fullscreenControls.style.setProperty('--pause-radius', (22 * U) + 'px');
@@ -234,7 +274,7 @@
   // scene: loading · title · select · play · roundPanel · ending · result · ad
   const G = window.G = {
     t: 0, combatT: 0, scene: 'loading', paused: false, itemPick: null, sel: 0, selScroll: 0, country: null, run: null, hero: null,
-    aliens: [], shots: [], eshots: [], items: [], fx: [], zones: [], marks: [], timers: [], ents: [], parts: [], msgs: [], shake: 0, hurtFlash: 0,
+    fighters: [], structures: [], aliens: [], shots: [], eshots: [], items: [], fx: [], zones: [], marks: [], timers: [], ents: [], parts: [], msgs: [], shake: 0, hurtFlash: 0,
     touchUI: (() => { try { return matchMedia('(pointer: coarse)').matches; } catch { return false; } })(), load: 0, titleHeroes: [], result: null, panel: null, ending: null,   // touchUI: 터치 기기면 첫 터치 전부터 터치 버튼, PC 안내 숨김 (QA F3)
   };
   const fxRand = () => Math.random();   // 화면 효과 전용 — 승패에 영향 없음
@@ -244,12 +284,13 @@
   // 같은 맵 규칙: 라운드마다 같은 순서가 나오게 고정 시드
   const seeded = s => () => { s |= 0; s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
-  // 돈 → 능력치 (balance.md)
-  const stats = (m, c) => {
-    const M = Math.max(0, m), top = c && c.rank === 1 ? BAL.TOP1 : null, F = (0.625 + 0.375 * M / 100) * (top ? top.F : 1), S = (0.7 + 0.3 * M / 100) * (top ? top.S : 1);   // F 공식 0.4+0.6·M → 0.625+0.375·M (사용자 확정 2026-11-25, balance.md)
-    const Fhp = (0.5125 + 0.4875 * M / 100) * (top ? top.F : 1);   // 체력만 반만 되돌리기 (사용자 결정 2026-11-26, 팀장 전달): 공격은 F 그대로
-    return { hp: Math.round(BAL.BASE.hp * Fhp), Fhp, melee: BAL.BASE.melee * F, ranged: BAL.BASE.ranged * F, speed: BAL.BASE.speed * S, F, S };
-  };
+  function duelStats({ rank }) {
+    const { BASE, POWER, SPEED } = DUEL;
+    const F = rank === 1 ? POWER.first : POWER.second - (rank - 2) * (POWER.spread / 28);
+    const S = rank === 1 ? SPEED.first : SPEED.second - (rank - 2) * (SPEED.spread / 28);
+    return { hp: BASE.hp * F, melee: BASE.melee * F, ranged: BASE.ranged * F,
+      speed: BASE.speed * S, F, S, Fhp: F };
+  }
 
   // ---------- 에셋 ----------
   // 첫 로딩은 가볍게 (사용자 결정): 시작·나라 고르기·전투 공통 그림만 먼저, 고른 나라의 8방향 몸·무기는 나라를 고른 뒤
@@ -459,16 +500,14 @@
     if (c.key === 'korea') l.push('skill/prop/korea-2-fire', ...Object.keys(KOREA_ART).map(k => 'skill/seq/' + k));
     else l.push(skillExtra('korea', 'debris'));
     if (c.key === 'netherlands' || (FLY_WEAPON_PROPS && c.key === 'korea')) l.push(CANNONBALL_ART);
-    l.push('alien/grunt-jump', 'alien/boss-jump', 'alien/fx-land');   // 점프 그림 (12차) — 점프하는 졸개·보스만
     return [...new Set(l)];
   }
   function loadAssets() {
     const list = [];
     COUNTRIES.forEach(c => { list.push('hero/' + c.key, 'flag/' + c.iso); });
-    list.push('alien/grunt-dir', 'alien/shooter-dir', 'alien/boss-dir', 'room', 'title-bg', 'fx/slash', 'fx/thrust', 'fx/smash', 'fx/hit', 'fx/death', 'fx/wave',
-      '3d/floor', '3d/wall', '3d/wall-top', '3d/door-arch', '3d/pillar', 'skill/icon-dash', 'skill/icon-area', 'skill/icon-barrage', 'skill/icon-zone'); // title-bg는 없어도 돼요(없으면 코드 돈더미)
+    list.push('room', 'title-bg', 'fx/slash', 'fx/thrust', 'fx/smash', 'fx/hit', 'fx/death', 'fx/wave',
+      '3d/floor', '3d/wall', '3d/wall-top', 'skill/icon-dash', 'skill/icon-area', 'skill/icon-barrage', 'skill/icon-zone'); // title-bg는 없어도 돼요(없으면 코드 돈더미)
     Object.keys(CURRENCY_MUL).forEach(c => list.push('item/' + c));
-    Object.keys(ITEM_CARD.effects).forEach(id => list.push('item/card-' + id));
     return loadList(list, k => { G.load = k; });
   }
 
@@ -477,178 +516,197 @@
   const later = (fn, ms) => laters.push(setTimeout(fn, ms));
   const cancelLater = () => { laters.forEach(clearTimeout); laters = []; AUDIO.cancelPending(); };
 
-  const ITEM_CARD = {
-    limit: 2,
-    strong: 3,
-    fade: .3,
-    effects: {
-      atk: { rate: .08, icon: '⚔' },
-      aspd: { rate: .06, icon: '◷' },
-      small: { size: .7, move: .15, reach: .85, excludes: 'big', icon: '↓' },
-      big: { size: 1.4, reach: 1.3, push: 5, excludes: 'small', icon: '↑' },
-      move: { rate: .05, icon: '➟' },
-      pierce: { hits: 1, strongHits: 2, icon: '➶' },
-      split: { sides: 1, damage: .5, angle: 12 * Math.PI / 180, icon: '⑂' },
-      skill: { extra: 1, icon: '✦' },
-    },
-  };
-  const cardCount = id => G.run.itemCards?.[id] || 0;
   const meleeRange = () => TEMP.MELEE_RANGE * (G.run.itemMods?.reach ?? 1);
 
-  function openItemPick(item) {
-    const m = CURRENCY_MUL[item.cur], r = G.run;
-    const rng = seeded(r.round * 7919 + item.ordinal);
-    const pool = Object.keys(ITEM_CARD.effects);
-    // 먼저 같은 순서로 섞고, 라운드의 선택 기록에 따라 후보를 거릅니다.
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(rng() * (i + 1));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
+  // AI전: 이길수록 센 상대 (GDD 4-10, 사용자 2026-12-06): 내 승수 0 = 나보다 순위 낮은 나라(30위면 같은 나라) · 1 = 내 순위 ±3(1~30 안, 나 빼고) · 2 이상 = 1위
+  function pickAiOpponent(player, wins) {
+    const pick = list => list[Math.floor(Math.random() * list.length)];
+    if (wins >= 2) return COUNTRIES[0];
+    if (wins === 1) return pick(COUNTRIES.filter(c => c !== player && Math.abs(c.rank - player.rank) <= 3));
+    const lower = COUNTRIES.filter(c => c.rank > player.rank);
+    return lower.length ? pick(lower) : player;
+  }
+  function opponentAssets(c) {
+    const names = countryAssets(c), voice = `assets/sound/shout/${String(c.no).padStart(2, '0')}-${c.key}-`;
+    for (const n of [1, 2, 'inv']) AUDIO.load(voice + n + '.mp3');
+    return loadList(names).then(() => { try { R3D.warm(names.filter(name => name.startsWith('skill/'))); } catch {} });
+  }
+
+  function loadMatch(player, opponent) {
+    G.scene = 'loading';
+    G.country = player;
+    G.load = 0;
+    const assets = new Set();
+    for (const c of new Set([player, opponent])) {
+      countryAssets(c).forEach(name => assets.add(name));
+      const voice = `assets/sound/shout/${String(c.no).padStart(2, '0')}-${c.key}-`;
+      for (const n of [1, 2, 'inv']) AUDIO.load(voice + n + '.mp3');
     }
-    const cards = pool.filter(id => cardCount(id) < ITEM_CARD.limit &&
-      !cardCount(ITEM_CARD.effects[id].excludes) && (id !== 'skill' || m >= ITEM_CARD.strong)).slice(0, 3);
-    G.itemPick = { cur: item.cur, m, cards, age: 0, focus: 0, chosen: null, sounds: 0, openedAt: performance.now(), shake: shakeOffset() };
-    UI.hits = [];
+    AUDIO.preload('battle');
+    for (const type of new Set(DUEL.structures.layout.map(([type]) => type))) assets.add('struct/' + type);
+    assets.add('map/' + player.key);   // 맵 = 내 장수 나라 장소 (맵 고르기 화면 전 임시, GDD M-1) · 그림 없으면 loadList가 빼요
+    loadList([...assets], progress => { G.load = progress; }).then(() => {
+      try { R3D.warm([...assets].filter(name => name.startsWith('skill/'))); } catch {}
+      if (G.scene === 'loading') newMatch(player, opponent);
+    });
+  }
+
+  function newFighter(country, index, previous) {
+    const st = duelStats(country), local = index === 0;
+    const spawnX = DUEL.arena.w * (155 / viewW);
+    return {
+      country, st, team: local ? 'A' : 'B', ctrl: local ? 'local' : 'ai', cmd: newCmd(),
+      type: 'hero', entering: false, r: 14 * ACTOR_SCALE, hp: st.hp, max: st.hp, maxHp: st.hp,
+      x: local ? spawnX : FIELD.W - spawnX, y: FIELD.H / 2, dir: { x: local ? 1 : -1, y: 0 },
+      moving: false, walkT: 0, dead: false, deadT: 0, flash: 0, recoil: 0, kb: null,
+      statuses: Object.create(null), inv: 0, skillT: 0, boostT: 0, dash: null, barrage: null,
+      meleeCd: 0, rangedCd: 0, dashCd: 0, dashCount: 0, vx: 0, vy: 0, atkT: 0, hitT: 0,
+      skillsLeft: previous?.skillsLeft ?? [0, DUEL.skillUses, DUEL.skillUses],
+      invuln: DUEL.invulnUses,
+      itemMods: { atk: 1, cooldown: 1, size: 1, reach: 1, move: 1, pierce: 0, split: 0 },
+      lastSkill: previous?.lastSkill ?? -Infinity, observations: []
+    };
+  }
+
+  // The combat routines use G.hero and these run fields for the current attacker.
+  const fighterRunFields = ['st', 'skillsLeft', 'invuln', 'itemMods'];
+  function setFighterContext(f) {
+    G.hero = f;
+    G.country = f.country;
+    for (const key of fighterRunFields) G.run[key] = f[key];
+  }
+
+  function withFighter(f, fn) {
+    const previous = G.hero;
+    if (!f || f === previous) return fn();
+    for (const key of fighterRunFields) previous[key] = G.run[key];
+    setFighterContext(f);
+    try { return fn(); }
+    finally {
+      for (const key of fighterRunFields) f[key] = G.run[key];
+      setFighterContext(previous);
+    }
+  }
+
+  function newMatch(player, opponent) {
+    G.run = { countries: [player, opponent], round: 1, wins: [0, 0], activeT: 0, deciding: false };
+    G.fighters = [];
+    G.result = null;
+    G.paused = G.langOpen = G.surrenderOpen = false;
+    startDuelRound();
+    Platform.gameplayStart();
+  }
+
+  function startDuelRound() {
+    cancelLater();
     clearInput();
+    G.combatT = cleanTime = 0;
+    resetElemCoat();
+    cleanHits.clear();
+    cleanLingering.clear();
+    G.hitstop = G.koreaSlow = G.shake = G.hurtFlash = G.skillFlash = 0;
+    G.kick = G.itemPick = null;
+    G.aliens = []; G.eshots = []; G.items = [];
+    G.shots = []; G.fx = []; G.parts = []; G.zones = []; G.marks = [];
+    G.timers = []; G.ents = []; G.skillBodies = []; G.msgs = [];
+    const r = G.run;
+    G.fighters = r.countries.map((c, index) => newFighter(c, index, G.fighters[index]));
+    setFighterContext(G.fighters[0]);
+    G.structures = DUEL.structures.layout.map(([kind, u, v]) => ({
+      type: 'structure', kind, x: u * FIELD.W, y: v * FIELD.H, r: 32,
+      hp: DUEL.structures.hp, maxHp: DUEL.structures.hp, stage: 0, dead: false, flash: 0, collapse: 0
+    }));
+    roomRenderer.resetFollow();
+    try { roomRenderer.setFloorMap?.('map/' + r.countries[0].key); } catch {}
+    r.phase = 'intro';
+    r.phaseT = DUEL.bannerTime;
+    r.idleT = 0;
+    r.hiddenAt = document.hidden ? performance.now() : null;
+    G.scene = 'play';
+  }
+
+  function finishDuelRound(winner, reason) {
+    const r = G.run;
+    if (winner !== 1) r.wins[0]++;
+    if (winner !== 0) r.wins[1]++;
+    if (winner !== 1) {   // 내가 이긴(또는 비긴) 라운드: 다음 상대를 바꾸고 그림을 미리 받아요 (GDD 4-10)
+      const next = pickAiOpponent(r.countries[0], r.wins[0]);
+      if (next !== r.countries[1]) { r.nextOpponent = next; r.nextLoad = opponentAssets(next); }
+    }
+    r.winner = winner;
+    r.reason = reason;
+    r.phase = 'ko';
+    r.phaseT = DUEL.koTime;
+    clearInput();
+    G.msgs = [];
+    AUDIO.play(reason === 'ko' ? 'kill' : 'button');
+  }
+
+  function advanceDuelRound() {
+    const r = G.run;
+    const tied = r.wins[0] === r.wins[1];
+    if (r.deciding || (Math.max(...r.wins) >= DUEL.wins && !tied)) {
+      finishMatch(r.winner);
+      return;
+    }
+    r.deciding = tied && r.wins[0] >= DUEL.wins;
+    r.round++;
+    if (r.nextOpponent) {   // 바뀐 상대: 새 장수로 (스킬 횟수는 새 장수 것으로 새로)
+      const next = r.nextOpponent, load = r.nextLoad;
+      r.nextOpponent = r.nextLoad = null;
+      r.phase = 'wait';
+      load.then(() => {
+        if (G.run !== r) return;
+        r.countries = [r.countries[0], next];
+        G.fighters = [G.fighters[0]];
+        startDuelRound();
+      });
+      return;
+    }
+    startDuelRound();
+  }
+
+  function finishMatch(winner) {
+    clearInput();
+    cancelLater();
+    G.paused = G.langOpen = G.surrenderOpen = false;
+    G.result = { winner, t: 0 };
+    G.scene = 'result';
     Platform.gameplayStop();
   }
 
-  function chooseItemCard(index) {
-    const pick = G.itemPick;
-    if (pick.age < .3 || pick.chosen != null || !pick.cards[index]) return;
-    pick.chosen = index;
-    pick.choiceAge = 0;
-    AUDIO.play('pickup');
+  async function leaveResult(replay) {
+    const [player, opponent] = G.run.countries;
+    await runAd(cb => Platform.commercialBreak(cb));
+    if (replay) loadMatch(player, pickAiOpponent(player, 0));   // 다시 하기 = 사다리 처음부터 (GDD 4-10)
+    else { G.scene = 'select'; scrollToSel(); }
   }
 
-  function applyItemCard(id, m) {
-    const r = G.run, h = G.hero, mods = r.itemMods, card = ITEM_CARD.effects[id];
-    r.itemCards[id] = cardCount(id) + 1;
-    switch (id) {
-      case 'atk': mods.atk *= 1 + card.rate * m; break;
-      case 'aspd': {
-        const factor = 1 - card.rate * m;
-        mods.cooldown *= factor;
-        h.meleeCd *= factor;
-        h.rangedCd *= factor;
-        break;
-      }
-      case 'small':
-      case 'big':
-        mods.size *= card.size;
-        mods.reach *= card.reach;
-        h.r *= card.size;
-        if (id === 'small') mods.move *= 1 + card.move;
-        break;
-      case 'move': mods.move *= 1 + card.rate * m; break;
-      case 'pierce': mods.pierce += m >= ITEM_CARD.strong ? card.strongHits : card.hits; break;
-      case 'split': mods.split += card.sides; break;
-      case 'skill': {
-        const slot = BAL.SKILL_SHARED || sLeft(1) <= sLeft(2) ? 1 : 2;
-        r.itemSkills[slot] += card.extra;
-        break;
-      }
-    }
-  }
-
-  function updateItemPick(dt) {
-    const pick = G.itemPick;
-    pick.age += dt;
-    while (pick.sounds < pick.cards.length && pick.age >= .12 + pick.sounds * .06) {
-      AUDIO.play('cardDeal');
-      pick.sounds++;
-    }
-    if (pick.chosen == null || (pick.choiceAge += dt) < (reduceMotion ? 0 : .35)) return;
-    applyItemCard(pick.cards[pick.chosen], pick.m);
-    if (G.hero.queuedSkill) G.hero.queuedSkill.expires += performance.now() - pick.openedAt;
-    G.itemPick = null;
-    UI.hits = [];
-    clearInput();
-    if (!G.paused) Platform.gameplayStart();
-  }
-
-  // ---------- 판 · 라운드 ----------
-  function newRun(ci) {
-    G.country = COUNTRIES[ci];
-    G.run = { round: 1, money: G.country.money, skillsLeft: [0, BAL.SKILL_PER_RUN, BAL.SKILL_PER_RUN], kills: 0, reviveUsed: false, rewardedSeen: false, bankrupts: 0, maxRound: 0 };
-    startRound(true);
-  }
-  function startRound(first) {
-    clearInput();
-    G.combatT = 0;
-    cleanTime = 0;
-    resetElemCoat();
-    G.skillBodies = [];
-    cleanHits.clear();
-    cleanLingering.clear();
-    G.koreaSlow = 0; G.itemPick = null;
-    const r = G.run, c = G.country, wave = BAL.WAVES[r.round - 1], st = stats(r.money, c);
-    r.wave = wave; r.st = st; r.roundT = 0; r.spawned = 0; r.grunts = 0; r.jumpers = 0; r.spawnT = 0.8; r.killsRound = 0; r.bossSpawned = false;
-    r.itemIdx = 0; r.invuln = BAL.INVULN_PER_ROUND; r.clearT = -1; r.rng = seeded(r.round * 7919 + 13);
-    r.itemCards = {}; r.itemCardsFade = null;
-    r.itemSkills = [0, 0, 0];
-    r.itemMods = { atk: 1, cooldown: 1, size: 1, reach: 1, move: 1, pierce: 0, split: 0 };
-    G.hero = {
-      country: G.country, st, team: 'A', ctrl: 'local', cmd: newCmd(),
-      x: FIELD.W / 2, y: FIELD.H / 2 + 30, r: 14 * ACTOR_SCALE, hp: st.hp, maxHp: st.hp, dir: { x: 1, y: 0 }, moving: false, walkT: 0,
-      inv: 0, skillT: 0, dash: null, barrage: null, meleeCd: 0, rangedCd: 0, atkT: 0, dead: false, deadT: 0, hitT: 0,
-    };
-    G.fighters = [G.hero];   // 대전에서는 여기에 장수 여럿
-    G.aliens = []; G.shots = []; G.eshots = []; G.items = []; G.fx = []; G.parts = []; G.zones = []; G.marks = []; G.timers = []; G.ents = [];
-    G.msgs = G.msgs.filter(m => m.keep);
-    G.msgs.push({ text: t_('ui.03', { n: r.round }), t: 1.4, big: true });
-    if (first && r.round === 1 && !G.touchUI) G.msgs.push({ text: t_('x.keys'), t: 3, hint: true });
-    G.scene = 'play'; G.paused = false;
-    Platform.gameplayStart();
-  }
-  const remaining = () => G.run.wave.n + 1 - G.run.killsRound;
-
-  function spawnAlien(type) {
-    const r = G.run, w = r.wave, d = FIELD.doors[Math.floor(r.rng() * 4)], j = (r.rng() - .5) * 40;
-    const a = {
-      team: 'X', type, x: d.x + (d.dx ? 0 : j), y: d.y + (d.dy ? 0 : j), dx: d.dx, dy: d.dy, entering: true,
-      hp: type === 'boss' ? w.boss : w.hp, max: type === 'boss' ? w.boss : w.hp,
-      speed: w.speed * (type === 'boss' ? TEMP.BOSS_SPEED_MUL : type === 'shooter' ? 0.9 : 1),
-      flash: 0, shootT: type === 'boss' ? 2 : 1 + r.rng(), seed: r.rng() * 10, vx: 0, kb: { x: 0, y: 0 }, recoil: 0,
-    };
-    a.r = (type === 'boss' ? 38 : 15) * actorScale(a);
-    // 점프 (GDD 0-11): 3라운드부터 졸개 일부(라운드별 수, 졸개 2마리 중 1마리), 4라운드부터 보스 — 모든 나라가 같은 순서
-    const J = TEMP.JUMP, BJ = TEMP.BOSS_JUMP;
-    if (type === 'grunt') { if (r.grunts++ % 2 === 0 && r.jumpers < J.n[r.round - 1]) { r.jumpers++; a.jumpCfg = J; a.jumpT = J.gap[r.round - 1]; } }
-    else if (type === 'boss' && r.round >= BJ.from) { a.jumpCfg = BJ; a.jumpT = BJ.gap * .5; }
-    G.aliens.push(a);
-  }
-
-  function updateSpawns(dt) {
-    const r = G.run, w = r.wave;
-    r.spawnT -= dt;
-    const alive = G.aliens.filter(a => a.type !== 'boss').length;
-    if (r.spawned < w.n && r.spawnT <= 0 && alive < TEMP.MAX_ALIVE) {
-      const shooter = r.round >= 2 && r.spawned % TEMP.SHOOTER_EVERY === TEMP.SHOOTER_EVERY - 1;
-      spawnAlien(shooter ? 'shooter' : 'grunt'); r.spawned++; r.spawnT = TEMP.SPAWN_GAP[r.round - 1];
-    }
-    // 보스: 그 라운드 외계인이 절반 남았을 때
-    if (!r.bossSpawned && r.killsRound >= Math.ceil(w.n / 2)) { r.bossSpawned = true; spawnAlien('boss'); r.bossAt = r.roundT; AUDIO.sfxFile('assets/sound/bgm/sfx-boss-thunder.mp3'); }   // 보스 등장: 천둥 한 번 → 이어서 보스 곡
-    // 화폐: 모든 나라 같은 시간·자리·종류
-    if (r.itemIdx < BAL.ITEMS_PER_ROUND && r.roundT >= TEMP.ITEM_TIMES[r.itemIdx]) {
-      const sp = TEMP.ITEM_SPOTS[((r.round - 1) * 2 + r.itemIdx) % TEMP.ITEM_SPOTS.length], f = FIELD.floor;
-      const cur = TEMP.ITEM_CURS[r.round - 1][r.itemIdx];
-      G.items.push({ cur, ordinal: r.itemIdx + 1, x: f.x0 + (f.x1 - f.x0) * sp[0], y: f.y0 + (f.y1 - f.y0) * sp[1], life: BAL.ITEM_LIFE });
-      r.itemIdx++;
-    }
-  }
-
-  // ---------- 입력 ----------
   function newCmd() { return { mx: 0, my: 0, melee: false, ranged: false, aimX: null, aimY: null, acts: [] }; }   // 조종 명령 한 칸 (사람·AI·온라인 모두 같은 모양)
   let localActs = [];
+  let lastMoveTap = null, joyAtEdge = false, playerActivity = false;
+  const moveKeys = { KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0],
+    KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1] };
+  const acceptsCombatInput = () => G.scene === 'play' && G.run.phase === 'fight' && !G.paused;
+
+  function moveTap(x, y, now) {
+    if (lastMoveTap && now - lastMoveTap.time <= DUEL.dash.tapTime && x * lastMoveTap.x + y * lastMoveTap.y > .7) {
+      localActs.push({ k: 'dash', x, y });
+      lastMoveTap = null;
+    } else lastMoveTap = { x, y, time: now };
+  }
+
   const keys = new Set();
   const input = { mx: 0, my: 0, melee: false, ranged: false, mMelee: false, mRanged: false };
-  const mouse = { on: false, x: 0, y: 0, gx: 0, gy: 0 };   // x·y = 조준(가슴 높이) · gx·gy = 커서가 가리키는 바닥 점 (스킬 자리, GDD 0-17)
+  const mouse = { on: false, sx: 0, sy: 0, x: 0, y: 0, gx: 0, gy: 0 };   // x·y = 조준(가슴 높이) · gx·gy = 커서가 가리키는 바닥 점 (스킬 자리, GDD 0-17)
   let aim = null;   // 폰 스킬 버튼 끌기 { n, id, b, drag, cancel, t: 바닥 점 } (GDD 0-17)   // 전장 좌표의 마우스 커서 (마우스로 조준할 때)
   const joy = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
   const held = { melee: new Set(), ranged: new Set() };
   const buf = { melee: 0, ranged: 0 };   // 누른 것을 0.1초 기억 (히트스톱 중 짧은 탭)   // 버튼을 누르고 있는 손가락들
   // 폰 오른쪽 (GDD 0-18, 디자인 e2f8c4d): 큰 원 중심 (VW−130, VH−130) 반지름 56 · 화살표 66×66은 원 테두리에서 4 띄워 바깥으로 (중심까지 56 + 4 + 33)
-  const STICK_R = 56, ARROW = 66;
+  const UIK = .85, UIA = .7;
+  const STICK_R = 56 * UIK, ARROW = 66 * UIK, JOY_R = 52 * UIK;
+  const CANCEL_PAD = 14 * UIK;
   // 안전 영역 (아이폰 가로의 둥근 모서리·홈 막대, QA M15): env(safe-area-inset-*)를 읽고, 0이면 최소 12px [제안]. 테스트: ?safe=왼,위,오른,아래 (CSS px)
   const SAFE_MIN = 12;
   const safeProbe = (() => { try { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.appendChild(d); return d; } catch { return null; } })();
@@ -665,7 +723,7 @@
   G.safeArea = safeArea;   // 테스트용
   const btnPos = () => {
     // 오른쪽 무리: 스킬2 취소 원(화살표 중심 + 33 + 14)과 아래 무적 화살표가 안전 영역 안에 들어오게 (QA M14·M15)
-    const S = safeArea(), d = STICK_R + 4 + ARROW / 2, r = ARROW / 2, cx = VW - S.r - (d + r + 14), cy = VH - S.b - (d + r);
+    const S = safeArea(), d = STICK_R + 4 * UIK + ARROW / 2, r = ARROW / 2, cx = VW - S.r - (d + r + CANCEL_PAD), cy = VH - S.b - (d + r);
     return {
       stick: { x: cx, y: cy, r: STICK_R },
       melee: { x: cx + d, y: cy, r, a: 0 },
@@ -689,41 +747,54 @@
     const fb = fieldBox; let x = (p.x - fb.x) / fb.s, y = (p.y - fb.y) / fb.s;
     return R3D.unproj(x, y) ?? { x, y };
   }
-  // 테스트용: 바닥 점 → 화면(가상) 좌표 · 마우스 상태
-  // 스킬 조준 (사용자 "스킬은 버튼 꾹 누르면 원하는 방향으로"): 장수 화면 자리 + 손가락이 움직인 만큼 × 3 → 바닥 점. 엄지를 조금만 움직여도 전장 대부분에 닿아요 [제안 3배]
-  const AIM_GAIN = 3, AIM_HOLD = .2;
-  const aimPoint = a => { const h = G.hero, hs = G.dbgField(h.x, h.y); return toGround({ x: hs.x + a.dp.x * AIM_GAIN, y: hs.y + a.dp.y * AIM_GAIN }); };
+  const AIM_HOLD = .2, AIM_JOY = 60, AIM_RANGE = DUEL.skillReach, AIM_AUTO = 10;
+  function clampAim(x, y) {
+    const f = FIELD.floor;
+    return { x: clamp(x, f.x0 + 12, f.x1 - 12), y: clamp(y, f.y0 + 22, f.y1) };
+  }
+
+  function aimPoint(a) {
+    if (Math.hypot(a.dp.x, a.dp.y) <= AIM_AUTO) {
+      const target = autoTarget();
+      return clampAim(target.x, target.y);
+    }
+    const h = G.hero, origin = G.dbgField(h.x, h.y);
+    const vx = a.p0.x + a.dp.x - a.b.x, vy = a.p0.y + a.dp.y - a.b.y;
+    const distance = Math.hypot(vx, vy);
+    if (!distance) return clampAim(h.x, h.y);
+    const probe = toGround({ x: origin.x + vx / distance * 40, y: origin.y + vy / distance * 40 });
+    const dx = probe.x - h.x, dy = probe.y - h.y, length = Math.hypot(dx, dy) || 1;
+    const reach = AIM_RANGE * Math.min(1, distance / AIM_JOY);
+    return clampAim(h.x + dx / length * reach, h.y + dy / length * reach);
+  }
   G.dbgField = (x, y) => { const fb = fieldBox; if (R3D.built) { const q = R3D.proj(x, y); return { x: fb.x + q.x * fb.s, y: fb.y + q.y * fb.s }; } return { x: fb.x + x * fb.s, y: fb.y + y * fb.s }; };
   G.dbgMouse = () => mouse; G.dbgAim = () => aim; G.dbgMoveTo = () => moveTo;
+  G.dbgBtns = () => { try { return btnPos(); } catch { return null; } };   // 시험용: 터치 버튼 자리 (가상 좌표)
   cv.addEventListener('pointerdown', e => {
     e.preventDefault(); AUDIO.unlock();
     if (e.pointerType !== 'mouse') { G.touchUI = true; mouse.on = false; }
     const p = toV(e);
     if (R3D.lost || G.scene === 'ad' || portrait()) return;
-    if (G.itemPick) {
-      const id = UI.hitAt(p.x, p.y);
-      if (e.button === 0 && id?.startsWith('item:')) chooseItemCard(Number(id.slice(5)));
-      return;
-    }
     try { cv.setPointerCapture(e.pointerId); } catch {}
-    let id = UI.hitAt(p.x, p.y);
-    if (id === 'pause' && e.pointerType === 'mouse') id = null;   // 마우스 클릭은 언제나 공격 (GDD 0-14) — 터치 겸용 PC에서도
+    const id = UI.hitAt(p.x, p.y);
+    if (G.surrenderOpen && id !== 'surrender:yes' && id !== 'surrender:no') return;
     if (id) { if (id.startsWith('card:')) { drag = { id: e.pointerId, y0: p.y, s0: G.selScroll, moved: false, card: id }; return; } AUDIO.play('button'); return action(id); }
     if (G.scene === 'select' && p.x < VW * .6 && p.y > VH * .18) { drag = { id: e.pointerId, y0: p.y, s0: G.selScroll, moved: false }; return; }
-    if (G.scene !== 'play' || G.paused) return;
+    if (!acceptsCombatInput()) return;
+    playerActivity = true;
     if (e.pointerType === 'mouse') { mouseButtons(e); return; }   // 좌클릭 = 치기, 우클릭 = 쏘기
     const B = btnPos();
     // 처음 닿은 자리로만 정해요 (GDD 0-18): 화살표 → 그 동작 · 큰 원 안 → 쏘기 손잡이 · 왼쪽 절반 → 이동
     for (const k of ['melee', 'skill', 'skill2', 'invuln']) {
       const b = B[k];
-      if (Math.abs(p.x - b.x) < b.r + 4 && Math.abs(p.y - b.y) < b.r + 4) {
+      if (Math.abs(p.x - b.x) < b.r + 4 * UIK && Math.abs(p.y - b.y) < b.r + 4 * UIK) {
         if (k === 'skill' || k === 'skill2') { const n = k === 'skill' ? 1 : 2; if (sLeft(n) > 0 && !aim && !(n === 2 && G.hero?.skillBattery?.firing())) aim = { n, id: e.pointerId, b, drag: false, cancel: false, left: false, t: null, t0: e.timeStamp / 1000, p0: { x: p.x, y: p.y }, dp: { x: 0, y: 0 } }; }   // 끌어서 자리 고르기 (GDD 0-17)
         else if (k === 'invuln') localActs.push({ k: 'invuln' });
         else if (!normalAttackLocked() && mArrow.id == null) { mArrow.id = e.pointerId; mArrow.x0 = p.x; mArrow.y0 = p.y; mArrow.dir = null; held.melee.add(e.pointerId); input.melee = true; buf.melee = 0.1; }
         return;
       }
     }
-    if (rstick.id == null && Math.hypot(p.x - B.stick.x, p.y - B.stick.y) < B.stick.r + 4) {
+    if (rstick.id == null && Math.hypot(p.x - B.stick.x, p.y - B.stick.y) < B.stick.r + 4 * UIK) {
       if (!normalAttackLocked()) { rstick.id = e.pointerId; rstick.x = rstick.y = 0; }
       return;
     }
@@ -766,28 +837,29 @@
   function mouseButtons(e) {
     // 브라우저가 커서를 안 움직였는데도 보내는 이동 신호(예: 페이지를 띄울 때 0,0)는 조준으로 치지 않아요
     if (e.type === 'pointermove' && !mouse.on && !e.movementX && !e.movementY && !e.buttons) return;
-    const on = G.scene === 'play' && !G.paused && !G.hero.dead;
+    const p = toV(e);
+    mouse.sx = p.x; mouse.sy = p.y; mouse.on = true;
+    updateMouseGround();
+    const on = acceptsCombatInput();
+    if (on && (e.movementX || e.movementY || e.buttons)) playerActivity = true;
     const b = on ? e.buttons & 3 : 0, prev = MC.b, now = (e.timeStamp || performance.now()) / 1000; MC.b = b;
     MC.mute &= b;                                     // 손을 떼면 막아 둔 버튼이 풀려요
     const pressed = b & ~prev;
     if (e.type === 'pointermove' && e.button === -1) MC.mute |= pressed;   // 초기화 전에 누른 버튼은 뗄 때까지 대기
     else for (const bit of [1, 2]) if (pressed & bit) pressBtn(bit, now);
     mouseHeld();
-    const p = toV(e), fb = fieldBox;
-    mouse.x = (p.x - fb.x) / fb.s; mouse.y = (p.y - fb.y) / fb.s; mouse.on = true;
-    mouse.gx = mouse.x; mouse.gy = mouse.y;
-    const q = R3D.unproj(mouse.x, mouse.y);
-    if (q) { mouse.x = q.x; mouse.y = q.y - 24; mouse.gx = q.x; mouse.gy = q.y; }   // 커서가 가리키는 바닥 점 (조준은 가슴 높이 기준이라 −24)
+  }
+  const mouseGround = { x: 0, y: 0 };
+  function updateMouseGround() {
+    if (!mouse.on) return;
+    const fb = fieldBox, x = (mouse.sx - fb.x) / fb.s, y = (mouse.sy - fb.y) / fb.s;
+    const q = R3D.unproj(x, y, 0, mouseGround);
+    mouse.x = mouse.gx = q ? q.x : x;
+    mouse.gy = q ? q.y : y;
+    mouse.y = q ? q.y - 24 : y;
   }
   cv.addEventListener('pointermove', e => {
     const p = toV(e);
-    if (G.itemPick) {
-      if (e.pointerType === 'mouse') {
-        const id = UI.hitAt(p.x, p.y);
-        if (id?.startsWith('item:')) G.itemPick.focus = Number(id.slice(5));
-      }
-      return;
-    }
     if (e.pointerType === 'mouse') mouseButtons(e);
     if (drag && drag.id === e.pointerId) {
       if (Math.abs(p.y - drag.y0) > 6) drag.moved = true;
@@ -796,37 +868,47 @@
     }
     if (tapP && tapP.id === e.pointerId && Math.hypot(p.x - tapP.x, p.y - tapP.y) > TAP_D) tapP.moved = true;
     if (rstick.id === e.pointerId) {   // 오른쪽 손잡이: 밀면 그 방향으로 쏘기
-      const B = btnPos(); let dx = (p.x - B.stick.x) / 40, dy = (p.y - B.stick.y) / 40; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
+      const B = btnPos(); let dx = (p.x - B.stick.x) / (40 * UIK), dy = (p.y - B.stick.y) / (40 * UIK); const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
       rstick.x = dx; rstick.y = dy; return;
     }
-    if (mArrow.id === e.pointerId) { const dx = p.x - mArrow.x0, dy = p.y - mArrow.y0, l = Math.hypot(dx, dy); mArrow.dir = l > 14 ? { x: dx / l, y: dy / l } : null; return; }   // → 치기를 끌면 끈 방향
+    if (mArrow.id === e.pointerId) { const dx = p.x - mArrow.x0, dy = p.y - mArrow.y0, l = Math.hypot(dx, dy); mArrow.dir = l > 14 * UIK ? { x: dx / l, y: dy / l } : null; return; }   // → 치기를 끌면 끈 방향
     if (aim && aim.id === e.pointerId) {   // 스킬 버튼 끌기: 버튼 둘레(취소 원) 밖으로 나가면 조준, 다시 들어오면 취소 상태
-      const inC = Math.hypot(p.x - aim.b.x, p.y - aim.b.y) < aim.b.r + 14;
-      if (!inC) { aim.left = true; aim.drag = true; }
+      const inC = Math.hypot(p.x - aim.b.x, p.y - aim.b.y) < aim.b.r + CANCEL_PAD;
+      if (!inC) aim.left = true;
       aim.dp = { x: p.x - aim.p0.x, y: p.y - aim.p0.y };
       const was = aim.cancel; aim.cancel = aim.left && inC;   // 한 번 나갔다가 버튼 위로 돌아오면 취소
       if (aim.cancel && !was) { try { navigator.vibrate && navigator.vibrate(10); } catch {} }
-      aim.t = aimPoint(aim); return;
+      return;
     }
     if (joy.id === e.pointerId) {
-      let dx = p.x - joy.ox, dy = p.y - joy.oy; const d = Math.hypot(dx, dy), R = 52;
+      let dx = p.x - joy.ox, dy = p.y - joy.oy; const d = Math.hypot(dx, dy), R = JOY_R;
       if (d > R) { joy.ox = p.x - dx / d * R; joy.oy = p.y - dy / d * R; dx = dx / d * R; dy = dy / d * R; } // 손잡이를 따라 기준점도 끌려와요
       joy.x = dx / R; joy.y = dy / R;
+      if (d >= R * .95 && !joyAtEdge && acceptsCombatInput()) {
+        moveTap(dx / Math.hypot(dx, dy), dy / Math.hypot(dx, dy), e.timeStamp / 1000);
+        joyAtEdge = true;
+      } else if (d < R * .6) joyAtEdge = false;
     }
   });
   const release = (e, tap) => {
     AUDIO.unlock();   // iOS 사파리는 손을 뗄 때(터치 끝)에야 소리를 켜 주기도 해요
-    if (G.itemPick) return;
     if (e.pointerType === 'mouse') { MC.b = e.buttons & 3; MC.mute &= MC.b; mouseHeld(); }
     if (drag && drag.id === e.pointerId) { if (tap && !drag.moved && drag.card) { AUDIO.play('button'); action(drag.card); } drag = null; }
-    if (joy.id === e.pointerId) { joy.id = null; joy.x = joy.y = 0; }
+    if (joy.id === e.pointerId) { joy.id = null; joy.x = joy.y = 0; joyAtEdge = false; }
     if (rstick.id === e.pointerId) { rstick.id = null; rstick.x = rstick.y = 0; }
     if (tapP && tapP.id === e.pointerId) {   // 톡이면 그 바닥 지점으로 (다시 톡하면 바뀌어요)
       const tp = tapP; tapP = null;
       if (tap && !tp.moved && e.timeStamp / 1000 - tp.t < TAP_T && G.scene === 'play' && !G.paused && G.hero) { const f = FIELD.floor, q = toGround(toV(e)); moveTo = { x: clamp(q.x, f.x0 + 12, f.x1 - 12), y: clamp(q.y, f.y0 + 22, f.y1), t0: G.t, stuck: 0 }; }   // 외계인 위를 톡해도 그냥 그 자리로 (GDD 0-19, 자동 공격 없음)
     }
     if (mArrow.id === e.pointerId) { mArrow.id = null; mArrow.dir = null; }
-    if (aim && aim.id === e.pointerId) { const a = aim; aim = null; if (tap && G.scene === 'play' && !G.paused) { if (!a.drag || !a.cancel) localActs.push({ k: 'skill', n: a.n, target: a.drag && Math.hypot(a.dp.x, a.dp.y) > 10 ? a.t : undefined }); } }   // 톡 = 가까운 외계인 · 끌어서 놓기 = 그 자리 · 취소 원에서 놓기 = 안 씀(횟수 그대로)
+    if (aim && aim.id === e.pointerId) {
+      const a = aim;
+      aim = null;
+      if (tap && acceptsCombatInput() && !a.cancel) {
+        const target = a.t ?? (Math.hypot(a.dp.x, a.dp.y) > AIM_AUTO ? aimPoint(a) : autoTarget());
+        localActs.push({ k: 'skill', n: a.n, target });
+      }
+    }
     for (const k of ['melee', 'ranged']) { held[k].delete(e.pointerId); input[k] = held[k].size > 0; }
   };
   cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') mouse.on = false; });
@@ -836,6 +918,7 @@
   // 모든 입력 풀기 (광고 앞뒤, 창을 벗어날 때, 화면을 돌릴 때)
   function clearInput() {
     localActs.length = 0;
+    lastMoveTap = null; joyAtEdge = playerActivity = false;
     MC.b = MC.mute = 0; MC.pend = null;
     MC.last[1] = MC.last[2] = MC.down[1] = MC.down[2] = -9;
     buf.melee = buf.ranged = 0;
@@ -927,22 +1010,23 @@
     if (GAME_KEYS.includes(e.code)) e.preventDefault();   // 페이지 스크롤 막기
     if (R3D.lost || G.scene === 'ad' || portrait()) return;
     AUDIO.unlock();
-    if (G.itemPick) {
-      const pick = G.itemPick;
-      if (e.repeat || pick.age < .3) return;
-      if (e.code === 'Escape') return setPause(!G.paused);
-      if (pick.chosen != null) return;
-      if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
-        pick.focus = (pick.focus + (e.code === 'ArrowLeft' ? -1 : 1) + pick.cards.length) % pick.cards.length;
-      } else if (e.code === 'Enter') chooseItemCard(pick.focus);
-      else if (/^(Digit|Numpad)[123]$/.test(e.code)) chooseItemCard(Number(e.code.slice(-1)) - 1);
-      return;
+    if (G.scene === 'play') {
+      if (e.code === 'Escape' && !e.repeat) {
+        if (G.surrenderOpen) action('surrender:no');
+        else setPause(!G.paused);
+      } else if (G.surrenderOpen && e.code === 'Enter' && !e.repeat) action('surrender:yes');
+      if (!acceptsCombatInput() || e.code === 'Escape') return;
     }
+    if (acceptsCombatInput() && GAME_KEYS.includes(e.code)) playerActivity = true;
     if ((e.code === 'KeyJ' || e.code === 'KeyK') && (e.repeat || normalAttackLocked())) return;
     keys.add(e.code);
     if (e.repeat) return;
+    if (acceptsCombatInput() && moveKeys[e.code]) {
+      readMove();
+      const length = Math.hypot(input.mx, input.my);
+      if (length) moveTap(input.mx / length, input.my / length, e.timeStamp / 1000);
+    }
     if (e.code === 'Escape') {   // 설정 창은 ESC로만 (사용자 "세팅창 esc 누르기전까지 나오지 않게해", 2026-11-25) — P는 스킬 키 L·; 옆이라 뺐어요
-      if (G.scene === 'play') { if (G.hold) { G.hold = false; return; } return setPause(!G.paused); }   // 조용히 멈춘 상태면 ESC로 설정 창을 열어요
       if (G.scene === 'select') return action('back');
     }
     const ok = e.code === 'Enter' || e.code === 'Space';
@@ -959,11 +1043,18 @@
     } else if (G.scene === 'result' && G.result.t > 0.6) { if (ok) action('restart'); if (e.code === 'Escape') action('quit'); }
   });
   window.addEventListener('keyup', e => keys.delete(e.code));
-  // 창·탭을 벗어나면 설정 창 없이 조용히 멈추고(G.hold), 돌아오면 그대로 이어가요
-  const hold = () => { clearInput(); mouse.on = false; if (G.scene === 'play' && !G.paused) { setPause(true); G.hold = true; } };
-  const unhold = () => { if (G.hold && !document.hidden) { G.hold = false; setPause(false); } };
-  window.addEventListener('blur', hold); window.addEventListener('focus', unhold);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) hold(); else unhold(); });
+  function releaseFocusInput() { clearInput(); mouse.on = false; }
+  window.addEventListener('blur', releaseFocusInput);
+  document.addEventListener('visibilitychange', () => {
+    if (G.scene === 'play') {
+      if (document.hidden) G.run.hiddenAt = performance.now();
+      else {
+        checkHiddenForfeit(G.run);
+        G.run.hiddenAt = null;
+      }
+    }
+    if (document.hidden) releaseFocusInput();
+  });
 
   function readMove() {
     let x = 0, y = 0;
@@ -978,8 +1069,10 @@
   }
 
   function readLocalCmd(h, frozen) {
+    if (G.paused) { h.cmd = newCmd(); return; }
     const cmd = h.cmd;
-    cmd.aimX = mouse.on ? mouse.gx : null; cmd.aimY = mouse.on ? mouse.gy : null;
+    cmd.aimX = mouse.on && !G.touchUI ? mouse.gx : null;
+    cmd.aimY = mouse.on && !G.touchUI ? mouse.gy : null;
     cmd.acts = localActs; localActs = [];
     if (frozen) return;
     readMove();
@@ -992,10 +1085,10 @@
   const localStick = h => h.ctrl === 'local' && rstick.id != null && Math.hypot(rstick.x, rstick.y) > .3;
 
   function setPause(p) {
-    if (G.scene !== 'play') return;
-    G.paused = p; G.langOpen = false; if (!p) G.hold = false;
-    if (p) { Platform.gameplayStop(); clearInput(); }
-    else if (!G.itemPick) Platform.gameplayStart();
+    if (G.scene !== 'play' || G.paused === p) return;
+    G.paused = p;
+    G.langOpen = G.surrenderOpen = false;
+    clearInput();
   }
 
   // ---------- 버튼 동작 ----------
@@ -1007,89 +1100,98 @@
     if (id.startsWith('lang:')) { I18N.set(id.slice(5)); langPick = I18N.lang; store.set('langPick', langPick); G.langOpen = false; return; }   // 고른 언어가 모든 화면에 우선 (GDD 0-6)
     switch (G.scene) {
       case 'title':
-        if (id === 'start') { G.scene = 'select'; G.sel = lastCountry != null ? lastCountry : 0; scrollToSel(); }
+        if (id === 'start') { G.scene = 'select'; G.sel = Math.max(0, COUNTRIES.findIndex(c => c.key === lastCountry)); scrollToSel(); }
         break;
       case 'select':
         if (id === 'back') G.scene = 'title';
         if (id.startsWith('card:')) { const i = +id.slice(5); if (i === G.sel && G.touchUI) action('confirm'); else G.sel = i; }
         if (id === 'confirm') {
-          lastCountry = G.sel; store.set('lastCountry', G.sel);
-          // 고른 나라의 몸·무기 그림을 불러온 뒤 시작 (이미 있으면 바로)
-          const ci = G.sel; G.scene = 'loading'; G.load = 0;
-          { const c = COUNTRIES[ci], v = `assets/sound/shout/${String(c.rank).padStart(2, '0')}-${c.key}-`; AUDIO.load(v + '1.mp3'); AUDIO.load(v + '2.mp3'); AUDIO.preload('battle'); }   // 외침 목소리 미리 받기 (없으면 조용히)
-          const assets = countryAssets(COUNTRIES[ci]);
-          loadList(assets, k => { G.load = k; }).then(() => {
-            try { R3D.warm(assets.filter(n => n.startsWith('skill/'))); } catch {}
-            if (G.scene === 'loading') newRun(ci);
-          });
+          lastCountry = COUNTRIES[G.sel].key; store.set('lastCountry', lastCountry);
+          loadMatch(COUNTRIES[G.sel], pickAiOpponent(COUNTRIES[G.sel], 0));   // 첫 상대: 나보다 순위 낮은 나라 (GDD 4-10)
         }
         break;
       case 'play':
         if (id === 'pause') setPause(!G.paused);
         if (id === 'resume') setPause(false);
-        if (id === 'exit') { setPause(false); Platform.gameplayStop(); cancelLater(); G.scene = 'select'; }
+        if (id === 'surrender' && G.paused) { G.surrenderOpen = true; G.langOpen = false; }
+        if (id === 'surrender:no') G.surrenderOpen = false;
+        if (id === 'surrender:yes' && G.surrenderOpen) finishMatch(1);
         break;
       case 'result':
-        if (id === 'restart') restart();
-        if (id === 'quit') { cancelLater(); G.scene = 'title'; G.titleHeroes = []; }   // 종료: 광고 없이 시작 화면으로
-        if (id === 'revive') rewardedRevive();
-        if (id === 'bankruptGo') rewardedBankrupt();
+        if (id === 'restart' || id === 'quit') leaveResult(id === 'restart');
         break;
     }
   }
 
   // ---------- 광고 (monetization.md) ----------
   // 광고 공통: 들어가기 전 입력 풀고 소리 끄기 → 실패·예외·응답 없음도 처리 → 끝나면 꼭 소리·입력 복구
-  let adToken = 0;
-  const AD_TIMEOUT = 90000;   // 광고가 끝 신호를 안 보내면 90초 뒤 포기하고 게임으로 돌아와요
+  const AD_TIMEOUT = 90000;   // 광고가 끝 신호를 안 보내면 90초 뒤 포기하고 돌아와요
   async function runAd(call) {
-    const my = ++adToken;
-    G.scene = 'ad'; clearInput(); AUDIO.setAdMute(true);
-    let res = false;
+    G.scene = 'ad';
+    clearInput();
+    AUDIO.setAdMute(true);
+    let active = true, timeout;
     try {
-      res = await Promise.race([
-        Promise.resolve().then(() => call(() => AUDIO.setAdMute(true))),
-        new Promise(r => setTimeout(() => r('timeout'), AD_TIMEOUT)),
+      await Promise.race([
+        Promise.resolve().then(() => call(() => { if (active) AUDIO.setAdMute(true); })),
+        new Promise(resolve => { timeout = setTimeout(resolve, AD_TIMEOUT); })
       ]);
-    } catch (err) { console.warn('[ad] 실패 → 광고 없이 진행', err); res = false; }
-    finally { if (my === adToken) { AUDIO.setAdMute(false); clearInput(); } }
-    return my === adToken && res === true;   // 늦게 온 응답은 무시해요
-  }
-  // 다시하기: 실패·파산 화면은 광고 없이 바로 새 판 (광고는 "광고보기" 버튼으로만)
-  //          클리어 화면은 판 사이 광고 (보상형을 본 판이면 한 번 건너뜀)
-  async function restart() {
-    cancelLater();
-    const ci = G.country.rank - 1;
-    if ((G.result.kind === 'clear' || G.result.kind === 'far') && !G.run.rewardedSeen) await runAd(cb => Platform.commercialBreak(cb));
-    newRun(ci);
-  }
-  async function rewarded() {
-    cancelLater();
-    const ok = await runAd(cb => Platform.rewardedBreak(cb));
-    if (!ok) { G.result.adFailed = true; G.scene = 'result'; }   // 못 봤으면 보상 없음 + 그 버튼은 숨겨요
-    return ok;
-  }
-  async function rewardedRevive() {
-    if (!await rewarded()) return;   // 끝까지 안 봤거나 못 불러오면 보상 없음
-    const r = G.run, h = G.hero;
-    r.reviveUsed = true; r.rewardedSeen = true;
-    h.dead = false; h.deadT = 0; h.hp = h.maxHp; h.inv = BAL.REVIVE_INVULN;
-    G.eshots = []; G.aliens.forEach(a => { const d = Math.hypot(a.x - h.x, a.y - h.y) || 1; if (d < 90) { a.x += (a.x - h.x) / d * 40; a.y += (a.y - h.y) / d * 40; } });
-    G.scene = 'play'; G.paused = false; AUDIO.play('revive');
-    Platform.gameplayStart();
-  }
-  async function rewardedBankrupt() {
-    if (!await rewarded()) return;
-    const r = G.run;
-    r.rewardedSeen = true; r.money = BAL.BANKRUPT_GIFT; r.round++;
-    G.msgs.push({ text: t_('continue.ad'), t: 3, keep: true });
-    AUDIO.play('revive');
-    startRound();
+    } catch (err) {
+      console.warn('[ad] 실패 → 광고 없이 진행', err);
+    } finally {
+      active = false;
+      clearTimeout(timeout);
+      AUDIO.setAdMute(false);
+      clearInput();
+    }
   }
 
   // ---------- 전투 ----------
-  // 전투원: 대전에서는 장수 여럿이 팀을 나눠 싸워요. 지금은 장수 1명(team 'A') vs 외계인(team 'X').
-  function targetsOf(owner) { return G.aliens; }   // 나중에: owner와 다른 팀의 장수·구조물
+  function targetsOf(owner) {
+    return G.fighters.filter(f => f.team !== owner.team && !f.dead)
+      .concat(G.structures.filter(s => !s.dead));
+  }
+
+  // First contact with a circular footprint along a finite segment.
+  function circleContact(x, y, dx, dy, target, padding = 0) {
+    const ox = x - target.x, oy = y - target.y, r = target.r + padding;
+    const c = ox * ox + oy * oy - r * r, dot = ox * dx + oy * dy;
+    if (c <= 0) return dot < 0 || c < -.01 ? 0 : Infinity;
+    const length2 = dx * dx + dy * dy, disc = dot * dot - length2 * c;
+    if (dot >= 0 || disc < 0 || !length2) return Infinity;
+    const t = (-dot - Math.sqrt(disc)) / length2;
+    return t <= 1 ? t : Infinity;
+  }
+
+  function structureOnLine(x, y, tx, ty, padding = 0) {
+    let first = null, best = Infinity;
+    for (const s of G.structures) {
+      if (s.dead) continue;
+      const t = circleContact(x, y, tx - x, ty - y, s, padding);
+      if (t < best) { best = t; first = s; }
+    }
+    return first;
+  }
+
+  function moveFighter(h, dx, dy, slide = false) {
+    let clear = true;
+    // Walk along the tangent after contact, then check it against the other structures.
+    for (let i = 0; i < (slide ? 2 : 1); i++) {
+      const s = structureOnLine(h.x, h.y, h.x + dx, h.y + dy, h.r);
+      if (!s) { h.x += dx; h.y += dy; break; }
+      const t = circleContact(h.x, h.y, dx, dy, s, h.r);
+      h.x += dx * t; h.y += dy * t;
+      const nx = h.x - s.x, ny = h.y - s.y, radius = Math.hypot(nx, ny) || 1;
+      const radial = (dx * nx + dy * ny) / (radius * radius);
+      h.x = s.x + nx / radius * (s.r + h.r + .001);
+      h.y = s.y + ny / radius * (s.r + h.r + .001);
+      dx = (dx - nx * radial) * (1 - t);
+      dy = (dy - ny * radial) * (1 - t);
+      clear = false;
+    }
+    return clear;
+  }
+  const fighterProtected = f => f.inv > 0 || f.skillT > 0 || castInvulnerable(f);
   function aimAt(maxAngle, x, y) {
     const h = G.hero; let bestA = null, bd = Infinity;
     for (const a of targetsOf(G.hero)) {
@@ -1142,7 +1244,8 @@
     const hits = [];
     for (const a of targetsOf(G.hero)) {
       const dx = a.x - x, dy = a.y - y, d = Math.hypot(dx, dy);
-      if (a.dead || d > meleeRange() + a.r) continue;
+      if (a.dead || d > meleeRange() + a.r ||
+          (a.type === 'hero' && structureOnLine(x, y, a.x, a.y))) continue;
       let da = Math.abs(Math.atan2(dy, dx) - ang0); if (da > Math.PI) da = Math.PI * 2 - da;
       if (d < a.r + 10 || da <= TEMP.MELEE_ARC / 2) hits.push({ a, d, nx: dx / (d || 1), ny: dy / (d || 1) });
     }
@@ -1151,20 +1254,16 @@
     // 연속타 (리뷰 11): 0.62초 안에 이어 맞힌 3번째마다 파편 1.2배 + 금속 꼬리
     h.combo = (G.combatT - (h.lastHitT || -9) <= 0.62) ? (h.combo || 0) + 1 : 1; h.lastHitT = G.combatT;
     const finisher = h.combo >= 3 && h.combo % 3 === 0;
-    let killBoss = false;
     hits.forEach((o, i) => {
       const main = i === 0;   // 대표 표적 하나만 강한 코어, 나머지는 반쯤
-      const wasAlive = !o.a.dead;
-      damage(o.a, dmg, o.nx, o.ny, true, { owner: h, main, finisher });
-      if (o.a.type === 'boss' && wasAlive && o.a.dead) killBoss = true;
+      damage(o.a, dmg, o.nx, o.ny, true, { owner: h, main, finisher, comboStun: finisher });   // 3타째 = 기절 (GDD 3절)
     });
     const t0 = hits[0];
     // 히트스톱: 한 번만, 무기별 차등 · 보스 결정타는 길게 + 잠깐 느리게
-    G.hitstop = killBoss ? .065 : P.stop;
+    G.hitstop = P.stop;
     if (P.gun && settings.shake) G.shake = Math.max(G.shake, 1.5);
-    if (killBoss) G.slow = .12;
     // 카메라 킥 (리뷰 9): 큰 베기·보스급만, 공격축으로 2px 밀었다 돌아와요 (흔들림 끄기 존중은 그릴 때)
-    if (P.kick || killBoss || t0.a.type === 'boss') G.kick = { x: t0.nx, y: t0.ny, t: 0 };
+    if (P.kick) G.kick = { x: t0.nx, y: t0.ny, t: 0 };
     // 내려찍기 (리뷰 8): 바닥에 납작한 고리 + 회갈색 먼지
     if (P.dust) {
       const gx = h.x + Math.cos(ang0) * 34, gy = h.y + Math.sin(ang0) * 18;
@@ -1176,18 +1275,7 @@
   }
   function addBasicShot(shot, h = G.hero) {
     shot.owner = h;
-    const { split = 0, pierce = 0 } = G.run.itemMods ?? {};
-    const card = ITEM_CARD.effects.split;
-    const speed = Math.hypot(shot.vx, shot.vy), angle = Math.atan2(shot.vy, shot.vx);
-    const damage = shot.dmg * (split ? card.damage : 1);
-    for (let side = -split; side <= split; side++) {
-      const a = angle + side * card.angle;
-      const s = side ? { ...shot, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed } : shot;
-      if (side && shot.hits) s.hits = new Set();
-      s.dmg = damage;
-      if (pierce && !s.hits) { s.pierce = pierce; s.pierced = new Set(); }
-      G.shots.push(s);
-    }
+    G.shots.push(shot);
   }
 
   function ranged() {
@@ -1217,8 +1305,8 @@
     }
     AUDIO.play('attack');
   }
-  // ---- 나라별 고유 스킬 (skills.md 확정): 유형 5개 · 라운드마다 2회 · 쓰는 동안 0.5초 무적 · 피해 40 × F ----
-  const SKB = BAL.SKILL, LINK_DMG = .3;
+  // 나라별 고유 스킬 피해는 대전 기본 피해에 장수의 힘 배율을 적용해요.
+  const SKB = { ...BAL.SKILL, DMG: DUEL.BASE.skill }, LINK_DMG = .3;
   // 그림의 기준 치수. 팝·회전·페이드는 연출이므로 범위를 바꾸지 않아요.
   const RANGE = {
     zone: SKB.ZONE_D * 1.4 / 2, zonePulse: SKB.ZONE_D / 2, ringTravelExtra: 10, ringOuter: 8, ringInner: 14,
@@ -1257,13 +1345,13 @@
   function useInvuln() {
     const r = G.run, h = G.hero;
     if (!r || r.invuln <= 0 || h.dead || h.skillT > 0) return;
-    r.invuln--; h.skillT = BAL.SKILL_TIME; h.boostT = BAL.SKILL_TIME;   // 무적 2초 + 그동안 공격 속도 2.5배 (GDD 0-15, 2026-11-26)
+    h.invuln = --r.invuln; h.skillT = BAL.SKILL_TIME; h.boostT = BAL.SKILL_TIME;   // 무적 2초 + 그동안 공격 속도 2.5배 (GDD 0-15, 2026-11-26)
     if (settings.shake) G.shake = Math.max(G.shake, 2);
     AUDIO.play('revive');
-    const { rank, key, lang, invShout } = G.country;
-    AUDIO.voice(`assets/sound/shout/${String(rank).padStart(2, '0')}-${key}-inv.mp3`);
-    G.msgs = G.msgs.filter(m => !m.shout);
-    G.msgs.push({ text: invShout, t: 1.2, life0: 1.2, shout: true, rtl: lang === 'he' });
+    const { no, key, lang, invShout } = G.country;
+    AUDIO.voice(`assets/sound/shout/${String(no).padStart(2, '0')}-${key}-inv.mp3`);
+    G.msgs = G.msgs.filter(m => !m.shout || m.owner !== h);
+    G.msgs.push({ text: invShout, t: 1.2, life0: 1.2, shout: true, owner: h, rtl: lang === 'he' });
   }
   // n = 1: 나라별 고유 스킬 (우클릭 2번 / L / 스킬 버튼) · n = 2: 두 번째 스킬 (좌클릭 2번 / ; ) — 기획팀 설계 중이라 자리만
   // 횟수: 1번·2번 합쳐 한 판에 5번 (라운드마다 안 채워져요)
@@ -1281,7 +1369,7 @@
     if (blast && !o.periodic && !o.skip) skillBlast(source, x, y, r);
     let n = 0;
     for (const a of targetsOf(G.hero)) {
-      if (a.dead || a.entering || !onSkillFloor(a) || (o.skip && o.skip.has(a))) continue;
+      if (a.dead || fighterProtected(a) || a.entering || !onSkillFloor(a) || (o.skip && o.skip.has(a))) continue;
       const ex = a.x - x, ey = a.y - y, d = Math.hypot(ex, ey) || 1;
       if (d < r + a.r * .5 && (!o.test || o.test(a, ex, ey, d))) {
         if (dmg > 0) contacts?.push({ x: a.x, y: a.y });
@@ -1329,7 +1417,7 @@
     } else motionImpact(source, x1, y1, w, { x0, y0, angle: Math.atan2(dy, dx) });
     let n = 0;
     for (const a of targetsOf(G.hero)) {
-      if (a.dead || a.entering || !onSkillFloor(a) || skip?.has(a) || distSeg(a.x, a.y, x0, y0, x1, y1) >= w + a.r * .5) continue;
+      if (a.dead || fighterProtected(a) || a.entering || !onSkillFloor(a) || skip?.has(a) || distSeg(a.x, a.y, x0, y0, x1, y1) >= w + a.r * .5) continue;
       n++;
       skip?.add(a);
       const q = clamp(((a.x - x0) * dx + (a.y - y0) * dy) / length, 0, 1);
@@ -1348,12 +1436,12 @@
   function withSkill(source, fn) {
     const previous = activeSkill;
     activeSkill = source;
-    try { return fn(); } finally { activeSkill = previous; }
+    try { return withFighter(source?.hero, fn); } finally { activeSkill = previous; }
   }
-  const after = (t, fn, owner) => G.timers.push({ t, fn, owner, source: activeSkill });
+  const after = (t, fn, owner) => G.timers.push({ t, fn, owner, source: activeSkill, fighter: G.hero });
   // 슬롯은 종류별로 재사용하며 면역도 같은 슬롯에서 관리해요.
   function applyStatus(a, id, dx = 0, dy = 0, zone = null) {
-    if (a.dead) return false;
+    if (a.dead || a.type === 'structure' || fighterProtected(a)) return false;
     const effect = AFTER_EFFECT[id], boss = a.type === 'boss';
     const kind = boss && (effect.bossStun || effect.bossStop) ? 'stun' : effect.kind;
     const time = boss ? effect.bossStun ?? effect.bossTime ?? effect.time * (effect.legacy ? 1 : STATUS.BOSS_MUL) : effect.time;
@@ -1384,6 +1472,7 @@
     slot.span = slot.left = zone ? 0 : time;
     slot.artLeft = STATUS.ART_MIN;
     slot.zone = zone;
+    slot.caster = activeSkill?.hero ?? G.hero;
     slot.deferJump = effect.legacy && ['stun', 'lift', 'fear', 'seal'].includes(kind);
     if (kind === 'knock') {
       if (effect.legacy) {
@@ -1405,9 +1494,10 @@
     const wallX = x > 0 ? f.x1 - a.r * .6 : f.x0 + a.r * .6;
     const wallY = y > 0 ? f.y1 : f.y0 + 10;
     const step = Math.max(0, Math.min(distance, x ? (wallX - a.x) / x : Infinity, y ? (wallY - a.y) / y : Infinity));
-    a.x += x * step;
-    a.y += y * step;
-    return step;
+    if (a.type === 'structure') return 0;
+    const px = a.x, py = a.y;
+    moveFighter(a, x * step, y * step);
+    return Math.hypot(a.x - px, a.y - py);
   }
 
   function updateStatus(a, dt) {
@@ -1467,7 +1557,7 @@
   // 장수 효과: 이동 속도 배율 · 받는 피해 배율
   function heroSpd() {
     const h = G.hero; let k = G.run.itemMods?.move ?? 1;
-    for (const z of G.zones) if (z.t >= 0 && z.k === 'speedZone' && Math.hypot(h.x - z.x, h.y - z.y) < RANGE.zone) k *= 1.5;   // 뉴질랜드 1
+    for (const z of G.zones) if (z.source?.hero === h && z.t >= 0 && z.k === 'speedZone' && Math.hypot(h.x - z.x, h.y - z.y) < RANGE.zone) k *= 1.5;   // 뉴질랜드 1
     return k;
   }
   const basicFx = (type, x, y, life, extra, h = G.hero) => G.fx.push({ kind: 'basic', owner: h, type, x, y, t: 0, life, ...extra });
@@ -1755,6 +1845,7 @@
   }
 
   function skillRecoil(a, dx, dy, beat = false) {
+    if (a.type === 'hero' && fighterProtected(a)) return;
     if (SKILL_MOTION[activeSkill?.id]) return;
     const length = Math.hypot(dx, dy);
     if (!length || reduceMotion) return;
@@ -2086,9 +2177,12 @@
           return;
         }
         const age = this.t - CANNON.PREP;
-        const p = this.pose(), { x: tx, y: ty, r } = this.basicTarget();
+        const p = this.pose(), aim = this.basicTarget();
+        const cover = structureOnLine(this.x, this.y, aim.x, aim.y, 6);
+        const { x: tx, y: ty } = cover ?? aim;
+        const r = aim.r;
         const muzzle = { x: p.x + p.side * 36, y: p.y - 42 };
-        shots.push({ tx, ty, last: false, basic: true, dmg, r, when: age, path: skillFlightPath(muzzle, Math.max(p.y, muzzle.y), tx, ty) });
+        shots.push({ tx, ty, last: false, basic: true, cover, dmg, r, when: age, path: skillFlightPath(muzzle, Math.max(p.y, muzzle.y), tx, ty) });
         AUDIO.play('impThrust');
       },
       sweep(dmg, scale = 1, basic = false) {
@@ -2098,7 +2192,9 @@
         const [x, y] = wind ? [this.x, this.y]
           : coneOrigin(this.x, this.y, this.x + dx * this.aimDist, this.y + dy * this.aimDist, o.mod.back * scale);
         const options = { dx, dy, basicCannon: basic, motionQuiet: true,
-          test: (a, ex, ey) => ex === 0 && ey === 0 || ex * dx + ey * dy > Math.hypot(ex, ey) * (wind ? 0 : .5) };
+          test: (a, ex, ey) =>
+            (!basic || a.type === 'structure' || !structureOnLine(this.x, this.y, a.x, a.y)) &&
+            (ex === 0 && ey === 0 || ex * dx + ey * dy > Math.hypot(ex, ey) * (wind ? 0 : .5)) };
         if (wind && !basic) options.each = a => applyStatus(a, id, dx, dy);
         hitCircle(x, y, r, dmg, options);
         sfx('batteryImpact', x, y, .3, { source: this.source, r, angle: this.angle, sweep: true });
@@ -2181,6 +2277,11 @@
         for (const shot of shots) {
           if (shot.landed || age + 1e-9 < shot.when + CANNON.FLY) continue;
           shot.landed = true;
+          if (shot.cover) {
+            damage(shot.cover, shot.dmg, this.aimDir.x, this.aimDir.y, false, { owner: h });
+            sfx('batteryImpact', shot.tx, shot.ty, .3, { source: this.source, r: shot.r, angle: this.angle });
+            continue;
+          }
           if (!korea) {
             if (!shot.basic) this.source.hitReactions = new WeakSet();
             withSkill(shot.basic ? null : this.source, () => {
@@ -2273,11 +2374,12 @@
       const m = o.mod, h = G.hero, f = FIELD.floor;
       if (m.k === 'blink') {   // 네덜란드 2: 그 자리로 순간이동하며 사이 줄을 베어요
         if (feelOn() && !o.ready) { const x0 = h.x, y0 = h.y; castStart('dash', FEEL_T.DASH_PREP + .05 + FEEL_T.DASH_BACK, o.ang, { run: .05, pending: true }); after(FEEL_T.DASH_PREP, () => { finishCast(h); SKILL_FN.dash(Object.assign({}, o, { ready: true })); skillArt(o.sk, o.n, m, o.tx, o.ty, o.ang, x0, y0); }, h.cast); return; }   // 시전감: 낮췄다가 순간이동
-        const x1 = o.tx, y1 = o.ty;
-        hitSeg(h.x, h.y, x1, y1, RANGE.blink, o.dmg * m.mul);
-        if (activeSkill) skillLanding(activeSkill, x1, y1, 108);
+        const x0 = h.x, y0 = h.y;
+        moveFighter(h, o.tx - x0, o.ty - y0);
+        hitSeg(x0, y0, h.x, h.y, RANGE.blink, o.dmg * m.mul);
+        if (activeSkill) skillLanding(activeSkill, h.x, h.y, 108);
         if (hasRideArt(activeSkill?.id)) activeSkill.rideEnded = G.combatT;
-        h.x = x1; h.y = y1; h.skillT = Math.max(h.skillT, .2); AUDIO.play('swing');
+        h.skillT = Math.max(h.skillT, .2); AUDIO.play('swing');
         const body = startSkillBody(activeSkill, h.x, h.y, o.ang);
         if (body) placeSideBody(body, h, o.ang, 26, 10);
         endSkillBody(activeSkill, BODY.HOLD);
@@ -2333,15 +2435,13 @@
           update(dt) {
             this.t += dt;
             const t = this.t, q = Math.min(1, t / duration);
-            const x = this.x = x0 + (o.tx - x0) * q;
-            const y = this.y = y0 + (o.ty - y0) * q;
-            this.source.waveCenter = { x, y };
             if (HERO.spinMove === this) {
-              HERO.x = x;
-              HERO.y = y;
+              moveFighter(HERO, x0 + (o.tx - x0) * q - HERO.x, y0 + (o.ty - y0) * q - HERO.y);
               HERO.dir = { x: o.dx, y: o.dy };
               if (t >= duration) HERO.spinMove = null;
             }
+            const x = this.x = HERO.x, y = this.y = HERO.y;
+            this.source.waveCenter = { x, y };
             const angle = o.ang + t * 20;
             if (feelOn()) followPose(angle, .06);
             if (Math.floor(t / .20) !== Math.floor((t - dt) / .20) || t === dt) {
@@ -2367,8 +2467,10 @@
       else if (m.k === 'chain3') {   // 일본 2: 타격할 때 목표점 근처에서 다음 적을 골라요
         const hit = new Set(), count = Math.min(3, chainTargets(hit).length);
         if (!count) {
-          hitSeg(HERO.x, HERO.y, o.tx, o.ty, RANGE.chainDash, o.dmg * m.mul);
-          HERO.x = o.tx; HERO.y = o.ty; HERO.skillT = Math.max(HERO.skillT, .2);
+          const x0 = HERO.x, y0 = HERO.y;
+          moveFighter(HERO, o.tx - x0, o.ty - y0);
+          hitSeg(x0, y0, HERO.x, HERO.y, RANGE.chainDash, o.dmg * m.mul);
+          HERO.skillT = Math.max(HERO.skillT, .2);
           AUDIO.play('impSlash');
           return false;
         }
@@ -2377,7 +2479,9 @@
           const a = chainTargets(hit)[0]; if (!a) return;
           hit.add(a);
           const ex = a.x - HERO.x, ey = a.y - HERO.y, d = Math.hypot(ex, ey) || 1;
-          HERO.x = clamp(a.x - ex / d * 22, f.x0 + 12, f.x1 - 12); HERO.y = clamp(a.y - ey / d * 18, f.y0 + 22, f.y1);
+          const tx = clamp(a.x - ex / d * 22, f.x0 + 12, f.x1 - 12);
+          const ty = clamp(a.y - ey / d * 18, f.y0 + 22, f.y1);
+          moveFighter(HERO, tx - HERO.x, ty - HERO.y);
           motionImpact(activeSkill, a.x, a.y, 46, { angle: Math.atan2(ey, ex) });
           damage(a, o.dmg * m.mul, ex / d, ey / d, true, { finisher: true, skill: true, afterX: HERO.x, afterY: HERO.y });
           extendAreaBody(activeSkill);
@@ -2630,7 +2734,7 @@
   // 끌지 않고 쓸 때의 자리: 전장에서 가장 가까운 외계인, 없으면 바라보는 방향 앞 120 (GDD 0-17)
   function autoTarget() {
     const h = G.hero; let best = null, bd = 1e9;
-    for (const a of targetsOf(G.hero)) { if (a.dead || a.entering) continue; const d = Math.hypot(a.x - h.x, a.y - h.y); if (d < bd) { bd = d; best = a; } }
+    for (const a of G.fighters) { if (a.team === h.team || a.dead || a.entering) continue; const d = Math.hypot(a.x - h.x, a.y - h.y); if (d < bd) { bd = d; best = a; } }
     return best ? { x: best.x, y: best.y } : { x: h.x + h.dir.x * 120, y: h.y + h.dir.y * 120 * .8 };
   }
   // 스킬 대표 그림 (13차 60장): 그림 한 장을 코드로 키우기·늘이기·돌리기·사라지기. 판정·조준 표시는 그대로
@@ -2688,9 +2792,9 @@
     }
   }
   function useSkill(n = 1, target) {
-    const r = G.run, h = G.hero, f = FIELD.floor;
-    if (n === 2 && h?.skillBattery?.firing()) return;   // 탑승 공격 중에는 2번을 쓸 수 없어요.
-    if (G.scene !== 'play' || G.paused || !r || sLeft(n) <= 0 || h.dead) return;
+    const r = G.run, h = G.hero;
+    if (h?.moveDash || activeStatus(h, 'seal') || (n === 2 && h?.skillBattery?.firing())) return;   // 탑승 공격 중에는 2번을 쓸 수 없어요.
+    if (G.scene !== 'play' || r?.phase !== 'fight' || sLeft(n) <= 0 || h.dead) return;
     const tg = target || (h.ctrl !== 'local' && hasCmdAim(h) ? { x: h.cmd.aimX, y: h.cmd.aimY } : autoTarget());
     if (skillCasting(h)) {
       h.queuedSkill = { n, target: { x: tg.x, y: tg.y, pc: tg.pc }, expires: performance.now() + 600 };
@@ -2707,7 +2811,8 @@
     uses[slot]--;
     h.skillDebit = { uses, slot };
     const itemAtk = atkMul(), sk = skillOf(h.country, n), dmg = SKB.DMG * h.st.F * itemAtk, m = sk.mod || {};
-    const tx = clamp(tg.x, f.x0 + 12, f.x1 - 12), ty = clamp(tg.y, f.y0 + 22, f.y1);   // 전장 밖이면 가장자리에 붙여요
+    const reach = tg.pc ? Math.min(1, AIM_RANGE / (Math.hypot(tg.x - h.x, tg.y - h.y) || 1)) : 1;
+    const { x: tx, y: ty } = clampAim(h.x + (tg.x - h.x) * reach, h.y + (tg.y - h.y) * reach);
     let ang = Math.atan2(ty - h.y, tx - h.x); if (Math.hypot(tx - h.x, ty - h.y) < (m.k === 'cone' ? .001 : 4)) ang = Math.atan2(h.dir.y, h.dir.x);
     if (m.k !== 'orbit') h.dir = { x: Math.cos(ang), y: Math.sin(ang) };   // 고른 쪽을 바라봐요 (튀르키예 1은 예외)
     const hx0 = h.x, hy0 = h.y, oo = { sk, n, dmg, ang, x0: hx0, y0: hy0, dx: Math.cos(ang), dy: Math.sin(ang), tx, ty, mod: m };
@@ -2765,19 +2870,27 @@
       sfx('aimFlash', x, y, .35, { r: aimR(sk, id) });
     }   // PC: 쓰는 순간만 커서 자리에 목표 원
     // 외침: 그 나라에서 유명한 말 (번역 안 함) + 스킬 이름(설정 언어)
-    G.msgs = G.msgs.filter(m => !m.shout);
-    const nameKey = (n === 2 ? 'skill2.name.' : 'skill.name.') + String(G.country.rank).padStart(2, '0');
+    G.msgs = G.msgs.filter(m => !m.shout || m.owner !== h);
+    const nameKey = (n === 2 ? 'skill2.name.' : 'skill.name.') + String(G.country.no).padStart(2, '0');
     const name = t_(nameKey);
-    G.msgs.push({ text: skillOf(G.country, n).shout, sub: name, t: n === 2 ? 1.6 : 1.2, life0: n === 2 ? 1.6 : 1.2, shout: true, rtl: G.country.lang === 'he' });   // 2번 외침은 길어서 1.6초
+    G.msgs.push({ text: skillOf(G.country, n).shout, sub: name, t: n === 2 ? 1.6 : 1.2, life0: n === 2 ? 1.6 : 1.2, shout: true, owner: h, rtl: G.country.lang === 'he' });   // 2번 외침은 길어서 1.6초
     if (settings.shake && h.country.key === 'korea' && sk.type !== 'area' && m.k !== 'turtle') G.shake = Math.max(G.shake, 2);
     AUDIO.play('skill');
-    AUDIO.voice(`assets/sound/shout/${String(G.country.rank).padStart(2, '0')}-${G.country.key}-${n}.mp3`);   // 외침 목소리 (사용자 "만들어" 2026-11-26): 파일이 아직 없으면 조용히 넘어가요 · 나면 배경음 덕킹
+    AUDIO.voice(`assets/sound/shout/${String(G.country.no).padStart(2, '0')}-${G.country.key}-${n}.mp3`);   // 외침 목소리 (사용자 "만들어" 2026-11-26): 파일이 아직 없으면 조용히 넘어가요 · 나면 배경음 덕킹
   }
-  // 스킬 진행 (updatePlay에서 매 프레임)
-  function updateSkills(dt) {
-    const h = G.hero, f = FIELD.floor;
-    for (const tm of G.timers) { tm.t -= dt; if (tm.t <= 0 && !tm.done) { tm.done = true; withSkill(tm.source, tm.fn); } }
+  function updateSkillTimers(dt) {
+    for (const tm of G.timers) {
+      tm.t -= dt;
+      if (tm.t <= 0 && !tm.done) {
+        tm.done = true;
+        withFighter(tm.fighter, () => withSkill(tm.source, tm.fn));
+      }
+    }
     G.timers = G.timers.filter(tm => !tm.done);
+  }
+
+  function updateFighterSkills(dt) {
+    const h = G.hero, f = FIELD.floor;
     const cast = h.cast;
     if (cast) cast.t += dt;
     if (h.poseFollow && (h.poseFollow.t += dt) >= h.poseFollow.life) h.poseFollow = null;
@@ -2808,7 +2921,9 @@
       const off = d.k === 'zigzag' ? 46 * (q < 1 / 3 ? q * 3 : q < 2 / 3 ? 1 - (q - 1 / 3) * 6 : -1 + (q - 2 / 3) * 3)   // 아일랜드 2: 두 번 꺾기
         : d.k === 'curve' ? Math.sin(Math.PI * q) * Math.min(160, d.L * .3) : 0;   // 튀르키예 2: 둥글게 휘어지며
       const px = h.x, py = h.y;
-      h.x = clamp(d.sx + (d.ex - d.sx) * sq - uy * off, f.x0 + 12, f.x1 - 12); h.y = clamp(d.sy + (d.ey - d.sy) * sq + ux * off * .8, f.y0 + 22, f.y1);
+      const nextX = clamp(d.sx + (d.ex - d.sx) * sq - uy * off, f.x0 + 12, f.x1 - 12);
+      const nextY = clamp(d.sy + (d.ey - d.sy) * sq + ux * off * .8, f.y0 + 22, f.y1);
+      moveFighter(h, nextX - px, nextY - py);
       let dx = h.x - px, dy = h.y - py; { const l = Math.hypot(dx, dy); if (l > .01) { dx /= l; dy /= l; } else { dx = ux; dy = uy; } }
       d.dx = dx; d.dy = dy;
       const angle = Math.atan2(dy, dx);
@@ -2818,7 +2933,7 @@
       const offs = d.k === 'clones' ? [0, 30, -30] : [0];   // 스웨덴 1: 은빛 분신 2명이 양옆에서
       if (d.gT <= 0) { const lite = feelOn(); d.gT = NO_AFTER ? .03 : lite ? AFTER.GHOST_GAP : .045; const g = heroLookNow(); for (const o of offs) if (!NO_AFTER || (o && AFTER_EXC.clones)) G.fx.push({ kind: 'ghost', key: g.key, x: h.x - dy * o, y: h.y + dx * o * .8, cell: g.cell, flip: g.flip, folder: g.folder, t: 0, life: NO_AFTER ? .035 : AFTER.GHOST_LIFE, clone: !!o, dash: d, lite: lite && !o }); }   // 잔상 줄이기: 0.075초마다 0.15초 → 동시에 최대 2개
 
-      for (const o of (d.k === 'leap' || (d.k === 'turtle' && d.t === 0) ? [] : offs)) for (const a of targetsOf(G.hero)) if (!a.dead && !a.entering && !d.hit.has(a) && onSkillFloor(a) && Math.hypot(a.x - (h.x - dy * o), a.y - (h.y + dx * o * .8)) < a.r + width) {
+      for (const o of (d.k === 'leap' || (d.k === 'turtle' && d.t === 0) ? [] : offs)) for (const a of targetsOf(G.hero)) if (!a.dead && !fighterProtected(a) && !a.entering && !d.hit.has(a) && onSkillFloor(a) && Math.hypot(a.x - (h.x - dy * o), a.y - (h.y + dx * o * .8)) < a.r + width) {
         d.hit.add(a); let dmg = d.dmg;
         if (d.k === 'focus') { if (!d.first) { d.first = a; dmg = d.base * m.first; } else dmg = d.base * m.rest; }   // 스페인 1: 첫 마리에 몰아서
         if (d.k === 'accel') dmg = d.base * (m.from + (m.to - m.from) * Math.min(1, d.t / d.dur));   // 뒤에 맞을수록 세게
@@ -2837,13 +2952,13 @@
           d.ramAt = d.t;
           applyStatus(a, 'finland-1');
         }            // 핀란드 1: 눈에 덮여 1초 공격 못 함 (보스 0.3초 멈춤)
-        if (d.k === 'wallSlam' && a.type !== 'boss') d.carry.push(a);   // 프랑스 2: 앞으로 밀고 가요
+        if (d.k === 'wallSlam' && a.type === 'hero') d.carry.push(a);   // 프랑스 2: 앞으로 밀고 가요
       }
       for (let i = 0; i < d.carry.length; i++) {
         const a = d.carry[i];
-        if (a.dead) continue;
+        if (a.dead || fighterProtected(a)) continue;
         applyStatus(a, 'france-2');
-        a.x = h.x + dx * (30 + i * 10); a.y = h.y + dy * (30 + i * 10) * .8;
+        moveFighter(a, h.x + dx * (30 + i * 10) - a.x, h.y + dy * (30 + i * 10) * .8 - a.y);
         a.stun = AFTER_EFFECT['france-2'].time;
         a.kb = null;
       }
@@ -2903,12 +3018,6 @@
         G.fx = G.fx.filter(e => e.dash !== d);
       }
     });
-    for (const mk of G.marks) {   // 바닥 자국: 밟는 외계인 0.5초마다
-      mk.t += dt; mk.tick -= dt;
-      if (mk.tick <= 0) { mk.tick += .5; withSkill(mk.source, () => hitCircle(mk.x, mk.y, RANGE.print, mk.dmg, { heavy: false, main: false, test: al => G.combatT - (al.printT == null ? -9 : al.printT) >= .49, each: al => { al.printT = G.combatT; } })); }   // 같은 외계인은 자국 여러 개에 같이 밟혀도 0.5초에 한 번 (QA M2)
-    }
-    G.marks = G.marks.filter(mk => mk.t < mk.life);
-    G.ents = G.ents.filter(e => withSkill(e.source, () => e.update(dt)) !== false);
     if (cast && !h.dash && cast.t + 1e-9 >= cast.dur && (!cast.pending || cast.k === 'area')) {
       if (cast.k === 'throw' && cast.hide) h.wpop = .08;
       h.cast = null;
@@ -2940,8 +3049,7 @@
         if (m.k === 'stepThrust') {   // QA 고침 2026-11-27: 목표까지만 전진하고 그 자리에서 찔러요.
           const ex = b.tx - h.x, ey = b.ty - h.y;
           const step = 1 / Math.max(1, Math.hypot(ex / 12, ey / 10));
-          h.x += ex * step;
-          h.y += ey * step;
+          moveFighter(h, ex * step, ey * step);
           kind = 'streak';
         }
         const angs = m.k === 'boomer' ? [-2, -1, 0, 1, 2].map(i => a + i * m.fan) : [a];   // 호주 1: 다섯 갈래
@@ -2976,13 +3084,22 @@
         h.barrage = null;
       }
     });
+  }
+
+  function updateSharedSkills(dt) {
+    for (const mk of G.marks) {   // 바닥 자국: 밟는 외계인 0.5초마다
+      mk.t += dt; mk.tick -= dt;
+      if (mk.tick <= 0) { mk.tick += .5; withSkill(mk.source, () => hitCircle(mk.x, mk.y, RANGE.print, mk.dmg, { heavy: false, main: false, test: al => G.combatT - (al.printT == null ? -9 : al.printT) >= .49, each: al => { al.printT = G.combatT; } })); }   // 같은 외계인은 자국 여러 개에 같이 밟혀도 0.5초에 한 번 (QA M2)
+    }
+    G.marks = G.marks.filter(mk => mk.t < mk.life);
+    G.ents = G.ents.filter(e => withSkill(e.source, () => e.update(dt)) !== false);
     for (const z of G.zones) withSkill(z.source, () => {   // 설치: 지름 180 구역 3초
       z.t += dt;
       updateZoneLink(z, dt);
       if (z.flightOrigin && z.releaseT == null) z.releaseT = z.t;
       if (z.t < 0) return;
       if (z.rooted) for (const a of targetsOf(G.hero)) {
-        if (a.dead || z.rooted.has(a) || !inStatusZone(a, z)) continue;
+        if (a.dead || fighterProtected(a) || z.rooted.has(a) || !inStatusZone(a, z)) continue;
         z.rooted.add(a);
         a.fernRootUntil = G.combatT + (a.type === 'boss' ? .25 : .5);
       }
@@ -3053,11 +3170,11 @@
         const gatherDt = Math.max(0, Math.min(z.t, z.life) - Math.max(0, z.t - dt));
         const effect = AFTER_EFFECT['canada-2'];
         for (const a of targetsOf(G.hero)) {
-          if (a.dead || a.entering || a.type === 'boss' || !onSkillFloor(a)) continue;
+          if (a.dead || fighterProtected(a) || a.entering || a.type !== 'hero' || !onSkillFloor(a)) continue;
           const ex = z.x - a.x, ey = z.y - a.y, d = Math.hypot(ex, ey);
           if (d <= 8 || d >= RANGE.zone) continue;
           const distance = Math.min(d, effect.power * gatherDt);
-          a.x += ex / d * distance; a.y += ey / d * distance;
+          moveFighter(a, ex / d * distance, ey / d * distance);
           a.stun = effect.time;
           applyStatus(a, 'canada-2');
         }
@@ -3186,19 +3303,13 @@
     if (!aim || !aim.drag || !aim.t || G.scene !== 'play') return;
     const sk = skillOf(h.country, aim.n), k = (sk.mod || {}).k, f = FIELD.floor;
     const id = h.country.key + '-' + aim.n;
-    if (aim.n === 1 && SKILL_BATTERIES.has(id)) {
-      const angle = Math.atan2(aim.t.y - h.y, aim.t.x - h.x);
-      const distance = Math.min(CANNON.AIM_MAX, Math.hypot(aim.t.x - h.x, aim.t.y - h.y));
-      ctx.save();
-      ctx.globalAlpha = aim.cancel ? .12 : .35;
-      ctx.strokeStyle = SKS;
-      ctx.setLineDash([4, 8]);
-      drawAimOutline(h, () => CANNON.AIM_MAX);
-      ctx.setLineDash([]);
-      drawAimOutline({ x: h.x + Math.cos(angle) * distance, y: h.y + Math.sin(angle) * distance }, () => 10);
-      ctx.restore();
-      return;
-    }
+    const marker = R3D.proj(aim.t.x, aim.t.y);
+    ctx.save();
+    ctx.globalAlpha = aim.cancel ? .25 : .9;
+    UI.circ(marker.x, marker.y, 7, null, SKW, 1.5);
+    UI.circ(marker.x, marker.y, 2, SKW);
+    ctx.restore();
+    if (aim.n === 1 && SKILL_BATTERIES.has(id)) return;
     const tx = clamp(aim.t.x, f.x0 + 12, f.x1 - 12), ty = clamp(aim.t.y, f.y0 + 22, f.y1), R = aimR(sk, id),
       ang = Math.hypot(tx - h.x, ty - h.y) < (k === 'cone' ? .001 : 4) ? Math.atan2(h.dir.y, h.dir.x) : Math.atan2(ty - h.y, tx - h.x);
     if (k === 'cone') {
@@ -4085,7 +4196,7 @@
     a.motionHit = { start: cleanTime, kind: SKILL_MOTION[activeSkill?.id] };
   }
 
-  function alienMotionOffset(a) {
+  function fighterMotionOffset(a) {
     const offset = { x: 0, y: 0, lift: 0 };
     if (reduceMotion) return offset;
     const hit = a.motionHit, q = hit ? (cleanTime - hit.start) / .32 : 1;
@@ -4096,12 +4207,12 @@
     let target = null, pull = 0;
     for (const h of G.fighters) {
       const source = h.heroSkill?.source;
-      if (source?.id !== 'ireland-1' || !h.cast?.pending || source.motionStarted) continue;
+      if (h.team === a.team || source?.id !== 'ireland-1' || !h.cast?.pending || source.motionStarted) continue;
       const strength = clamp((cleanTime - source.sceneStart) / source.motionLead, 0, 1);
       if (!target || strength > pull) { target = areaMotionPose(source); pull = strength; }
     }
     for (const z of G.zones) {
-      if (!PULL_SKILLS.has(z.source?.id) || z.boom) continue;
+      if (z.source?.hero.team === a.team || !PULL_SKILLS.has(z.source?.id) || z.boom) continue;
       const time = z.source.id === 'canada-2' ? z.life - z.t : z.nextTick - z.t;
       const strength = clamp(1 - time / .40, 0, 1);
       if (strength > pull && Math.hypot(a.x - z.x, a.y - z.y) < z.r) {
@@ -4875,7 +4986,7 @@
       }
     }
     for (const e of G.fx) {
-      if (e.type === 'batteryImpact') {
+      if (e.type === 'batteryImpact' && e.source) {   // source 없는 효과(드물게 AI 화포)는 건너뛰어요 — 그리다 멈추지 않게
         const alpha = 1 - e.t / e.life;
         if (e.sweep && hasMotionSheet(e.source.id)) {
           const d = e.r * .5;
@@ -5156,10 +5267,25 @@
         layer: impact ? 'hit' : 'act', coatHit: impact ? e : undefined });
   }
 
+  function runeRing(x, y, radius, alpha) {
+    const name = 'skill/seq/common-ring';
+    // The persistent frame has a 224×108 ring within its 256×256 cell.
+    const tex = R3D.cellTex(name, null, SKILL_COMPONENTS.ground, 3);
+    if (!tex) return false;
+    R3D.decal(tex, x, y, radius * 2 * 256 / 224, radius * 2 * 256 / 108,
+      { alpha, order: 94, effect: true });
+    return true;
+  }
+
   function drawSkills(at, h = G.hero) {
     if (!h) return;
     ctx.save();
     clipSkillFloor();
+    if (aim?.drag && !aim.cancel && !runeRing(h.x, h.y, AIM_RANGE, .28)) {
+      ctx.strokeStyle = 'rgba(255,255,255,.3)';
+      ctx.lineWidth = 1;
+      drawAimOutline(h, () => AIM_RANGE);
+    }
     drawAim(at, h);
     for (const f of G.fighters) {
       drawBatteryRange(f);
@@ -5237,8 +5363,8 @@
     const [x0, y0] = path(q0), [x1, y1] = path(q1);
     const width = LINK_WIDTH[style] * skillSizeRatio(owner.source?.id ?? owner.id) / 2, length = Math.hypot(x1 - x0, y1 - y0) || 1;
     const hits = owner.linkHits ||= new Map();
-    for (const a of targetsOf(G.hero)) {
-      if (a.dead || a.entering || !onSkillFloor(a) || hits.has(a) || distSeg(a.x, a.y, x0, y0, x1, y1) >= width + a.r * .5) continue;
+    for (const a of targetsOf(owner.source?.hero ?? owner.owner ?? G.hero)) {
+      if (a.dead || fighterProtected(a) || a.entering || !onSkillFloor(a) || hits.has(a) || distSeg(a.x, a.y, x0, y0, x1, y1) >= width + a.r * .5) continue;
       const dx = (x1 - x0) / length, dy = (y1 - y0) / length;
       const q = clamp((a.x - x0) * dx + (a.y - y0) * dy, 0, length);
       hits.set(a, { dmg, dx, dy, hitX: x0 + q * dx, hitY: y0 + q * dy });
@@ -5361,9 +5487,9 @@
     }
     UI.dirBody(e.key, e.cell, e.x, e.y, 60, { flip: e.flip, white: true, alpha: NO_AFTER ? .5 : e.lite ? AFTER.GHOST_AL * (1 - k) : (e.clone ? .5 : .22) * (1 - k) + .05 }, e.folder);   // 스웨덴 분신은 진하게 · lite = 시전감 잔상 줄이기
   }
-  const alienCol = a => a.type === 'shooter' ? '#B8D727' : '#CA57E5';   // 그 외계인 몸 색 한 가지: 보라 외계인·보스 = 보라, 사격 외계인 = 초록 (style-guide d2c56fb)
   function damage(a, dmg, nx, ny, heavy, o = {}) {
-    if (o.skill && !o.status && dmg > 0 && SKILL_MOTION[activeSkill?.id]) motionEnemyHit(a);
+    if (a.dead || fighterProtected(a) || dmg <= 0) return;
+
     const main = o.main !== false;
     const owner = o.owner ?? activeSkill?.hero ?? G.hero;
     const id = o.skill && owner.country.key !== 'korea' && activeSkill?.id, effect = AFTER_EFFECT[id];
@@ -5374,13 +5500,33 @@
     const vulnerability = Math.max(activeStatus(a, 'weaken')?.power ?? 0, activeStatus(a, 'mark')?.power ?? 0);
     dmg *= Math.max(1 + vulnerability, denmark);
     if (denmark > 1) a.mark = 0;
-    a.hp -= dmg;
+    if (o.skill && activeSkill) {   // 스킬 한 번 = 상대 한 명에게 총합 30 × 순위 배율 (balance.md 1-4)
+      dmg *= DUEL.skillScale[activeSkill.id] ?? 1;
+      const caster = activeSkill.hero ?? owner, cap = DUEL.BASE.skill * caster.st.F * (activeSkill.itemAtk ?? 1);
+      const dealt = activeSkill.dealt ??= new Map(), used = dealt.get(a) || 0;
+      dmg = Math.min(dmg, cap - used);
+      if (dmg <= 0) return;
+      dealt.set(a, used + dmg);
+    }
+    if (G.dbgSkillLog && o.skill) G.dbgSkillLog.push([activeSkill?.id ?? owner.country.key, dmg, a.type]);   // 시험용 기록 (스킬 피해 재기)
+    a.hp = Math.max(0, a.hp - dmg);
+    if (a.type === 'structure') {
+      damageStructure(a, nx, ny);
+      return;
+    }
+    if (o.skill && !o.status && SKILL_MOTION[activeSkill?.id]) motionEnemyHit(a);
+    if (o.comboStun && a.type === 'hero' && a.hp > 0) {   // 근거리 3타 기절: 다시 맞으면 처음부터 (더하지 않음)
+      const slot = (a.statuses ??= Object.create(null)).stun ??= { left: 0, immune: 0, power: 0, elapsed: 0, tick: 0, zonePower: 0 };
+      Object.assign(slot, { left: DUEL.comboStun, span: DUEL.comboStun, elapsed: 0, tick: 0, artLeft: STATUS.ART_MIN, immune: 0, id: 'combo', zone: null });
+      a.moveDash = null;
+    }
+    if (a === G.fighters[0] && !o.status) G.hurtFlash = .15;
     const skillFlash = o.turtle || (o.skill && owner.country.key !== 'korea');
     if (!o.status) {
       if (o.skill && dmg > 0) {
         reactToSkillHit(a, nx, ny, o);
         if (settings.flash && !o.turtle && !o.link) {
-          sfx('alienImpact', a.x, a.y, .11, { owner, height: (a.type === 'boss' ? 50 : 22) + alienLook(a).lift,
+          sfx('alienImpact', a.x, a.y, .11, { owner, height: (a.type === 'boss' ? 50 : 22) + fighterLift(a),
             angle: Math.atan2(ny, nx), size: o.periodic ? 7 : a.type === 'boss' ? 16 : 10 });
         }
       }
@@ -5407,9 +5553,9 @@
         const h0 = a.y - cyy;   // 3D: 바닥에서 높이
         if (main) G.fx.push({ kind: 'core', x: cx, y: cyy, h0, t: 0, life: .1 });   // 흰 코어 0.025초 + 옅은 금 꼬리
         if (o.gun) G.fx.push({ kind: 'gunHit', key: o.gun, x: cx, y: cyy, h0, dir: Math.atan2(ny, nx), t: 0, life: .12 });   // 총알: 하늘색(미국)·금빛(핀란드) 튀김
-        else G.fx.push({ kind: 'hit', x: cx, y: cyy, h0, dir: Math.atan2(ny, nx), big: !!heavy, green: a.type === 'shooter', col: alienCol(a), alpha: main ? 1 : .5, t: 0, life: heavy ? 0.14 : 0.12 });
+        else G.fx.push({ kind: 'hit', x: cx, y: cyy, h0, dir: Math.atan2(ny, nx), big: !!heavy, green: a.type === 'shooter', col: fighterColor(a), alpha: main ? 1 : .5, t: 0, life: heavy ? 0.14 : 0.12 });
         // 방향성 파편 (리뷰 8): 몸 색 2~4개, 공격 방향 ±35°
-        shardBurst(cx, cyy, Math.atan2(ny, nx), alienCol(a), main ? 3 : 2, o.finisher ? 1.2 : 1, 0, h0);
+        shardBurst(cx, cyy, Math.atan2(ny, nx), fighterColor(a), main ? 3 : 2, o.finisher ? 1.2 : 1, 0, h0);
       }
     }
     if (dmg > 0 && a.hp > 0 && affectedPart && (!effect.legacy || effect.displayOnly)) {
@@ -5420,45 +5566,37 @@
         applyStatus(a, id, dx, dy, zone);
       }
     }
-    if (a.hp <= 0 && !a.dead) {
-      a.dead = true; G.run.kills++; G.run.killsRound++;
-      // 처치 (리뷰 10): 몸이 0.08초 동안 0.65배로 접히며 사라진 뒤 파편 6개 + 처치 잔광
-      const hgt = a.type === 'boss' ? 140 : a.type === 'shooter' ? 46 : 48;
-      { const L = alienLook(a); G.fx.push({ kind: 'corpse', img: L.name, cell: L.cell ? L.cell.i : null, x: a.x, y: a.y, hgt: L.hgt, flip: L.mo.flip, flash: skillFlash ? .05 : 0, t: 0, life: .08 }); }
-      if (!o.skill && !o.basicCannon) shardBurst(a.x, a.y - 20, Math.atan2(ny, nx), alienCol(a), 6, o.finisher ? 1.3 : 1.1, .07, 20);
-      G.fx.push({ kind: 'death', x: a.x, y: a.y - (a.type === 'boss' ? 60 : 22), h0: a.type === 'boss' ? 60 : 22, size: a.type === 'boss' ? 140 : 60, green: a.type === 'shooter', t: -.07, life: 0.2 });
-      later(() => AUDIO.play('kill'), 30);
+  }
+  function damageStructure(s, nx, ny) {
+    const color = s.kind === 'pillar' ? '#a1aab0' : '#be8d54';
+    s.flash = .04;
+    structureParticles(s, color, 4, .2, Math.atan2(ny, nx), .9);
+    const fraction = s.hp / s.maxHp;
+    const stage = fraction === 0 ? 3 : fraction <= .33 ? 2 : fraction <= .66 ? 1 : 0;
+    if (stage !== s.stage) structureParticles(s, '#b4a798', 7, .3, 0, Math.PI);
+    s.stage = stage;
+    if (!s.hp) {
+      s.dead = true;
+      s.collapse = .4;
+      structureParticles(s, color, 14, .4, 0, Math.PI);
+      AUDIO.play('impact');
+    } else AUDIO.play('hit');
+  }
+
+  function structureParticles(s, color, count, life, direction, spread) {
+    for (let i = 0; i < count && G.parts.length < 150; i++) {
+      const angle = direction + (fxRand() * 2 - 1) * spread;
+      const speed = 60 + fxRand() * 105;
+      G.parts.push({ x: s.x, y: s.y, z: 12 + fxRand() * 34, vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed, life, t: 0, s: 2 + fxRand() * 4, color });
     }
   }
+
   // 공격 방향으로 튀는 파편 (delay초 뒤 시작)
   function shardBurst(x, y, dir, color, n, speedMul = 1, delay = 0, h0 = 20) {
     for (let i = 0; i < n && G.parts.length < 150; i++) {
       const a = dir + (fxRand() - .5) * 1.2, v = (90 + fxRand() * 70) * speedMul;
       G.parts.push({ x, y, h0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: .08 + fxRand() * .06, t: -delay, color, s: 1.5 + fxRand() });
-    }
-  }
-  function hurt(dmg, fromX, fromY) {
-    const h = G.hero;
-    if (h.dead || G.scene === 'ad' || h.inv > 0 || h.skillT > 0 || castInvulnerable(h)) return;
-    h.hp -= dmg; h.inv = TEMP.HURT_INVULN; h.hitT = 0.15;
-    const dx = h.x - fromX, dy = h.y - fromY, d = Math.hypot(dx, dy) || 1;
-    h.x += dx / d * 5; h.y += dy / d * 5;
-    G.hurtFlash = 0.15; if (settings.shake) G.shake = Math.max(G.shake, 4);
-    AUDIO.play('hurt');
-    if (h.hp <= 0) {
-      h.hp = 0; h.dead = true; h.deadT = 0;
-      G.skillBodies = G.skillBodies.filter(body => body.zone);
-      if (h.skillDebit) h.skillDebit.uses[h.skillDebit.slot]++;
-      const cast = h.cast, flying = new Set(G.zones.filter(z => z.t < 0));
-      G.timers = G.timers.filter(tm => !((cast && tm.owner === cast) || (h.swing && tm.owner === h.swing) || flying.has(tm.owner)));
-      G.zones = G.zones.filter(z => !flying.has(z));
-      G.fx = G.fx.filter(e => !(e.type === 'flight' && e.linkDmg) && !flying.has(e.z) && !e.dash);
-      G.ents = G.ents.filter(e => !e.owner || e.owner.k !== 'cannon');
-      h.skillBattery = null;
-      h.skillDebit = null; h.queuedSkill = h.cast = h.poseFollow = h.dash = h.barrage = h.swing = h.throwM = h.bowM = null;
-      h.handEmpty = false;
-      clearInput();
-      AUDIO.play('fail'); Platform.gameplayStop();
     }
   }
   function burst(x, y, color, n, sp) {
@@ -5467,34 +5605,61 @@
       G.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: .25 + fxRand() * .1, t: 0, color, s: 1.5 + fxRand() * 1.2 });
     }
   }
-  const inFloor = a => { const f = FIELD.floor; return a.x > f.x0 + 4 && a.x < f.x1 - 4 && a.y > f.y0 + 4 && a.y < f.y1 - 4; };
+  const fighterColor = f => f.team === 'A' ? '#8FDCCE' : '#FC9C8C';
+  const fighterLift = f => (activeStatus(f, 'lift')?.height || 0) +
+    (f.skillLiftT > 0 ? Math.sin(Math.PI * f.skillLiftT / SKILL_HIT.time) * SKILL_HIT.height : 0);
 
-  // ---------- 업데이트 ----------
-  function updatePlay(dt, frozen = false) {
-    const r = G.run, h = G.hero, f = FIELD.floor;
-    if (h.dead) {
-      h.deadT += dt;
-      if (h.deadT > 0.9) showResult('fail');
-      return;
-    }
+  function clampFighter(h) {
+    const f = FIELD.floor;
+    h.x = clamp(h.x, f.x0 + 12, f.x1 - 12);
+    h.y = clamp(h.y, f.y0 + 22, f.y1);
+  }
+
+  function updateFighter(dt, frozen = false) {
+    const h = G.hero;
     // 장수
     if (h.ctrl === 'local') readLocalCmd(h, frozen);
     const cmd = h.cmd, acts = cmd.acts;
     cmd.acts = [];
+    const stunnedNow = h.stun > 0 || activeStatus(h, 'stun');   // 기절 중엔 스킬·대시 못 씀 (GDD 3절)
     for (const a of acts) {
-      if (a.k === 'skill') useSkill(a.n, a.target);
+      if (stunnedNow && (a.k === 'skill' || a.k === 'dash')) continue;
+      if (a.k === 'skill') {
+        const uses = sLeft(a.n);
+        useSkill(a.n, a.target);
+        if (sLeft(a.n) < uses) h.lastSkill = G.run.activeT;
+      }
       else if (a.k === 'invuln') useInvuln();
+      else if (a.k === 'dash') startMoveDash(h, a.x, a.y);
     }
     if (frozen) return;
-    r.roundT += dt;
+    h.dashCd = Math.max(0, h.dashCd - dt);
+    const slow = h.statuses.slow;
+    const slowPower = Math.max(activeStatus(h, 'slow')?.power ?? 0, slow?.zonePower ?? 0);
+    const stopped = h.stun > 0 || activeStatus(h, 'stun') || activeStatus(h, 'lift');
+    const rooted = h.fernRootUntil > G.combatT || h.root > 0 || activeStatus(h, 'root') ||
+      activeStatus(h, 'stagger') || activeStatus(h, 'flinch');
+    const fear = activeStatus(h, 'fear');
+    const sealed = activeStatus(h, 'seal');
     h.moving = !!(cmd.mx || cmd.my);
-    if (h.moving && !h.dash && !h.spinMove && h.cast?.k !== 'turtle' && h.cast?.k !== 'cannon') {
-      const spd = h.st.speed * heroSpd(), hx0 = h.x, hy0 = h.y; h.x += cmd.mx * spd * dt; h.y += cmd.my * spd * dt; h.walkT += dt;
+    if (h.moveDash && !stopped && !rooted) {
+      const dash = h.moveDash, step = Math.min(dt, dash.left);
+      const clear = moveFighter(h, dash.x * step, dash.y * step);
+      h.walkT += step;
+      h.moving = true;
+      dash.left -= step;
+      if (!clear || dash.left <= 1e-9) h.moveDash = null;
+    } else if (h.moveDash) h.moveDash = null;
+    else if (!stopped && !rooted && fear) {
+      const dx = h.x - fear.caster.x, dy = h.y - fear.caster.y;
+      displaceStatus(h, dx, dy, fear.power * dt);
+    } else if (!stopped && !rooted && h.moving && !h.dash && !h.spinMove && h.cast?.k !== 'turtle' && h.cast?.k !== 'cannon') {
+      const spd = h.st.speed * heroSpd() * (1 - slowPower) * (h.skillKnock ? .15 : 1), hx0 = h.x, hy0 = h.y; moveFighter(h, cmd.mx * spd * dt, cmd.my * spd * dt, true); h.walkT += dt;
       const d = Math.hypot(cmd.mx, cmd.my); h.dir = { x: cmd.mx / d, y: cmd.my / d };
-      h.x = clamp(h.x, f.x0 + 12, f.x1 - 12); h.y = clamp(h.y, f.y0 + 22, f.y1);
+      clampFighter(h);
       if (h.ctrl === 'local' && moveTo) { if (Math.hypot(h.x - hx0, h.y - hy0) < spd * dt * .2) { if ((moveTo.stuck += dt) > .15) moveTo = null; } else moveTo.stuck = 0; }   // 벽에 막히면 멈춰요
     }
-    h.x = clamp(h.x, f.x0 + 12, f.x1 - 12); h.y = clamp(h.y, f.y0 + 22, f.y1);
+    clampFighter(h);
     if (localStick(h)) { const l = Math.hypot(rstick.x, rstick.y); h.dir = { x: rstick.x / l, y: rstick.y / l }; }   // 오른쪽 손잡이를 밀면 조준 쪽을 봐요
     if (h.rangedT > 0) h.rangedT -= dt;
     updateThrow(h, dt); updateBow(h, dt); if (h.handEmpty && !h.throwM && (h.rangedCd <= 0 || h.swing)) h.handEmpty = false;   // 쿨타임이 끝나면 무기가 다시 손에
@@ -5509,291 +5674,428 @@
     h.meleeCd -= dt; h.rangedCd -= dt;
     if (h.swing) {
       h.swing.t += dt;
-      if (!h.swing.hit && h.swing.t >= SWING.wind + SWING.strike * wp(h).hitK) { h.swing.hit = true; meleeStrike(); }
+      if (!h.swing.hit && h.swing.t >= SWING.wind + SWING.strike * wp(h).hitK) {
+        h.swing.hit = true;
+        if (!sealed) meleeStrike();
+      }
       if (h.swing.t >= SWING.wind + SWING.strike + SWING.follow) h.swing = null;
     }
-    if (h.ctrl === 'local' && aim && !aim.drag && performance.now() / 1000 - aim.t0 >= AIM_HOLD) { aim.drag = true; aim.t = aimPoint(aim); }   // 0.2초 꾹 누르면 조준 모드
     const { melee: mel, ranged: rng } = cmd;
     const bat = h.skillBattery?.mount() ? h.skillBattery : null;
     if (bat) bat.syncAim();
-    if (!normalAttackLocked()) {
+    if (!normalAttackLocked() && !stopped && !sealed && !h.moveDash) {
       if (bat) { if ((mel || rng) && h.meleeCd <= 0) { bat.basicShot(h.st.melee * atkMul()); h.meleeCd = BAL.MELEE_CD / atkSpd(); if (h.ctrl === 'local') buf.melee = buf.ranged = 0; } }
       else if (mel && h.meleeCd <= 0) { melee(); if (h.ctrl === 'local') buf.melee = 0; } else if (rng && h.rangedCd <= 0) { ranged(); if (h.ctrl === 'local') buf.ranged = 0; }
-    } else h.attackLock = Math.max(0, h.attackLock - dt);
-    updateSkills(dt);
+    } else h.attackLock = Math.max(0, (h.attackLock || 0) - dt);
+    updateFighterSkills(dt);
     useQueuedSkill(h);
 
-    if (r.clearT < 0) updateSpawns(dt);
+  }
 
-    // 외계인
-    for (const a of G.aliens) {
-      if (a.dead) continue;
-      a.flash = Math.max(0, a.flash - dt); a.recoil = Math.max(0, a.recoil - dt);
-      if (a.skillLiftT > 0) a.skillLiftT = Math.max(0, a.skillLiftT - dt);
-      if (a.basicCannonLiftT > 0) a.basicCannonLiftT = Math.max(0, a.basicCannonLiftT - dt);
-      updateSkillKnock(a, dt);
-      a.edgeT = Math.max(0, (a.edgeT || 0) - dt); a.hitT = Math.max(0, (a.hitT || 0) - dt); a.stun = Math.max(0, (a.stun || 0) - dt);
-      updateStatus(a, dt);
-      if (a.dead) continue;
-      const stun = activeStatus(a, 'stun'), lift = activeStatus(a, 'lift');
-      // 기존 스킬은 이미 진행 중인 점프가 끝난 뒤 제어해요.
-      const stopped = (stun && !(a.jump && stun.deferJump)) ||
-        (lift && !(a.jump && lift.deferJump));
-      const rooted = a.fernRootUntil > G.combatT || a.root > 0 || activeStatus(a, 'root') || activeStatus(a, 'stagger') || activeStatus(a, 'flinch');
-      const fear = !rooted && activeStatus(a, 'fear');
-      const sealed = activeStatus(a, 'seal');
-      for (const z of G.zones) {
-        if (z.slow && inStatusZone(a, z)) applyStatus(a, 'finland-2');
-      }
-      const dx = h.x - a.x, dy = h.y - a.y, d = Math.hypot(dx, dy) || 1;
-      // 점프: 웅크림(바닥 원 예고) → 공중(포물선) → 착지 충격 (원 안이면 피해, 무적이면 안 맞음)
-      if (a.jump && (stopped || rooted)) continue;
-      if (a.jump) {
-        const J = a.jump, C = a.jumpCfg; J.t += dt;
-        if (J.ph === 'crouch') { if (J.t >= C.crouch) { J.ph = 'air'; J.t = 0; J.sx = a.x; J.sy = a.y; } }
-        else if (J.ph === 'land') { if (J.t >= .15) a.jump = null; }
-        else {
-          const q = Math.min(1, J.t / C.air), e = q * q * (3 - 2 * q);
-          a.x = J.sx + (J.tx - J.sx) * e; a.y = J.sy + (J.ty - J.sy) * e; a.lift = Math.sin(Math.PI * q) * C.lift;
-          if (q >= 1) {
-            a.lift = 0; a.jump = { ph: 'land', t: 0, tx: J.tx, ty: J.ty }; a.jumpT = a.type === 'boss' ? C.gap : C.gap[G.run.round - 1];   // 착지 칸 0.15초 뒤 서기
-            if (Math.hypot(h.x - J.tx, h.y - J.ty) < C.r + h.r * .5) hurt(C.dmg, J.tx, J.ty);
-            G.fx.push({ kind: 'jumpLand', x: J.tx, y: J.ty, r: C.r, green: a.type === 'shooter', t: 0, life: .35 });
-            for (let i = 0; i < 8 && G.parts.length < 150; i++) { const an = i / 8 * Math.PI * 2; G.parts.push({ x: J.tx, y: J.ty, h0: 2, vx: Math.cos(an) * 90, vy: Math.sin(an) * 40, life: .3, t: 0, color: '#8E8679', s: 2.5 }); }
-            if (settings.shake) G.shake = Math.max(G.shake, a.type === 'boss' ? 3 : 1);   // 흔들림 1px, 보스 3px (디자인팀 12차)
-            AUDIO.play('impact');
-          }
-        }
-        continue;   // 점프 중엔 쫓기·쏘기·닿기 없음
-      }
-      for (const k of LEGACY_STATUS_TIMERS) if (a[k] > 0) a[k] = Math.max(0, a[k] - dt);
-      if (!stopped && fear) {
-        const caster = h;
-        const ex = a.x - caster.x, ey = a.y - caster.y, dist = Math.hypot(ex, ey) || 1;
-        a.x += ex / dist * fear.power * dt; a.y += ey / dist * fear.power * dt; a.vx = ex / dist;
-        a.x = clamp(a.x, f.x0 + a.r * .6, f.x1 - a.r * .6); a.y = clamp(a.y, f.y0 + 10, f.y1); continue;
-      }
-      if (stopped) {
-        if (a.kb) { a.x += a.kb.x * dt; a.y += a.kb.y * dt; const k = Math.exp(-STATUS.KNOCK_DRAG * dt); a.kb.x *= k; a.kb.y *= k; }
-        a.x = clamp(a.x, f.x0 + a.r * .6, f.x1 - a.r * .6); a.y = clamp(a.y, f.y0 + 10, f.y1);
-        continue;
-      }
-      if (a.jumpCfg && !a.entering && !rooted && !(a.stun > 0)) {
-        a.jumpT -= dt;
-        if (a.jumpT <= 0) { a.jump = { ph: 'crouch', t: 0, tx: clamp(h.x, f.x0 + 20, f.x1 - 20), ty: clamp(h.y, f.y0 + 20, f.y1) }; continue; }   // 그 순간 장수가 있는 곳으로
-      }
-      let mx = 0, my = 0;
-      if (a.entering) { mx = a.dx; my = a.dy; if (inFloor(a)) a.entering = false; }
-      else if (a.type === 'shooter') {
-        if (d > 170) { mx = dx / d; my = dy / d; } else if (d < 120) { mx = -dx / d; my = -dy / d; } else { mx = -dy / d * .6; my = dx / d * .6; }
-        if (!sealed) a.shootT -= dt;   // 봉인되면 못 쏴요
-        if (!sealed && a.shootT <= 0) { a.shootT = TEMP.SHOOTER_GAP; a.recoil = .12; G.eshots.push({ x: a.x, y: a.y, vx: dx / d * TEMP.ENEMY_SHOT_SPEED, vy: dy / d * TEMP.ENEMY_SHOT_SPEED, dmg: TEMP.ENEMY_SHOT_DMG, life: 3, col: '#B8D727' }); }
-      } else {
-        mx = dx / d; my = dy / d;
-        if (a.type === 'boss') {
-          if (!sealed) a.shootT -= dt;
-          if (!sealed && a.shootT <= 0) {
-            a.shootT = TEMP.BOSS_RING_GAP;
-            for (let i = 0; i < TEMP.BOSS_RING_N; i++) { const an = i / TEMP.BOSS_RING_N * Math.PI * 2 + a.seed; G.eshots.push({ x: a.x, y: a.y - 30, vx: Math.cos(an) * TEMP.ENEMY_SHOT_SPEED * .8, vy: Math.sin(an) * TEMP.ENEMY_SHOT_SPEED * .8, dmg: TEMP.BOSS_SHOT_DMG, life: 3.5, col: '#CA57E5' }); }
-          }
-        }
-      }
-      // 서로 겹치지 않게
-      for (const b of G.aliens) { if (b === a) continue; const ex = a.x - b.x, ey = a.y - b.y, ed = Math.hypot(ex, ey); const mn = a.r + b.r; if (ed > 0 && ed < mn) { mx += ex / ed * .8; my += ey / ed * .8; } }
-      let chase = a.skillKnock || a.stun > 0 ? .15 : 1;   // 밀리거나 경직 중에는 추격 속도를 낮춰요.
-      const slow = a.statuses?.slow;
-      if (rooted) chase = 0;
-      else if (slow) chase *= 1 - Math.max(slow.zone || slow.left > 0 ? slow.power : 0, slow.zonePower);
-      a.x += mx * a.speed * dt * chase; a.y += my * a.speed * dt * chase; if (chase > .2) a.vx = mx;
-      { const ml = Math.hypot(mx, my) || 1, kk = Math.min(1, dt * 8); a.fx = (a.fx || 0) + (mx / ml - (a.fx || 0)) * kk; a.fy = (a.fy || 0) + (my / ml - (a.fy || 0)) * kk; a.step = (a.step || 0) + dt * a.speed / 9; if (chase > .2 && (mx || my)) a.walkT = (a.walkT || 0) + dt; }   // 보는 방향(부드럽게)·걸음
-      if (a.kb) { a.x += a.kb.x * dt; a.y += a.kb.y * dt; const k = Math.exp(-STATUS.KNOCK_DRAG * dt); a.kb.x *= k; a.kb.y *= k; }
-      if (!a.entering) { a.x = clamp(a.x, f.x0 + a.r * .6, f.x1 - a.r * .6); a.y = clamp(a.y, f.y0 + 10, f.y1); }
-      if (d < a.r + h.r) {
-        if (!sealed) hurt(a.type === 'boss' ? BAL.BOSS_CONTACT_DMG : BAL.CONTACT_DMG, a.x, a.y);
-        const grow = cardCount('big');
-        if (grow && !a.entering) {
-          const push = ITEM_CARD.effects.big.push * grow;
-          a.x = clamp(a.x - dx / d * push, f.x0 + a.r * .6, f.x1 - a.r * .6);
-          a.y = clamp(a.y - dy / d * push, f.y0 + 10, f.y1);
-        }
-      }
-      if (h.dead) break;
+  function updateFighterStatus(h, dt) {
+    for (const key of ['flash', 'recoil', 'stun', 'skillLiftT', 'basicCannonLiftT', ...LEGACY_STATUS_TIMERS]) {
+      if (h[key] > 0) h[key] = Math.max(0, h[key] - dt);
     }
-    G.aliens = G.aliens.filter(a => !a.dead);
-    if (h.dead) return;   // 쓰러짐이 클리어보다 먼저예요
+    updateSkillKnock(h, dt);
+    if (h.kb) {
+      moveFighter(h, h.kb.x * dt, h.kb.y * dt);
+      const drag = Math.exp(-STATUS.KNOCK_DRAG * dt);
+      h.kb.x *= drag;
+      h.kb.y *= drag;
+    }
+    updateStatus(h, dt);
+    for (const z of G.zones) {
+      if (z.slow && z.source?.hero.team !== h.team && inStatusZone(h, z)) {
+        withSkill(z.source, () => applyStatus(h, 'finland-2'));
+      }
+    }
+  }
 
+  function updateShots(dt) {
+    const f = FIELD.floor;
     // 우리 탄
     if (G.shots.length > 120) G.shots.splice(0, G.shots.length - 120);
-    for (const s of G.shots) withSkill(s.source, () => {
-      const owner = s.owner ?? s.source?.hero ?? h;
-      if (s.source) s.source.last = s.last;
-      if (s.skill && !s.launched) { s.launched = true; return; }   // 놓는 프레임에는 손 위치에서 그려요.
-      const step = s.lob != null ? Math.min(dt, s.life) : dt;
-      s.x += s.vx * step; s.y += s.vy * step; s.life -= dt; s.age += step;
-      if (s.lob != null && s.life <= 0) {
-        s.x = s.landX; s.y = s.landY;
-        if (s.source) skillLanding(s.source, s.landX, s.landY, s.lobR * 2);
-        hitCircle(s.landX, s.landY, s.lobR, s.lob, { heavy: false });
-        const n = s.skillN;
-        commonSkillFx('impact', s.landX, s.landY, s.lobR * 2, Math.atan2(s.vy, s.vx), n);
-        barrageImpact(s, s.landX, s.landY);
-      }
-      if (s.kind === 'boomerang') {   // 호주 (사용자 확정): 던지고 돌아와요 — 갈 때·올 때 모두 맞히고 같은 외계인은 왕복에서 최대 2번
-        const out = s.x < f.x0 || s.x > f.x1 || s.y < f.y0 || s.y > f.y1;
-        if (!s.back && (s.age > .42 || out)) { s.back = true; s.hits = new Set(); if (s.dmgBack != null) s.dmg = s.dmgBack; }
-        if (s.back) {
-          const ex = h.x - s.x, ey = h.y - s.y, d = Math.hypot(ex, ey) || 1, sp = TEMP.SHOT_SPEED * 1.05;
-          s.vx += (ex / d * sp - s.vx) * Math.min(1, dt * 9); s.vy += (ey / d * sp - s.vy) * Math.min(1, dt * 9);
-          if (d < 20 || s.age > 3) s.life = 0; else s.life = Math.max(s.life, .1);
+    for (const s of G.shots) {
+      const owner = s.owner ?? s.source?.hero ?? G.hero;
+      withFighter(owner, () => withSkill(s.source, () => {
+        if (s.source) s.source.last = s.last;
+        if (s.skill && !s.launched) { s.launched = true; return; }   // 놓는 프레임에는 손 위치에서 그려요.
+        const step = s.lob != null ? Math.min(dt, s.life) : dt;
+        const dx = s.vx * step, dy = s.vy * step;
+        if (!s.skill && !s.noHit && s.life > 0) {
+          const radius = s.radius ?? (s.hits ? 8 : 6);
+          const wall = structureOnLine(s.x, s.y, s.x + dx, s.y + dy, radius);
+          if (wall) {
+            const t = circleContact(s.x, s.y, dx, dy, wall, radius);
+            const enemy = G.fighters.find(f => f.team !== owner.team && !f.dead && !fighterProtected(f));
+            const heroT = enemy && !s.hits?.has(enemy) ? circleContact(s.x, s.y, dx, dy, enemy, radius) : Infinity;
+            const speed = Math.hypot(s.vx, s.vy) || 1;
+            if (heroT < t) {
+              damage(enemy, s.dmg, s.vx / speed, s.vy / speed, s.kind === 'quake', { owner });
+              s.hits?.add(enemy);
+            }
+            if (heroT >= t || s.hits || s.pierce > 0) {
+              damage(wall, s.dmg, s.vx / speed, s.vy / speed, false, { owner });
+            }
+            s.life = 0;
+            return;
+          }
         }
-        s.x = clamp(s.x, f.x0 - 10, f.x1 + 10); s.y = clamp(s.y, f.y0 - 10, f.y1 + 10);
-      }
-      else if (s.x < f.x0 - 10 || s.x > f.x1 + 10 || s.y < f.y0 - 10 || s.y > f.y1 + 10) {
-        if (s.bounce > 0) {   // 미국 1: 방 벽에 한 번 튕겨요
-          s.bounce--; if (s.x < f.x0 - 10 || s.x > f.x1 + 10) s.vx = -s.vx; if (s.y < f.y0 - 10 || s.y > f.y1 + 10) s.vy = -s.vy;
-          s.x = clamp(s.x, f.x0 - 9, f.x1 + 9); s.y = clamp(s.y, f.y0 - 9, f.y1 + 9);
-        } else s.life = 0;
-      }
-      if (s.stick != null && s.life <= 0 && !s.stuck) {
-        s.stuck = true;
-        barrageImpact(s, s.x, s.y);
-        if (s.source) skillLanding(s.source, s.x, s.y, 72);
-        if (s.runnerX != null) sfx('motion', s.x, s.y, .36, { source: s.source, r: RANGE.axe, runner: s });
-        axeEnt(s.x, s.y, s.stick);
-      }
-      if (s.noHit) return;
-      const hitRadius = s.skill ? shotRadius(s) : (s.hits ? (s.kind === 'quake' ? s.radius ?? QUAKE.radius : 8) : 6);
-      if (s.hits) {   // 꿰뚫는 탄(부메랑·충격파): 지나가며 맞히고, 한 번 지날 때 같은 외계인은 한 번만
-        for (const a of targetsOf(G.hero)) if (s.life > 0 && !a.dead && (!s.skill || onSkillFloor(a)) && !s.hits.has(a) && (s.x - a.x) ** 2 + (s.y - a.y) ** 2 < (a.r + hitRadius) ** 2) {
-          motionShotHit(s, a);
-          shotSkillContact(s, a);
-          barrageImpact(s, a.x, a.y);
-          s.hits.add(a); const v = Math.hypot(s.vx, s.vy) || 1; damage(a, s.dmg, s.vx / v, s.vy / v, s.kind === 'quake', { owner, skill: s.skill, afterX: s.x, afterY: s.y, afterPart: s.heroShot === 'spearEnd' ? 'spear' : undefined });
+        s.x += dx; s.y += dy; s.life -= dt; s.age += step;
+        if (s.lob != null && s.life <= 0) {
+          s.x = s.landX; s.y = s.landY;
+          if (s.source) skillLanding(s.source, s.landX, s.landY, s.lobR * 2);
+          hitCircle(s.landX, s.landY, s.lobR, s.lob, { heavy: false });
+          const n = s.skillN;
+          commonSkillFx('impact', s.landX, s.landY, s.lobR * 2, Math.atan2(s.vy, s.vx), n);
+          barrageImpact(s, s.landX, s.landY);
         }
-        return;
-      }
-      if (s.life <= 0 && !s.skill && s.kind === 'water') G.fx.push({ kind: 'splash', x: s.x, y: s.y - 22, t: 0, life: 0.4 });
-      const key = owner.country.key;
-      const gunK = (s.kind === 'beam' || s.kind === 'bullet') && FX.GUN[key] ? key : null;
-      for (const a of targetsOf(G.hero)) {
-        if (s.life <= 0) break;
-        if (a.dead || (s.skill && !onSkillFloor(a)) || s.pierced?.has(a) || s.chain?.has(a) || s.volley?.has(a)) continue;
-        if ((s.x - a.x) ** 2 + (s.y - a.y) ** 2 >= (a.r + hitRadius) ** 2) continue;
-        motionShotHit(s, a);
-        damage(a, s.dmg, s.vx / TEMP.SHOT_SPEED, s.vy / TEMP.SHOT_SPEED, false, { owner, gun: gunK, skill: s.skill, afterX: s.x, afterY: s.y });
-        shotSkillContact(s, a);
-        if (s.pierce > 0) {
-          s.pierce--;
-          s.pierced.add(a);
-        } else s.life = 0;
-        barrageImpact(s, a.x, a.y);
-        s.chain?.add(a);
-        s.volley?.add(a);
-        s.onHit?.(a, s);
-        if (s.stick != null && !s.stuck) { s.stuck = true;
+        if (s.kind === 'boomerang') {   // 호주 (사용자 확정): 던지고 돌아와요 — 갈 때·올 때 모두 맞히고 같은 외계인은 왕복에서 최대 2번
+          const out = s.x < f.x0 || s.x > f.x1 || s.y < f.y0 || s.y > f.y1;
+          if (!s.back && (s.age > .42 || out)) { s.back = true; s.hits = new Set(); if (s.dmgBack != null) s.dmg = s.dmgBack; }
+          if (s.back) {
+            const ex = owner.x - s.x, ey = owner.y - s.y, d = Math.hypot(ex, ey) || 1, sp = TEMP.SHOT_SPEED * 1.05;
+            s.vx += (ex / d * sp - s.vx) * Math.min(1, dt * 9); s.vy += (ey / d * sp - s.vy) * Math.min(1, dt * 9);
+            if (d < 20 || s.age > 3) s.life = 0; else s.life = Math.max(s.life, .1);
+          }
+          s.x = clamp(s.x, f.x0 - 10, f.x1 + 10); s.y = clamp(s.y, f.y0 - 10, f.y1 + 10);
+        }
+        else if (s.x < f.x0 - 10 || s.x > f.x1 + 10 || s.y < f.y0 - 10 || s.y > f.y1 + 10) {
+          if (s.bounce > 0) {   // 미국 1: 방 벽에 한 번 튕겨요
+            s.bounce--; if (s.x < f.x0 - 10 || s.x > f.x1 + 10) s.vx = -s.vx; if (s.y < f.y0 - 10 || s.y > f.y1 + 10) s.vy = -s.vy;
+            s.x = clamp(s.x, f.x0 - 9, f.x1 + 9); s.y = clamp(s.y, f.y0 - 9, f.y1 + 9);
+          } else s.life = 0;
+        }
+        if (s.stick != null && s.life <= 0 && !s.stuck) {
+          s.stuck = true;
+          barrageImpact(s, s.x, s.y);
+          if (s.source) skillLanding(s.source, s.x, s.y, 72);
           if (s.runnerX != null) sfx('motion', s.x, s.y, .36, { source: s.source, r: RANGE.axe, runner: s });
-          axeEnt(s.x, s.y, s.stick); }
-        if (s.kind === 'water' && !s.skill) G.fx.push({ kind: 'splash', x: s.x, y: s.y - 22, t: 0, life: 0.4 });
-      }
-    });
+          axeEnt(s.x, s.y, s.stick);
+        }
+        if (s.noHit) return;
+        const hitRadius = s.skill ? shotRadius(s) : (s.hits ? (s.kind === 'quake' ? s.radius ?? QUAKE.radius : 8) : 6);
+        if (s.hits) {   // 꿰뚫는 탄(부메랑·충격파): 지나가며 맞히고, 한 번 지날 때 같은 외계인은 한 번만
+          for (const a of targetsOf(owner)) if (s.life > 0 && !a.dead && !fighterProtected(a) && (!s.skill || onSkillFloor(a)) && (s.skill || a.type === 'hero') && !s.hits.has(a) && (s.x - a.x) ** 2 + (s.y - a.y) ** 2 < (a.r + hitRadius) ** 2) {
+            motionShotHit(s, a);
+            shotSkillContact(s, a);
+            barrageImpact(s, a.x, a.y);
+            s.hits.add(a); const v = Math.hypot(s.vx, s.vy) || 1; damage(a, s.dmg, s.vx / v, s.vy / v, s.kind === 'quake', { owner, skill: s.skill, afterX: s.x, afterY: s.y, afterPart: s.heroShot === 'spearEnd' ? 'spear' : undefined });
+          }
+          return;
+        }
+        if (s.life <= 0 && !s.skill && s.kind === 'water') G.fx.push({ kind: 'splash', x: s.x, y: s.y - 22, t: 0, life: 0.4 });
+        const key = owner.country.key;
+        const gunK = (s.kind === 'beam' || s.kind === 'bullet') && FX.GUN[key] ? key : null;
+        for (const a of targetsOf(owner)) {
+          if (s.life <= 0) break;
+          if (a.dead || (!s.skill && a.type === 'structure') || fighterProtected(a) || (s.skill && !onSkillFloor(a)) || s.pierced?.has(a) || s.chain?.has(a) || s.volley?.has(a)) continue;
+          if ((s.x - a.x) ** 2 + (s.y - a.y) ** 2 >= (a.r + hitRadius) ** 2) continue;
+          motionShotHit(s, a);
+          damage(a, s.dmg, s.vx / TEMP.SHOT_SPEED, s.vy / TEMP.SHOT_SPEED, false, { owner, gun: gunK, skill: s.skill, afterX: s.x, afterY: s.y });
+          shotSkillContact(s, a);
+          if (s.pierce > 0) {
+            s.pierce--;
+            s.pierced.add(a);
+          } else s.life = 0;
+          barrageImpact(s, a.x, a.y);
+          s.chain?.add(a);
+          s.volley?.add(a);
+          s.onHit?.(a, s);
+          if (s.stick != null && !s.stuck) { s.stuck = true;
+            if (s.runnerX != null) sfx('motion', s.x, s.y, .36, { source: s.source, r: RANGE.axe, runner: s });
+            axeEnt(s.x, s.y, s.stick); }
+          if (s.kind === 'water' && !s.skill) G.fx.push({ kind: 'splash', x: s.x, y: s.y - 22, t: 0, life: 0.4 });
+        }
+      }));
+    }
     G.shots = G.shots.filter(s => s.life > 0);
     if (G.shots.length > 120) G.shots.splice(0, G.shots.length - 120);
-    G.aliens = G.aliens.filter(a => !a.dead);
-    // 외계인 탄
-    for (const s of G.eshots) {
-      s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
-      if (!h.dead && (s.x - h.x) ** 2 + (s.y - h.y) ** 2 < (h.r + 5) ** 2) { hurt(s.dmg, s.x, s.y); s.life = 0; }
-    }
-    if (h.dead) return;
-    G.eshots = G.eshots.filter(s => s.life > 0 && s.x > -20 && s.x < FIELD.W + 20 && s.y > -20 && s.y < FIELD.H + 20);
-    // 화폐
-    for (const it of G.items) {
-      it.life -= dt;
-      if (it.life > 0 && dist2(it, h) < 26 * 26) {
-        it.life = 0;
-        G.items = G.items.filter(item => item.life > 0);
-        openItemPick(it);
-        return;
+  }
+
+  function startMoveDash(h, x, y) {
+    if (h.dashCd > 0 || h.moveDash || !Math.hypot(x, y) || skillCasting(h) || h.stun > 0 || activeStatus(h, 'stun') || activeStatus(h, 'root')) return;
+    const speed = DUEL.dash.distance / DUEL.dash.time;
+    h.moveDash = { x: x * speed, y: y * speed, left: DUEL.dash.time };
+    h.dashCd = DUEL.dash.cooldown;
+    h.dashCount++;
+  }
+
+  const rangedWeapons = new Set(['arrow', 'beam', 'bullet', 'boomerang', 'sling', 'water']);
+  function skillReach(h, n) {
+    const sk = skillOf(h.country, n), id = h.country.key + '-' + n;
+    if (AREA_AT_HERO.includes(sk.mod?.k)) return aimR(sk, id);
+    if (sk.mod?.k === 'cone') return aimR(sk, id) - (sk.mod.back || 0);
+    if (sk.mod?.k === 'pull') return aimR(sk, id);
+    return DUEL.skillReach;
+  }
+
+  function aiLeadTarget(ai, player, n, distance) {
+    const sk = skillOf(ai.country, n), mod = sk.mod || {};
+    let travel = FEEL_T.AIM_PREP + distance / TEMP.SHOT_SPEED;
+    if (mod.k === 'cannon' || mod.k === 'lob') travel = CANNON.PREP + CANNON.FLY;
+    else if (sk.type === 'area' || sk.type === 'zone') {
+      travel = FEEL_T.AREA_PREP + FEEL_T.AREA_HIT;
+      if (!AREA_AT_HERO.includes(mod.k)) travel += flyT(ai.x, ai.y, player.x, player.y);
+    } else if (sk.type === 'dash') travel = FEEL_T.DASH_PREP + distance / 900;
+    const target = { x: player.x + player.vx * travel, y: player.y + player.vy * travel };
+    clampFighter(target);
+    return target;
+  }
+
+  function aiThreat(ai, player) {
+    let basicShot = null;
+    for (const shot of G.shots) {
+      if ((shot.owner ?? shot.source?.hero) !== player || shot.life <= 0 ||
+          shot.hits?.has(ai) || shot.pierced?.has(ai) || shot.chain?.has(ai) || shot.volley?.has(ai)) continue;
+      if (shot.lob != null) {
+        if (shot.life <= .4 && Math.hypot(ai.x - shot.landX, ai.y - shot.landY) < ai.r + shot.lobR) {
+          return { x: shot.vx, y: shot.vy, skill: true };
+        }
+        continue;
+      }
+      if (shot.noHit) continue;
+      const dx = ai.x - shot.x, dy = ai.y - shot.y, speed2 = shot.vx ** 2 + shot.vy ** 2;
+      if (!speed2 || dx * shot.vx + dy * shot.vy <= 0) continue;
+      const time = Math.min(.4, shot.life);
+      const radius = shot.skill ? shotRadius(shot) : shot.radius ?? (shot.hits ? 8 : 6);
+      if (distSeg(ai.x, ai.y, shot.x, shot.y, shot.x + shot.vx * time, shot.y + shot.vy * time) < radius + ai.r) {
+        if (shot.skill) return { x: shot.vx, y: shot.vy, skill: true };
+        basicShot ??= { x: shot.vx, y: shot.vy, skill: false };
       }
     }
-    G.items = G.items.filter(it => it.life > 0);
-
-    // 라운드 클리어
-    if (r.clearT < 0 && remaining() <= 0) r.clearT = 0;
-    if (r.clearT >= 0 && (r.clearT += dt) > 0.7) roundCleared();
-  }
-
-  function roundCleared() {
-    const r = G.run;
-    Platform.gameplayStop();
-    r.itemCardsFade = ITEM_CARD.fade;
-    r.maxRound = Math.max(r.maxRound, r.round);
-    if (r.round >= BAL.ROUNDS) {
-      // 파산 이어하기로 온 판은 6라운드를 깨도 또 파산이에요 ("다음 라운드를 깨면 또 파산") [개발팀 해석 · 기획팀 확인 필요]
-      if (r.bankrupts > 0) return bankrupt(true);
-      return startEnding();
+    for (const marker of G.fx) {
+      if (marker.type === 'aimFlash' && marker.owner === player &&
+          Math.hypot(ai.x - marker.x, ai.y - marker.y) < marker.r + ai.r) {
+        return { x: marker.x - ai.x, y: marker.y - ai.y, skill: true };
+      }
     }
-    const old = r.money; r.money = +(r.money - BAL.D).toFixed(2);
-    if (r.money <= 0) return bankrupt(false);
-    G.scene = 'roundPanel';
-    G.panel = { t: 0, old, now: r.money, line: t_(fxRnd(['round.clear.1', 'round.clear.2'])), round: r.round };
-    AUDIO.play('roundClear'); later(() => AUDIO.coins(4), 450);
+    for (const zone of G.zones) {
+      if (zone.source?.hero === player && Math.hypot(ai.x - zone.x, ai.y - zone.y) < zone.r + ai.r) {
+        return { x: zone.x - ai.x, y: zone.y - ai.y, skill: true };
+      }
+    }
+    for (const mark of G.marks) {
+      if (mark.source?.hero === player && Math.hypot(ai.x - mark.x, ai.y - mark.y) < RANGE.print + ai.r) {
+        return { x: mark.x - ai.x, y: mark.y - ai.y, skill: true };
+      }
+    }
+    const cast = player.heroSkill;
+    if (!cast || G.combatT - cast.start > .65) return basicShot;
+    const sk = skillOf(player.country, cast.n), id = player.country.key + '-' + cast.n;
+    const centered = AREA_AT_HERO.includes(sk.mod?.k);
+    const tx = centered ? cast.x : cast.tx, ty = centered ? cast.y : cast.ty;
+    const radius = aimR(sk, id) + ai.r;
+    const linear = sk.type === 'dash' || sk.type === 'barrage' || sk.mod?.k === 'phalanx';
+    if (Math.hypot(ai.x - tx, ai.y - ty) < radius ||
+        (linear && distSeg(ai.x, ai.y, cast.x, cast.y, tx, ty) < radius)) {
+      return { x: Math.cos(cast.a), y: Math.sin(cast.a), skill: true };
+    }
+    return basicShot;
   }
-  function bankrupt(final) {
-    const r = G.run;
-    r.bankrupts++;
-    const line = r.bankrupts === 1 ? t_('bankrupt.first.' + String(1 + Math.floor(fxRand() * 10)).padStart(2, '0'))
-      : t_('bankrupt.again.0' + (1 + Math.floor(fxRand() * 3)));
-    AUDIO.coins(3);
-    showResult('bankrupt', { line, final });
+
+  function aiDashDirection(ai, x, y, sideways) {
+    const length = Math.hypot(x, y);
+    if (length < 1e-6) return { x: 0, y: 1 };
+    x /= length; y /= length;
+    const end = (dx, dy) => {
+      const p = { x: ai.x, y: ai.y, r: ai.r };
+      moveFighter(p, dx * DUEL.dash.distance, dy * DUEL.dash.distance);
+      clampFighter(p);
+      return Math.hypot(p.x - ai.x, p.y - ai.y);
+    };
+    if (!sideways && end(x, y) >= DUEL.dash.distance * .6) return { x, y };
+    return end(-y, x) >= end(y, -x) ? { x: -y, y: x } : { x: y, y: -x };
   }
-  function startEnding() {
-    G.scene = 'ending';
-    const top = G.country.rank === 1;   // 끝 화면 (GDD 0-4 "1위만 클리어", 사용자 2026-11-26): 1위 = 진짜 클리어 · 2~15위 = "여기까지"
-    G.ending = { t: 0, top, line: top ? t_(fxRnd(['round.clear.1', 'round.clear.2'])) : t_('end.far.a'), fell: false };
-    AUDIO.play('gameClear');
+
+  function aiCover(ai, target) {
+    let best = null, score = Infinity;
+    for (const s of G.structures) {
+      if (s.dead) continue;
+      const dx = s.x - target.x, dy = s.y - target.y, d = Math.hypot(dx, dy);
+      if (d < s.r) continue;
+      const offset = s.r + ai.r + 16;
+      const goal = { x: s.x + dx / d * offset, y: s.y + dy / d * offset, r: ai.r };
+      clampFighter(goal);
+      if (structureOnLine(target.x, target.y, goal.x, goal.y) !== s) continue;
+
+      const blocking = structureOnLine(ai.x, ai.y, goal.x, goal.y, ai.r + 2);
+      let waypoint = goal, bestDetour = Infinity;
+      if (blocking) {
+        // Pass either flank before taking the position on the far side.
+        const ax = ai.x - blocking.x, ay = ai.y - blocking.y;
+        const side = (blocking.r + ai.r + 14) / (Math.hypot(ax, ay) || 1);
+        for (const sign of [-1, 1]) {
+          const p = { x: blocking.x + (ax - sign * ay) * side, y: blocking.y + (ay + sign * ax) * side };
+          clampFighter(p);
+          if (structureOnLine(ai.x, ai.y, p.x, p.y, ai.r)) continue;
+          const cost = Math.hypot(p.x - ai.x, p.y - ai.y) + Math.hypot(p.x - goal.x, p.y - goal.y);
+          if (cost < bestDetour) { waypoint = p; bestDetour = cost; }
+        }
+        if (!Number.isFinite(bestDetour)) continue;
+      }
+
+      const covered = structureOnLine(target.x, target.y, ai.x, ai.y) === s &&
+        Math.hypot(ai.x - s.x, ai.y - s.y) <= offset + 30;
+      const cost = covered ? 0 : blocking ? bestDetour : Math.hypot(goal.x - ai.x, goal.y - ai.y);
+      if (cost < score) { score = cost; best = { s, waypoint, covered }; }
+    }
+    return best;
   }
-  function updateEnding(dt) {
-    const e = G.ending; e.t += dt;
-    if (e.t < 2.2 && fxRand() < .5) burst(FIELD.W / 2 + (fxRand() - .5) * 300, FIELD.H * .2 + fxRand() * 200, COL.glow, 1, 40);
-    if (e.top) { if (e.t > 4.2) showResult('clear', { line: t_('end.after.' + String(1 + Math.floor(fxRand() * 10)).padStart(2, '0')) }); return; }   // 1위: 쓰러지지 않고 클리어 + 죽은 뒤 문구 10개 중 하나
-    if (e.t > 4.6) showResult('far', { line: t_('end.far.01') });   // 2~15위: 서 있고 "여기까지" (클리어·실패 아닌 따로 결과)
+
+  function readAiCmd(ai, player) {
+    if (G.dbgFreezeAi) { Object.assign(ai.cmd, { mx: 0, my: 0, melee: false, ranged: false, acts: [] }); return; }   // 시험용: AI 멈춤
+    const time = G.run.activeT;
+    ai.observations.push({ time, x: player.x, y: player.y, protected: fighterProtected(player) });
+    while (ai.observations.length > 1 && time - ai.observations[1].time + 1e-9 >= DUEL.reaction) {
+      ai.observations.shift();
+    }
+    const target = ai.observations[0];
+    const reacted = time - target.time + 1e-9 >= DUEL.reaction;
+    const { cmd } = ai;
+    const dx = target.x - ai.x, dy = target.y - ai.y, distance = Math.hypot(dx, dy);
+    const x = dx / (distance || 1), y = dy / (distance || 1);
+    const meleeRange = TEMP.MELEE_RANGE + player.r;
+    const desired = rangedWeapons.has(player.country.ranged) ? meleeRange * .75 : 260;
+    const currentDistance = Math.hypot(player.x - ai.x, player.y - ai.y);
+    const lowHp = ai.hp / ai.maxHp < .3;
+    const blocking = reacted && structureOnLine(ai.x, ai.y, target.x, target.y);
+    const cover = reacted && lowHp ? aiCover(ai, target) : null;
+    const threat = aiThreat(ai, player);
+    if (ai.invuln > 0 && ai.skillT <= 0 && (threat?.skill || lowHp)) {
+      cmd.acts.push({ k: 'invuln' });
+    }
+
+    const advance = lowHp ? -1 : Math.abs(distance - desired) > 14 ? Math.sign(distance - desired) : 0;
+    if (reacted) {
+      const strafe = Math.sin(time * 2) * .22;
+      const move = Math.max(1, Math.hypot(advance, strafe));
+      cmd.mx = (x * advance - y * strafe) / move;
+      cmd.my = (y * advance + x * strafe) / move;
+      const attack = blocking || target;
+      const attackDistance = Math.hypot(attack.x - ai.x, attack.y - ai.y);
+      cmd.aimX = attack.x;
+      cmd.aimY = attack.y;
+      cmd.melee = attackDistance <= TEMP.MELEE_RANGE + (blocking ? blocking.r : player.r);
+      cmd.ranged = !cmd.melee && attackDistance <= DUEL.skillReach + 60;
+      if (blocking && !cover && attackDistance > TEMP.MELEE_RANGE + blocking.r && desired < 100) {
+        cmd.mx = (attack.x - ai.x) / attackDistance;
+        cmd.my = (attack.y - ai.y) / attackDistance;
+      }
+      if (cover) {
+        const cx = cover.waypoint.x - ai.x, cy = cover.waypoint.y - ai.y;
+        const length = Math.hypot(cx, cy);
+        cmd.mx = cover.covered || length < 5 ? 0 : cx / length;
+        cmd.my = cover.covered || length < 5 ? 0 : cy / length;
+        if (blocking === cover.s) cmd.melee = cmd.ranged = false;
+      }
+    }
+
+    const dashToCover = cover && !cover.covered &&
+      Math.hypot(cover.waypoint.x - ai.x, cover.waypoint.y - ai.y) >= DUEL.dash.distance;
+    if (ai.dashCd <= 0 && !ai.moveDash && !skillCasting(ai) &&
+        (threat || dashToCover || (!cover && !blocking && (lowHp || Math.abs(currentDistance - desired) > 150)))) {
+      const sign = lowHp ? -1 : Math.sign(currentDistance - desired);
+      const dx = dashToCover ? cover.waypoint.x - ai.x : (player.x - ai.x) * sign;
+      const dy = dashToCover ? cover.waypoint.y - ai.y : (player.y - ai.y) * sign;
+      const direction = aiDashDirection(ai, threat?.x ?? dx, threat?.y ?? dy, !!threat);
+      cmd.acts.push({ k: 'dash', ...direction });
+      return;
+    }
+    if (cmd.acts.length || !reacted || cover || (!blocking && target.protected) || skillCasting(ai) || ai.moveDash ||
+        time - ai.lastSkill < DUEL.aiSkillGap) return;
+    const ready = [1, 2].filter(n => ai.skillsLeft[n] > 0 && (blocking ? Math.hypot(blocking.x - ai.x, blocking.y - ai.y) : distance)
+      <= skillReach(ai, n) + (blocking?.r ?? player.r));
+    if (ready.length) {
+      const n = ready[Math.floor(Math.random() * ready.length)];
+      cmd.acts.push({ k: 'skill', n, target: blocking ? { x: blocking.x, y: blocking.y } : aiLeadTarget(ai, player, n, currentDistance) });
+    }
   }
-  function showResult(kind, o = {}) {
-    const r = G.run, c = G.country;
-    Platform.gameplayStop();
-    const rounds = kind === 'clear' || kind === 'far' ? 6 : kind === 'bankrupt' ? r.round : r.round - 1;
-    if (kind === 'far') { const fr = store.get('far', {}); fr[c.key] = { kills: Math.max(r.kills, (fr[c.key] || {}).kills || 0), n: ((fr[c.key] || {}).n || 0) + 1 }; store.set('far', fr); }   // "여기까지" 기록은 클리어·실패와 따로
-    const prev = best[c.key], isNew = !prev || rounds > prev.rounds || (rounds === prev.rounds && r.kills > prev.kills);
-    if (isNew) { best[c.key] = { rounds, kills: r.kills, far: kind === 'far' || undefined }; store.set('best', best); later(() => AUDIO.play('best'), 700); }
-    G.result = { kind, rounds, kills: r.kills, isNew, line: o.line || '', final: !!o.final, t: 0, time: kind === 'clear' || kind === 'far' ? r.playT || 0 : null };
-    G.scene = 'result';
+
+  function checkHiddenForfeit(r) {
+    if (r.hiddenAt != null && r.phase !== 'ko' && performance.now() - r.hiddenAt >= DUEL.hiddenTime * 1000) {
+      finishDuelRound(1, 'idle');
+    }
+  }
+
+  function updateDuel(dt, rotated) {
+    const r = G.run, [player, ai] = G.fighters;
+    if (document.hidden) { checkHiddenForfeit(r); return; }
+    if (r.phase === 'wait') { updateEffects(dt, false); return; }   // 다음 상대 그림 받는 중
+    if (r.phase !== 'fight') {
+      r.phaseT -= dt;
+      if (r.phase === 'ko') {
+        for (const f of G.fighters) if (f.dead) f.deadT += dt;
+        updateEffects(dt, false);
+        if (r.phaseT <= 1e-9) advanceDuelRound();
+      } else if (r.phaseT <= 1e-9) {
+        clearInput();
+        r.phase = 'fight';
+        if (r.round === 1 && !G.touchUI) G.msgs.push({ text: t_('x.keys'), hint: true, t: 3 });
+      }
+      return;
+    }
+
+    const heldInput = joy.id != null || rstick.id != null || aim || mArrow.id != null || MC.b ||
+      [...keys].some(key => key in moveKeys || key === 'KeyJ' || key === 'KeyK');
+    r.idleT = !rotated && !G.paused && (playerActivity || heldInput) ? 0 : r.idleT + dt;
+    playerActivity = false;
+    const idle = r.idleT + 1e-9 >= DUEL.idleTime;
+    if (!rotated) stepDuelCombat(dt, player, ai);
+
+    // Lethal damage updates HP immediately. Mark fighters dead only after all attacks in the step.
+    for (const f of G.fighters) f.dead = f.hp <= 0;
+    if (player.dead || ai.dead) finishDuelRound(player.dead === ai.dead ? null : player.dead ? 1 : 0, 'ko');
+    else if (idle) finishDuelRound(1, 'idle'); // Only human controllers can forfeit for inactivity.
+  }
+
+  function stepDuelCombat(dt, player, ai) {
+    G.run.activeT += dt;
+    buf.melee = Math.max(0, buf.melee - dt);
+    buf.ranged = Math.max(0, buf.ranged - dt);
+    mousePending();
+    if (G.hitstop > 0) {
+      G.hitstop -= dt;
+      updateFighter(dt, true);
+      return;
+    }
+    const slowDt = reduceMotion ? 0 : Math.min(dt, G.koreaSlow || 0);
+    G.koreaSlow = Math.max(0, (G.koreaSlow || 0) - dt);
+    const step = dt - slowDt * .45;
+    G.t += step; G.combatT += step;
+    readAiCmd(ai, player);
+    const px = player.x, py = player.y;
+    for (const f of G.fighters) withFighter(f, () => updateFighterStatus(f, step));
+    updateEffects(step, true);
+    updateSkillTimers(step);
+    for (const f of G.fighters) withFighter(f, () => updateFighter(step));
+    updateSharedSkills(step);
+    updateShots(step);
+    for (const f of G.fighters) clampFighter(f);
+    player.vx = (player.x - px) / step;
+    player.vy = (player.y - py) / step;
   }
 
   let wasPortrait = false;
-  // 배경음악 고르기 (sound.md): 시작·나라 고르기 = 메뉴 · 전투 = 세 층 (3라운드~ 타악, 5라운드~ 금관) · 보스가 살아 있으면 보스 곡 · 결말 = 승리/패배 (반복 없음)
-  const BOSS_MUSIC_DELAY = .9;   // 천둥(1.6초)이 울리기 시작하고 0.9초 뒤 보스 곡 [제안]
   let musicLast = [null, 1];
   function musicWant() {
-    const s = G.scene, r = G.run;
-    if (s === 'title' || s === 'select' || s === 'loading') return ['menu', 1];
-    if ((s === 'play' || s === 'roundPanel') && r) {
-      if (s === 'play' && r.bossSpawned && r.roundT - (r.bossAt || 0) > BOSS_MUSIC_DELAY && G.aliens.some(a => a.type === 'boss' && !a.dead)) return ['boss', 1];
-      return ['battle', r.round >= 5 ? 3 : r.round >= 3 ? 2 : 1];
-    }
-    if (s === 'ending') return ['win', 1];   // 1위 클리어·2~15위 "여기까지" 둘 다 승리 곡 [제안]
-    if (s === 'result' && G.result) return [G.result.kind === 'clear' || G.result.kind === 'far' ? 'win' : 'lose', 1];
-    return musicLast;   // 광고 중 등: 그대로 (광고 중엔 전체 음소거)
+    if (G.scene === 'play') return ['battle', G.run.round >= 3 ? 2 : 1];
+    if (G.scene === 'result') return G.result.winner == null ? ['menu', 1] :
+      [G.result.winner === 0 ? 'win' : 'lose', 1];
+    return G.scene === 'ad' ? musicLast : ['menu', 1];
   }
   function updateEffects(dt, combat) {
-    const ridden = ridingSkillBody(G.hero);
-    if (ridden) {
-      ridden.x = G.hero.x;
-      ridden.y = G.hero.y;
+    for (const h of G.fighters) {
+      const ridden = ridingSkillBody(h);
+      if (ridden) { ridden.x = h.x; ridden.y = h.y; }
     }
     cleanTime += dt;
     if (G.skillBodies?.length) G.skillBodies = G.skillBodies.filter(body => cleanTime < body.end);
     G.shake = Math.max(0, G.shake - dt * 20); G.hurtFlash = Math.max(0, G.hurtFlash - dt); G.skillFlash = Math.max(0, (G.skillFlash || 0) - dt);
+    for (const s of G.structures) {
+      s.flash = Math.max(0, s.flash - dt);
+      s.collapse = Math.max(0, s.collapse - dt);
+    }
     for (const p of G.parts) { p.t += dt; if (p.t > 0) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .92; p.vy *= .92; } } G.parts = G.parts.filter(p => p.t < p.life);
     if (G.kick) { G.kick.t += dt; if (G.kick.t > .1) G.kick = null; }
     for (const e of G.fx.slice()) {
@@ -5822,45 +6124,18 @@
     }
     musicLast = musicWant(); AUDIO.music(musicLast[0], musicLast[1]);
     const pt = portrait();
-    if (pt !== wasPortrait) { wasPortrait = pt; clearInput(); if (pt && G.scene === 'play' && !G.paused && !G.itemPick) setPause(true); }
-    if (G.itemPick) {
-      if (!pt && G.scene === 'play' && !document.hidden && !G.hold) updateItemPick(dt);
-      return;
-    }
-    if (!pt && G.run?.itemCardsFade > 0) G.run.itemCardsFade = Math.max(0, G.run.itemCardsFade - dt);
+    if (pt !== wasPortrait) { wasPortrait = pt; clearInput(); }
     for (const m of G.msgs) m.t -= dt;
     G.msgs = G.msgs.filter(m => m.t > 0);
-    if (pt || G.scene === 'ad') return;
-    if (G.scene === 'play') {
-      if (G.paused) return;
-      if (G.hero.dead) { updatePlay(dt); return; }
-      if (G.hero.ctrl === 'local') {
-        buf.melee = Math.max(0, buf.melee - dt); buf.ranged = Math.max(0, buf.ranged - dt);
-        mousePending();
-      }
-      if (G.hitstop > 0) { G.hitstop -= dt; updatePlay(dt, true); return; }
-      if (G.run && !G.hold && G.run.clearT < 0) G.run.playT = (G.run.playT || 0) + dt;   // 실제 전투 시간만 세요
-      const slowDt = reduceMotion ? 0 : Math.min(dt, G.koreaSlow || 0);
-      G.koreaSlow = Math.max(0, (G.koreaSlow || 0) - dt);
-      const skillDt = dt - slowDt * .45;
-      const gdt = G.slow > 0 ? skillDt * .7 : skillDt;
-      if (G.slow > 0) G.slow -= dt;
-      G.t += gdt; G.combatT += gdt;
-      updateEffects(gdt, true);
-      updatePlay(gdt);
-      return;
-    }
-    G.t += dt;
-    if (G.scene === 'ending') updateEffects(dt, false);
-    if (G.scene === 'roundPanel') { G.panel.t += dt; if (G.panel.t > 2.8) { G.run.round++; startRound(); } }
-    else if (G.scene === 'ending') updateEnding(dt);
-    else if (G.scene === 'result') G.result.t += dt;
+    if (G.scene === 'result') G.result.t += dt;
+    if (G.scene !== 'play') { G.t += dt; return; }
+    updateDuel(dt, pt);
   }
 
   // ---------- 그리기 ----------
-  const FIELD_SCENES = new Set(['play', 'roundPanel', 'ending', 'ad']);
+  const FIELD_SCENES = new Set(['play']);
   const BACK3D = new Set(['select', 'result']);
-  function draw() {
+  function draw(dt = SIM_STEP) {
     ctx.setTransform(DPR * U, 0, 0, DPR * U, 0, 0);
     UI.hits = [];
     const f3 = FIELD_SCENES.has(G.scene) && !portrait();
@@ -5875,11 +6150,20 @@
       case 'loading': return drawLoading();
       case 'title': return drawTitle();
       case 'select': return drawSelect();
-      case 'play': drawField(); drawHUD(); if (G.touchUI) drawControls(); drawMsgs(); drawInvTimer(); if (G.itemPick) drawItemPick(); else if (G.paused && !G.hold) drawPause(); return;
-      case 'roundPanel': drawField(); drawHUD(); drawRoundPanel(); return;
-      case 'ending': drawField(); drawEnding(); drawItemCardHUD(); return;
-      case 'result': drawResult(); drawItemCardHUD(); return;
-      case 'ad': drawField(); ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(0, 0, VW, VH); return;
+      case 'play':
+        drawField(dt);
+        drawEnemyMarker();
+        drawHUD();
+        if (G.touchUI && G.run.phase === 'fight') drawControls();
+        drawMsgs();
+        if (G.run.phase === 'fight') {
+          for (const f of G.fighters) if (!f.covered) drawInvTimer(f);
+        } else drawDuelBanner();
+        if (G.paused) drawPause();
+        if (G.run.phase === 'fight') drawIdleWarning();
+        return;
+      case 'result': return drawResult();
+      case 'ad': return;
     }
   }
 
@@ -5955,16 +6239,11 @@
     if (!G.titleHeroes.length) { const pool = COUNTRIES.map(c => c.key).sort(() => fxRand() - .5); G.titleHeroes = pool.slice(0, 4); }
     (hasBg ? [[.09, .86], [.23, .80], [.77, .80], [.91, .86]] : [[.1, .93], [.24, .86], [.76, .86], [.9, .93]]).forEach(([u, f], i) => UI.hero(G.titleHeroes[i], VW * u, VH * f, 150, { flip: i >= 2, sy: reduceMotion ? 1 : 1 + Math.sin(t * 2.2 + i * 1.7) * .015 }));
     // 제목: 나라를 고르기 전엔 영어
-    const title = lastCountry == null ? I18N.t.call({ lang: 'en' }, 'title') : t_('title');
+    const title = I18N.t('duel.title', null, langPick || 'en');
     ctx.save(); ctx.shadowColor = 'rgba(217,174,79,.7)'; ctx.shadowBlur = 14;
     UI.para(title, VW / 2, VH * .25, 30, COL.fg, Math.min(420, VW * .45), 36, 800); ctx.restore();
     const pr = 44 * (1 + (reduceMotion ? 0 : Math.sin(G.t * 3) * .03));
     UI.btnMain('start', VW / 2, VH * .66, pr, 'play');
-    if (lastCountry != null && best[COUNTRIES[lastCountry].key]) {
-      const b = best[COUNTRIES[lastCountry].key];
-      if (b.far) UI.I.flag(VW / 2 - 40, VH * .88, 18, COL.glow); else UI.I.trophy(VW / 2 - 40, VH * .88, 18, COL.gold); UI.flag(COUNTRIES[lastCountry].iso, VW / 2 - 24, VH * .88 - 6, 17, 12);
-      UI.txt(`${b.rounds}/6 · ${b.kills}`, VW / 2 + 22, VH * .88, 14, COL.muted, 'center', 700);
-    }
     UI.btnSub('sound', VW * .93, VH * .1, 44, 'speaker', !settings.sound);
   }
 
@@ -5980,7 +6259,8 @@
   }
   function drawSelect() {
     UI.btnSub('back', VW * .08, VH * .11, 44, 'back');
-    UI.txt(t_('ui.02'), VW * .14, VH * .11, 18, COL.fg, 'left', 800);
+    UI.txt(t_('duel.select'), VW * .14, VH * .09, 18, COL.fg, 'left', 800);
+    UI.txt(t_('ui.08'), VW * .14, VH * .143, 12, COL.muted, 'left', 600);
     const a = selArea(), gx = (a.w - CARD.cols * CARD.w) / (CARD.cols - 1);
     ctx.save(); ctx.beginPath(); ctx.rect(a.x - 4, a.y - 4, a.w + 8, a.h + 8); ctx.clip();
     COUNTRIES.forEach((c, i) => {
@@ -6001,23 +6281,24 @@
     const ms = selMaxScroll(); if (ms > 0) { const th = a.h * a.h / (a.h + ms); UI.rr(a.x + a.w + 8, a.y + (a.h - th) * G.selScroll / ms, 4, th, 2, 'rgba(242,227,198,.3)'); }
 
     // 정보 패널
-    const c = COUNTRIES[G.sel], st = stats(c.money), px = VW * .63, pw = VW * .31, cx = px + pw / 2;
+    const c = COUNTRIES[G.sel], st = duelStats(c), px = VW * .63, pw = VW * .31, cx = px + pw / 2;
     UI.panel(px, VH * .05, pw, VH * .9);
     ctx.save(); ctx.globalAlpha = .9; ctx.fillStyle = 'rgba(255,209,102,.4)'; ctx.beginPath(); ctx.ellipse(cx, VH * .05 + 118, 34, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     UI.hero(c.key, cx, VH * .05 + 118, 108, { sy: reduceMotion ? 1 : 1 + Math.sin(G.t * 2.2) * .015 });
     UI.flag(c.iso, cx - 70, VH * .05 + 130, 22, 15);
-    UI.txt(c.native, cx + 12, VH * .05 + 138, 20, COL.fg, 'center', 800, pw - 70);
-    UI.txt(`??? · #${c.rank}`, cx, VH * .05 + 162, 17, COL.gold, 'center', 800);   // 시작 돈 가림 (GDD 0-13)
-    // 능력치는 숫자·막대 모두 "???" (GDD 0-13 사용자 "그냥??? 이렇게 해버려") · 스킬 횟수는 모든 나라 같은 규칙이라 그대로
-    const bars = [['heart', '???', 0, COL.red], ['sword', '???', 0, COL.fg], ['speed', '???', 0, COL.fg], ['bolt', BAL.SKILL_PER_RUN, 1, COL.glow]];
+    UI.txt(I18N.countryName(c), cx + 12, VH * .05 + 138, 20, COL.fg, 'center', 800, pw - 70);
+    UI.txt(`#${c.rank}`, cx, VH * .05 + 162, 17, COL.gold, 'center', 800);   // 시작 돈 가림 (GDD 0-13)
+    const bars = [['heart', Math.round(st.hp), st.F / DUEL.POWER.first, COL.red],
+      ['sword', st.melee.toFixed(1), st.F / DUEL.POWER.first, COL.fg],
+      ['speed', Math.round(st.speed), st.S / DUEL.SPEED.first, COL.fg], ['bolt', DUEL.skillUses, 1, COL.glow]];
     bars.forEach(([ic, v, f, icc], i) => {
       const y = VH * .05 + 186 + i * 17;
       UI.I[ic](px + 22, y, 14, icc); UI.bar(px + 36, y - 4, pw - 84, 8, f, COL.glow); UI.txt(String(v), px + pw - 14, y, 11, COL.fg, 'right', 700);
     });
-    const rank = String(c.rank).padStart(2, '0');
+    const no = String(c.no).padStart(2, '0');
     for (const n of [1, 2]) {
-      const key = 'lore.pick.' + rank + '.' + n;
-      const lore = I18N.t(key, null, langPick || c.lang);
+      const key = 'lore.pick.' + no + '.' + n;
+      const lore = I18N.t(key);
       if (lore !== key && lore.trim()) UI.txt(n + '. ' + lore, cx, VH * .05 + 251 + n * 13, 11, COL.muted, 'center', 600, pw - 18);
     }
     UI.btnWide('confirm', cx, VH * .95 - 32, Math.min(160, pw - 20), 44, 'play', t_('ui.01'), 'main');
@@ -6028,7 +6309,6 @@
   const GROUND_BOX = { w: 76, h: 30, k: 2, stretch: 2.1 };           // 발밑 빛·화폐 고리 (2D 납작 타원을 바닥에 맞게 세로로 늘려요)
   const FX_H0 = { gunHit: 20, melee: 26, death: 22, core: 20, hit: 20, muzzle: 24, splash: 24, ring: 20, groundRing: 0, ghost: 0, skill: 0, jumpLand: 0 };   // 효과가 뜨는 높이 (바닥에서)
   const fighterArt = [];
-  const itemCv = [], itemTex = [], jumpCv = [], jumpTex = [];
   const mkCv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   // 캔버스를 비우고 (cx, cy) 가 가운데 오게 해서 그려요
   function paintBox(cv2, k, ox, oy, cx, cy, fn) {
@@ -6036,10 +6316,17 @@
     c.setTransform(k, 0, 0, k, ox * k, oy * k); c.translate(-cx, -cy);
     paintTo(c, fn);
   }
-  function shakeOffset() {
+  let shakeX = 0, shakeY = 0;
+  function updateShake() {
     let sx = 0, sy = 0;
     if (settings.shake) {
-      const shake = reduceMotion ? G.shake / 2 : G.fx.reduce((amount, e) => e.type === 'skillShake' ? Math.max(amount, e.amount) : amount, G.shake / 2);
+      let shake = G.shake / 2;
+      if (!reduceMotion) {
+        for (let i = 0; i < G.fx.length; i++) {
+          const effect = G.fx[i];
+          if (effect.type === 'skillShake') shake = Math.max(shake, effect.amount);
+        }
+      }
       if (shake > 0) { sx = (fxRand() * 2 - 1) * shake; sy = (fxRand() * 2 - 1) * shake; }
       if (G.kick && (!reduceMotion || G.kick.amount == null)) {
         const { x, y, t, amount } = G.kick;
@@ -6048,10 +6335,118 @@
         sx += x * (amount ?? 2) * k; sy += y * (amount ?? 2) * k;
       }
     }
-    return [sx, sy];
+    shakeX = sx; shakeY = sy;
   }
+  const structureTextures = new Map();
+  const STRUCTURE_HEIGHT = 72;
+
+  function placeholderStructure(kind, stage) {
+    const key = kind + '-' + stage;
+    if (structureTextures.has(key)) return structureTextures.get(key);
+    const canvas = mkCv(144, 144), c = canvas.getContext('2d');
+    const pillar = kind === 'pillar';
+    const face = pillar ? '#858f98' : '#98683d';
+    const side = pillar ? '#555e68' : '#694325';
+    const top = pillar ? '#aab4b9' : '#bc8a52';
+    const polygon = (color, points) => {
+      c.fillStyle = color;
+      c.beginPath();
+      for (const [x, y] of points) c.lineTo(x, y);
+      c.closePath();
+      c.fill();
+    };
+    if (stage === 3) {
+      polygon(face, [[28, 137], [36, 113], [58, 121], [63, 144]]);
+      polygon(side, [[81, 126], [99, 107], [119, 120], [108, 139]]);
+      polygon(top, [[56, 90], [74, 74], [85, 94], [70, 101]]);
+    } else {
+      const l = pillar ? 23 : 10, r = pillar ? 116 : 134;
+      const head = stage === 2 ? 31 : pillar ? 2 : 9;
+      polygon(side, [[85, head + 17], [r, head], [r, 122], [85, 142]]);
+      polygon(face, [[l, head + 8], [85, head + 17], [85, 142], [l, 132]]);
+      polygon(top, [[l, head + 8], [l + 48, head], [r, head], [85, head + 17]]);
+      if (pillar) {
+        c.fillStyle = '#626c74';
+        c.fillRect(l + 10, head + 25, 4, 87 - head);
+        c.fillRect(68, head + 24, 5, 95 - head);
+        polygon(side, [[l - 6, 124], [84, 135], [r + 5, 117], [r + 5, 129], [84, 144], [l - 6, 135]]);
+      } else {
+        c.strokeStyle = side;
+        c.lineWidth = 5;
+        for (const y of [57, 88, 119]) {
+          c.beginPath(); c.moveTo(l, y); c.lineTo(85, y + 9); c.lineTo(r, y - 12); c.stroke();
+        }
+        polygon(top, [[15, 116], [68, head + 20], [81, head + 23], [23, 131]]);
+      }
+      if (stage) {
+        c.strokeStyle = '#352c2a'; c.lineWidth = stage === 2 ? 6 : 3;
+        c.beginPath(); c.moveTo(53, head + 12); c.lineTo(48, 60); c.lineTo(64, 78);
+        c.lineTo(55, 88); c.lineTo(69, 114); c.stroke();
+        if (stage === 2) polygon(side, [[86, head + 17], [105, head + 10], [92, 66], [77, 53]]);
+      }
+    }
+    const texture = R3D.canvasTex(canvas);
+    structureTextures.set(key, texture);
+    return texture;
+  }
+
+  function drawStructure(s) {
+    if (s.dead && s.collapse <= 0) return;
+    const name = 'struct/' + s.kind, flash = settings.flash && s.flash > 0;
+    const tex = R3D.cellTex(name, flash ? 'white' : null, 4, s.stage) ??
+      placeholderStructure(s.kind, s.stage);
+    const alpha = s.dead ? s.collapse / .4 : 1;
+    R3D.blob(s.x, s.y, 44, .65 * alpha);
+    R3D.sprite(tex, s.x, s.y, STRUCTURE_HEIGHT, { alpha }, { depth: true });
+    if (flash && !UI.img[name]?.naturalWidth) {
+      const canvas = tex.image, key = s.kind + '-white-' + s.stage;
+      let white = structureTextures.get(key);
+      if (!white) {
+        const mask = mkCv(canvas.width, canvas.height);
+        UI.blit(mask.getContext('2d'), canvas, 0, 0, canvas.width, canvas.height,
+          0, 0, canvas.width, canvas.height, { white: true });
+        white = R3D.canvasTex(mask);
+        structureTextures.set(key, white);
+      }
+      R3D.sprite(white, s.x, s.y, STRUCTURE_HEIGHT, { alpha }, { orderOffset: .01, shadow: false, depth: true });
+    }
+  }
+
+  function structureHides(h) {
+    const p = R3D.proj(h.x, h.y);
+    const x = p.x, bodyY = p.y - (28 * heroScale() + fighterLift(h)) * p.s;
+    for (const s of G.structures) {
+      if (s.dead || s.y <= h.y) continue;
+      const wall = R3D.proj(s.x, s.y);
+      const halfWidth = (s.kind === 'pillar' ? 24 : 29) * wall.s;
+      if (Math.abs(x - wall.x) < halfWidth && bodyY < wall.y &&
+          bodyY > wall.y - (s.stage === 2 ? 57 : STRUCTURE_HEIGHT) * wall.s) return true;
+    }
+    return false;
+  }
+
+  function fighterOutline(art, color) {
+    if (!art.outlineTex) {
+      art.outlineCv = mkCv(art.heroCv.width, art.heroCv.height);
+      art.outlineTex = R3D.canvasTex(art.outlineCv);
+    }
+    const canvas = art.outlineCv, c = canvas.getContext('2d'), body = art.heroCv;
+    c.clearRect(0, 0, canvas.width, canvas.height);
+    c.drawImage(body, -3, 0); c.drawImage(body, 3, 0);
+    c.drawImage(body, 0, -3); c.drawImage(body, 0, 3);
+    c.globalCompositeOperation = 'source-in';
+    c.fillStyle = color;
+    c.fillRect(0, 0, canvas.width, canvas.height);
+    c.globalCompositeOperation = 'destination-out';
+    c.drawImage(body, 0, 0);
+    c.globalCompositeOperation = 'source-over';
+    art.outlineTex.needsUpdate = true;
+    return art.outlineTex;
+  }
+
   // 장수마다 발밑과 몸 판의 캔버스가 따로 필요해요.
   function drawFighter(h = G.hero, slot = 0) {
+    const hidden = h.covered;
     const GB = GROUND_BOX;
     let art = fighterArt[slot];
     if (!art) {
@@ -6061,13 +6456,13 @@
     const { heroCv, heroTex, groundCv, groundTex } = art;
     paintBox(groundCv, GB.k, GB.w / 2, GB.h / 2, h.x, h.y, () => heroGround(h));
     groundTex.needsUpdate = true;
-    R3D.decal(groundTex, h.x, h.y, GB.w, GB.h * GB.stretch, { order: 45 });
+    if (!hidden) R3D.decal(groundTex, h.x, h.y, GB.w, GB.h * GB.stretch, { order: 45 });
     const turtle = turtlePose(h), cannon = h.dead ? null : h.skillBattery?.mount();
     const eagle = eagleRidePose(h);
     const dashRide = dashRidePose(h);
     const mount = eagle || (dashRide?.name ? dashRide : null);
     const ride = mount || (turtle?.riding ? turtle : cannon || heroBodyRide(h));
-    if (!ride) R3D.blob(h.x, h.y, 17 * heroScale(), .6);
+    if (!hidden && !ride) R3D.blob(h.x, h.y, 17 * heroScale(), .6);
     if (turtle) withCleanLayer('korea-1', 'body', () => drawTurtleArt(turtle));
     withCleanLayer(h.heroSkill?.source?.id, 'auraBack', () => drawSkillAura(h, false, ride));
     if (mount) {
@@ -6082,87 +6477,57 @@
       const bodyRide = mount ? null : ride;
       paintBox(heroCv, HERO_BOX.k, HERO_BOX.l, HERO_BOX.t, bodyRide?.riderX ?? h.x, bodyRide?.riderY ?? h.y, () => heroBody(bodyRide, hop != null, h));
       heroTex.needsUpdate = true;
-      const size = heroScale();
-      R3D.sprite(heroTex, bodyRide?.riderX ?? h.x, bodyRide?.y ?? h.y, HERO_BOX.h * size,
-        { oy: bodyRide ? bodyRide.riderY - bodyRide.y : -(hop ?? heroWaveLift(h)) }, {
+      const size = heroScale(), hitMotion = fighterMotionOffset(h);
+      const recoil = h.skillRecoil;
+      const age = recoil ? skillImpactDt(0, G.combatT - recoil.start, recoil.beat) / .22 : 1;
+      const push = age < 1 && !reduceMotion ? Math.sin(Math.PI * age) : 0;
+      R3D.sprite(hidden ? fighterOutline(art, fighterColor(h)) : heroTex, bodyRide?.riderX ?? h.x, bodyRide?.y ?? h.y, HERO_BOX.h * size, {
+        ox: hitMotion.x + (recoil?.x || 0) * push,
+        oy: bodyRide ? bodyRide.riderY - bodyRide.y : -(hop ?? heroWaveLift(h)) - fighterLift(h) - hitMotion.lift
+      }, {
           aspect: HERO_BOX.w / HERO_BOX.h, below: (HERO_BOX.h - HERO_BOX.t) * size,
-          shadow: !ride && !(h.dead && G.scene !== 'ending'), orderOffset: ride ? .01 : 0,
-          renderOrder: h.heroSkill?.source && cleanTime - h.heroSkill.source.sceneStart < SCENE_SKILL.auraEnd + SCENE_SKILL.auraFade
+          shadow: !hidden && !ride && !(h.dead && G.scene !== 'ending'), orderOffset: ride ? .01 : 0,
+          top: hidden,
+          renderOrder: hidden ? 100 + FIELD.H + 1 : h.heroSkill?.source && cleanTime - h.heroSkill.source.sceneStart < SCENE_SKILL.auraEnd + SCENE_SKILL.auraFade
             ? SCENE_ORDER.hero : undefined,
         });
     }
     if (turtle) withCleanLayer('korea-1', 'auraFront', () => drawTurtleArt(turtle, true));
     withCleanLayer(h.heroSkill?.source?.id, 'auraFront', () => drawSkillAura(h, true, ride));
-    drawInvulnShield(h, ride);
+    if (!hidden) drawInvulnShield(h, ride);
   }
 
-  function drawField() {
-    const fb = fieldBox, [sx, sy] = G.itemPick?.shake ?? shakeOffset();
+  function drawField(dt) {
+    const fb = fieldBox;
     sceneBodyBounds.length = 0;
     elemCoatSpots.length = 0;
     sceneFlightPrev = sceneFlightDrawn; sceneFlightDrawn = new Set();   // 주인공 판정은 그리는 순서 때문에 앞 프레임 것도 봐요
     if (!R3D.begin()) { ctx.fillStyle = COL.side; ctx.fillRect(0, 0, VW, VH); return; }
-    const GB = GROUND_BOX;
-    // 바닥 화폐: 시간 고리는 바닥에, 화폐는 서 있는 판
-    G.items.forEach((it, i) => {
-      const al = it.life < 3 && Math.floor(it.life * 6) % 2 === 0 ? .35 : 1;
-      if (!itemCv[i]) { itemCv[i] = mkCv(GB.w * GB.k, GB.h * GB.k); itemTex[i] = R3D.canvasTex(itemCv[i]); }
-      paintBox(itemCv[i], GB.k, GB.w / 2, GB.h / 2, it.x, it.y, () => {
-        ctx.strokeStyle = COL.glow; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(it.x, it.y, 22, 8, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * it.life / BAL.ITEM_LIFE); ctx.stroke();
-      });
-      itemTex[i].needsUpdate = true;
-      R3D.decal(itemTex[i], it.x, it.y, GB.w, GB.h * GB.stretch, { alpha: al });
-      R3D.blob(it.x, it.y, 15, .45 * al);
-      R3D.sprite(R3D.tex('item/' + it.cur), it.x, it.y + 4, 34, { alpha: al });
-    });
+    const player = G.fighters[0];
+    updateShake();
+    roomRenderer.follow(inRoom(player.x), inRoom(player.y), dt, inRoom(shakeX), inRoom(shakeY));
+    updateMouseGround();
+    if (aim) {
+      if (performance.now() / 1000 - aim.t0 >= AIM_HOLD) aim.drag = true;
+      if (aim.drag) aim.t = aimPoint(aim);
+    }
+    for (const s of G.structures) drawStructure(s);
     let slot = 0;
-    for (const f of G.fighters) drawFighter(f, slot++);
-    // 외계인
-    for (const a of G.aliens) {
-      const L = alienLook(a), mo = Object.assign({}, L.mo);
-      const motion = alienMotionOffset(a);
-      mo.oy = (mo.oy || 0) - motion.lift;
-      const v = settings.flash && a.flash > 0 ? 'white' : mo.edge || 'lit';
-      delete mo.white; delete mo.edge;
-      const recoil = a.skillRecoil;
-      const elapsed = recoil ? Math.max(0, G.combatT - recoil.start) : 0;
-      const age = recoil ? skillImpactDt(0, elapsed, recoil.beat) / .22 : 1;
-      const push = age < 1 && !reduceMotion ? Math.sin(Math.PI * age) : 0;
-      const x = a.x + (recoil?.x || 0) * push + motion.x, y = a.y + (recoil?.y || 0) * push + motion.y;
-      R3D.sprite(L.cell ? R3D.cellTex(L.name, v, 15, L.cell.i) : R3D.tex(L.name, v), x, y + 2, L.hgt * 1.04, mo, { upright: 40, alien: true, renderOrder: v === 'white' && a.flashKey === 'korea' ? CLEAN.whiteOrder : undefined });   // 카메라를 똑바로 보는 판(56° 기움)보다 16° 덜 눕혀 원근이 판에 걸리게 — 키는 1.04배로 보정
-      drawStatuses(a);
-      drawZoneFoot(a);
-      drawKoreaBurn(a, L.lift);
-      if (a.skillAfter) drawSkillAfter(a, x, y, L.lift);
-      const lk = 1 - Math.min(.55, L.lift / 160); R3D.blob(x, y, a.r * 1.3 * (1 - L.hop * .03) * lk, .78 * lk);   // 뛰면 그림자가 작고 옅어져요
-    }
-    // 처치 직후 접히는 몸
-    for (const e of G.fx) if (e.kind === 'corpse' && e.t >= 0) {
-      const q = Math.min(1, e.t / e.life), variant = settings.flash && e.t < e.flash ? 'white' : 'lit';
-      const tex = e.cell != null ? R3D.cellTex(e.img, variant, 15, e.cell) : R3D.tex(e.img, variant);
-      R3D.sprite(tex, e.x, e.y + 2, e.hgt, { flip: e.flip, sx: 1 - .35 * q, sy: 1 - .35 * q, alpha: 1 - q }, { shadow: false, alien: true, renderOrder: variant === 'white' ? CLEAN.whiteOrder : undefined });
-    }
-    // 점프 예고 원: 3D에선 진짜 바닥 무늬로 (공중의 외계인을 덮지 않게)
-    let ji = 0;
-    for (const a of G.aliens) {
-      if (!a.jump || a.jump.ph === 'land') continue;
-      const J = a.jump, C = a.jumpCfg, k = J.ph === 'crouch' ? J.t / C.crouch : 1, fill = J.ph === 'air' ? Math.min(1, J.t / C.air) : 0;
-      if (!jumpCv[ji]) { jumpCv[ji] = mkCv(128, 128); jumpTex[ji] = R3D.canvasTex(jumpCv[ji]); }
-      const x = jumpCv[ji].getContext('2d'); x.clearRect(0, 0, 128, 128);
-      x.globalAlpha = .3 + .5 * k; x.fillStyle = 'rgba(10,6,16,.5)'; x.beginPath(); x.arc(64, 64, 60, 0, Math.PI * 2); x.fill();
-      x.fillStyle = 'rgba(202,87,229,.45)'; x.beginPath(); x.arc(64, 64, 60 * fill, 0, Math.PI * 2); x.fill();
-      x.strokeStyle = '#CA57E5'; x.lineWidth = 4; x.beginPath(); x.arc(64, 64, 60, 0, Math.PI * 2); x.stroke(); x.globalAlpha = 1;
-      jumpTex[ji].needsUpdate = true;
-      R3D.decal(jumpTex[ji], J.tx, J.ty, C.r * 2 * 64 / 60, C.r * 2 * 64 / 60, { order: 44 }); ji++;
-    }
+    for (const f of G.fighters) withFighter(f, () => {
+      f.covered = structureHides(f);
+      drawFighter(f, slot++);
+      if (f.covered) return;
+      drawStatuses(f);
+      drawZoneFoot(f);
+      drawKoreaBurn(f, fighterLift(f));
+      if (f.skillAfter) drawSkillAfter(f, f.x, f.y, fighterLift(f));
+    });
     for (const s of G.shots) if (!s.skill) R3D.blob(s.x, s.y, 7, .3);
     for (const s of G.eshots) R3D.blob(s.x, s.y, 5, .28);
     // 2D 겹치기: 바닥 점(x, fy)의 원근 자리·크기에 맞춰 기존 2D 그리기를 그대로 써요
-    ctx.save(); ctx.translate(fb.x + sx, fb.y + sy); ctx.scale(fb.s, fb.s);
+    ctx.save(); ctx.translate(fb.x, fb.y); ctx.scale(fb.s, fb.s);
+    R3D.clipArena(ctx);
     const at = (x, fy, fn) => { const p = R3D.proj(x, fy); ctx.save(); ctx.translate(p.x, p.y); ctx.scale(p.s, p.s); ctx.translate(-x, -fy); fn(); ctx.restore(); };
-    for (const a of G.aliens) if (a.type === 'boss') at(a.x, a.y, () => bossBar(a, 140 * actorScale(a)));
-    ctx.save();
-    R3D.clipEffectTop(ctx);
     for (const e of G.fx) {
       const k = e.t / e.life;
       if (e.t < 0 || e.kind === 'corpse' || e.type === 'skillShake' || e.type === 'motion' || e.type === 'batteryImpact' || hidesBasicEffect(e)) continue;
@@ -6215,32 +6580,43 @@
       if (s.skill) withCleanLayer(s.source?.id, 'act', () => drawSkillShot(s));
       else at(s.x, s.y, () => drawShotS(s, lift));
     }
-    for (const s of G.eshots) at(s.x, s.y, () => { ctx.translate(s.x, s.y - 18); ctx.rotate(G.t * 8); ctx.fillStyle = s.col || '#CA57E5'; ctx.fillRect(-4, -4, 8, 8); ctx.strokeStyle = 'rgba(15,17,22,.7)'; ctx.lineWidth = 1.5; ctx.strokeRect(-4, -4, 8, 8); });
-    for (const p of G.parts) { if (p.t < 0) continue; const h0 = p.h0 != null ? p.h0 : 14; at(p.x, p.y + h0, () => { ctx.globalAlpha = 1 - p.t / p.life; ctx.fillStyle = p.color; ctx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }); }
+    for (const p of G.parts) {
+      if (p.z != null) {
+        const q = R3D.proj(p.x, p.y, Math.max(0, p.z + p.t * 50 - p.t * p.t * 300));
+        ctx.globalAlpha = 1 - p.t / p.life;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(q.x, q.y, p.s * q.s, p.s * q.s);
+        continue;
+      }
+      if (p.t < 0) continue;
+      at(p.x, p.y + (p.h0 ?? 14), () => {
+        ctx.globalAlpha = 1 - p.t / p.life;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s);
+      });
+    }
     ctx.restore();
     flushCleanLayers();
     ctx.save();
     R3D.clipEffectTop(ctx);
     drawElemCoats();
     ctx.restore();
-    R3D.render((fb.x + sx) * U, (fb.y + sy) * U, FIELD.W * fb.s * U, FIELD.H * fb.s * U);
-    ctx.restore();
-    if (G.hurtFlash > 0 && settings.flash) { ctx.strokeStyle = `rgba(255,90,95,${G.hurtFlash / .15 * .8})`; ctx.lineWidth = 10; ctx.strokeRect(fb.x + 5, fb.y + 5, FIELD.W * fb.s - 10, FIELD.H * fb.s - 10); }
+    R3D.render(fb.x * U, fb.y * U, viewW * fb.s * U, viewH * fb.s * U);
+    if (G.hurtFlash > 0 && settings.flash) { ctx.strokeStyle = `rgba(255,90,95,${G.hurtFlash / .15 * .8})`; ctx.lineWidth = 10; ctx.strokeRect(fb.x + 5, fb.y + 5, viewW * fb.s - 10, viewH * fb.s - 10); }
   }
 
   function heroGround(h = G.hero) {
-    const r = G.run;
-    const money = r ? Math.max(0, r.money) : 50;
+    const rgb = h.team === 'A' ? '143,220,206' : '252,156,140';
     // 발밑: 금빛(돈 비율, 0.25~0.9) + 보는 방향 금빛 호
     if (invulnVisible(h) && !UI.img[INVULN_RING]?.naturalWidth) { const q = Math.min(1, h.boostT / BAL.SKILL_TIME), red = h.boostT <= .5; ctx.save(); ctx.lineCap = 'round';   // 무적 남은 시간 (style-guide C안): 발밑 고리가 12시부터 시계 방향으로 남은 만큼, 0.4초 남으면 빨강
       ctx.strokeStyle = 'rgba(201,206,214,.25)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(h.x, h.y, 22, 22 * .35, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.strokeStyle = red ? '#FF6B6B' : '#C9CED6'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.ellipse(h.x, h.y, 22, 22 * .35, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * q); ctx.stroke(); ctx.restore(); }
-    { const ga = .25 + .65 * Math.min(1, money / 100);   // 돈 비율만큼 발밑 금빛 (납작한 판 대신 퍼지는 빛)
+    { const ga = .55;
       ctx.save(); ctx.translate(h.x, h.y); ctx.scale(1, .32); ctx.globalCompositeOperation = 'lighter';
-      const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 30); g.addColorStop(0, `rgba(255,209,102,${ga * .75})`); g.addColorStop(.55, `rgba(255,209,102,${ga * .35})`); g.addColorStop(1, 'rgba(255,209,102,0)');
+      const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 30); g.addColorStop(0, `rgba(${rgb},${ga * .75})`); g.addColorStop(.55, `rgba(${rgb},${ga * .35})`); g.addColorStop(1, `rgba(${rgb},0)`);
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
     const da = Math.atan2(h.dir.y, h.dir.x);
-    ctx.strokeStyle = 'rgba(255,209,102,.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(h.x, h.y, 26, 9, 0, da - .35, da + .35); ctx.stroke();   // 보는 방향 호: 옅게·짧게 (디자인팀)
+    ctx.strokeStyle = `rgba(${rgb},.65)`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(h.x, h.y, 26, 9, 0, da - .35, da + .35); ctx.stroke();   // 보는 방향 호: 옅게·짧게 (디자인팀)
   }
   function heroBody(ride, hopping, h = G.hero) {
     const skillPose = skillPoseActive(h);
@@ -6630,223 +7006,96 @@
     else { const q = (e.t - .025) / .075; ctx.globalAlpha = .45 * (1 - q); UI.circ(e.x, e.y, 5 + 4 * q, 'rgba(232,217,168,.35)'); }   // 옅은 금 꼬리 (고리 대신 번지는 빛)
     ctx.restore();
   }
-  const bossBar = (a, hgt) => { const w = 90; UI.rr(a.x - w / 2, a.y - hgt - 12 * actorScale(a), w, 6, 3, 'rgba(0,0,0,.6)'); UI.rr(a.x - w / 2, a.y - hgt - 12 * actorScale(a), w * Math.max(0, a.hp / a.max), 6, 3, COL.green); };   // 보스 체력
-  // 외계인 빌보드의 그림 이름·키·움직임
-  // 외계인 8방향 (11차 그림 alien/<종류>-dir: 15칸 = 방향 5 × 서기·A·B, 왼쪽은 뒤집기 · 걸을 때 서기→A→서기→B)
-  // 칸 높이: 예전 정면 그림과 보이는 키가 같게 (그림 속 키 ≈ 칸 × 0.8)
-  const ALIEN_CELL = { grunt: 55, shooter: 56, boss: 183 }, ALIEN_FPS = { grunt: 10, shooter: 8, boss: 5 };
-  function alienCell(a) {
-    let fx = a.fx || 0, fy = a.fy || 0;
-    if (Math.hypot(fx, fy) < .3) { fx = G.hero.x - a.x; fy = G.hero.y - a.y; }   // 멈춰 있으면 장수 쪽
-    const o = ((Math.round(Math.atan2(fy, fx) / (Math.PI / 4)) % 8) + 8) % 8, [dir, flip] = OCT[o];
-    const moving = !reduceMotion && (a.walkT || 0) > 0 && !a.jump && a.speed > 0, ph = moving ? Math.floor(a.walkT * ALIEN_FPS[a.type]) % 4 : 0;
-    return { i: dir * 3 + (ph === 1 ? 1 : ph === 3 ? 2 : 0), flip };
-  }
-  function alienLook(a) {
-    const t = G.t, sheet = 'alien/' + a.type + '-dir', im = UI.img[sheet], hasDir = !!(im && im.naturalWidth);
-    const name = hasDir ? sheet : 'alien/alien-' + a.type, hgt = actorScale(a) * (hasDir ? ALIEN_CELL[a.type] : a.type === 'boss' ? 140 : a.type === 'shooter' ? 46 : 48);
-    const p = reduceMotion ? 0 : (a.skillLiftT || 0) / SKILL_HIT.time;
-    const skillLift = SKILL_HIT.height * 4 * p * (1 - p) * (a.type === 'boss' ? STATUS.BOSS_MUL : 1);
-    const cannonLift = a.basicCannonLiftT > 0 ? 4 * Math.sin(Math.PI * (1 - a.basicCannonLiftT / .25)) : 0;
-    const statusLift = activeStatus(a, 'lift')?.height || 0;
-    const lift = statusLift + (a.lift || 0) + skillLift + cannonLift;
-    const hop = a.basicHit && a.hitT > 0 && !reduceMotion && !a.skillLiftT ? Math.sin(Math.PI * (1 - a.hitT / .1)) * 5 : 0;   // 맞으면 살짝 떠올랐다 떨어져요
-    const cell = hasDir ? alienCell(a) : null;
-    let mo = { flip: cell ? cell.flip : a.vx < 0 };
-    if (!reduceMotion) {   // 꿈틀거림은 그림이 걸어서 ±3%로 줄였어요 (디자인팀)
-      if (a.type === 'grunt') { const p = Math.sin(t * 14 + a.seed); mo.sy = 1 + p * .03; mo.sx = 1 - p * .02; }
-      else if (a.type === 'shooter') { mo.ox = a.recoil > 0 ? (mo.flip ? 3 : -3) : 0; }
-      else { mo.sy = 1 + Math.sin(t * 2) * .015; }
-    }
-    if (!reduceMotion && !a.entering && !cell) {
-      mo.oy = (mo.oy || 0) - Math.abs(Math.sin(a.step || 0)) * (a.type === 'boss' ? 4 : 2.5);
-    }
-    const jIm = a.jump && UI.img['alien/' + a.type + '-jump'];
-    if (a.jump && jIm && jIm.naturalWidth && cell) {   // 점프 그림 (12차): 웅크림·공중·착지 칸, 높이는 코드로 올려요
-      const ph = a.jump.ph, J = a.jump;
-      const o = ((Math.round(Math.atan2(J.ty - a.y, J.tx - a.x) / (Math.PI / 4)) % 8) + 8) % 8, [dir, flip] = Math.hypot(J.tx - a.x, J.ty - a.y) > 4 ? OCT[o] : [Math.floor(cell.i / 3), mo.flip];
-      return { name: 'alien/' + a.type + '-jump', hgt, hop, lift, cell: { i: dir * 3 + (ph === 'crouch' ? 0 : ph === 'air' ? 1 : 2), flip },
-        mo: { flip, oy: -lift, ox: ph === 'crouch' && !reduceMotion ? Math.sin(t * 70) * 1.2 : 0, white: mo.white, edge: mo.edge } };
-    }
-    if (a.jump) {   // 점프 그림이 없을 때: 웅크리며 떨기 → 공중에서 늘어나며 떠오름
-      if (a.jump.ph === 'crouch') { const q = Math.min(1, a.jump.t / a.jumpCfg.crouch); mo.sy = 1 - .22 * q; mo.sx = 1 + .12 * q; mo.ox = reduceMotion ? 0 : Math.sin(t * 70) * 1.6 * q; mo.oy = 0; }
-      else { mo.sy = 1.1; mo.sx = .92; mo.oy = -(a.lift || 0); }
-    }
-    if (a.hitT > 0) {   // 발 고정, 공격축 0.88배 · 직각 1.08배로 눌렸다가 0.1초에 복원 (기어가기 변형은 잠깐 멈춤)
-      const q = a.hitT > .07 ? 1 : a.hitT / .07, along = 1 - .12 * q, across = 1 + .08 * q;
-      mo.sx = a.hitAx === 'x' ? along : across; mo.sy = a.hitAx === 'x' ? across : along; mo.ox = 0; mo.oy = 0;
-    }
-    if (a.flash > 0 && settings.flash) mo.white = true;
-    else if (a.edgeT > 0) mo.edge = alienCol(a);   // 몸 색 외곽선 (번쩍임을 꺼도 보여요)
-    if (a.entering) mo.alpha = .85;
-    if (hop || skillLift || cannonLift || statusLift) mo.oy = (mo.oy || 0) - hop - skillLift - cannonLift - statusLift;
-    return { name, hgt, mo, hop, lift, cell };
-  }
-
-  function itemCardValue(id, m) {
-    const card = ITEM_CARD.effects[id];
-    const pct = rate => Math.round(rate * 100) + '%';
-    switch (id) {
-      case 'atk':
-      case 'move': return ['+' + pct(card.rate * m)];
-      case 'aspd': return ['−' + pct(card.rate * m)];
-      case 'small': return ['×' + card.size, '⚔ −' + pct(1 - card.reach)];
-      case 'big': return ['×' + card.size, '♥ ↓'];
-      case 'pierce': return [String(m >= ITEM_CARD.strong ? card.strongHits : card.hits)];
-      case 'split': return [String(1 + 2 * card.sides), '×' + card.damage];
-      case 'skill': return ['+' + card.extra];
-    }
-  }
-
-  function drawCardPips(x, y, id, radius, gap) {
-    for (let i = 0; i < ITEM_CARD.limit; i++) {
-      UI.circ(x + i * gap, y, radius, i < cardCount(id) ? COL.glow : COL.empty);
-    }
-  }
-
-  function drawItemCardName(name, y, maxWidth) {
-    ctx.font = '800 16px system-ui,sans-serif';
-    if (ctx.measureText(name).width <= maxWidth) return UI.txt(name, 0, y, 16, COL.fg, 'center', 800);
-    const words = name.split(' ');
-    for (let i = 1; i < words.length; i++) {
-      const first = words.slice(0, i).join(' '), second = words.slice(i).join(' ');
-      if (ctx.measureText(first).width <= maxWidth && ctx.measureText(second).width <= maxWidth) {
-        UI.txt(first, 0, y - 9, 16, COL.fg, 'center', 800);
-        UI.txt(second, 0, y + 9, 16, COL.fg, 'center', 800);
-        return;
-      }
-    }
-    UI.txt(name, 0, y, 13, COL.fg, 'center', 800, maxWidth);
-  }
-
-  function drawItemPick() {
-    const pick = G.itemPick, cx = VW / 2, cy = VH * .61;
-    const width = 168, height = 212, step = width + 18;
-    const rich = pick.m >= ITEM_CARD.strong;
-    const dim = reduceMotion ? 1 : clamp(pick.age / .12, 0, 1);
-    UI.hits = [];
+  function drawEnemyMarker() {
+    const enemy = G.fighters[1], point = G.dbgField(enemy.x, enemy.y);
+    const fb = fieldBox, safe = safeArea();
+    const left = fb.x, right = left + fb.s * viewW;
+    const top = fb.y, bottom = top + fb.s * viewH;
+    if (enemy.dead || (point.x >= left && point.x <= right && point.y >= top && point.y <= bottom)) return;
+    const x = clamp(point.x, Math.max(left, safe.l) + 19, Math.min(right, VW - safe.r) - 19);
+    const y = clamp(point.y, Math.max(top, safe.t) + 108, Math.min(bottom, VH - safe.b) - 19);
+    const angle = Math.atan2(point.y - y, point.x - x);
     ctx.save();
-    ctx.globalAlpha = dim;
-    ctx.fillStyle = 'rgba(6,5,10,.72)';
-    ctx.fillRect(0, 0, VW, VH);
-    const label = `${CURRENCY_SYM[pick.cur]} ×${pick.m.toFixed(1)}`;
-    const coinY = VH * .13;
-    const coin = UI.img['item/' + pick.cur];
-    ctx.font = '800 20px system-ui,sans-serif';
-    const labelW = ctx.measureText(label).width;
-    const left = cx - (56 + 8 + labelW + (rich ? 20 : 0)) / 2;
-    if (coin?.naturalWidth) {
-      const coinH = Math.min(56 * coin.naturalHeight / coin.naturalWidth, 56);
-      ctx.drawImage(coin, left, coinY - coinH / 2, 56, coinH);
-    }
-    UI.txt(label, left + 64, coinY, 20, COL.glow, 'left', 800);
-    if (rich) {
-      const sparkle = reduceMotion ? 12 : 12 + 2 * Math.sin(pick.age * 8);
-      UI.I.star(left + 74 + labelW, coinY - 8, sparkle, COL.glow);
-    }
-    UI.txt(t_('item.pick'), cx, VH * .25, 18, COL.fg, 'center', 800);
-
-    pick.cards.forEach((id, i) => {
-      const appear = reduceMotion ? 1 : easeO(clamp((pick.age - .12 - i * .06) / .22, 0, 1));
-      const chosen = pick.chosen === i;
-      const focused = pick.chosen == null && pick.focus === i && !G.touchUI;
-      const fade = pick.chosen == null || chosen ? 1 : (reduceMotion ? 0 : clamp(1 - pick.choiceAge / .15, 0, 1));
-      if (appear <= 0 || fade <= 0) return;
-      const scale = (.9 + appear * .1) * (chosen && !reduceMotion ? 1.06 : focused && !reduceMotion ? 1.03 : 1);
-      const x = cx + (i - 1) * step, y = cy + (1 - appear) * 24;
-      const flash = chosen && settings.flash && !reduceMotion && pick.choiceAge < .2 && Math.floor(pick.choiceAge / .05) % 2 === 1;
-      ctx.save();
-      ctx.globalAlpha *= appear * fade;
-      ctx.translate(x, y);
-      ctx.scale(scale, scale);
-      UI.rr(-width / 2, -height / 2, width, height, 12, '#1E1C1F',
-        flash ? '#FFF2BD' : rich || focused || chosen ? COL.glow : '#8C6B32', rich || chosen ? 3 : 2);
-      UI.circ(0, -38, 52, '#141218');
-      const icon = UI.img['item/card-' + id];
-      if (icon?.naturalWidth) ctx.drawImage(icon, -48, -86, 96, 96);
-      drawCardPips(58, -93, id, 4, 12);
-      drawItemCardName(t_('item.card.' + id), 33, width - 20);
-      const [value, bad] = itemCardValue(id, pick.m);
-      UI.txt(value, 0, 64, 24, COL.glow, 'center', 800);
-      const valueW = ctx.measureText(value).width;
-      UI.txt(ITEM_CARD.effects[id].icon, -valueW / 2 - 12, 64, 16, COL.glow);
-      if (bad) UI.txt(bad, 0, 89, 13, '#FF8A80');
-      ctx.restore();
-      if (!G.touchUI) {
-        const keyY = cy + height / 2 + 12;
-        ctx.save();
-        ctx.globalAlpha *= appear * fade;
-        UI.rr(x - 11, keyY, 22, 22, 4, '#1E1C1F', COL.muted, 1);
-        UI.txt(String(i + 1), x, keyY + 11, 13, COL.muted);
-        ctx.restore();
-      }
-      if (pick.chosen == null) {
-        UI.hit('item:' + i, x - width * scale / 2, y - height * scale / 2, width * scale, height * scale);
-      }
-    });
+    ctx.translate(x, y); ctx.rotate(angle);
+    ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-6, -6); ctx.lineTo(-6, 6); ctx.closePath();
+    ctx.fillStyle = fighterColor(enemy); ctx.fill();
     ctx.restore();
   }
 
-  const hudX = () => Math.max(VW * .08, fieldBox.x + 12, safeArea().l + 8);
-  function drawItemCardHUD() {
-    const r = G.run, cards = Object.keys(r?.itemCards ?? {});
-    if (!cards.length || r.itemCardsFade === 0 || (reduceMotion && r.itemCardsFade != null)) return;
-    const x = hudX() + 16, y = VH * .28 + 4;
-    ctx.save();
-    if (r.itemCardsFade != null && !reduceMotion) ctx.globalAlpha *= r.itemCardsFade / ITEM_CARD.fade;
-    for (const [i, id] of cards.slice(0, 4).entries()) {
-      const cx = x + i * 34;
-      UI.circ(cx, y, 16, 'rgba(10,11,15,.7)');
-      const icon = UI.img['item/card-' + id];
-      if (icon?.naturalWidth) ctx.drawImage(icon, cx - 14, y - 14, 28, 28);
-      drawCardPips(cx - 3.5, y + 19, id, 2, 7);
-    }
-    ctx.restore();
-  }
-
-  // 위 표시: HP · 돈 · 라운드 · 남은 외계인 · 일시정지
   function drawHUD() {
-    const r = G.run, h = G.hero, c = G.country;
-    if (h.country.key === 'korea' && G.skillFlash > 0) { ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(0, 0, VW, VH); }   // 스킬 쓰는 순간 화면 번쩍 0.06초
-    const x0 = hudX();   // 안전 영역 안 (QA M15)
-    UI.rr(x0 - 8, VH * .04, 236, 64, 10, 'rgba(10,11,15,.55)');
-    const low = h.hp / h.maxHp <= .25;
-    UI.I.heart(x0 + 8, VH * .09, 18 * (low && !reduceMotion ? 1 + Math.abs(Math.sin(G.t * 6)) * .15 : 1), low ? COL.red : COL.hp);
-    UI.bar(x0 + 22, VH * .09 - 7, 150, 14, h.hp / h.maxHp, low ? COL.red : COL.hp);
-    // 체력 숫자는 안 보여요 — 최대 체력으로 나라 세기를 짐작할 수 있어서 (사용자 "나라 순위만 일부러 보여준거야", 막대만 남김)
-    UI.txt(UI.money(c, r.money), x0, VH * .17 + 2, 18, COL.glow, 'left', 800);
-    // 남은 스킬(한 판 5번) · 무적(라운드마다 2번)
-    { const sy = VH * .17 + 2, ic = (n, x) => {   // 1번 ×5 · 2번 ×5 · 무적 ×2
-        const im = UI.img['skill/icon-' + skillOf(h.country, n).type]; ctx.globalAlpha = sLeft(n) > 0 ? 1 : .4;
-        if (im && im.naturalWidth) ctx.drawImage(im, x, sy - 10, 20, 20); else UI.I.bolt(x + 10, sy, 16, COL.gold);
-        UI.txt(n + '', x - 2, sy + 7, 8, COL.gold, 'center', 900); UI.txt('×' + sLeft(n), x + 22, sy, 13, COL.fg, 'left', 800); };
-      ic(1, x0 + 96); if (!BAL.SKILL_SHARED) ic(2, x0 + 142);
-      ctx.globalAlpha = r.invuln > 0 ? 1 : .4; UI.I.shield(x0 + 196, sy, 16, COL.fg); UI.txt('×' + r.invuln, x0 + 206, sy, 13, COL.fg, 'left', 800); ctx.globalAlpha = 1; }
-    drawItemCardHUD();
-    // 라운드 점 6개
-    const cx = VW / 2;
-    UI.rr(cx - 82, VH * .04, 164, 54, 10, 'rgba(10,11,15,.55)');
-    for (let i = 0; i < 6; i++) {
-      const dx = cx - 54 + i * 18, y = VH * .09;
-      if (i + 1 < r.round) UI.circ(dx, y, 5, COL.gold); else if (i + 1 === r.round) UI.circ(dx, y, 5, null, '#FFFFFF', 2); else UI.circ(dx, y, 5, COL.empty);
+    const r = G.run, safe = safeArea(), y = Math.max(16, safe.t + 8);
+    const left = Math.max(VW * .05, safe.l + 8);
+    const right = Math.max(VW * .05, safe.r + 8) + 52;
+    const width = Math.min(222, (VW - left - right - 176) / 2);
+    G.fighters.forEach((h, i) => {
+      const x = i === 0 ? left : VW - right - width;
+      const color = fighterColor(h);
+      UI.rr(x, y, width, i === 0 ? 83 : 61, 10, 'rgba(10,11,15,.72)');
+      UI.flag(h.country.iso, x + 10, y + 9, 22, 15);
+      UI.txt(I18N.countryName(h.country), x + 40, y + 17, 15, COL.fg, 'left', 800, width - 78);
+      if (i === 1) UI.txt('AI', x + width - 11, y + 17, 12, color, 'right', 800);
+      UI.bar(x + 10, y + 31, width - 20, 10, h.hp / h.maxHp, color);
+      for (let n = 0; n < DUEL.wins; n++) {
+        UI.circ(x + 15 + 15 * n, y + 51, 4, n < r.wins[i] ? color : COL.empty);
+      }
+      if (r.wins[i] > DUEL.wins) UI.txt(String(r.wins[i]), x + 57, y + 51, 11, color, 'left', 800);
+    });
+    const sy = y + 69;
+    for (const n of [1, 2]) {
+      const x = left + 12 + (n - 1) * 52, im = UI.img['skill/icon-' + skillOf(G.hero.country, n).type];
+      ctx.globalAlpha = sLeft(n) > 0 ? 1 : .4;
+      if (im?.naturalWidth) ctx.drawImage(im, x, sy - 9, 18, 18);
+      else UI.I.bolt(x + 9, sy, 15, COL.gold);
+      UI.txt(n + '', x - 3, sy + 5, 9, COL.gold, 'center', 900);
+      UI.txt('×' + sLeft(n), x + 21, sy, 13, COL.fg, 'left', 800);
     }
-    UI.txt(`${r.round}/6`, cx + 62, VH * .09, 12, COL.fg, 'center', 700);
-    { const lt = t_('ui.04', { n: Math.max(0, remaining()) }); UI.x.font = '700 14px system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif'; const tw = Math.min(140, UI.x.measureText(lt).width);   // 글자 폭을 재서 아이콘을 글자 왼쪽 끝에 붙여요 (긴 언어에서 겹치지 않게)
-      UI.I.alien(cx + 6 - tw / 2 - 13, VH * .17 + 1, 18, '#CA57E5'); UI.txt(lt, cx + 6, VH * .17 + 1, 14, COL.fg, 'center', 700, 140); }
-    if (G.scene === 'play' && G.touchUI) { const SA = safeArea(); UI.btnSub('pause', Math.min(VW * .93, VW - SA.r - 26), Math.max(VH * .1, SA.t + 26), 44, 'pause'); }   // 폰만 (PC는 ESC) — 마우스로 치다가 잘못 눌리지 않게
+    ctx.globalAlpha = r.invuln > 0 ? 1 : .4;
+    UI.I.shield(left + 124, sy, 16, COL.fg);
+    UI.txt('×' + r.invuln, left + 137, sy, 13, COL.fg, 'left', 800);
+    ctx.globalAlpha = 1;
+    UI.rr(VW / 2 - 82, y, 164, 38, 10, 'rgba(10,11,15,.72)');
+    UI.txt(t_(r.deciding ? 'duel.deciding' : 'duel.round', { n: r.round }),
+      VW / 2, y + 19, 16, COL.fg, 'center', 800, 150);
+    if (!G.paused) UI.btnSub('pause', VW - safe.r - 26, y + 22, 44, 'pause');
+  }
+
+  function drawDuelBanner() {
+    const r = G.run, intro = r.phase === 'intro';
+    const count = Math.ceil((r.phaseT - .4) / .7);
+    const title = intro ? (count > 0 ? String(Math.min(count, 3)) : t_('duel.fight')) :
+      t_(r.reason === 'idle' ? 'duel.idle' : r.winner == null ? 'duel.doubleKo' : 'duel.ko');
+    const x = VW / 2, y = VH * (intro ? .5 : .43);
+    UI.rr(x - 150, y - 34, 300, 68, 12, 'rgba(10,11,15,.85)');
+    UI.txt(title, x, intro ? y : y - 10, intro ? 42 : 24, COL.fg, 'center', 900, 278);
+    if (!intro) {
+      const outcome = r.winner == null ? 'draw' : r.winner === 0 ? 'roundWin' : 'roundLoss';
+      UI.txt(t_('duel.' + outcome), x, y + 16, 14, COL.gold, 'center', 800);
+    }
+  }
+
+  function drawIdleWarning() {
+    const left = DUEL.idleTime - G.run.idleT;
+    if (left > 5) return;
+    const x = VW / 2, y = VH * .22;
+    UI.rr(x - 173, y - 16, 346, 32, 8, 'rgba(10,11,15,.9)');
+    UI.txt('✋', x - 152, y, 16, COL.gold, 'center', 700);
+    UI.txt(t_('duel.idleWarning', { n: Math.max(1, Math.ceil(left)) }),
+      x + 12, y, 14, COL.gold, 'center', 800, 302);
   }
 
   function drawControls() {
     const B = btnPos();
+    ctx.save();
+    ctx.globalAlpha = UIA;
     // 조이스틱: 왼쪽 절반 아무 데나 누르면 그 자리에 생겨요
-    const SA = safeArea(), jx = joy.id != null ? joy.ox : Math.max(VW * .15, SA.l + 70), jy = joy.id != null ? joy.oy : Math.min(VH * .72, VH - SA.b - 70);   // 안전 영역 안 (QA M15)
-    UI.circ(jx, jy, 64, 'rgba(10,11,15,.5)'); UI.circ(jx, jy, 64, 'rgba(255,255,255,.08)', 'rgba(0,0,0,.45)', 4);   // 어두운 바탕 (뒤 이펙트가 비치지 않게)
-    UI.circ(jx, jy, 62, null, 'rgba(255,255,255,.35)', 1.5);
-    UI.circ(jx + joy.x * 52, jy + joy.y * 52, 28, 'rgba(255,255,255,.5)', 'rgba(0,0,0,.35)', 2);
+    const SA = safeArea(), jx = joy.id != null ? joy.ox : Math.max(VW * .15, SA.l + 70 * UIK), jy = joy.id != null ? joy.oy : Math.min(VH * .72, VH - SA.b - 70 * UIK);   // 안전 영역 안 (QA M15)
+    UI.circ(jx, jy, 64 * UIK, 'rgba(10,11,15,.5)'); UI.circ(jx, jy, 64 * UIK, 'rgba(255,255,255,.08)', 'rgba(0,0,0,.45)', 4);   // 어두운 바탕 (뒤 이펙트가 비치지 않게)
+    UI.circ(jx, jy, 62 * UIK, null, 'rgba(255,255,255,.35)', 1.5);
+    UI.circ(jx + joy.x * JOY_R, jy + joy.y * JOY_R, 28 * UIK, 'rgba(255,255,255,.5)', 'rgba(0,0,0,.35)', 2);
     // 오른쪽: 큰 원 + 손잡이 + 화살표 4개 (GDD 0-18 · style-guide "폰 오른쪽 조작")
     const h = G.hero, r = G.run, drag = aim && aim.drag, dim = drag ? .35 : 1;
-    ctx.globalAlpha = dim; UI.circ(B.stick.x, B.stick.y, STICK_R, 'rgba(10,11,15,.5)'); UI.circ(B.stick.x, B.stick.y, STICK_R, 'rgba(255,255,255,.12)', 'rgba(255,255,255,.35)', 2);   // 큰 원 아래 어두운 바탕 (뒤 이펙트가 비치지 않게)
-    UI.circ(B.stick.x + rstick.x * (STICK_R - 26), B.stick.y + rstick.y * (STICK_R - 26), 26, rstick.id != null ? 'rgba(255,255,255,.7)' : 'rgba(255,255,255,.5)', null, 0); ctx.globalAlpha = 1;
+    ctx.globalAlpha = UIA * dim; UI.circ(B.stick.x, B.stick.y, STICK_R, 'rgba(10,11,15,.5)'); UI.circ(B.stick.x, B.stick.y, STICK_R, 'rgba(255,255,255,.12)', 'rgba(255,255,255,.35)', 2);   // 큰 원 아래 어두운 바탕 (뒤 이펙트가 비치지 않게)
+    UI.circ(B.stick.x + rstick.x * (STICK_R - 26 * UIK), B.stick.y + rstick.y * (STICK_R - 26 * UIK), 26 * UIK, rstick.id != null ? 'rgba(255,255,255,.7)' : 'rgba(255,255,255,.5)', null, 0); ctx.globalAlpha = UIA;
     const arrow = (b, me, gold, glow, fillQ) => {   // 바깥쪽 끝이 뾰족한 진한 판 · fillQ: 아래에서 위로 은 55% 채움 (무적 남은 비율)
       const R = b.r; ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a);
       ctx.beginPath(); ctx.moveTo(-R, -R); ctx.lineTo(R * .45, -R); ctx.lineTo(R, 0); ctx.lineTo(R * .45, R); ctx.lineTo(-R, R); ctx.closePath();
@@ -6854,23 +7103,22 @@
       if (fillQ != null) { ctx.save(); ctx.clip(); ctx.rotate(-b.a); ctx.fillStyle = 'rgba(201,206,214,.55)'; ctx.fillRect(-R * 1.5, R - R * 2 * fillQ, R * 3, R * 2 * fillQ); ctx.restore(); }
       ctx.strokeStyle = me ? '#E8D9A8' : gold ? '#E8D9A8' : fillQ != null ? '#C9CED6' : 'rgba(255,255,255,.7)'; ctx.lineWidth = me ? 3 : 2; ctx.stroke(); ctx.restore();
     };
-    const badge = (b, n) => { const bx = b.x + b.r * .62, by = b.y - b.r * .62; UI.circ(bx, by, 10, '#D9AE4F'); UI.txt(String(n), bx, by, 12, COL.icon, 'center', 800); };
+    const badge = (b, n) => { const bx = b.x + b.r * .62, by = b.y - b.r * .62; UI.circ(bx, by, 10 * UIK, '#D9AE4F'); UI.txt(String(n), bx, by, 12 * UIK, COL.icon, 'center', 800); };
     const meDown = mArrow.id != null;
-    ctx.globalAlpha = dim; arrow(B.melee, meDown, true, false); UI.I.sword(B.melee.x, B.melee.y, B.melee.r * 1.1, COL.fg); ctx.globalAlpha = 1;
+    ctx.globalAlpha = UIA * dim; arrow(B.melee, meDown, true, false); UI.I.sword(B.melee.x, B.melee.y, B.melee.r * 1.1, COL.fg); ctx.globalAlpha = UIA;
     for (const [n, b] of [[1, B.skill], [2, B.skill2]]) {
       const me = drag && aim.n === n, busy = n === 2 && h.skillBattery?.firing();   // 탑승 공격 중에는 2번 버튼을 흐리게 표시해요.
-      ctx.globalAlpha = (sLeft(n) > 0 && !busy ? 1 : .4) * (drag && !me ? dim : 1);
-      arrow(b, me, false, false); UI.txt(String(n), b.x, b.y + 1, 26, COL.fg, 'center', 900); badge(b, sLeft(n)); ctx.globalAlpha = 1;
+      ctx.globalAlpha = UIA * (sLeft(n) > 0 && !busy ? 1 : .4) * (drag && !me ? dim : 1);
+      arrow(b, me, false, false); UI.txt(String(n), b.x, b.y + 1, 26 * UIK, COL.fg, 'center', 900); badge(b, sLeft(n)); ctx.globalAlpha = UIA;
     }
-    ctx.globalAlpha = (r.invuln > 0 || h.skillT > 0 ? 1 : .4) * dim; arrow(B.invuln, false, false, h.skillT > 0, h.boostT > 0 ? Math.min(1, h.boostT / BAL.SKILL_TIME) : null); UI.I.shield(B.invuln.x, B.invuln.y, B.invuln.r * 1.05, COL.fg); badge(B.invuln, r.invuln); ctx.globalAlpha = 1;   // 무적 2초 동안 은 채움이 남은 만큼 줄어요
+    ctx.globalAlpha = UIA * (r.invuln > 0 || h.skillT > 0 ? 1 : .4) * dim; arrow(B.invuln, false, false, h.skillT > 0, h.boostT > 0 ? Math.min(1, h.boostT / BAL.SKILL_TIME) : null); UI.I.shield(B.invuln.x, B.invuln.y, B.invuln.r * 1.05, COL.fg); badge(B.invuln, r.invuln); ctx.globalAlpha = UIA;   // 무적 2초 동안 은 채움이 남은 만큼 줄어요
     if (aim && aim.drag) {   // 취소 원: 버튼 둘레 (반지름 + 14) · 들어오면 밝아져요
-      const b = aim.b, cr = b.r + 14, on = aim.cancel;
+      const b = aim.b, cr = b.r + CANCEL_PAD, on = aim.cancel;
       ctx.save(); ctx.fillStyle = on ? 'rgba(255,255,255,.28)' : 'rgba(15,17,22,.6)'; ctx.beginPath(); ctx.arc(b.x, b.y, cr, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = on ? 3 : 2; if (!on) ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]);
-      ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(b.x - 9, b.y - 9); ctx.lineTo(b.x + 9, b.y + 9); ctx.moveTo(b.x + 9, b.y - 9); ctx.lineTo(b.x - 9, b.y + 9); ctx.stroke(); ctx.restore();
-      UI.txt(t_('x.cancel'), b.x, b.y - cr - 9, 12, '#FFFFFF', 'center', 800);
+      ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = on ? 3 : 2; if (!on) ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+      UI.txt(t_('x.cancel'), b.x, b.y - cr - 9 * UIK, 12 * UIK, '#FFFFFF', 'center', 800);
     }
-    badge(B.skill, sLeft(1)); badge(B.skill2, sLeft(2)); badge(B.invuln, r.invuln);
+    ctx.restore();
   }
 
   // 장수 머리 위 화면 좌표
@@ -6941,8 +7189,9 @@
       if (m.big) { UI.rr(VW / 2 - 110, VH * .42 - 26, 220, 52, 12, 'rgba(10,11,15,.6)'); UI.txt(m.text, VW / 2, VH * .42, 30, COL.fg, 'center', 800, 200); }
       else if (m.hint) UI.para(m.text, VW / 2, VH * .84, 12, COL.muted, VW * .9, 15, 600);   // 긴 언어(독일어·헝가리어 등)는 줄바꿈
       else if (m.shout) {   // 외침: 장수 머리 위 1.2초, 양피지색 글자 + 어두운 반투명 띠 (style-guide)
-        const hd = heroHead(), p = G.country.key === 'korea' ? .72 : 1 + (1 - Math.min(1, ((m.life0 || 1.2) - m.t) / .15)) * .18;   // 처음 0.15초 살짝 커졌다 줄어요
-        const korea = G.country.key === 'korea';
+        const speaker = m.owner ?? G.hero;
+        const hd = heroHead(speaker), p = speaker.country.key === 'korea' ? .72 : 1 + (1 - Math.min(1, ((m.life0 || 1.2) - m.t) / .15)) * .18;   // 처음 0.15초 살짝 커졌다 줄어요
+        const korea = speaker.country.key === 'korea';
         let layout;
         if (korea) {
           UI.x.font = `900 ${20 * p}px system-ui, sans-serif`; const w = Math.min(VW * .8, Math.max(140, Math.max(UI.x.measureText(m.text).width, m.sub ? (UI.x.font = `700 ${11 * p}px system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif`, UI.x.measureText(m.sub).width) : 0) + 36));
@@ -6954,7 +7203,7 @@
         let x = clamp(hd.x, w / 2 + 8, VW - w / 2 - 8);
         let y = clamp(hd.y - 22 * heroScale() - top < HUD_B ? hd.y + 80 * heroScale() : hd.y - 22 * heroScale(), HUD_B + top, VH - 40 - lineStep);
         if (korea) {
-          const back = G.hero.dir.x >= 0 ? -1 : 1;
+          const back = speaker.dir.x >= 0 ? -1 : 1;
           x = clamp(hd.x + back * (w / 2 + 18), w / 2 + 8, VW - w / 2 - 8);
           y = Math.max(HUD_B + top, hd.y - 26 * heroScale());
         }
@@ -6971,7 +7220,7 @@
           }
         }
         // 말풍선이 주인공뿐 아니라 외계인도 피해요 (QA M24 2026-11-29)
-        const avoid = korea ? [] : sceneBodyBounds.length ? sceneBodyBounds.concat(G.aliens.filter(a => !a.dead && !a.entering).map(a => {
+        const avoid = korea ? [] : sceneBodyBounds.length ? sceneBodyBounds.concat(targetsOf(speaker).map(a => {
           const p = R3D.proj(a.x, a.y, 0), sc = p.s * fieldBox.s * actorScale(a), half = 30 * sc + 4;
           const cx = fieldBox.x + p.x * fieldBox.s, feet = fieldBox.y + p.y * fieldBox.s;
           return { left: cx - half, right: cx + half, top: feet - 60 * sc - 4, bottom: feet + 6 };
@@ -7012,6 +7261,14 @@
 
   function drawPause() {
     ctx.fillStyle = 'rgba(0,0,0,.66)'; ctx.fillRect(0, 0, VW, VH);
+    if (G.surrenderOpen) {
+      const x = VW / 2, y = VH / 2;
+      UI.panel(x - 208, y - 72, 416, 144);
+      UI.txt(t_('duel.surrenderPrompt'), x, y - 29, 18, COL.fg, 'center', 800, 386);
+      UI.btnWide('surrender:yes', x - 93, y + 29, 166, 42, 'back', t_('duel.surrender'), 'main');
+      UI.btnWide('surrender:no', x + 93, y + 29, 166, 42, 'back', t_('x.cancel'), 'sub');
+      return;
+    }
     const px = VW * .07, pw = VW * .4, py = VH * .07, ph = VH * .86;
     UI.panel(px, py, pw, ph);
     UI.txt(t_('ui.09'), px + pw / 2, py + 24, 18, COL.fg, 'center', 800);
@@ -7027,7 +7284,7 @@
       UI.I[ic](px + 34, ry, 20, COL.fg); if (label) UI.txt(label, px + 52, ry, 13, COL.muted, 'left', 600);
       UI.toggle(id, px + pw - 70, ry - 12, on);
     });
-    UI.btnSub('exit', px + pw * .3, py + ph - 40, 52, 'back');
+    UI.btnWide('surrender', px + pw * .3, py + ph - 40, 132, 42, 'back', t_('duel.surrender'), 'sub');
     UI.btnMain('resume', px + pw * .68, py + ph - 40, 32, 'play');
     if (G.langOpen) {
       // 언어 20개: 2열 × 10줄, 자기 표기 (ui.md)
@@ -7042,85 +7299,32 @@
     }
   }
 
-  function drawRoundPanel() {
-    const p = G.panel, c = G.country, w = 360, hh = 230, x = VW / 2 - w / 2, y = VH / 2 - hh / 2;
-    ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, 0, VW, VH);
-    UI.panel(x, y, w, hh);
-    UI.I.check(x + 34, y + 30, 22, COL.hp);
-    UI.txt(t_('x.roundClear', { n: p.round }), VW / 2 + 10, y + 30, 22, COL.fg, 'center', 800, w - 80);
-    UI.txt(p.line, VW / 2, y + 60, 14, COL.glow, 'center', 700, w - 30);
-    // 장수 (왼쪽) — 금빛이 새 돈 비율로 줄어요
-    const k = Math.min(1, Math.max(0, (p.t - .5) / 1)), m = p.old + (p.now - p.old) * k;
-    ctx.fillStyle = `rgba(255,209,102,${.25 + .65 * m / 100})`; ctx.beginPath(); ctx.ellipse(x + 50, y + 170, 24, 7, 0, 0, Math.PI * 2); ctx.fill();
-    UI.hero(c.key, x + 50, y + 170, 90);
-    UI.I.coin(x + 108, y + 94, 22, c.sym);
-    UI.txt(`${UI.money(c, p.old)} → ${UI.money(c, m)}`, x + 124, y + 94, 16, COL.gold, 'left', 800);
-    UI.txt(`−${BAL.D}`, x + w - 20, y + 94, 16, COL.amber, 'right', 800);
-    [['heart', COL.red], ['sword', COL.fg], ['speed', COL.fg]].forEach(([ic, icc], i) => {   // 능력치 "???" (GDD 0-13)
-      const by = y + 122 + i * 17;
-      UI.I[ic](x + 112, by, 13, icc); UI.txt('???', x + 128, by, 12, COL.muted, 'left', 700);
-    });
-    for (let i = 0; i < 6; i++) {
-      const dx = VW / 2 - 45 + i * 18, dy = y + hh - 16;
-      if (i < p.round) UI.circ(dx, dy, 5, COL.gold);
-      else if (i === p.round) { if (Math.floor(G.t * 4) % 2) UI.circ(dx, dy, 5, null, '#FFFFFF', 2); else UI.circ(dx, dy, 5, COL.empty); }
-      else UI.circ(dx, dy, 5, COL.empty);
-    }
-  }
-
-  function drawEnding() {
-    const e = G.ending;
-    if (e.t < 3.6) {
-      const a = Math.min(1, e.t / .3) * (e.top ? 1 : Math.min(1, Math.max(0, (4.4 - e.t) / .3) + (e.t < 3.6 ? 1 : 0)));
-      ctx.globalAlpha = a;
-      UI.rr(VW / 2 - 220, VH * .2 - 30, 440, 92, 14, 'rgba(10,11,15,.6)');
-      if (e.top) { UI.I.trophy(VW / 2 - 70, VH * .2, 30, COL.gold); UI.txt(t_('x.clear'), VW / 2 + 10, VH * .2, 30, COL.glow, 'center', 900); }
-      else UI.txt(t_('x.roundClear', { n: 6 }), VW / 2, VH * .2, 26, COL.glow, 'center', 900);   // 2~15위: 보스는 깼지만 "클리어"라고 하지 않아요
-      UI.txt(e.line, VW / 2, VH * .2 + 40, 15, COL.fg, 'center', 700, 420);
-      ctx.globalAlpha = 1;
-    }
-    if (e.t > 2.2 && !e.top) {   // 2~15위: "…이 나라로는 빼고요." (1위는 반전 없이 클리어)
-      ctx.globalAlpha = Math.min(1, (e.t - 2.2) / .4);
-      UI.rr(VW / 2 - 200, VH * .78 - 20, 400, 40, 10, 'rgba(10,11,15,.7)');
-      UI.txt(t_('end.far.b'), VW / 2, VH * .78, 17, COL.fg, 'center', 700, 380);
-      ctx.globalAlpha = 1;
-    }
-  }
-
   function drawResult() {
-    const R = G.result, c = G.country, r = G.run;
-    // 장수: 결과가 어떻든 같은 그림
-    UI.hero(c.key, VW * .15, VH - 6, Math.min(190, VH * .5), { sy: reduceMotion ? 1 : 1 + Math.sin(G.t * 2.2) * .015 });
-    const cx = VW / 2;
-    if (R.kind === 'clear') UI.I.trophy(cx, VH * .13, 50, COL.gold);
-    else if (R.kind === 'far') UI.I.flag(cx, VH * .13, 50, COL.glow);   // 여기까지: 트로피도 실패 깃발 색도 아닌 금빛 깃발
-    else if (R.kind === 'fail') UI.I.flag(cx, VH * .13, 50, COL.fg);
-    else UI.I.coin(cx, VH * .13, 50, c.sym, true);
-    const title = R.kind === 'clear' ? t_('end.clear.title') : R.kind === 'far' ? t_('end.far.title') : R.kind === 'fail' ? t_('x.fail') : t_('ui.07');
-    UI.txt(title, cx, VH * .29, 28, COL.fg, 'center', 800);
-    let ly = VH * .37;
-    if (R.kind === 'bankrupt') { UI.txt(c.sym + '0', cx, ly, 16, COL.amber, 'center', 800); ly += 20; }
-    if (R.time != null) { const T = Math.floor(R.time * 10) / 10, m = Math.floor(T / 60), sec = (T - m * 60).toFixed(1); UI.txt(T < 60 ? t_('end.time', { t: T.toFixed(1) }) : t_('end.time.min', { m, s: sec }), cx, ly, 15, COL.glow, 'center', 800); ly += 20; }   // 걸린 시간 (60초 넘으면 분·초, GDD 0-4 "나")
-    if (R.line) UI.para(R.line, cx, ly + 4, 13, COL.muted, Math.min(420, VW * .5), 17);
-    const iy = VH * .5;
-    UI.flag(c.iso, cx - 90, iy - 8, 24, 16); UI.txt(I18N.countryName(c), cx - 58, iy, 15, COL.fg, 'left', 700, 150);
-    for (let i = 0; i < 6; i++) UI.circ(cx - 45 + i * 18, VH * .59, 5, i < R.rounds ? COL.gold : COL.empty);
-    UI.I.alien(cx + 76, VH * .59, 16, '#CA57E5'); UI.txt(String(R.kills), cx + 90, VH * .59, 14, COL.fg, 'left', 800);
-    const b = best[c.key];
-    if (b) { if (b.far) UI.I.flag(cx - 30, VH * .67, 14, COL.glow); else UI.I.trophy(cx - 30, VH * .67, 14, COL.gold); UI.txt(`${b.rounds}/6 · ${b.kills}`, cx + 6, VH * .67, 13, COL.muted, 'center', 700); }   // "여기까지" 기록은 깃발
-    if (R.isNew) { UI.I.star(cx + 56, VH * .67, 16 + (reduceMotion ? 0 : Math.sin(G.t * 8) * 2), COL.glow); UI.txt('NEW', cx + 80, VH * .67, 11, COL.glow, 'left', 900); }
-    // 버튼 3개 (사용자 결정): 종료 · 다시하기 · 광고보기 — 모두 같은 크기
-    // 광고보기는 실패(한 판 1회)·파산(무제한)에서만, 광고 SDK가 준비됐을 때만 보여요
-    const by = VH * .82, bw = 146, bh = 50, gap = 14;
-    const canAd = !R.adFailed && (Platform.adsReady ? Platform.adsReady() : Platform.name !== 'web');
-    const adId = R.kind === 'fail' && !r.reviveUsed && canAd ? 'revive' : R.kind === 'bankrupt' && !R.final && canAd ? 'bankruptGo' : null;
-    const btns = [['quit', 'back', t_('x.quit'), 'sub'], ['restart', 'retry', t_('ui.05'), 'main']];
-    if (adId) btns.push([adId, 'video', t_('ui.06'), 'ad']);
-    const x0 = cx - (btns.length * bw + (btns.length - 1) * gap) / 2 + bw / 2 + (btns.length === 3 ? 30 : 0);
-    btns.forEach(([id, ic, label, kind], i) => UI.btnWide(id, x0 + i * (bw + gap), by, bw, bh, ic, label, kind));   // 출처 줄은 뺐어요 (GDD 0-13)
+    const { winner, t } = G.result, r = G.run, x = VW / 2;
+    const title = t_(winner == null ? 'duel.draw' : winner === 0 ? 'duel.win' : 'duel.loss');
+    UI.panel(x - 252, VH * .06, 504, VH * .88);
+    UI.txt(title, x, VH * .16, 34, COL.fg, 'center', 900);
+    if (r.deciding) UI.txt(t_('duel.decidingResult'), x, VH * .24, 14, COL.gold, 'center', 800);
+    r.countries.forEach((country, i) => {
+      const cx = x + (i === 0 ? -134 : 134);
+      UI.hero(country.key, cx, VH * .61, 120, { flip: i === 1 });
+      UI.flag(country.iso, cx - 68, VH * .65 - 7, 22, 15);
+      UI.txt(I18N.countryName(country), cx + 10, VH * .65, 17, COL.fg, 'center', 800, 110);
+      UI.txt(t_(i === 0 ? 'duel.you' : 'duel.ai'), cx, VH * .71, 12, COL.gold, 'center', 800);
+    });
+    UI.txt(r.wins.join(' : '), x, VH * .47, 36, COL.gold, 'center', 900);
+    G.fighters.forEach((h, i) => {
+      const cx = x + (i === 0 ? -134 : 134);
+      for (let n = 0; n < DUEL.wins; n++) {
+        UI.circ(cx + (n - 1) * 15, VH * .76, 4, n < r.wins[i] ? fighterColor(h) : COL.empty);
+      }
+    });
+    if (t > .6) {
+      UI.btnWide('restart', x - 110, VH * .83, 194, 44, 'play', t_('duel.replay'), 'main');
+      UI.btnWide('quit', x + 110, VH * .83, 194, 44, 'back', t_('duel.select'), 'sub');
+    }
   }
 
-  // ---------- 루프 ----------
   let lastT, sampledFrame = false, fpsMs = 0, fpsFrames = 0, fpsPass = 0;
   document.addEventListener('visibilitychange', () => { sampledFrame = false; });
   // 미리보기·디버그용 진단 표시
@@ -7136,7 +7340,7 @@
     draw() {
       if (!this.el) { this.el = document.createElement('div'); this.el.style.cssText = 'position:fixed;left:4px;bottom:4px;z-index:9;max-width:70vw;font:10px/1.35 monospace;color:#F2E3C6;background:rgba(0,0,0,.72);padding:4px 6px;border-radius:6px;pointer-events:none;white-space:pre-wrap;word-break:break-all'; document.body.appendChild(this.el); }
       const i = R3D.built ? R3D.info() : null;
-      const t = `3D · maxTex ${i ? i.maxTex : '-'} · filter ${UI.FILTER_OK ? 'O' : 'X'} · dpr ${(window.devicePixelRatio || 1).toFixed(1)} · ${innerWidth}×${innerHeight}${i && i.low ? ' · low' : ''}\n${navigator.userAgent.replace(/^Mozilla\/5\.0 /, '').slice(0, 110)}` + (this.errs.length ? '\n⚠ ' + this.errs.join('\n⚠ ') : '');
+      const t = `3D · maxTex ${i ? i.maxTex : '-'} · filter ${UI.FILTER_OK ? 'O' : 'X'} · dpr ${(window.devicePixelRatio || 1).toFixed(1)} · ${innerWidth}×${innerHeight}${i && i.low ? ' · low' : ''}\n${navigator.userAgent.replace(/^Mozilla\/5\.0 /, '').slice(0, 110)}` + (G.scene === 'play' ? `\nAI dashes: ${G.fighters[1].dashCount}` : '') + (this.errs.length ? '\n⚠ ' + this.errs.join('\n⚠ ') : '');
       if (t !== this.last) { this.el.textContent = t; this.last = t; }
     },
   } : null;
@@ -7192,9 +7396,9 @@
         update(SIM_STEP);
       }
       if (simAcc >= SIM_STEP) simAcc %= SIM_STEP;
-      draw();
+      draw(Math.min(.1, elapsedMs / 1000));
     } catch (err) { console.error(err); diag?.err(err && (err.stack || err.message) || String(err)); }
-    sampledFrame = G.scene === 'play' && !G.paused && !G.itemPick && !portrait() && !document.hidden;
+    sampledFrame = G.scene === 'play' && !portrait() && !document.hidden;
     if (diag?.on) diag.draw();
     requestAnimationFrame(loop);
   }
