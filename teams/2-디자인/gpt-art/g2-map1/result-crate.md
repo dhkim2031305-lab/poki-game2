@@ -1,0 +1,1 @@
+내장 이미지 생성으로 나무 상자 4단계 시트 [crate.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-map1/crate.png)를 만들었습니다. 생성본을 1024 × 1024 px로 줄이고 네 칸의 받침 높이를 맞췄습니다. 크기와 투명 배경 여부는 [result-crate.md](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-map1/result-crate.md)에 기록했습니다.
