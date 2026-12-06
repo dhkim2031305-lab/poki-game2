@@ -30,10 +30,20 @@ for (const f of walk(path.join(SRC, 'assets'))) {
   const k = ownerOf(rel);
   (k ? packs[k] : common)[rel] = uri;
 }
-const owner = {};   // 경로 → 나라 (작게: 나라별 경로 목록만)
-for (const k of keys) for (const p of Object.keys(packs[k])) owner[p] = k;
+// 공통 그림이 16MB를 넘게 커져서(게임 1 최신 그림 동기화 2026-12-06) 작은 것만 index에 넣고, 나머지는 a/common-N.json(각 약 12MB)으로 나눠 처음 쓸 때 받아요
+const INLINE_MAX = 30 * 1024, CHUNK = 12 * 1048576, inline = {}, chunks = [];
+for (const [rel, uri] of Object.entries(common).sort((a, b) => a[0] < b[0] ? -1 : 1)) {
+  if (uri.length <= INLINE_MAX) { inline[rel] = uri; continue; }
+  let c = chunks[chunks.length - 1];
+  if (!c || c.size + uri.length > CHUNK) chunks.push(c = { size: 0, files: {} });
+  c.files[rel] = uri; c.size += uri.length;
+}
+chunks.forEach((c, i) => { packs['common-' + i] = c.files; });
+const packKeys = [...keys, ...chunks.map((_, i) => 'common-' + i)];
+const owner = {};   // 경로 → 묶음 이름 (나라 또는 common-N)
+for (const k of packKeys) for (const p of Object.keys(packs[k])) owner[p] = k;
 
-const shim = `<script>window.__A=${JSON.stringify(common)};window.__O=${JSON.stringify(owner)};(function(){
+const shim = `<script>window.__A=${JSON.stringify(inline)};window.__O=${JSON.stringify(owner)};(function(){
 var P={};function pack(k){return P[k]||(P[k]=fetch('a/'+k+'.json').then(function(r){return r.json()}).then(function(j){for(var p in j)window.__A[p]=j[p]}).catch(function(){}))}
 function norm(v){return String(v).replace(/^\\.\\//,'')}
 var d=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
@@ -57,11 +67,11 @@ fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'a'), { recursive: true });
 fs.writeFileSync(path.join(OUT, 'index.html'), html);
 let total = 0;
-for (const k of keys) {
+for (const k of packKeys) {
   const p = path.join(OUT, 'a', k + '.json');
   fs.writeFileSync(p, JSON.stringify(packs[k]));
   total += fs.statSync(p).size;
 }
 const mb = fs.statSync(path.join(OUT, 'index.html')).size / 1048576;
-console.log(`✔ dist/preview-split/index.html ${mb.toFixed(2)}MB (공통 그림 ${Object.keys(common).length}개)${mb > LIMIT_MB ? '  ⚠ 16MB 넘음' : ''}`);
-console.log(`  a/<나라>.json 30개 합 ${(total / 1048576).toFixed(1)}MB (나라별 ${Object.keys(owner).length}개)`);
+console.log(`✔ dist/preview-split/index.html ${mb.toFixed(2)}MB (작은 공통 그림 ${Object.keys(inline).length}개 · 공통 묶음 ${chunks.length}개)${mb > LIMIT_MB ? '  ⚠ 16MB 넘음' : ''}`);
+console.log(`  a/<나라·common-N>.json ${packKeys.length}개 합 ${(total / 1048576).toFixed(1)}MB (나라별 ${Object.keys(owner).length}개)`);
