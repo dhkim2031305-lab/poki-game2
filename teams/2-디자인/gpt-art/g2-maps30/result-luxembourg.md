@@ -1,0 +1,1 @@
+이미지 생성으로 회갈색 바위 절벽과 돌 포대 벽이 빈 판석 마당을 둘러싼 보크 포대 싸움터를 만들었습니다. [luxembourg.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps30/luxembourg.png)를 **1536 × 864 px**로 저장하고, 크기를 [result-luxembourg.md](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps30/result-luxembourg.md)에 기록했습니다.

@@ -1,0 +1,1 @@
+산후안 데 울루아 요새의 바랜 산호석 성벽과 바다 해자, 중앙의 빈 판석 바닥을 이미지 생성으로 그렸습니다. 생성본을 요청 규격인 **1536×864**로 조정해 [mexico.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps30/mexico.png)에 저장하고, [result-mexico.md](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps30/result-mexico.md)에 크기를 기록했습니다.

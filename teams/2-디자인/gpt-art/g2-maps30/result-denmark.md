@@ -1,0 +1,1 @@
+크론보르 성 안뜰 싸움터를 이미지 생성으로 그려 [denmark.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps30/denmark.png)에 저장했습니다. 생성 원본을 규격에 맞춰 **1536×864 픽셀**로 조정했고, 투명 채널이 없는 PNG임을 확인했습니다. 크기는 [result-denmark.md](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps30/result-denmark.md)에 기록했습니다.

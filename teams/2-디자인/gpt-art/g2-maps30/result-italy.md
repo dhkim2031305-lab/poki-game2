@@ -1,0 +1,1 @@
+콜로세움 경기장 바닥을 생성해 [italy.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps30/italy.png)로 저장했습니다. 생성본을 **1536×864**로 조정해 불투명 PNG로 저장했고, 크기는 [result-italy.md](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps30/result-italy.md)에 기록했습니다.

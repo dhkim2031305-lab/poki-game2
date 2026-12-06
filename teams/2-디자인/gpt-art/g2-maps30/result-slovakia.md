@@ -1,0 +1,1 @@
+기본 이미지 생성 도구로 하얀 석회암 폐허 성벽이 어두운 풀밭과 작은 돌 조각을 둘러싼 스피시 성 외성 마당을 그렸습니다. 생성본을 **1536 × 864 px**로 조정해 [slovakia.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps30/slovakia.png)에 저장하고, 크기를 [result-slovakia.md](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps30/result-slovakia.md)에 기록했습니다.

@@ -1,0 +1,1 @@
+내장 이미지 생성 도구로 파나티나이코 경기장의 흰 대리석 계단식 관중석과 빈 붉은 흙 바닥을 그렸습니다. 생성본을 **1536×864**로 조정해 불투명 PNG로 저장하고 크기를 기록했습니다. [greece.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps30/greece.png) · [result-greece.md](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps30/result-greece.md)

@@ -1,0 +1,1 @@
+러셀 옛 항구 싸움터를 이미지 생성으로 만들고, **1536×864 px**로 조정해 [newzealand.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps30/newzealand.png)에 저장했습니다. 크기는 [result-newzealand.md](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps30/result-newzealand.md)에 기록했습니다.

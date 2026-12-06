@@ -1,0 +1,1 @@
+카르카손 성채 안뜰 싸움터를 이미지 생성으로 제작해 [france.png](france.png)에 저장했습니다. 생성 원본을 **1536×864**로 조정하고, 투명 배경이 없는 PNG임을 확인했습니다. 크기는 [result-france.md](result-france.md)에 기록했습니다.
