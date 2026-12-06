@@ -35,7 +35,8 @@ def fxframe(name, i, n=6, size=160):
     return uri(im.crop((i * c, 0, i * c + c, c)).resize((size, size), Image.LANCZOS))
 
 
-room = Image.open(f'{A}/room.webp').convert('RGB')
+FLOOR = os.path.join(HERE, '..', 'gpt-art', 'g2-map1', 'floor.png')   # 맵 1 문 막은 바닥 (EDD2-27, 사용자 "문 없애셈")
+room = Image.open(FLOOR if os.path.exists(FLOOR) else f'{A}/room.webp').convert('RGB').resize((1920, 1080), Image.LANCZOS)
 room = room.crop((240, 220, 1680, 886)).resize((1100, 509), Image.LANCZOS)
 D = {
     'room': uri(room, 70),
