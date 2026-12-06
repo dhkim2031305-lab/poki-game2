@@ -4986,7 +4986,7 @@
       }
     }
     for (const e of G.fx) {
-      if (e.type === 'batteryImpact' && e.source) {   // source 없는 효과(드물게 AI 화포)는 건너뛰어요 — 그리다 멈추지 않게
+      if (e.type === 'batteryImpact' && MOTION_ART[e.source?.id]) {   // 그림 정보 없는 스킬(한국 2 화포 등)은 공통 착탄 그림 건너뜀 — 그리다 멈추지 않게   // source 없는 효과(드물게 AI 화포)는 건너뛰어요 — 그리다 멈추지 않게
         const alpha = 1 - e.t / e.life;
         if (e.sweep && hasMotionSheet(e.source.id)) {
           const d = e.r * .5;
