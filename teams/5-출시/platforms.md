@@ -13,7 +13,10 @@
   - "By default, exclusive deals run for 5 years."
   - 이미 다른 웹 사이트에 올라간 게임에는 "a one-time flat license fee instead, with no revenue share"를 줄 수 있다고 해요. 수익 배분 없이 한 번에 받는 고정 금액이에요.
 - → **Poki와 기본 계약(수익 배분)을 하면 5년 동안 CrazyGames·GD·itch에 같은 게임을 올릴 수 없어요.**
-- 4곳에 다 올릴지, Poki 하나에 집중할지는 사용자가 정해야 해요.
+- **사용자 결정 (2026-12-06): 여러 사이트에 올려요.** Poki 독점 계약은 하지 않아요.
+  - 고정 금액 계약은 문구상 "games already live on other web platforms"가 대상이에요.
+  - 그래서 새 게임에도 적용되는지 Poki에 물어봐야 해요. `사이트-문의.md` Poki 5번에 넣었어요.
+  - 다른 사이트에 먼저 올린 뒤 Poki에 내는 순서도 생각해 볼 수 있어요 (추론).
 - 반대로 CrazyGames는 다른 곳에 올려도 괜찮다고 해요.
   - "You can publish on CrazyGames even if your game is already live or has been previously published on mobile, Steam, or other platforms, as long as you hold the distribution rights." — https://docs.crazygames.com/faq/
 
