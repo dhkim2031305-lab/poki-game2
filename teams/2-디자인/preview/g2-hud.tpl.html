@@ -169,11 +169,10 @@ footer{color:var(--sub);font-size:13px}
     <div class="phone"><div class="vp"><div class="scr menu">
       <div class="back"><svg width="14" height="16"><path d="M12 1 3 8l9 7" stroke="#F2E3C6" stroke-width="3" fill="none"/></svg></div>
       <div class="mtitle">모드 고르기</div>
-      <div class="mmr">MMR 1,032</div>
-      <div class="pause"><svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6" stroke="#F2E3C6" stroke-width="3" fill="none" stroke-dasharray="3 2.2"/></svg></div>
+            <div class="pause"><svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6" stroke="#F2E3C6" stroke-width="3" fill="none" stroke-dasharray="3 2.2"/></svg></div>
       <div class="modes">
-        <div class="mode on"><svg viewBox="0 0 120 76"><circle cx="30" cy="22" r="12" fill="#4C9BE8"/><rect x="16" y="38" width="28" height="30" rx="10" fill="#4C9BE8"/><circle cx="90" cy="22" r="12" fill="#F08A3C"/><rect x="76" y="38" width="28" height="30" rx="10" fill="#F08A3C"/><text x="60" y="48" fill="#F2E3C6" font-size="18" font-weight="800" text-anchor="middle">VS</text></svg><b>1대1 · 사람</b><small>빠른 대전 · 친구 방<br>MMR 바뀜</small></div>
-        <div class="mode"><svg viewBox="0 0 120 76"><circle cx="30" cy="22" r="12" fill="#4C9BE8"/><rect x="16" y="38" width="28" height="30" rx="10" fill="#4C9BE8"/><rect x="78" y="10" width="24" height="24" rx="6" fill="#F08A3C"/><circle cx="86" cy="22" r="3" fill="#18161A"/><circle cx="94" cy="22" r="3" fill="#18161A"/><rect x="76" y="38" width="28" height="30" rx="6" fill="#F08A3C"/><text x="60" y="48" fill="#F2E3C6" font-size="18" font-weight="800" text-anchor="middle">VS</text></svg><b>1대1 · AI</b><small>맵을 내가 골라요<br>MMR 안 바뀜</small></div>
+        <div class="mode on"><svg viewBox="0 0 120 76"><circle cx="30" cy="22" r="12" fill="#4C9BE8"/><rect x="16" y="38" width="28" height="30" rx="10" fill="#4C9BE8"/><circle cx="90" cy="22" r="12" fill="#F08A3C"/><rect x="76" y="38" width="28" height="30" rx="10" fill="#F08A3C"/><text x="60" y="48" fill="#F2E3C6" font-size="18" font-weight="800" text-anchor="middle">VS</text></svg><b>1대1 · 사람</b><small>빠른 대전 · 친구 방</small></div>
+        <div class="mode"><svg viewBox="0 0 120 76"><circle cx="30" cy="22" r="12" fill="#4C9BE8"/><rect x="16" y="38" width="28" height="30" rx="10" fill="#4C9BE8"/><rect x="78" y="10" width="24" height="24" rx="6" fill="#F08A3C"/><circle cx="86" cy="22" r="3" fill="#18161A"/><circle cx="94" cy="22" r="3" fill="#18161A"/><rect x="76" y="38" width="28" height="30" rx="6" fill="#F08A3C"/><text x="60" y="48" fill="#F2E3C6" font-size="18" font-weight="800" text-anchor="middle">VS</text></svg><b>1대1 · AI</b><small>맵을 내가 골라요</small></div>
         <div class="mode"><svg viewBox="0 0 120 76"><g fill="#4C9BE8"><circle cx="18" cy="26" r="8"/><circle cx="36" cy="20" r="9"/><rect x="8" y="38" width="40" height="28" rx="10"/></g><g fill="#F08A3C"><circle cx="84" cy="20" r="9"/><circle cx="102" cy="26" r="8"/><rect x="72" y="38" width="40" height="28" rx="10"/></g><text x="60" y="48" fill="#F2E3C6" font-size="16" font-weight="800" text-anchor="middle">VS</text></svg><b>팀전 · 사람</b><small>2대2 · 3대3<br>동시 · 교대</small></div>
         <div class="mode"><svg viewBox="0 0 120 76"><g fill="#4C9BE8"><circle cx="18" cy="26" r="8"/><circle cx="36" cy="20" r="9"/><rect x="8" y="38" width="40" height="28" rx="10"/></g><g fill="#F08A3C"><rect x="76" y="12" width="18" height="18" rx="5"/><rect x="94" y="18" width="16" height="16" rx="5"/><rect x="72" y="38" width="40" height="28" rx="6"/></g><text x="60" y="48" fill="#F2E3C6" font-size="16" font-weight="800" text-anchor="middle">VS</text></svg><b>팀전 · AI</b><small>사람 팀이 모이면<br>같은 수의 AI 팀</small></div>
       </div>
@@ -182,7 +181,6 @@ footer{color:var(--sub);font-size:13px}
       <h2>모드 고르기</h2>
       <ul>
         <li>GDD 2절 모드 4개를 한 줄로. 그림만 봐도 "사람 vs 사람 / 사람 vs AI"가 갈리게 사람은 둥근 머리, AI는 네모 머리.</li>
-        <li>MMR은 <b>숫자</b>로 오른쪽 위에 늘 보여요 (GDD 2-8).</li>
         <li>팀전을 누르면 다음 화면에서 인원(2대2·3대3)과 방식(동시·교대)을 골라요 (GDD 2-5).</li>
       </ul>
     </div>
@@ -192,14 +190,13 @@ footer{color:var(--sub);font-size:13px}
     <div class="phone"><div class="vp"><div class="scr res">
       <img class="cut" src="{{win}}" alt="">
       <img class="lose" src="{{lose}}" alt="">
-      <div class="won"><h3>승리</h3><div class="sc">2 : 1</div><div class="mm">MMR <b>1,032 → 1,050</b> <em>+18</em></div></div>
+      <div class="won"><h3>승리</h3><div class="sc">2 : 1</div></div>
       <div class="btns"><div class="btn p">▶ 다시 하기</div><div class="btn s">☰ 메뉴</div></div>
     </div></div></div>
     <div class="note">
       <h2>결과</h2>
       <ul>
         <li>이긴 장수는 <b>컷인 그림</b>을 크게, 진 장수도 <b>같은 그림 그대로</b> 작게 (회색·찢김 없음).</li>
-        <li>MMR 오름은 초록, 내림은 호박색 — 빨강은 안 써요.</li>
         <li>이 화면 다음에 경기 끝 광고 (GDD 1-13).</li>
       </ul>
     </div>
