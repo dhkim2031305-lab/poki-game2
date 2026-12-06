@@ -1,0 +1,1266 @@
+diff --git a/src/game.js b/src/game.js
+index 5ebfb12..19f1aaa 100644
+--- a/src/game.js
++++ b/src/game.js
+@@ -588,7 +588,7 @@
+     r.itemSkills = [0, 0, 0];
+     r.itemMods = { atk: 1, cooldown: 1, size: 1, reach: 1, move: 1, pierce: 0, split: 0 };
+     G.hero = {
+-      team: 'A', ctrl: 'local', cmd: newCmd(),
++      country: G.country, st, team: 'A', ctrl: 'local', cmd: newCmd(),
+       x: FIELD.W / 2, y: FIELD.H / 2 + 30, r: 14 * ACTOR_SCALE, hp: st.hp, maxHp: st.hp, dir: { x: 1, y: 0 }, moving: false, walkT: 0,
+       inv: 0, skillT: 0, dash: null, barrage: null, meleeCd: 0, rangedCd: 0, atkT: 0, dead: false, deadT: 0, hitT: 0,
+     };
+@@ -1115,7 +1115,7 @@
+     if (h.boostT > 0 && !reduceMotion && BASIC_TRAIL) for (const [dl, al] of [[.04, .4], [.08, .2]]) after(dl, () => {
+       if (h.swing === swing) {
+         const ride = h.skillBattery?.mount();
+-        basicFx('boostSlash', ride?.riderX ?? h.x, ride?.riderY ?? h.y, .12, { a: swing.ang, al });
++        basicFx('boostSlash', ride?.riderX ?? h.x, ride?.riderY ?? h.y, .12, { a: swing.ang, al }, h);
+       }
+     }, swing);
+     AUDIO.play('swing');
+@@ -1130,15 +1130,15 @@
+     smash: { hitK: .45, stop: .05, snd: 'impSmash', dust: true }, spin: { hitK: .25, stop: .03, snd: 'impSlash' },
+   };
+   const WP_GUN = { hitK: .4, stop: .035, snd: 'impThrust', gun: true };   // 총검 (style-guide "미국 공격 고치기"): 멈춤 0.035초 + 1.5px 흔들림
+-  const wp = () => (FX.GUN[G.country.key] ? WP_GUN : WP[G.country.melee] || WP.slash);
++  const wp = (h = G.hero) => (FX.GUN[h.country.key] ? WP_GUN : WP[h.country.melee] || WP.slash);
+   function meleeStrike() {
+-    const h = G.hero, st = G.run.st, sw = h.swing, P = wp();
++    const h = G.hero, st = h.st, sw = h.swing, P = wp(h);
+     const { riderX: x = h.x, riderY: y = h.y } = h.skillBattery?.mount() ?? {};
+     const dmg = st.melee * atkMul(), ang0 = sw.ang;
+-    const mk = G.country.melee, life = FX.meleeTime(mk);
++    const mk = h.country.melee, life = FX.meleeTime(mk);
+     // 궤적은 가장 강한 칸(6칸 중 3번째)이 명중 프레임에 보이게 그 칸부터 재생해요
+-    if (P.gun) { const tp = weaponTip(ang0, 12); basicFx('bayonet', tp.x, tp.y, .06, { h0: h.y - tp.y, a: ang0 }); }   // 총검 끝 흰 짧은 섬광
+-    else G.fx.push({ kind: 'melee', m: mk, x: x + Math.cos(ang0) * 6, y: y - 26 + Math.sin(ang0) * 4, h0: 26 - Math.sin(ang0) * 4, a: ang0, t: mk === 'spin' || mk === 'rapid' ? 0 : life * 2 / 6, life });
++    if (P.gun) { const tp = weaponTip(ang0, 12, h); basicFx('bayonet', tp.x, tp.y, .06, { h0: h.y - tp.y, a: ang0 }, h); }   // 총검 끝 흰 짧은 섬광
++    else G.fx.push({ kind: 'melee', owner: h, m: mk, x: x + Math.cos(ang0) * 6, y: y - 26 + Math.sin(ang0) * 4, h0: 26 - Math.sin(ang0) * 4, a: ang0, t: mk === 'spin' || mk === 'rapid' ? 0 : life * 2 / 6, life });
+     const hits = [];
+     for (const a of targetsOf(G.hero)) {
+       const dx = a.x - x, dy = a.y - y, d = Math.hypot(dx, dy);
+@@ -1155,7 +1155,7 @@
+     hits.forEach((o, i) => {
+       const main = i === 0;   // 대표 표적 하나만 강한 코어, 나머지는 반쯤
+       const wasAlive = !o.a.dead;
+-      damage(o.a, dmg, o.nx, o.ny, true, { main, finisher });
++      damage(o.a, dmg, o.nx, o.ny, true, { owner: h, main, finisher });
+       if (o.a.type === 'boss' && wasAlive && o.a.dead) killBoss = true;
+     });
+     const t0 = hits[0];
+@@ -1174,7 +1174,8 @@
+     AUDIO.play(P.snd);
+     if (finisher) later(() => AUDIO.play('tink'), 30);
+   }
+-  function addBasicShot(shot) {
++  function addBasicShot(shot, h = G.hero) {
++    shot.owner = h;
+     const { split = 0, pierce = 0 } = G.run.itemMods ?? {};
+     const card = ITEM_CARD.effects.split;
+     const speed = Math.hypot(shot.vx, shot.vy), angle = Math.atan2(shot.vy, shot.vx);
+@@ -1190,7 +1191,7 @@
+   }
+ 
+   function ranged() {
+-    const h = G.hero, st = G.run.st;
++    const h = G.hero, st = h.st;
+     const sOn = localStick(h);   // 폰 손잡이: 민 방향 그대로
+     const { riderX: x = h.x, riderY: y = h.y } = h.skillBattery?.mount() ?? {};
+     const tgt = hasCmdAim(h) || sOn ? null : aimAt(Math.PI * 75 / 180, x, y);
+@@ -1198,21 +1199,21 @@
+     if (sOn) { const l = Math.hypot(rstick.x, rstick.y); dx = rstick.x / l; dy = rstick.y / l; if (Math.abs(dx) > .2) h.dir = { x: dx, y: dy }; }
+     if (tgt) { const d = Math.hypot(tgt.x - x, tgt.y - y) || 1; dx = (tgt.x - x) / d; dy = (tgt.y - y) / d; if (Math.abs(dx) > .2) h.dir = { x: dx, y: dy }; }
+     h.rangedCd = BAL.RANGED_CD / atkSpd(); h.atkT = 0.18; h.rangedT = 0.35; h.aimShot = Math.atan2(dy, dx); h.shotT = G.combatT;
+-    const rk = G.country.ranged;
++    const rk = h.country.ranged;
+     const quake = rk === 'quake', sp = quake ? TEMP.SHOT_SPEED * .75 : TEMP.SHOT_SPEED;
+     if (rk === 'arrow') { const T = clamp(BAL.RANGED_CD / atkSpd() * .5, .05, .10); h.bowM = { t: 0, T, ang: Math.atan2(dy, dx), dx, dy, boost: h.boostT > 0, dmg: st.ranged * atkMul() }; return; }   // 한국 활 (style-guide "한국 활 당기기"): 당기기 0.10초(연사면 간격 × 0.5, 최소 0.05) → 놓기
+     if (THROW_ANIM[rk]) { h.throwM = { t: 0, ang: Math.atan2(dy, dx), dx, dy, kind: rk, k: h.boostT > 0 ? BAL.INVULN_ATK_SPEED : 1, boost: h.boostT > 0, dmg: st.ranged * atkMul(), hist: [], arc: [] }; h.handEmpty = false; return; }   // 창·도끼 (사용자 "창, 도끼만 바꿔"): 젖히기 → 놓기, 탄은 놓는 순간
+-    const tip = weaponTip(Math.atan2(dy, dx));   // 무기 끝 (style-guide "원거리 공격 동작"): 판정 자리는 그대로, 그림만 무기 끝에서 출발
+-    addBasicShot(fromTip({ boost: h.boostT > 0, kind: rk, x: h.x + dx * (quake ? 24 : 16), y: h.y + dy * (quake ? 24 : 16), vx: dx * sp, vy: dy * sp, dmg: st.ranged * atkMul(), life: quake ? QUAKE.life : 1.6, age: 0, hits: rk === 'boomerang' || quake ? new Set() : null }, tip, quake));
++    const tip = weaponTip(Math.atan2(dy, dx), 0, h);   // 무기 끝 (style-guide "원거리 공격 동작"): 판정 자리는 그대로, 그림만 무기 끝에서 출발
++    addBasicShot(fromTip({ boost: h.boostT > 0, kind: rk, x: h.x + dx * (quake ? 24 : 16), y: h.y + dy * (quake ? 24 : 16), vx: dx * sp, vy: dy * sp, dmg: st.ranged * atkMul(), life: quake ? QUAKE.life : 1.6, age: 0, hits: rk === 'boomerang' || quake ? new Set() : null }, tip, quake, h), h);
+     if (quake) {   // 체코 (사용자 확정): 도리깨를 내리쳐 땅을 따라 은빛 충격파 — 칼은 손에, 내려찍기 궤적·바닥음
+-      G.fx.push({ kind: 'melee', m: 'smash', x: h.x + dx * 6, y: h.y - 26 + dy * 4, h0: 26 - dy * 4, a: Math.atan2(dy, dx), t: 0, life: FX.meleeTime('smash') });
++      G.fx.push({ kind: 'melee', owner: h, m: 'smash', x: h.x + dx * 6, y: h.y - 26 + dy * 4, h0: 26 - dy * 4, a: Math.atan2(dy, dx), t: 0, life: FX.meleeTime('smash') });
+       AUDIO.play('impSmash'); if (settings.shake) G.shake = Math.max(G.shake, 1.5);
+     }
+     if (rk === 'water') G.fx.push({ kind: 'splash', x: h.x + dx * 18, y: h.y - 24 + dy * 8, t: 0, life: 0.2 });
+-    if (rk === 'wave') { AUDIO.play('swing'); G.fx.push({ kind: 'melee', m: G.country.melee === 'bigslash' ? 'bigslash' : 'slash', x: h.x + dx * 6, y: h.y - 26 + dy * 4, h0: 26 - dy * 4, a: Math.atan2(dy, dx), t: 0, life: FX.meleeTime('slash') * .8 }); }   // 검기: 칼을 휘두르는 궤적 + 검기
+-    if (FX.GUN[G.country.key]) {   // 총구에서 번쩍 (미국 하늘 별 · 핀란드 금 불꽃 + 연기) · 핀란드는 탄피가 옆으로 튀어 떨어져요
+-      G.fx.push({ kind: 'muzzle', key: G.country.key, x: tip.x, y: tip.y, h0: h.y - tip.y, a: Math.atan2(dy, dx), t: 0, life: 0.4 });
+-      if (G.country.key === 'finland') basicFx('casing', tip.x - dx * 14, tip.y, .4, { h0: h.y - tip.y, side: dx >= 0 ? -1 : 1 });
++    if (rk === 'wave') { AUDIO.play('swing'); G.fx.push({ kind: 'melee', owner: h, m: h.country.melee === 'bigslash' ? 'bigslash' : 'slash', x: h.x + dx * 6, y: h.y - 26 + dy * 4, h0: 26 - dy * 4, a: Math.atan2(dy, dx), t: 0, life: FX.meleeTime('slash') * .8 }); }   // 검기: 칼을 휘두르는 궤적 + 검기
++    if (FX.GUN[h.country.key]) {   // 총구에서 번쩍 (미국 하늘 별 · 핀란드 금 불꽃 + 연기) · 핀란드는 탄피가 옆으로 튀어 떨어져요
++      G.fx.push({ kind: 'muzzle', owner: h, key: h.country.key, x: tip.x, y: tip.y, h0: h.y - tip.y, a: Math.atan2(dy, dx), t: 0, life: 0.4 });
++      if (h.country.key === 'finland') basicFx('casing', tip.x - dx * 14, tip.y, .4, { h0: h.y - tip.y, side: dx >= 0 ? -1 : 1 }, h);
+     }
+     AUDIO.play('attack');
+   }
+@@ -1356,7 +1357,7 @@
+     const effect = AFTER_EFFECT[id], boss = a.type === 'boss';
+     const kind = boss && (effect.bossStun || effect.bossStop) ? 'stun' : effect.kind;
+     const time = boss ? effect.bossStun ?? effect.bossTime ?? effect.time * (effect.legacy ? 1 : STATUS.BOSS_MUL) : effect.time;
+-    const power = effect.divisor ? G.run.st.F * SKB.DMG * (activeSkill?.itemAtk ?? atkMul()) / effect.divisor / STATUS.DOT_TICK :
++    const power = effect.divisor ? (activeSkill?.hero ?? G.hero).st.F * SKB.DMG * (activeSkill?.itemAtk ?? atkMul()) / effect.divisor / STATUS.DOT_TICK :
+       boss ? effect.bossPower ?? (effect.power ?? 0) * (kind === 'mark' ? STATUS.BOSS_MUL : 1) : effect.power ?? 0;
+     const slots = a.statuses ??= Object.create(null);
+     const slot = slots[kind] ??= { left: 0, immune: 0, power: 0, elapsed: 0, tick: 0, zonePower: 0 };
+@@ -1469,7 +1470,7 @@
+     for (const z of G.zones) if (z.t >= 0 && z.k === 'speedZone' && Math.hypot(h.x - z.x, h.y - z.y) < RANGE.zone) k *= 1.5;   // 뉴질랜드 1
+     return k;
+   }
+-  const basicFx = (type, x, y, life, extra) => G.fx.push({ kind: 'basic', type, x, y, t: 0, life, ...extra });
++  const basicFx = (type, x, y, life, extra, h = G.hero) => G.fx.push({ kind: 'basic', owner: h, type, x, y, t: 0, life, ...extra });
+   const cleanHits = new Map(), cleanLingering = new Map();
+   const cleanLayers = new Map();
+   let cleanId, cleanLayer, cleanTime = 0;
+@@ -1537,6 +1538,7 @@
+       if (seq) life = (extra.seqDelay ?? extra.delay ?? 0) + seq[1] * SKILL_FRAME;
+     }
+     const effect = { kind: 'skill', type, x, y, t: 0, life, source: activeSkill, ...extra };
++    effect.owner ??= effect.source?.hero ?? G.hero;
+     const id = extra?.cleanId ?? effect.source?.id;
+     const hit = ['skillContact', 'skillBurst', 'koreaHit', 'koreaBlast'].includes(type)
+       || (type === 'common' && effect.name === 'skill/seq/common-impact')
+@@ -1628,7 +1630,7 @@
+   // 은빛 분신 (콜롬비아 2): 1초 뒤 같은 길을 다시 달려요
+   function echoEnt(path, look, dmg) { const sk = new Set(), N = path.length; let t = 0, gT = 0;
+     ent({ x: path[0][0], y: path[0][1], update(dt) { t += dt; const [x, y] = path[Math.min(N - 1, Math.floor(t / SKB.DASH_TIME * (N - 1)))]; this.x = x; this.y = y;
+-      hitCircle(x, y, 32, dmg, { skip: sk }); if ((gT -= dt) <= 0) { gT = NO_AFTER ? .03 : .045; if (!NO_AFTER || AFTER_EXC.clones) G.fx.push({ kind: 'ghost', x, y, cell: look.cell, flip: look.flip, folder: look.folder, t: 0, life: NO_AFTER ? .035 : .15, clone: true, echo: this }); }
++      hitCircle(x, y, 32, dmg, { skip: sk }); if ((gT -= dt) <= 0) { gT = NO_AFTER ? .03 : .045; if (!NO_AFTER || AFTER_EXC.clones) G.fx.push({ kind: 'ghost', key: look.key, x, y, cell: look.cell, flip: look.flip, folder: look.folder, t: 0, life: NO_AFTER ? .035 : .15, clone: true, echo: this }); }
+       if (t < SKB.DASH_TIME) return true;
+       G.fx = G.fx.filter(e => e.echo !== this);
+       return false; }, draw() {} }); }
+@@ -1644,7 +1646,7 @@
+   // 시험 3개 먼저(한국 1·스위스 1·룩셈부르크 1). 사용자 확인 뒤 나라를 늘려요
+   const FEEL_ALL = true;   // 사용자 "57개 스킬에도 넓혀" (2026-11-27) · false면 아래 시험 3개만
+   const FEEL = new Set(['korea', 'switzerland', 'luxembourg']);
+-  const feelOn = () => FEEL_ALL || FEEL.has(G.country.key);
++  const feelOn = (h = activeSkill?.hero ?? G.hero) => FEEL_ALL || FEEL.has(h.country.key);
+   // 시간은 style-guide "스킬 시전 동작" 표 (디자인팀 9e253d1)
+   const FEEL_T = { BOW_REL: .15, BOW_FLY: .30, BOW_BACK: .10, THROW_PREP: .10, THROW_REL: .15, THROW_BACK: .10, DASH_PREP: .06, DASH_BACK: .12, AREA_PREP: .10, AREA_HIT: .05, AREA_BACK: .10, AIM_PREP: .08 };
+   const AREA_AT_HERO = ['orbit', 'spinMove', 'fear', 'phalanx', 'crack', 'pole', 'chain3'];   // 장수 자리에서 터지는 범위 (연결체 없음)
+@@ -1676,7 +1678,7 @@
+    * | 천자총통 | 설치 뒤 1.80–2.10 | 화포 페이드 |
+    */
+   const skillPoseActive = h => !!(h.cast || h.dash || h.barrage || h.poseFollow || h.attackLock > 0);
+-  const hidesBasicEffect = e => skillPoseActive(G.hero) &&
++  const hidesBasicEffect = e => skillPoseActive(e.owner ?? G.hero) &&
+     (e.kind === 'melee' || e.kind === 'muzzle' || e.type === 'boostSlash' || e.type === 'bayonet');
+   const castInvulnerable = h => G.scene === 'play' && !h.dead && !!(h.cast || h.dash || h.barrage || h.skillBattery?.mount());
+   const followPose = (ang, life, lean = 0) => { G.hero.poseFollow = { k: 'follow', ang, life, lean, t: 0 }; };
+@@ -1685,7 +1687,7 @@
+   const finitePoint = p => p && Number.isFinite(p.x) && Number.isFinite(p.y);
+   function skillTip(h) {
+     if (finitePoint(h.tip)) return h.tip;
+-    const key = G.country.key, [cell, flip] = heroDir(Math.atan2(h.dir.y, h.dir.x), key), hd = handAt(cell, key);
++    const [cell, flip] = heroDir(Math.atan2(h.dir.y, h.dir.x), h), hd = handAt(cell, h);
+     const hand = hd && { x: h.x + (hd[0] - 64) * (60 / 112) * (flip ? -1 : 1), y: h.y + (hd[1] - 124) * (60 / 112) };
+     return finitePoint(hand) ? hand : { x: h.x, y: h.y - 30 };
+   }
+@@ -1771,7 +1773,7 @@
+     skillTrace(source, x, y);
+     if (!UI.img[skillExtra(source.id, 'hit')]?.naturalWidth) return;
+     sfx('skillBurst', x, y, SCENE_SKILL.hitLife, { source, size });
+-    skillDebris(x, y, 4, [0, 1, 2, 3, 4, 5], undefined, skillExtra(G.country.key, 'debris'));
++    skillDebris(x, y, 4, [0, 1, 2, 3, 4, 5], undefined, skillExtra((source.hero ?? G.hero).country.key, 'debris'));
+   }
+ 
+   function skillBlast(source, x, y, radius) {
+@@ -1782,7 +1784,7 @@
+     const size = clamp(radius * 2, 72, 165) * 1.5;
+     sfx('skillBurst', x, y, SCENE_SKILL.hitLife, { source, size, beat });
+     skillTrace(source, x, y);
+-    skillDebris(x, y, 4, [0, 1, 2, 3, 4, 5], undefined, skillExtra(G.country.key, 'debris'));
++    skillDebris(x, y, 4, [0, 1, 2, 3, 4, 5], undefined, skillExtra((source.hero ?? G.hero).country.key, 'debris'));
+     if (beat) {
+       source.beat = true;
+       if (!SKILL_MOTION[source.id]) skillImpactBeat(x, y, 3);
+@@ -1809,7 +1811,7 @@
+     const cy = a.y - (length ? ey / length : dy) * a.r;
+     sfx('skillContact', cx, cy, SCENE_SKILL.hitLife, { source, size: dash ? 144 : 96,
+       height: a.type === 'boss' ? 50 : 22, angle: Math.atan2(dy, dx), beat: beat ? .03 : 0 });
+-    skillDebris(cx, cy, 3, [2, 3, 4, 5, 0, 1], Math.atan2(dy, dx), skillExtra(G.country.key, 'debris'));
++    skillDebris(cx, cy, 3, [2, 3, 4, 5, 0, 1], Math.atan2(dy, dx), skillExtra((source.hero ?? G.hero).country.key, 'debris'));
+     if (dash) {
+       const side = Math.sign(ey * dx - ex * dy) || (source.side = -(source.side || -1));
+       skillRecoil(a, -dy * side, dx * side, beat ? .03 : 0);
+@@ -1850,10 +1852,10 @@
+       { flat: true, height: scene.hit * .65, scene: true, coatHit: e });
+   }
+ 
+-  function drawSkillAura(h, front, ride) {
++  function drawSkillAura(h = G.hero, front, ride) {
+     const source = h.heroSkill?.source;
+     if (!source || h.dead) return;
+-    const scene = SCENE_SKILL, n = h.heroSkill.n, korea = G.country.key === 'korea';
++    const scene = SCENE_SKILL, n = h.heroSkill.n, korea = h.country.key === 'korea';
+     // 거북선과 천자총통은 탑승 전까지 장수에게 준비 기운을 그려요.
+     const prep = korea ? (n === 1 ? TURTLE.START - .10 : CANNON.PREP) : scene.charge;
+     if (korea && (!h.cast || ride || h.cast.t >= prep)) return;
+@@ -1865,7 +1867,7 @@
+     const scale = gathering && !reduceMotion ? 1.25 - .25 * progress : 1;
+     const x = ride?.riderX ?? h.x, y = ride?.riderY ?? h.y, ground = ride?.y ?? h.y;
+     const lift = ride?.eagle ? ride.lift : 0;
+-    skillSheet(MOTION_ART[source.id]?.aura || 'skill/seq/aura-' + SKILL_AURAS[G.country.key][n - 1], null, 4,
++    skillSheet(MOTION_ART[source.id]?.aura || 'skill/seq/aura-' + SKILL_AURAS[h.country.key][n - 1], null, 4,
+       (frame + (front ? 2 : 0)) % 4, x, y + (ride?.eagle ? lift : 4), (front ? scene.auraFront : scene.auraBack) * scale,
+       alpha * (front ? scene.frontAlpha : 1) * (ride?.eagle ? .5 : 1),
+       { ground, lift, base: true, scene: true, renderOrder: front ? SCENE_ORDER.front : SCENE_ORDER.back });
+@@ -2078,7 +2080,7 @@
+           if (id === 'czechia-1') {
+             const { x, y } = this, { x: dx, y: dy } = this.aimDir, speed = TEMP.SHOT_SPEED * .75;
+             addBasicShot({ kind: 'quake', x: x + dx * 24, y: y + dy * 24, vx: dx * speed, vy: dy * speed,
+-              dmg, radius: 20, life: .4, age: 0, hits: new Set() });
++              dmg, radius: 20, life: .4, age: 0, hits: new Set() }, h);
+             AUDIO.play('impSmash');
+           } else withSkill(null, () => this.sweep(dmg, .55, true));
+           return;
+@@ -2214,7 +2216,7 @@
+         else if (this.mounted) {
+           const bodyAge = Math.max(0, this.t - skillActTime(this.source));
+           const frame = Math.floor(bodyAge / BODY.FRAME) % BODY.CELLS;
+-          drawSceneBody(id, p.x, p.y, 0, p.angle, frame, bodySize, p.alpha, true);
++          drawSceneBody(id, p.x, p.y, 0, p.angle, frame, bodySize, p.alpha, true, h);
+           if (id === 'czechia-1' && this.mount()) {
+             const t = age - this.pulseAt;
+             const e = { source: this.source, x: p.x, y: p.y, t };
+@@ -2470,8 +2472,8 @@
+         castX: h.x, castY: h.y, castAt: cleanTime,
+         source: activeSkill, bodyAngle: o.ang, base: o.dmg, dmg: o.dmg / (m.div || SKB.ZONE_DIV),
+         mod: m, k: m.k, rings: [], nextRing: 0, skillN: o.n,
+-        col: (SKILL_COL[G.country.key] || [])[o.n - 1] || [SKW, SKG],
+-        arrows: m.k === 'sky', slow: o.n === 2 && G.country.key === 'finland',
++        col: (SKILL_COL[h.country.key] || [])[o.n - 1] || [SKW, SKG],
++        arrows: m.k === 'sky', slow: o.n === 2 && h.country.key === 'finland',
+       };
+       G.zones.push(z);
+       if (m.life) z.life = m.life;
+@@ -2488,10 +2490,10 @@
+           const side = Math.cos(o.ang) >= 0 ? 1 : -1, up = -Math.PI / 2 + 20 * D2R * side;
+           castStart('bowUp', FEEL_T.BOW_REL + FEEL_T.BOW_BACK, o.ang, { pending: true });
+           h.bowM = { t: 0, T: FEEL_T.BOW_REL, ang: up, dx: 0, dy: 0, skill: true };
+-          after(FEEL_T.BOW_REL, () => { finishCast(h); const f = bowFrame(G.hero), nk = bowPt(f, 0, BOW.tipV * f.sc * f.sx); z.rx = nk.x + f.ca * 28; z.ry = nk.y + f.sa * 28; z.flightOrigin = { x: z.rx, y: z.ry }; AUDIO.play('attack'); }, z);
++          after(FEEL_T.BOW_REL, () => { finishCast(h); const f = bowFrame(h), nk = bowPt(f, 0, BOW.tipV * f.sc * f.sx); z.rx = nk.x + f.ca * 28; z.ry = nk.y + f.sa * 28; z.flightOrigin = { x: z.rx, y: z.ry }; AUDIO.play('attack'); }, z);
+         } else {
+           castStart('throw', FEEL_T.THROW_REL + FEEL_T.THROW_BACK, o.ang, { hide: m.k === 'trap', pending: true });   // 스위스만 창을 놓아요 · 나머지는 던지는/가리키는 동작만
+-          after(FEEL_T.THROW_REL, () => { finishCast(h); const H = G.hero; z.flightOrigin = skillTip(H); const foot = m.k === 'half'; z.rx = foot ? H.x : H.tip ? H.tip.x : H.x; z.ry = foot ? H.y : H.tip ? H.tip.y : H.y - 30; z.gy = H.y; if (m.k === 'vortex') { z.x0 = z.rx; z.y0 = z.ry + 24; }  AUDIO.play('attack'); }, z);
++          after(FEEL_T.THROW_REL, () => { finishCast(h); const H = h; z.flightOrigin = skillTip(H); const foot = m.k === 'half'; z.rx = foot ? H.x : H.tip ? H.tip.x : H.x; z.ry = foot ? H.y : H.tip ? H.tip.y : H.y - 30; z.gy = H.y; if (m.k === 'vortex') { z.x0 = z.rx; z.y0 = z.ry + 24; }  AUDIO.play('attack'); }, z);
+         }
+       }
+       z.formingTime = Math.min(.3, Math.max(0, -z.t));
+@@ -2636,8 +2638,8 @@
+   const layerFx = () => settings.shake && !reduceMotion;
+   function skillArt(sk, n, m, tx, ty, ang, x0, y0, landed = false) {
+     if (SKILL_MOTION[activeSkill?.id]) return;
+-    const h = G.hero, k = m.k, img = 'skill/u/' + G.country.key + '-' + n;
+-    const b = { img, ang, black: k === 'vortex', playback: sk.type, landed, cleanId: G.country.key + '-' + n }, dist = Math.hypot(tx - x0, ty - y0);
++    const h = activeSkill?.hero ?? G.hero, k = m.k, img = 'skill/u/' + h.country.key + '-' + n;
++    const b = { img, ang, black: k === 'vortex', playback: sk.type, landed, cleanId: h.country.key + '-' + n }, dist = Math.hypot(tx - x0, ty - y0);
+     if (k === 'lob' || k === 'javelin3') return;
+     if (sk.type === 'zone') {
+       const z = G.zones[G.zones.length - 1];
+@@ -2704,13 +2706,13 @@
+     const uses = r.itemSkills?.[slot] > 0 ? r.itemSkills : r.skillsLeft;
+     uses[slot]--;
+     h.skillDebit = { uses, slot };
+-    const itemAtk = atkMul(), sk = skillOf(G.country, n), dmg = SKB.DMG * r.st.F * itemAtk, m = sk.mod || {};
++    const itemAtk = atkMul(), sk = skillOf(h.country, n), dmg = SKB.DMG * h.st.F * itemAtk, m = sk.mod || {};
+     const tx = clamp(tg.x, f.x0 + 12, f.x1 - 12), ty = clamp(tg.y, f.y0 + 22, f.y1);   // 전장 밖이면 가장자리에 붙여요
+     let ang = Math.atan2(ty - h.y, tx - h.x); if (Math.hypot(tx - h.x, ty - h.y) < (m.k === 'cone' ? .001 : 4)) ang = Math.atan2(h.dir.y, h.dir.x);
+     if (m.k !== 'orbit') h.dir = { x: Math.cos(ang), y: Math.sin(ang) };   // 고른 쪽을 바라봐요 (튀르키예 1은 예외)
+     const hx0 = h.x, hy0 = h.y, oo = { sk, n, dmg, ang, x0: hx0, y0: hy0, dx: Math.cos(ang), dy: Math.sin(ang), tx, ty, mod: m };
+-    const id = G.country.key + '-' + n;
+-    const source = G.country.key === 'korea' ? { id } : { id, n, type: sk.type, itemAtk, sceneStart: cleanTime };
++    const id = h.country.key + '-' + n;
++    const source = h.country.key === 'korea' ? { id, hero: h } : { id, hero: h, n, type: sk.type, itemAtk, sceneStart: cleanTime };
+     if (SKILL_MOTION[id]) source.motionCast = oo;
+     const battery = n === 1 && SKILL_BATTERIES.has(id);
+     if (!battery && (source?.type === 'dash' || BODY_RIDEABLE.has(id))) {
+@@ -2766,8 +2768,8 @@
+     G.msgs = G.msgs.filter(m => !m.shout);
+     const nameKey = (n === 2 ? 'skill2.name.' : 'skill.name.') + String(G.country.rank).padStart(2, '0');
+     const name = t_(nameKey);
+-    G.msgs.push({ text: sk.shout, sub: name, t: n === 2 ? 1.6 : 1.2, life0: n === 2 ? 1.6 : 1.2, shout: true, rtl: G.country.lang === 'he' });   // 2번 외침은 길어서 1.6초
+-    if (settings.shake && G.country.key === 'korea' && sk.type !== 'area' && m.k !== 'turtle') G.shake = Math.max(G.shake, 2);
++    G.msgs.push({ text: skillOf(G.country, n).shout, sub: name, t: n === 2 ? 1.6 : 1.2, life0: n === 2 ? 1.6 : 1.2, shout: true, rtl: G.country.lang === 'he' });   // 2번 외침은 길어서 1.6초
++    if (settings.shake && h.country.key === 'korea' && sk.type !== 'area' && m.k !== 'turtle') G.shake = Math.max(G.shake, 2);
+     AUDIO.play('skill');
+     AUDIO.voice(`assets/sound/shout/${String(G.country.rank).padStart(2, '0')}-${G.country.key}-${n}.mp3`);   // 외침 목소리 (사용자 "만들어" 2026-11-26): 파일이 아직 없으면 조용히 넘어가요 · 나면 배경음 덕킹
+   }
+@@ -2814,7 +2816,7 @@
+       if (body) placeSideBody(body, h, angle, 26, 10);
+       h.moving = true; h.walkT += dt; d.path.push([h.x, h.y]);
+       const offs = d.k === 'clones' ? [0, 30, -30] : [0];   // 스웨덴 1: 은빛 분신 2명이 양옆에서
+-      if (d.gT <= 0) { const lite = feelOn(); d.gT = NO_AFTER ? .03 : lite ? AFTER.GHOST_GAP : .045; const g = heroLookNow(); for (const o of offs) if (!NO_AFTER || (o && AFTER_EXC.clones)) G.fx.push({ kind: 'ghost', x: h.x - dy * o, y: h.y + dx * o * .8, cell: g.cell, flip: g.flip, folder: g.folder, t: 0, life: NO_AFTER ? .035 : AFTER.GHOST_LIFE, clone: !!o, dash: d, lite: lite && !o }); }   // 잔상 줄이기: 0.075초마다 0.15초 → 동시에 최대 2개
++      if (d.gT <= 0) { const lite = feelOn(); d.gT = NO_AFTER ? .03 : lite ? AFTER.GHOST_GAP : .045; const g = heroLookNow(); for (const o of offs) if (!NO_AFTER || (o && AFTER_EXC.clones)) G.fx.push({ kind: 'ghost', key: g.key, x: h.x - dy * o, y: h.y + dx * o * .8, cell: g.cell, flip: g.flip, folder: g.folder, t: 0, life: NO_AFTER ? .035 : AFTER.GHOST_LIFE, clone: !!o, dash: d, lite: lite && !o }); }   // 잔상 줄이기: 0.075초마다 0.15초 → 동시에 최대 2개
+ 
+       for (const o of (d.k === 'leap' || (d.k === 'turtle' && d.t === 0) ? [] : offs)) for (const a of targetsOf(G.hero)) if (!a.dead && !a.entering && !d.hit.has(a) && onSkillFloor(a) && Math.hypot(a.x - (h.x - dy * o), a.y - (h.y + dx * o * .8)) < a.r + width) {
+         d.hit.add(a); let dmg = d.dmg;
+@@ -2863,11 +2865,11 @@
+             AUDIO.play('impact');
+           }
+         }
+-        if (d.k === 'iai') { const x0 = d.x0, y0 = d.y0, x1 = h.x, y1 = h.y; after(.4, () => { hitSeg(x0, y0, x1, y1, RANGE.iai, d.base * m.cut); commonSkillFx('line', (x0 + x1) / 2, (y0 + y1) / 2, Math.max(80, Math.hypot(x1 - x0, y1 - y0)), Math.atan2(y1 - y0, x1 - x0)); sfx('art', x0, y0, .35, { img: 'skill/u/' + G.country.key + '-1', mode: 'beam', ang: Math.atan2(y1 - y0, x1 - x0), len: Math.max(80, Math.hypot(x1 - x0, y1 - y0)), H: RANGE.iai * 2, bright: true }); AUDIO.play('impSlash'); }); }   // 일본 1: 칼을 넣는 순간 지나간 줄 전체
++        if (d.k === 'iai') { const x0 = d.x0, y0 = d.y0, x1 = h.x, y1 = h.y; after(.4, () => { hitSeg(x0, y0, x1, y1, RANGE.iai, d.base * m.cut); commonSkillFx('line', (x0 + x1) / 2, (y0 + y1) / 2, Math.max(80, Math.hypot(x1 - x0, y1 - y0)), Math.atan2(y1 - y0, x1 - x0)); sfx('art', x0, y0, .35, { img: 'skill/u/' + h.country.key + '-1', mode: 'beam', ang: Math.atan2(y1 - y0, x1 - x0), len: Math.max(80, Math.hypot(x1 - x0, y1 - y0)), H: RANGE.iai * 2, bright: true }); AUDIO.play('impSlash'); }); }   // 일본 1: 칼을 넣는 순간 지나간 줄 전체
+         if (d.k === 'focus') commonSkillFx('line', (d.x0 + h.x) / 2, (d.y0 + h.y) / 2,
+           Math.max(80, Math.hypot(h.x - d.x0, h.y - d.y0)), d.a0, 1);
+         if (d.k === 'invHit' && d.inv) h.skillT = Math.max(h.skillT, d.inv);
+-        if (d.k === 'spearEnd') G.shots.push(fromTip({ kind: 'lance', source: d.source, x: h.x + dx * 16, y: h.y + dy * 16, vx: dx * TEMP.SHOT_SPEED * 1.3, vy: dy * TEMP.SHOT_SPEED * 1.3, dmg: d.base * m.spear, heroShot: 'spearEnd', life: .7, age: 0, skill: true, skillN: 2, hits: new Set() }, weaponTip(Math.atan2(dy, dx))));   // 그리스 2: 끝에서 창 던지기
++        if (d.k === 'spearEnd') G.shots.push(fromTip({ kind: 'lance', source: d.source, x: h.x + dx * 16, y: h.y + dy * 16, vx: dx * TEMP.SHOT_SPEED * 1.3, vy: dy * TEMP.SHOT_SPEED * 1.3, dmg: d.base * m.spear, heroShot: 'spearEnd', life: .7, age: 0, skill: true, skillN: 2, hits: new Set() }, weaponTip(Math.atan2(dy, dx), 0, h), false, h));   // 그리스 2: 끝에서 창 던지기
+         if (d.k === 'leap') {
+           hitCircle(h.x, h.y, RANGE.leap, d.base * m.mul, { each(a, nx, ny) {
+             if (d.source) skillRecoil(a, nx, ny, .05);
+@@ -2924,7 +2926,7 @@
+           barrageArt(b.skillN, h.x, h.y, q);
+           commonSkillFx('slash', h.x, h.y, 120, q); h.atkT = .1; if (feelOn()) followPose(q, .1, 1); b.n++; AUDIO.play('swing'); continue;
+         }
+-        let kind = BARRAGE_SHOT[G.country.ranged] || 'streak', dmg = b.dmg, sp = TEMP.SHOT_SPEED * 1.25;
++        let kind = BARRAGE_SHOT[h.country.ranged] || 'streak', dmg = b.dmg, sp = TEMP.SHOT_SPEED * 1.25;
+         const extra = {};
+         if (m.k === 'pierce') { kind = 'lance'; extra.hits = new Set(); }                                      // 스위스 2: 꿰뚫기
+         else if (m.k === 'bounce') { kind = 'beam'; extra.bounce = 1; }                                        // 미국 1: 벽에 한 번 튕김
+@@ -2948,7 +2950,7 @@
+         if (m.k === 'pierce') extra.heroShot = m.k;
+         if (m.k === 'lastHit' && b.n === b.N - 1) extra.big = RANGE.bigLast;
+         for (const q of angs) {
+-          const sh = fromTip(Object.assign({ volley, kind, source: b.source, last, x: h.x + Math.cos(q) * 16, y: h.y + Math.sin(q) * 16, vx: Math.cos(q) * sp, vy: Math.sin(q) * sp, dmg, life: 1.4, age: 0, skill: true, skillN: b.skillN }, extra, m.k === 'boomer' ? { hits: new Set() } : null), weaponTip(q));
++          const sh = fromTip(Object.assign({ volley, kind, source: b.source, last, x: h.x + Math.cos(q) * 16, y: h.y + Math.sin(q) * 16, vx: Math.cos(q) * sp, vy: Math.sin(q) * sp, dmg, life: 1.4, age: 0, skill: true, skillN: b.skillN }, extra, m.k === 'boomer' ? { hits: new Set() } : null), weaponTip(q, 0, h), false, h);
+           if (sh.lob != null) {
+             sh.lobR = m.r;
+             sh.landX = clamp(sh.x + sh.vx * sh.life, f.x0, f.x1);
+@@ -3088,9 +3090,9 @@
+     });
+   }
+   // 지금 몸 그림 칸 (돌진 잔상용)
+-  function heroLookNow() {
+-    const h = G.hero, aim = Math.atan2(h.dir.y, h.dir.x), [cell, flip] = heroDir(aim), bf = bodyFrame(h, cell);
+-    return { cell: bf.cell, folder: bf.folder, flip };
++  function heroLookNow(h = activeSkill?.hero ?? G.hero) {
++    const aim = Math.atan2(h.dir.y, h.dir.x), [cell, flip] = heroDir(aim, h), bf = bodyFrame(h, cell);
++    return { key: h.country.key, cell: bf.cell, folder: bf.folder, flip };
+   }
+   // at(x, 바닥y, fn)은 캔버스 효과를 3D 전장의 원근에 맞춰 그려요.
+   const SKILL_FLOOR_RATIO = .62;
+@@ -3106,21 +3108,21 @@
+     }
+     drawShotS1(s, lift);
+   }
+-  function shotKind(kind, x, y, a, age, spin0) {
++  function shotKind(kind, x, y, a, age, spin0, key) {
+     if (spin0 != null) age += spin0 / 22;   // 도끼: 놓을 때 손에 든 각도에서 돌기 시작 (FX SPIN.axe 22)
+-    const bi = (kind === 'beam' || kind === 'bullet') && bulletImg(G.country.key);
++    const bi = (kind === 'beam' || kind === 'bullet') && bulletImg(key);
+     if (bi) return FX.cell(bi, 4, 1 + Math.floor(age / .05) % 2, x - Math.cos(a) * 19.8, y - Math.sin(a) * 19.8, a, 64);   // 탄 A·B 0.05초마다 번갈아, 64px
+-    FX.drawShot(kind, x, y, a, age, G.country.key);
++    FX.drawShot(kind, x, y, a, age, key);
+   }
+   function drawShotS1(s, lift) {
+-    const y = s.y - 22 - lift, a = Math.atan2(s.vy, s.vx);
++    const key = (s.owner ?? G.hero).country.key, y = s.y - 22 - lift, a = Math.atan2(s.vy, s.vx);
+     if (s.kind === 'quake') {
+-      FX.drawShot(s.kind, s.x, y, a, s.age, G.country.key, s.radius ?? QUAKE.radius, s.age + s.life);
++      FX.drawShot(s.kind, s.x, y, a, s.age, key, s.radius ?? QUAKE.radius, s.age + s.life);
+       return;
+     }
+-    if (s.big) { ctx.save(); ctx.translate(s.x, y); ctx.scale(s.big, s.big); ctx.translate(-s.x, -y); shotKind(s.kind, s.x, y, a, s.age, s.spin0); ctx.restore(); }
+-    else shotKind(s.kind, s.x, y, a, s.age, s.spin0);
+-    if (s.boost && !reduceMotion) for (const [dt, al] of [[.04, .4], [.08, .2]]) { ctx.save(); ctx.globalAlpha *= al; shotKind(s.kind, s.x - s.vx * dt, y - s.vy * dt, a, s.age, s.spin0); ctx.restore(); }   // 무적 중 쏜 탄: 흰 잔상 2개 (0.04초 간격)
++    if (s.big) { ctx.save(); ctx.translate(s.x, y); ctx.scale(s.big, s.big); ctx.translate(-s.x, -y); shotKind(s.kind, s.x, y, a, s.age, s.spin0, key); ctx.restore(); }
++    else shotKind(s.kind, s.x, y, a, s.age, s.spin0, key);
++    if (s.boost && !reduceMotion) for (const [dt, al] of [[.04, .4], [.08, .2]]) { ctx.save(); ctx.globalAlpha *= al; shotKind(s.kind, s.x - s.vx * dt, y - s.vy * dt, a, s.age, s.spin0, key); ctx.restore(); }   // 무적 중 쏜 탄: 흰 잔상 2개 (0.04초 간격)
+   }
+   // ---- 스킬 그림과 조준 UI ----
+   const SKW = '#FFFFFF', SKS = '#C9CED6', SKG = '#E8D9A8';
+@@ -3180,10 +3182,10 @@
+     ctx.clip();
+   }
+   // 폰 끌기 조준 표시 (바닥 층, 캐릭터 아래)
+-  function drawAim(at) {
++  function drawAim(at, h = G.hero) {
+     if (!aim || !aim.drag || !aim.t || G.scene !== 'play') return;
+-    const h = G.hero, sk = skillOf(G.country, aim.n), k = (sk.mod || {}).k, f = FIELD.floor;
+-    const id = G.country.key + '-' + aim.n;
++    const sk = skillOf(h.country, aim.n), k = (sk.mod || {}).k, f = FIELD.floor;
++    const id = h.country.key + '-' + aim.n;
+     if (aim.n === 1 && SKILL_BATTERIES.has(id)) {
+       const angle = Math.atan2(aim.t.y - h.y, aim.t.x - h.x);
+       const distance = Math.min(CANNON.AIM_MAX, Math.hypot(aim.t.x - h.x, aim.t.y - h.y));
+@@ -3293,8 +3295,8 @@
+     ctx.stroke();
+   }
+ 
+-  function drawBatteryRange() {
+-    const c = G.hero?.skillBattery;
++  function drawBatteryRange(h = G.hero) {
++    const c = h?.skillBattery;
+     if (!c?.firing() || G.scene !== 'play') return;
+     const aim = c.aim(), basic = c.basicTarget();
+     const shells = c.korea ? Array.from({ length: CANNON.COUNT - 1 }, (_, i) => c.shellTarget(i, aim)) : [];
+@@ -3659,8 +3661,8 @@
+     drawSkillCell(...(seq || [name, 1]), frame, x, y, angle, size, alpha, { ground });
+   }
+ 
+-  function barrageArt(n, x, y, angle, frame = 0) {
+-    const id = G.country.key + '-' + n, img = 'skill/u/' + id;
++  function barrageArt(n, x, y, angle, frame = 0, h = activeSkill?.hero ?? G.hero) {
++    const id = h.country.key + '-' + n, img = 'skill/u/' + id;
+     return sfx('art', x, y, (6 - frame) * SKILL_FRAME, {
+       img, ang: angle, rot: true, S: SKILL_PROP[id][0] * 2, playback: 'barrage', landed: frame > 0, frame,
+     });
+@@ -3748,7 +3750,7 @@
+     if (z.t >= 0) return;
+     const fly = z.fly || .35;
+     if (z.t < -fly || (z.launch && !z.flightOrigin)) return;
+-    const id = G.country.key + '-' + z.skillN;
++    const id = z.source?.id ?? G.hero.country.key + '-' + z.skillN;
+     const origin = z.flightOrigin || { x: z.x0, y: z.y0 - 30 };
+     const path = skillFlightPath(origin, z.gy ?? z.y0, z.x, z.y);
+     const weapon = THROWN_SKILL_PROPS.has(id), release = z.releaseT ?? -fly;
+@@ -3872,7 +3874,7 @@
+     if (SKILL_MOTION[e.id]) return;
+     if (skillMounts(e.id) && UI.img[skillExtra(e.id, 'act')]?.naturalWidth) return;
+     const size = FLY_WEAPON_PROPS && e.weapon ? SKILL_PROP[e.id][0] : 72;
+-    const source = e.source, skill = G.hero.heroSkill;
++    const source = e.source, skill = (source?.hero ?? G.hero).heroSkill;
+     if (source?.sceneFlight && skill?.source === source) {
+       drawAreaBodyFlight(skill, source.sceneFlight - e.life + e.t);
+       return;
+@@ -3881,7 +3883,7 @@
+   }
+ 
+   function drawSkillShot(s) {
+-    const id = G.country.key + '-' + s.skillN;
++    const id = s.source?.id ?? G.hero.country.key + '-' + s.skillN;
+     const duration = s.kind === 'boomerang' ? .42 : s.age + s.life;
+     const q = clamp(s.age / duration, 0, 1);
+     const blend = Math.max(0, 1 - s.age / .12);
+@@ -3902,7 +3904,7 @@
+     if (!source || source.id === 'usa-2' || !hasSkillBody(source.id)) return null;
+     const rideable = BODY_RIDEABLE.has(source.id);
+     if (source.body) return source.body;
+-    const body = { id: source.id, x, y, angle, rideable, start: cleanTime, end: Infinity };
++    const body = { id: source.id, hero: source.hero, x, y, angle, rideable, start: cleanTime, end: Infinity };
+     source.body = body;
+     G.skillBodies.push(body);
+     return body;
+@@ -4031,7 +4033,7 @@
+     const startX = x + Math.cos(a) * reach, startY = y + Math.sin(a) * reach;
+     drawSceneBody(source.id, startX + (tx - startX) * p, startY + (ty - startY) * p,
+       scene.arc * 4 * p * (1 - p), a, Math.floor(age / BODY.FRAME) % BODY.CELLS, scene.body,
+-      clamp(age / BODY.FADE_IN, 0, 1));
++      clamp(age / BODY.FADE_IN, 0, 1), false, source.hero ?? G.hero);
+   }
+ 
+   const MOTION_CUE = { rise: .5, slam: .78, volley: .70, wave: .42, charge: .60, vortex: 1.2 };
+@@ -4091,10 +4093,13 @@
+       const bump = Math.sin(Math.PI * q) * (a.type === 'boss' ? .25 : 1);
+       offset.lift = a.skillLiftT || activeStatus(a, 'lift') ? 0 : bump * (hit.kind === 'volley' ? 5 : 14);
+     }
+-    const source = G.hero.heroSkill?.source;
+-    let target = source?.id === 'ireland-1' && G.hero.cast?.pending && !source.motionStarted
+-      ? areaMotionPose(source) : null;
+-    let pull = target ? clamp((cleanTime - source.sceneStart) / source.motionLead, 0, 1) : 0;
++    let target = null, pull = 0;
++    for (const h of G.fighters) {
++      const source = h.heroSkill?.source;
++      if (source?.id !== 'ireland-1' || !h.cast?.pending || source.motionStarted) continue;
++      const strength = clamp((cleanTime - source.sceneStart) / source.motionLead, 0, 1);
++      if (!target || strength > pull) { target = areaMotionPose(source); pull = strength; }
++    }
+     for (const z of G.zones) {
+       if (!PULL_SKILLS.has(z.source?.id) || z.boom) continue;
+       const time = z.source.id === 'canada-2' ? z.life - z.t : z.nextTick - z.t;
+@@ -4156,7 +4161,7 @@
+   const motionRings = new Map();
+   function motionRing(e, radius, alpha, start = 0, arc = Math.PI * 2, width = 3, elementColor) {
+     if (alpha <= 0 || radius < 1) return;
+-    const color = elementColor || (e.source.id === 'usa-2' ? SKG : SKILL_COL[G.country.key]?.[e.source.n - 1]?.[1] || SKW);
++    const color = elementColor || (e.source.id === 'usa-2' ? SKG : SKILL_COL[(e.source.hero ?? G.hero).country.key]?.[e.source.n - 1]?.[1] || SKW);
+     const key = color + '/' + arc + '/' + width;
+     let tex = motionRings.get(key);
+     if (!tex) {
+@@ -4294,7 +4299,7 @@
+ 
+   function motionVolley(e) {
+     const { x, y, t, angle, source } = e, id = source.id;
+-    const h = G.hero, o = source.motionCast;
++    const h = source.hero ?? G.hero, o = source.motionCast;
+     if (id === 'italy-2') {
+       if (e.contact) return;
+       const b = h.barrage?.source === source ? h.barrage : null;
+@@ -4349,7 +4354,7 @@
+     }
+   }
+ 
+-  function nearestWaveDistance(e, contacts = targetsOf(G.hero)) {
++  function nearestWaveDistance(e, contacts = targetsOf(e.source?.hero ?? G.hero)) {
+     let distance = Infinity;
+     for (const a of contacts) {
+       if (a.dead || a.entering || !onSkillFloor(a)) continue;
+@@ -4625,14 +4630,14 @@
+ 
+   function areaMotionPose(source) {
+     const { sk, mod, x0, y0, tx, ty, ang } = source.motionCast;
+-    const h = G.hero, k = mod.k;
++    const h = source.hero ?? G.hero, k = mod.k;
+     let [x, y] = AREA_AT_HERO.includes(k) ? [h.x, h.y] : [tx, ty];
+     if (['blast', 'grow', 'widen', 'roar', 'gust'].includes(k) || (k === 'wings' && !hasStageFx(source.id))) {
+       [x, y] = [h.x, h.y];
+     }
+     if (k === 'cone') [x, y] = coneOrigin(x0, y0, tx, ty, mod.back);
+     if (k === 'chain3') {
+-      const target = targetsOf(G.hero).filter(a => !a.dead && !a.entering && onSkillFloor(a))
++      const target = targetsOf(h).filter(a => !a.dead && !a.entering && onSkillFloor(a))
+         .sort((a, b) => Math.hypot(a.x - tx, a.y - ty) - Math.hypot(b.x - tx, b.y - ty))[0];
+       if (target && Math.hypot(target.x - tx, target.y - ty) < RANGE.chain3) ({ x, y } = target);
+     }
+@@ -4650,7 +4655,7 @@
+     if (kind === 'charge') {
+       const { x, y, r, angle } = e;
+       const k = e.source.motionCast.mod.k;
+-      const contacts = targetsOf(G.hero).filter(a => {
++      const contacts = targetsOf(e.source.hero ?? G.hero).filter(a => {
+         if (a.dead || a.entering || !onSkillFloor(a)) return false;
+         const ex = a.x - x, ey = a.y - y, d = Math.hypot(ex, ey);
+         if (d >= r + a.r * .5) return false;
+@@ -4743,15 +4748,15 @@
+   }
+ 
+   const skillActTime = source => Math.min(.03, (source.prepTime || 0) * .4);
+-  const showingSkillAct = source => G.hero.heroSkill?.source === source && G.hero.cast?.pending
++  const showingSkillAct = (source, h = source.hero ?? G.hero) => h.heroSkill?.source === source && h.cast?.pending
+     && cleanTime - source.sceneStart < skillActTime(source);
+ 
+-  function drawSkillPreparation(h) {
++  function drawSkillPreparation(h = G.hero) {
+     const skill = h.heroSkill, source = skill?.source;
+     if (!source?.prepTime || h.dead || !h.cast?.pending) return;
+     const age = cleanTime - source.sceneStart;
+     if (age >= source.prepTime) return;
+-    const { id, n } = source, sk = skillOf(G.country, n), k = sk.mod.k;
++    const { id, n } = source, sk = skillOf(h.country, n), k = sk.mod.k;
+     const progress = clamp((age + .01) / source.prepTime, 0, 1);
+     let { tx: x, ty: y } = skill;
+     if (id === 'czechia-1' || ['blast', 'grow', 'widen', 'roar', 'gust'].includes(k)) {
+@@ -4762,7 +4767,7 @@
+       ({ x, y } = areaMotionPose(source));
+     }
+     const radius = aimR(sk, id) * (reduceMotion ? 1 : .45 + .55 * progress);
+-    const color = PREP_ELEMENT_COLOR[SKILL_AURAS[G.country.key][n - 1]];
++    const color = PREP_ELEMENT_COLOR[SKILL_AURAS[h.country.key][n - 1]];
+     motionRing({ source, x, y }, radius, .25 + .55 * progress, 0, Math.PI * 2, 2, color);
+     if (!hasRideArt(id) && showingSkillAct(source)) {
+       const count = SKILL_COMPONENTS.act;
+@@ -4787,11 +4792,11 @@
+     const x = skill.x + Math.cos(skill.a) * reach, y = skill.y + Math.sin(skill.a) * reach;
+     const alpha = Math.min(age / BODY.FADE_IN, (life - age) / BODY.FADE_OUT, 1);
+     const size = SCENE_SKILL.body * (reduceMotion ? 1 : .6 + .4 * clamp(age / .15, 0, 1));
+-    drawSceneBody(id, x, y, 0, skill.a, Math.floor(age / BODY.FRAME), size, alpha);
++    drawSceneBody(id, x, y, 0, skill.a, Math.floor(age / BODY.FRAME), size, alpha, false, h);
+   }
+ 
+-  function drawSkillMotions() {
+-    const h = G.hero, source = h.heroSkill?.source;
++  function drawSkillMotionPrep(h = G.hero) {
++    const source = h.heroSkill?.source;
+     const stageApproach = source?.id === 'chile-1' || source?.id === 'mexico-2';
+     const flight = stageApproach && hasStageFx(source.id)
+       ? G.fx.find(e => e.type === 'flight' && e.source === source) : null;
+@@ -4819,6 +4824,10 @@
+       drawMotionPrep({ source, x: h.x, y: h.y, angle: ang, r: aimR(sk) },
+         h.barrage ? 1 : clamp((cleanTime - source.sceneStart) / FEEL_T.AIM_PREP, 0, 1));
+     }
++  }
++
++  function drawSkillMotions() {
++    for (const f of G.fighters) drawSkillMotionPrep(f);
+     for (const z of G.zones) {
+       if (!z.source?.motionCast) continue;
+       const radius = z.k === 'rings' ? RANGE.zonePulse : z.r;
+@@ -4857,7 +4866,7 @@
+             { flat, height: flat ? size * .42 : size, angle, add: id === 'chile-2' });
+         }
+       } else if (z.k === 'trap') {
+-        const target = targetsOf(G.hero).some(a => !a.dead && !a.entering && onSkillFloor(a)
++        const target = targetsOf(z.source.hero ?? G.hero).some(a => !a.dead && !a.entering && onSkillFloor(a)
+           && Math.abs(a.x - z.x) / RANGE.zone + Math.abs(a.y - z.y) / (RANGE.zone * RANGE.zoneEdgeRatio) < 1);
+         motionRise({ ...e, t: -Math.max(.0001, time), prep: clamp((.46 - time) / .35, 0, 1), waiting: !target });
+       } else if (!z.boom && time > 0) {
+@@ -4888,15 +4897,18 @@
+     }
+     const chargeRows = new Map();
+     const previews = G.shots.slice();
+-    if (source?.id === 'usa-1' && (h.cast?.pending || barrage?.source === source) && (source.chargeHits ?? 0) < 3) {
+-      const interval = SKB.BARRAGE_TIME / SKB.BARRAGE_N;
+-      const elapsed = barrage?.t ?? (cleanTime - source.sceneStart - FEEL_T.AIM_PREP);
+-      const start = barrage?.n ?? 0;
+-      for (let i = start; i < Math.min(start + 3, SKB.BARRAGE_N); i++) {
+-        const a = source.motionCast.ang + ((i % 3) - 1) * .06;
+-        const dx = Math.cos(a), dy = Math.sin(a), speed = TEMP.SHOT_SPEED * 1.25;
+-        previews.push({ source, x: h.x + dx * 16, y: h.y + dy * 16, vx: dx * speed, vy: dy * speed,
+-          life: 1.4, windup: Math.max(0, i * interval - elapsed) });
++    for (const h of G.fighters) {
++      const source = h.heroSkill?.source, barrage = h.barrage;
++      if (source?.id === 'usa-1' && (h.cast?.pending || barrage?.source === source) && (source.chargeHits ?? 0) < 3) {
++        const interval = SKB.BARRAGE_TIME / SKB.BARRAGE_N;
++        const elapsed = barrage?.t ?? (cleanTime - source.sceneStart - FEEL_T.AIM_PREP);
++        const start = barrage?.n ?? 0;
++        for (let i = start; i < Math.min(start + 3, SKB.BARRAGE_N); i++) {
++          const a = source.motionCast.ang + ((i % 3) - 1) * .06;
++          const dx = Math.cos(a), dy = Math.sin(a), speed = TEMP.SHOT_SPEED * 1.25;
++          previews.push({ source, x: h.x + dx * 16, y: h.y + dy * 16, vx: dx * speed, vy: dy * speed,
++            life: 1.4, windup: Math.max(0, i * interval - elapsed) });
++        }
+       }
+     }
+     for (const s of previews) {
+@@ -4921,7 +4933,7 @@
+       // 충돌의 예고만 그려요. 실제 착지는 기존 충돌 검사 결과를 사용해요.
+       const dx = Math.cos(angle), dy = Math.sin(angle), speed = Math.hypot(s.vx, s.vy);
+       let target = null, distance = Math.min(s.life, kind === 'charge' ? 1.4 : .35) * speed;
+-      for (const a of targetsOf(G.hero)) {
++      for (const a of targetsOf(s.source.hero ?? G.hero)) {
+         if (a.dead || s.chain?.has(a) || s.hits?.has(a) || !onSkillFloor(a)) continue;
+         const x = a.x - s.x, y = a.y - s.y;
+         const along = x * dx + y * dy, cross = x * dy - y * dx, reach = a.r + shotRadius(s);
+@@ -4939,8 +4951,8 @@
+   }
+ 
+   function drawSkillBodies() {
+-    const h = G.hero, ridden = ridingSkillBody(h);
+     for (const body of G.skillBodies) {
++      const h = body.hero ?? G.hero, ridden = ridingSkillBody(h);
+       const { id, angle } = body;
+       if (hasEagleRide(id) || hasRideArt(id)) continue;
+       if (SKILL_MOTION[id] && body !== ridden) continue;
+@@ -4960,8 +4972,8 @@
+         const ram = contact >= 0 ? clamp(1 - contact / .12, 0, 1) : 0;
+         const bob = ram ? -4 * ram : Math.abs(Math.sin(dash.t * 31)) * 6;
+         drawSceneBody(id, x + Math.cos(angle) * ram * 12, y + Math.sin(angle) * ram * 7,
+-          bob, angle, ram ? 4 : Math.floor(dash.t * 15) % 4, size, alpha, mounted);
+-      } else drawSceneBody(id, x, y, 0, angle, frame, size, alpha, mounted);
++          bob, angle, ram ? 4 : Math.floor(dash.t * 15) % 4, size, alpha, mounted, h);
++      } else drawSceneBody(id, x, y, 0, angle, frame, size, alpha, mounted, h);
+     }
+   }
+ 
+@@ -4973,8 +4985,8 @@
+     sceneBodyBounds.push({ left: cx - half, right: cx + half, top: feet - size * scale - 16, bottom: feet + 14 });   // 말풍선 여백 넓힘 (디자인 2026-11-29 헝가리2 맷돌)
+   }
+ 
+-  function drawSceneBody(id, x, y, lift, angle, frame, size, alpha, mounted = false) {
+-    const source = G.hero.heroSkill?.source;
++  function drawSceneBody(id, x, y, lift, angle, frame, size, alpha, mounted = false, h = G.hero) {
++    const source = h.heroSkill?.source;
+     if (alpha <= 0 || (source?.id === id && showingSkillAct(source))) return;
+     addSceneBodyBounds(x, y, lift, size);
+     const order = mounted ? SCENE_ORDER.mount : SCENE_ORDER.body;
+@@ -4983,8 +4995,8 @@
+   }
+ 
+   function drawHeroProp(h, at) {
+-    if (!h.heroSkill || h.dead || skillOf(G.country, h.heroSkill.n).type === 'dash' || h.skillBattery && !h.skillBattery.korea) return;
+-    const id = G.country.key + '-' + h.heroSkill.n;
++    if (!h.heroSkill || h.dead || skillOf(h.country, h.heroSkill.n).type === 'dash' || h.skillBattery && !h.skillBattery.korea) return;
++    const id = h.country.key + '-' + h.heroSkill.n;
+     if (SKILL_MOTION[id]) return;
+     if (hasSkillBody(id) || UI.img[skillExtra(id, 'act')]?.naturalWidth) return;
+     const [size, mode, count = 1] = SKILL_PROP[id];
+@@ -5050,8 +5062,8 @@
+ 
+   const COMMON_SKILL_ART = ['slash', 'impact', 'line', 'ring', 'smoke'];
+   const SMOKE_IMPACT_SKILLS = new Set(['netherlands-1', 'germany-2', 'slovakia-1', 'israel-1', 'lithuania-2']);
+-  function commonSkillFx(kind, x, y, size, angle, n = G.hero.heroSkill?.n || 1, ground) {
+-    const key = G.country.key, id = key + '-' + n;
++  function commonSkillFx(kind, x, y, size, angle, n = (activeSkill?.hero ?? G.hero).heroSkill?.n || 1, ground) {
++    const key = (activeSkill?.hero ?? G.hero).country.key, id = key + '-' + n;
+     if (SKILL_MOTION[activeSkill?.id]) return true;
+     if (kind === 'impact' && activeSkill?.id === id && UI.img[skillExtra(id, 'hit')]?.naturalWidth) return true;
+     if (kind === 'impact' && SMOKE_IMPACT_SKILLS.has(id)) {
+@@ -5084,18 +5096,18 @@
+     }
+     if (tick >= 6) return;
+     const fade = clamp(remaining / .15, 0, 1);
+-    const size = e.size * skillPop(e.t) * (1.3 - .3 * fade) * skillSize(G.country.key);
++    const size = e.size * skillPop(e.t) * (1.3 - .3 * fade) * skillSize(e.owner.country.key);
+     const turn = e.flat && !reduceMotion ? e.t * Math.PI / 4 : 0;
+     drawSkillCell(e.name, 6, tick, e.x, e.flat || e.ground != null ? e.y : e.y - 10, e.angle + turn, size,
+       fade * cleanup, { ground: e.ground ?? e.y, color: e.color, flat: e.flat,
+         layer: e.name === 'skill/seq/common-impact' ? 'hit' : 'act' });
+   }
+ 
+-  function drawRepresentative(e) {
+-    if (G.country.key !== 'korea') return;
++  function drawRepresentative(e, h = e.owner ?? G.hero) {
++    if (h.country.key !== 'korea') return;
+     const seq = skillSequence(e.img);
+     const t = e.t - ((seq ? e.seqDelay ?? e.delay : e.delay) || 0);
+-    const h = G.hero, z = e.z, mode = e.mode;
++    const z = e.z, mode = e.mode;
+     const impact = e.playback === 'barrage' && e.landed;
+     if (!seq && !z && !e.flat && !e.floor && !impact && hasSkillBody(e.img.split('/').pop())) return;
+     const zoneAge = z ? z.t - (z.artAt || 0) : 0;
+@@ -5144,14 +5156,15 @@
+         layer: impact ? 'hit' : 'act', coatHit: impact ? e : undefined });
+   }
+ 
+-  function drawSkills(at) {
+-    const h = G.hero;
++  function drawSkills(at, h = G.hero) {
+     if (!h) return;
+     ctx.save();
+     clipSkillFloor();
+-    drawAim(at);
+-    drawBatteryRange();
+-    drawSkillPreparation(h);
++    drawAim(at, h);
++    for (const f of G.fighters) {
++      drawBatteryRange(f);
++      drawSkillPreparation(f);
++    }
+     ctx.restore();
+     if (moveTo) {   // 톡 이동 목적지 (디자인 47d5870): 톡한 순간 은색 실선 고리 지름 32 → 12, 0.4초 · 가운데 흰 점 · 걷는 동안 흰 점(0.6)만 · 움직임 줄이기면 지름 20 고리 0.3초 깜빡
+       const mt = moveTo, age = G.t - mt.t0, T = reduceMotion ? .3 : .4;
+@@ -5169,14 +5182,16 @@
+       drawZoneCast(z);
+       withCleanLayer(z.source?.id, 'act', () => drawZoneFlight(z));
+     }
+-    drawHeroProp(h, at);
+-    const source = h.heroSkill?.source;
+-    if (source?.sceneFlight && !SKILL_MOTION[source.id] && h.cast?.pending &&
+-        !G.fx.some(e => e.type === 'flight' && e.source === source)) {
+-      drawAreaBodyFlight(h.heroSkill, cleanTime - source.sceneStart);
++    for (const h of G.fighters) {
++      drawHeroProp(h, at);
++      const source = h.heroSkill?.source;
++      if (source?.sceneFlight && !SKILL_MOTION[source.id] && h.cast?.pending &&
++          !G.fx.some(e => e.type === 'flight' && e.source === source)) {
++        drawAreaBodyFlight(h.heroSkill, cleanTime - source.sceneStart);
++      }
+     }
+     drawSkillBodies();
+-    drawMotionHero(h);
++    for (const f of G.fighters) drawMotionHero(f);
+     drawSkillMotions();
+     ctx.restore();
+   }
+@@ -5193,7 +5208,7 @@
+     if (e.type === 'eagleLanding') return drawStageFx(EAGLE_RIDE.id, 'fx', e.x, e.y, e.size, e.t, .1, .3);
+     if (e.type === 'art') return drawRepresentative(e);
+     if (e.type === 'common') {
+-      if (G.country.key === 'korea' || e.name === 'skill/seq/common-ring') drawCommonSkillFx(e);
++      if (e.owner.country.key === 'korea' || e.name === 'skill/seq/common-ring') drawCommonSkillFx(e);
+       return;
+     }
+   }
+@@ -5326,12 +5341,12 @@
+ 
+   let cloneCanvas = null;
+   function drawGhost(e, k) {
+-    if (e.clone && (G.country.key === 'sweden' || G.country.key === 'colombia')) {
++    if (e.clone && (e.key === 'sweden' || e.key === 'colombia')) {
+       cloneCanvas ||= mkCv(96, 82);
+       const g = cloneCanvas.getContext('2d');
+-      const swedish = G.country.key === 'sweden';
++      const swedish = e.key === 'sweden';
+       g.clearRect(0, 0, 96, 82);
+-      paintTo(g, () => UI.dirBody(G.country.key, e.cell, 48, 75, 60, { flip: e.flip }, e.folder));
++      paintTo(g, () => UI.dirBody(e.key, e.cell, 48, 75, 60, { flip: e.flip }, e.folder));
+       g.save();
+       g.globalCompositeOperation = 'source-atop';
+       g.fillStyle = swedish ? 'rgba(0,106,167,.4)' : 'rgba(252,209,22,.6)';
+@@ -5344,13 +5359,14 @@
+       drawProp(swedish ? 'sweden-1' : 'colombia-2', e.x + (e.flip ? -12 : 12), e.y, 22, e.flip ? Math.PI : 0, .72, false);
+       return;
+     }
+-    UI.dirBody(G.country.key, e.cell, e.x, e.y, 60, { flip: e.flip, white: true, alpha: NO_AFTER ? .5 : e.lite ? AFTER.GHOST_AL * (1 - k) : (e.clone ? .5 : .22) * (1 - k) + .05 }, e.folder);   // 스웨덴 분신은 진하게 · lite = 시전감 잔상 줄이기
++    UI.dirBody(e.key, e.cell, e.x, e.y, 60, { flip: e.flip, white: true, alpha: NO_AFTER ? .5 : e.lite ? AFTER.GHOST_AL * (1 - k) : (e.clone ? .5 : .22) * (1 - k) + .05 }, e.folder);   // 스웨덴 분신은 진하게 · lite = 시전감 잔상 줄이기
+   }
+   const alienCol = a => a.type === 'shooter' ? '#B8D727' : '#CA57E5';   // 그 외계인 몸 색 한 가지: 보라 외계인·보스 = 보라, 사격 외계인 = 초록 (style-guide d2c56fb)
+   function damage(a, dmg, nx, ny, heavy, o = {}) {
+     if (o.skill && !o.status && dmg > 0 && SKILL_MOTION[activeSkill?.id]) motionEnemyHit(a);
+     const main = o.main !== false;
+-    const id = o.skill && G.country.key !== 'korea' && activeSkill?.id, effect = AFTER_EFFECT[id];
++    const owner = o.owner ?? activeSkill?.hero ?? G.hero;
++    const id = o.skill && owner.country.key !== 'korea' && activeSkill?.id, effect = AFTER_EFFECT[id];
+     const affectedPart = effect && (!effect.parts || effect.parts === o.afterPart);
+     if (affectedPart && effect.damageMul) dmg *= effect.damageMul;
+     // 덴마크 1의 한 번짜리 표식도 가장 큰 피해 증가율만 적용해요.
+@@ -5359,12 +5375,12 @@
+     dmg *= Math.max(1 + vulnerability, denmark);
+     if (denmark > 1) a.mark = 0;
+     a.hp -= dmg;
+-    const skillFlash = o.turtle || (o.skill && G.country.key !== 'korea');
++    const skillFlash = o.turtle || (o.skill && owner.country.key !== 'korea');
+     if (!o.status) {
+       if (o.skill && dmg > 0) {
+         reactToSkillHit(a, nx, ny, o);
+         if (settings.flash && !o.turtle && !o.link) {
+-          sfx('alienImpact', a.x, a.y, .11, { height: (a.type === 'boss' ? 50 : 22) + alienLook(a).lift,
++          sfx('alienImpact', a.x, a.y, .11, { owner, height: (a.type === 'boss' ? 50 : 22) + alienLook(a).lift,
+             angle: Math.atan2(ny, nx), size: o.periodic ? 7 : a.type === 'boss' ? 16 : 10 });
+         }
+       }
+@@ -5377,7 +5393,7 @@
+         effects.set(id, { start: cleanTime, flip: id === 'italy-1' && dx < 0 });
+       }
+       a.skillFlash = skillFlash && !o.turtle && dmg > 0;
+-      a.flash = skillFlash ? .05 : .025; a.edgeT = 0.095; a.hitT = 0.1; a.hitAx = Math.abs(nx) >= Math.abs(ny) ? 'x' : 'y';
++      a.flashKey = owner.country.key; a.flash = skillFlash ? .05 : .025; a.edgeT = 0.095; a.hitT = 0.1; a.hitAx = Math.abs(nx) >= Math.abs(ny) ? 'x' : 'y';
+       // 넉백 (리뷰 2): 처음 0.04초는 쫓아오기를 15%로 눌러 실제로 밀려나요 → 35ms에 약 5px, 이후 3~4px 더
+       const kb = a.type === 'boss' ? 60 : heavy ? 200 : o.gun ? 50 : 120;   // 총알은 2px만 밀렸다 돌아와요
+       if (!o.skill) {
+@@ -5473,7 +5489,7 @@
+     r.roundT += dt;
+     h.moving = !!(cmd.mx || cmd.my);
+     if (h.moving && !h.dash && !h.spinMove && h.cast?.k !== 'turtle' && h.cast?.k !== 'cannon') {
+-      const spd = r.st.speed * heroSpd(), hx0 = h.x, hy0 = h.y; h.x += cmd.mx * spd * dt; h.y += cmd.my * spd * dt; h.walkT += dt;
++      const spd = h.st.speed * heroSpd(), hx0 = h.x, hy0 = h.y; h.x += cmd.mx * spd * dt; h.y += cmd.my * spd * dt; h.walkT += dt;
+       const d = Math.hypot(cmd.mx, cmd.my); h.dir = { x: cmd.mx / d, y: cmd.my / d };
+       h.x = clamp(h.x, f.x0 + 12, f.x1 - 12); h.y = clamp(h.y, f.y0 + 22, f.y1);
+       if (h.ctrl === 'local' && moveTo) { if (Math.hypot(h.x - hx0, h.y - hy0) < spd * dt * .2) { if ((moveTo.stuck += dt) > .15) moveTo = null; } else moveTo.stuck = 0; }   // 벽에 막히면 멈춰요
+@@ -5493,7 +5509,7 @@
+     h.meleeCd -= dt; h.rangedCd -= dt;
+     if (h.swing) {
+       h.swing.t += dt;
+-      if (!h.swing.hit && h.swing.t >= SWING.wind + SWING.strike * wp().hitK) { h.swing.hit = true; meleeStrike(); }
++      if (!h.swing.hit && h.swing.t >= SWING.wind + SWING.strike * wp(h).hitK) { h.swing.hit = true; meleeStrike(); }
+       if (h.swing.t >= SWING.wind + SWING.strike + SWING.follow) h.swing = null;
+     }
+     if (h.ctrl === 'local' && aim && !aim.drag && performance.now() / 1000 - aim.t0 >= AIM_HOLD) { aim.drag = true; aim.t = aimPoint(aim); }   // 0.2초 꾹 누르면 조준 모드
+@@ -5501,7 +5517,7 @@
+     const bat = h.skillBattery?.mount() ? h.skillBattery : null;
+     if (bat) bat.syncAim();
+     if (!normalAttackLocked()) {
+-      if (bat) { if ((mel || rng) && h.meleeCd <= 0) { bat.basicShot(G.run.st.melee * atkMul()); h.meleeCd = BAL.MELEE_CD / atkSpd(); if (h.ctrl === 'local') buf.melee = buf.ranged = 0; } }
++      if (bat) { if ((mel || rng) && h.meleeCd <= 0) { bat.basicShot(h.st.melee * atkMul()); h.meleeCd = BAL.MELEE_CD / atkSpd(); if (h.ctrl === 'local') buf.melee = buf.ranged = 0; } }
+       else if (mel && h.meleeCd <= 0) { melee(); if (h.ctrl === 'local') buf.melee = 0; } else if (rng && h.rangedCd <= 0) { ranged(); if (h.ctrl === 'local') buf.ranged = 0; }
+     } else h.attackLock = Math.max(0, h.attackLock - dt);
+     updateSkills(dt);
+@@ -5609,6 +5625,7 @@
+     // 우리 탄
+     if (G.shots.length > 120) G.shots.splice(0, G.shots.length - 120);
+     for (const s of G.shots) withSkill(s.source, () => {
++      const owner = s.owner ?? s.source?.hero ?? h;
+       if (s.source) s.source.last = s.last;
+       if (s.skill && !s.launched) { s.launched = true; return; }   // 놓는 프레임에는 손 위치에서 그려요.
+       const step = s.lob != null ? Math.min(dt, s.life) : dt;
+@@ -5651,18 +5668,19 @@
+           motionShotHit(s, a);
+           shotSkillContact(s, a);
+           barrageImpact(s, a.x, a.y);
+-          s.hits.add(a); const v = Math.hypot(s.vx, s.vy) || 1; damage(a, s.dmg, s.vx / v, s.vy / v, s.kind === 'quake', { skill: s.skill, afterX: s.x, afterY: s.y, afterPart: s.heroShot === 'spearEnd' ? 'spear' : undefined });
++          s.hits.add(a); const v = Math.hypot(s.vx, s.vy) || 1; damage(a, s.dmg, s.vx / v, s.vy / v, s.kind === 'quake', { owner, skill: s.skill, afterX: s.x, afterY: s.y, afterPart: s.heroShot === 'spearEnd' ? 'spear' : undefined });
+         }
+         return;
+       }
+       if (s.life <= 0 && !s.skill && s.kind === 'water') G.fx.push({ kind: 'splash', x: s.x, y: s.y - 22, t: 0, life: 0.4 });
+-      const gunK = (s.kind === 'beam' || s.kind === 'bullet') && FX.GUN[G.country.key] ? G.country.key : null;
++      const key = owner.country.key;
++      const gunK = (s.kind === 'beam' || s.kind === 'bullet') && FX.GUN[key] ? key : null;
+       for (const a of targetsOf(G.hero)) {
+         if (s.life <= 0) break;
+         if (a.dead || (s.skill && !onSkillFloor(a)) || s.pierced?.has(a) || s.chain?.has(a) || s.volley?.has(a)) continue;
+         if ((s.x - a.x) ** 2 + (s.y - a.y) ** 2 >= (a.r + hitRadius) ** 2) continue;
+         motionShotHit(s, a);
+-        damage(a, s.dmg, s.vx / TEMP.SHOT_SPEED, s.vy / TEMP.SHOT_SPEED, false, { gun: gunK, skill: s.skill, afterX: s.x, afterY: s.y });
++        damage(a, s.dmg, s.vx / TEMP.SHOT_SPEED, s.vy / TEMP.SHOT_SPEED, false, { owner, gun: gunK, skill: s.skill, afterX: s.x, afterY: s.y });
+         shotSkillContact(s, a);
+         if (s.pierce > 0) {
+           s.pierce--;
+@@ -6009,7 +6027,7 @@
+   const HERO_BOX = { l: 80, t: 104, w: 160, h: 144, k: 2 };          // 장수 판: 발 기준 왼쪽 80 · 위 104 (무기 포함) · 2배 해상도
+   const GROUND_BOX = { w: 76, h: 30, k: 2, stretch: 2.1 };           // 발밑 빛·화폐 고리 (2D 납작 타원을 바닥에 맞게 세로로 늘려요)
+   const FX_H0 = { gunHit: 20, melee: 26, death: 22, core: 20, hit: 20, muzzle: 24, splash: 24, ring: 20, groundRing: 0, ghost: 0, skill: 0, jumpLand: 0 };   // 효과가 뜨는 높이 (바닥에서)
+-  let heroCv = null, heroTex = null, groundCv = null, groundTex = null;
++  const fighterArt = [];
+   const itemCv = [], itemTex = [], jumpCv = [], jumpTex = [];
+   const mkCv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+   // 캔버스를 비우고 (cx, cy) 가 가운데 오게 해서 그려요
+@@ -6032,8 +6050,54 @@
+     }
+     return [sx, sy];
+   }
++  // 장수마다 발밑과 몸 판의 캔버스가 따로 필요해요.
++  function drawFighter(h = G.hero, slot = 0) {
++    const GB = GROUND_BOX;
++    let art = fighterArt[slot];
++    if (!art) {
++      const heroCv = mkCv(HERO_BOX.w * HERO_BOX.k, HERO_BOX.h * HERO_BOX.k), groundCv = mkCv(GB.w * GB.k, GB.h * GB.k);
++      art = fighterArt[slot] = { heroCv, groundCv, heroTex: R3D.canvasTex(heroCv), groundTex: R3D.canvasTex(groundCv) };
++    }
++    const { heroCv, heroTex, groundCv, groundTex } = art;
++    paintBox(groundCv, GB.k, GB.w / 2, GB.h / 2, h.x, h.y, () => heroGround(h));
++    groundTex.needsUpdate = true;
++    R3D.decal(groundTex, h.x, h.y, GB.w, GB.h * GB.stretch, { order: 45 });
++    const turtle = turtlePose(h), cannon = h.dead ? null : h.skillBattery?.mount();
++    const eagle = eagleRidePose(h);
++    const dashRide = dashRidePose(h);
++    const mount = eagle || (dashRide?.name ? dashRide : null);
++    const ride = mount || (turtle?.riding ? turtle : cannon || heroBodyRide(h));
++    if (!ride) R3D.blob(h.x, h.y, 17 * heroScale(), .6);
++    if (turtle) withCleanLayer('korea-1', 'body', () => drawTurtleArt(turtle));
++    withCleanLayer(h.heroSkill?.source?.id, 'auraBack', () => drawSkillAura(h, false, ride));
++    if (mount) {
++      R3D.blob(mount.x, mount.y, 28, .4 * (1 - mount.lift / 200));
++      addSceneBodyBounds(mount.x, mount.y, mount.lift, mount.size, mount.down);
++      skillSheet(mount.name, null, 6, mount.frame, mount.x, mount.y + mount.down, mount.size, 1,
++        { ground: mount.y, base: true, add: false, flip: mount.side < 0, lift: mount.lift, scene: true, renderOrder: SCENE_ORDER.mount });
++    }
++    if (mount && !mount.mounting) heroBodyPose(false, true, false, h);
++    else {
++      const hop = mount?.hop ?? dashRide?.hop ?? eagleHop(h);
++      const bodyRide = mount ? null : ride;
++      paintBox(heroCv, HERO_BOX.k, HERO_BOX.l, HERO_BOX.t, bodyRide?.riderX ?? h.x, bodyRide?.riderY ?? h.y, () => heroBody(bodyRide, hop != null, h));
++      heroTex.needsUpdate = true;
++      const size = heroScale();
++      R3D.sprite(heroTex, bodyRide?.riderX ?? h.x, bodyRide?.y ?? h.y, HERO_BOX.h * size,
++        { oy: bodyRide ? bodyRide.riderY - bodyRide.y : -(hop ?? heroWaveLift(h)) }, {
++          aspect: HERO_BOX.w / HERO_BOX.h, below: (HERO_BOX.h - HERO_BOX.t) * size,
++          shadow: !ride && !(h.dead && G.scene !== 'ending'), orderOffset: ride ? .01 : 0,
++          renderOrder: h.heroSkill?.source && cleanTime - h.heroSkill.source.sceneStart < SCENE_SKILL.auraEnd + SCENE_SKILL.auraFade
++            ? SCENE_ORDER.hero : undefined,
++        });
++    }
++    if (turtle) withCleanLayer('korea-1', 'auraFront', () => drawTurtleArt(turtle, true));
++    withCleanLayer(h.heroSkill?.source?.id, 'auraFront', () => drawSkillAura(h, true, ride));
++    drawInvulnShield(h, ride);
++  }
++
+   function drawField() {
+-    const fb = fieldBox, h = G.hero, [sx, sy] = G.itemPick?.shake ?? shakeOffset();
++    const fb = fieldBox, [sx, sy] = G.itemPick?.shake ?? shakeOffset();
+     sceneBodyBounds.length = 0;
+     elemCoatSpots.length = 0;
+     sceneFlightPrev = sceneFlightDrawn; sceneFlightDrawn = new Set();   // 주인공 판정은 그리는 순서 때문에 앞 프레임 것도 봐요
+@@ -6051,45 +6115,8 @@
+       R3D.blob(it.x, it.y, 15, .45 * al);
+       R3D.sprite(R3D.tex('item/' + it.cur), it.x, it.y + 4, 34, { alpha: al });
+     });
+-    // 장수: 발밑 빛은 바닥에, 몸·무기는 판 하나 (기존 2D 그리기를 그대로 판에 그려요)
+-    if (h) {
+-      if (!heroCv) { heroCv = mkCv(HERO_BOX.w * HERO_BOX.k, HERO_BOX.h * HERO_BOX.k); heroTex = R3D.canvasTex(heroCv); groundCv = mkCv(GB.w * GB.k, GB.h * GB.k); groundTex = R3D.canvasTex(groundCv); }
+-      paintBox(groundCv, GB.k, GB.w / 2, GB.h / 2, h.x, h.y, heroGround);
+-      groundTex.needsUpdate = true;
+-      R3D.decal(groundTex, h.x, h.y, GB.w, GB.h * GB.stretch, { order: 45 });
+-      const turtle = turtlePose(h), cannon = h.dead ? null : h.skillBattery?.mount();
+-      const eagle = eagleRidePose(h);
+-      const dashRide = dashRidePose(h);
+-      const mount = eagle || (dashRide?.name ? dashRide : null);
+-      const ride = mount || (turtle?.riding ? turtle : cannon || heroBodyRide(h));
+-      if (!ride) R3D.blob(h.x, h.y, 17 * heroScale(), .6);
+-      if (turtle) withCleanLayer('korea-1', 'body', () => drawTurtleArt(turtle));
+-      withCleanLayer(h.heroSkill?.source?.id, 'auraBack', () => drawSkillAura(h, false, ride));
+-      if (mount) {
+-        R3D.blob(mount.x, mount.y, 28, .4 * (1 - mount.lift / 200));
+-        addSceneBodyBounds(mount.x, mount.y, mount.lift, mount.size, mount.down);
+-        skillSheet(mount.name, null, 6, mount.frame, mount.x, mount.y + mount.down, mount.size, 1,
+-          { ground: mount.y, base: true, add: false, flip: mount.side < 0, lift: mount.lift, scene: true, renderOrder: SCENE_ORDER.mount });
+-      }
+-      if (mount && !mount.mounting) heroBodyPose(false, true);
+-      else {
+-        const hop = mount?.hop ?? dashRide?.hop ?? eagleHop(h);
+-        const bodyRide = mount ? null : ride;
+-        paintBox(heroCv, HERO_BOX.k, HERO_BOX.l, HERO_BOX.t, bodyRide?.riderX ?? h.x, bodyRide?.riderY ?? h.y, () => heroBody(bodyRide, hop != null));
+-        heroTex.needsUpdate = true;
+-        const size = heroScale();
+-        R3D.sprite(heroTex, bodyRide?.riderX ?? h.x, bodyRide?.y ?? h.y, HERO_BOX.h * size,
+-          { oy: bodyRide ? bodyRide.riderY - bodyRide.y : -(hop ?? heroWaveLift(h)) }, {
+-            aspect: HERO_BOX.w / HERO_BOX.h, below: (HERO_BOX.h - HERO_BOX.t) * size,
+-            shadow: !ride && !(h.dead && G.scene !== 'ending'), orderOffset: ride ? .01 : 0,
+-            renderOrder: h.heroSkill?.source && cleanTime - h.heroSkill.source.sceneStart < SCENE_SKILL.auraEnd + SCENE_SKILL.auraFade
+-              ? SCENE_ORDER.hero : undefined,
+-          });
+-      }
+-      if (turtle) withCleanLayer('korea-1', 'auraFront', () => drawTurtleArt(turtle, true));
+-      withCleanLayer(h.heroSkill?.source?.id, 'auraFront', () => drawSkillAura(h, true, ride));
+-      drawInvulnShield(h, ride);
+-    }
++    let slot = 0;
++    for (const f of G.fighters) drawFighter(f, slot++);
+     // 외계인
+     for (const a of G.aliens) {
+       const L = alienLook(a), mo = Object.assign({}, L.mo);
+@@ -6102,7 +6129,7 @@
+       const age = recoil ? skillImpactDt(0, elapsed, recoil.beat) / .22 : 1;
+       const push = age < 1 && !reduceMotion ? Math.sin(Math.PI * age) : 0;
+       const x = a.x + (recoil?.x || 0) * push + motion.x, y = a.y + (recoil?.y || 0) * push + motion.y;
+-      R3D.sprite(L.cell ? R3D.cellTex(L.name, v, 15, L.cell.i) : R3D.tex(L.name, v), x, y + 2, L.hgt * 1.04, mo, { upright: 40, alien: true, renderOrder: v === 'white' && G.country.key === 'korea' ? CLEAN.whiteOrder : undefined });   // 카메라를 똑바로 보는 판(56° 기움)보다 16° 덜 눕혀 원근이 판에 걸리게 — 키는 1.04배로 보정
++      R3D.sprite(L.cell ? R3D.cellTex(L.name, v, 15, L.cell.i) : R3D.tex(L.name, v), x, y + 2, L.hgt * 1.04, mo, { upright: 40, alien: true, renderOrder: v === 'white' && a.flashKey === 'korea' ? CLEAN.whiteOrder : undefined });   // 카메라를 똑바로 보는 판(56° 기움)보다 16° 덜 눕혀 원근이 판에 걸리게 — 키는 1.04배로 보정
+       drawStatuses(a);
+       drawZoneFoot(a);
+       drawKoreaBurn(a, L.lift);
+@@ -6147,13 +6174,13 @@
+     function drawFieldEffect(e, k) {
+       if (e.type === 'alienImpact') {
+         if (settings.flash) drawImpactSpark(e.x, e.y, e.height, e.t, e.angle,
+-          SKILL_COL[G.country.key]?.[e.source?.n - 1]?.[1], e.size);
++          SKILL_COL[e.owner.country.key]?.[e.source?.n - 1]?.[1], e.size);
+         return;
+       }
+       if (['skillTrace', 'skillContact', 'skillBurst'].includes(e.type)) return drawSkillImpact(e);
+       if (e.type?.startsWith('korea')) { drawKoreaFloor(e); return drawKoreaEffect(e); }
+       if (e.type === 'flight') return drawLaunchedSkill(e, k);
+-      if (e.type === 'art' && (['front', 'orbit', 'trail'].includes(e.mode) || (e.seqDash && skillSequence(e.img)))) return at(G.hero.x, G.hero.y, () => drawRepresentative(e));
++      if (e.type === 'art' && (['front', 'orbit', 'trail'].includes(e.mode) || (e.seqDash && skillSequence(e.img)))) { const h = e.owner ?? G.hero; return at(h.x, h.y, () => drawRepresentative(e, h)); }
+       if (e.type === 'aimFlash' || e.kind === 'groundRing') {
+         const size = e.r ? e.r * 2 : 16 + 32 * k;
+         R3D.decal(zoneMark(e.r ? '#d3d3c5' : '#cbb794'), e.x, e.y, size, size,
+@@ -6201,8 +6228,8 @@
+     if (G.hurtFlash > 0 && settings.flash) { ctx.strokeStyle = `rgba(255,90,95,${G.hurtFlash / .15 * .8})`; ctx.lineWidth = 10; ctx.strokeRect(fb.x + 5, fb.y + 5, FIELD.W * fb.s - 10, FIELD.H * fb.s - 10); }
+   }
+ 
+-  function heroGround() {
+-    const h = G.hero, r = G.run;
++  function heroGround(h = G.hero) {
++    const r = G.run;
+     const money = r ? Math.max(0, r.money) : 50;
+     // 발밑: 금빛(돈 비율, 0.25~0.9) + 보는 방향 금빛 호
+     if (invulnVisible(h) && !UI.img[INVULN_RING]?.naturalWidth) { const q = Math.min(1, h.boostT / BAL.SKILL_TIME), red = h.boostT <= .5; ctx.save(); ctx.lineCap = 'round';   // 무적 남은 시간 (style-guide C안): 발밑 고리가 12시부터 시계 방향으로 남은 만큼, 0.4초 남으면 빨강
+@@ -6215,22 +6242,21 @@
+     const da = Math.atan2(h.dir.y, h.dir.x);
+     ctx.strokeStyle = 'rgba(255,209,102,.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(h.x, h.y, 26, 9, 0, da - .35, da + .35); ctx.stroke();   // 보는 방향 호: 옅게·짧게 (디자인팀)
+   }
+-  function heroBody(ride, hopping) {
+-    const skillPose = skillPoseActive(G.hero);
++  function heroBody(ride, hopping, h = G.hero) {
++    const skillPose = skillPoseActive(h);
+     // 연결 스킬의 판정은 기존 무기 끝 좌표를 계속 사용해요.
+-    const h = G.hero;
+-    if (skillPose || hopping) heroBodyPose(false, true);
++    if (skillPose || hopping) heroBodyPose(false, true, false, h);
+     if (ride) {
+-      if (!skillPose) heroBodyPose(false, true);
++      if (!skillPose) heroBodyPose(false, true, false, h);
+       ctx.save();
+       ctx.translate(ride.riderX - h.x, ride.riderY - h.y);
+-      heroBodyPose(skillPose, false);
++      heroBodyPose(skillPose, false, false, h);
+       ctx.restore();
+-    } else heroBodyPose(skillPose, false, hopping);
++    } else heroBodyPose(skillPose, false, hopping, h);
+   }
+ 
+-  function heroBodyPose(skillPose, tipOnly, hopping = false) {
+-    const h = G.hero, c = G.country, t = G.t;
++  function heroBodyPose(skillPose, tipOnly, hopping = false, h = G.hero) {
++    const c = h.country, t = G.t;
+     const castingInvuln = castInvulnerable(h);
+     // 몸
+     const ridingCannon = !!h.skillBattery?.mount();
+@@ -6331,8 +6357,8 @@
+   // 장수 16방향 (사용자 결정 2026-11-26): 서기 시트 칸 수로 나라마다 고르기 — 9칸이면 16방향, 5칸이면 8방향
+   // 칸 = 아래 0 → 오른쪽 → 위 (n−1), 왼쪽 반은 뒤집기. 그림이 나라별로 차례로 들어와도 안 깨져요
+   const heroCols = key => { const im = UI.img['dir/' + key]; return im && im.naturalWidth && Math.round(im.naturalWidth / im.naturalHeight) >= 9 ? 9 : 5; };
+-  function heroDir(aim, key = G.country.key) {
+-    const n = heroCols(key), N = 2 * (n - 1), st = 2 * Math.PI / N, o = ((Math.round(aim / st) % N) + N) % N, qa = o * st;   // 먼저 칸 각도로 맞춰요 (8방향은 예전 OCT와 똑같아요)
++  function heroDir(aim, h = G.hero) {
++    const n = heroCols(h.country.key), N = 2 * (n - 1), st = 2 * Math.PI / N, o = ((Math.round(aim / st) % N) + N) % N, qa = o * st;   // 먼저 칸 각도로 맞춰요 (8방향은 예전 OCT와 똑같아요)
+     const flip = Math.cos(qa) < -1e-6, a = flip ? Math.PI - qa : qa, ra = Math.atan2(Math.sin(a), Math.cos(a));
+     return [Math.round((Math.PI / 2 - ra) / (Math.PI / (n - 1))), flip];
+   }
+@@ -6342,7 +6368,7 @@
+   const HAND = [[47, 86, false], [86, 85, false], [64, 86, false], [82, 86, true], [88, 84, true]];   // ①아래 ②오른쪽아래 ③오른쪽 ④오른쪽위(뒤) ⑤위(뒤)
+   // 16방향(9칸) 손 위치 · 디자인팀 192칸 측정(7b20357, style-guide "무기 붙이는 손 위치 — 16방향", 30개국 공통) → 128칸 좌표로 바꿔 써요
+   const HAND9 = [[70, 129, 0], [72, 128, 0], [129, 128, 0], [80, 128, 0], [96, 129, 0], [113, 128, 1], [123, 129, 1], [120, 126, 1], [132, 126, 1]].map(([x, y, b]) => [x / 1.5, y / 1.5, !!b]);
+-  const handAt = (cell, key = G.country.key) => (heroCols(key) === 9 ? HAND9 : HAND)[cell];
++  const handAt = (cell, h = G.hero) => (heroCols(h.country.key) === 9 ? HAND9 : HAND)[cell];
+   const REST = 0.52;      // 쉴 때 무기 각도 = 보는 방향 + 아래로 30°
+   const GUN_REST = 0.175; // 총은 쉴 때 아래로 10°만 (style-guide "총 모션", 사용자 "총검술 몰라?")
+   const THROWN = k => FX.THROWN(k) || k === 'boomerang';
+@@ -6350,11 +6376,11 @@
+   const GUN_SC = 32 / 46;
+   const GUN_IMG_LEN = 60 * .85;   // 미국·핀란드 총 그림 길이 = 장수 키 ×0.85 (EDDIE-10, 창류처럼)
+   const gunImg = key => { const im = UI.img['weapon/' + key]; return im && im.naturalWidth ? im : null; };   // 코드 총 길이 46 → 32px (style-guide "미국 공격 고치기")
+-  function weaponAngle(h, a, skillPose) {
++  function weaponAngle(h = G.hero, a, skillPose) {
+     // 치기: 예비동작(뒤로) → 스윙(반대쪽까지) → 마무리(돌아옴). 찌르기는 각도 대신 앞뒤로 밀어요
+     if (skillPose) return { a, push: 0 };
+     const s = h.swing;
+-    if (FX.GUN[G.country.key]) {   // 미국·핀란드 총: 쏘기↔쉬기 각도를 0.15초 동안 부드럽게, 연사 중엔 쉬기로 안 돌아가요
++    if (FX.GUN[h.country.key]) {   // 미국·핀란드 총: 쏘기↔쉬기 각도를 0.15초 동안 부드럽게, 연사 중엔 쉬기로 안 돌아가요
+       const tgt = s || h.rangedT > 0 || h.barrage ? 0 : 1, dtd = Math.min(.1, Math.max(0, G.combatT - (h.gunLast == null ? G.combatT : h.gunLast))); h.gunLast = G.combatT;
+       h.gunK = h.gunK == null ? tgt : h.gunK + Math.sign(tgt - h.gunK) * Math.min(Math.abs(tgt - h.gunK), dtd / .15);
+       if (!s) { const e = G.combatT - (h.shotT == null ? -9 : h.shotT); return { a: a + (Math.cos(a) >= 0 ? GUN_REST : -GUN_REST) * h.gunK, push: e < .06 ? -4 * (1 - e / .06) : 0 }; }   // 반동: 총 축 뒤로 4px, 0.06초 (위로 안 들려요)
+@@ -6362,7 +6388,7 @@
+       return { a: s.ang, push: p };
+     }
+     if (!s) return { a: h.rangedT > 0 ? a : a + (Math.cos(a) >= 0 ? REST : -REST), push: 0 };   // 쉴 때는 30° 아래로
+-    const mk = G.country.melee, side = Math.cos(s.ang) >= 0 ? 1 : -1, t1 = SWING.wind, t2 = t1 + SWING.strike;
++    const mk = h.country.melee, side = Math.cos(s.ang) >= 0 ? 1 : -1, t1 = SWING.wind, t2 = t1 + SWING.strike;
+     const ease = k => 1 - Math.pow(1 - k, 3);
+     if (mk === 'thrust' || mk === 'rapid') {
+       const push = s.t < t1 ? -6 * s.t / t1 : s.t < t2 ? -6 + 20 * ease((s.t - t1) / SWING.strike) : 14 * (1 - (s.t - t2) / SWING.follow);
+@@ -6377,7 +6403,7 @@
+     return { a: s.ang + off * side, push: 0 };
+   }
+   function drawWeapon(h, c, px, py, a, alpha) {
+-    const ranged = c.ranged, rangedImg = ranged === 'arrow' ? 'korea-ranged' : ranged === 'sling' ? 'israel-ranged' : null;
++    const ranged = c.ranged, rangedImg = ranged === 'arrow' ? c.key + '-ranged' : ranged === 'sling' ? 'israel-ranged' : null;
+     const skillPose = skillPoseActive(h);
+     const len = 60 * wLen(c);
+     ctx.save(); if (alpha != null) ctx.globalAlpha = alpha;
+@@ -6416,8 +6442,8 @@
+   // 활 그림(288×240 → 192 칸 기준): 활 등이 위(조준 쪽), 시위가 아래(장수 쪽). 양 끝 (±78, +24.7), 활 등 −25.3 (가운데 기준)
+   const BOW = { H: 64, tipU: 78, tipV: 24.7, back: -25.3 };
+   let bowNoStr = null;   // 그림에 그려진 곧은 시위를 지운 사본 (시위는 코드로 V자)
+-  function bowImg() {
+-    const im = UI.img['weapon/korea-ranged']; if (!im || !im.naturalWidth) return null;
++  function bowImg(h = G.hero) {
++    const im = UI.img['weapon/' + h.country.key + '-ranged']; if (!im || !im.naturalWidth) return null;
+     if (!bowNoStr || bowNoStr.src !== im) { const c = mkCv(im.naturalWidth, im.naturalHeight), x = c.getContext('2d'), k = im.naturalWidth / 288; x.drawImage(im, 0, 0); x.clearRect(52 * k, 150 * k, 184 * k, 12 * k); bowNoStr = { c, src: im }; }
+     return bowNoStr.c;
+   }
+@@ -6430,15 +6456,15 @@
+     return { ang, ca, sa, sc, cx, cy, pull, sx, wob, snapT, u: { x: -sa, y: ca }, v: { x: -ca, y: -sa } };
+   }
+   const bowPt = (f, U, V) => ({ x: f.cx + f.u.x * U * f.wob + f.v.x * V, y: f.cy + f.u.y * U * f.wob + f.v.y * V });
+-  function drawBow(h) {
+-    const f = bowFrame(h), im = bowImg(), sc = f.sc;
++  function drawBow(h = G.hero) {
++    const f = bowFrame(h), im = bowImg(h), sc = f.sc;
+     ctx.save(); ctx.translate(f.cx, f.cy); ctx.rotate(f.ang + Math.PI / 2); ctx.scale(f.wob, f.wob * f.sx);   // 당기면 가로(조준 축) 0.9배 · 놓으면 1.08 → 1
+     if (im) ctx.drawImage(im, -96 * sc, -80 * sc, 192 * sc, 160 * sc); ctx.restore();
+     const tipV = BOW.tipV * sc * f.sx, nock = bowPt(f, 0, tipV + f.pull), t1 = bowPt(f, -BOW.tipU * sc, tipV), t2 = bowPt(f, BOW.tipU * sc, tipV);
+     ctx.save(); ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(t1.x, t1.y); ctx.lineTo(nock.x, nock.y); ctx.lineTo(t2.x, t2.y); ctx.stroke();   // 시위: 흰 1.5px 선 2개 (V자)
+     const m = h.bowM;
+     if (m?.skill && !m.rel) {
+-      drawProp(G.country.key + '-1', nock.x + f.ca * 24, nock.y + f.sa * 24, 0, m.ang, 1, false, true);
++      drawProp(h.country.key + '-1', nock.x + f.ca * 24, nock.y + f.sa * 24, 0, m.ang, 1, false, true);
+     } else if (m && !m.rel) {   // 시위에 걸린 화살 28px (촉이 활 앞으로)
+       const hx = nock.x + f.ca * 28, hy = nock.y + f.sa * 28;
+       ctx.strokeStyle = '#8A5A2B'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(nock.x, nock.y); ctx.lineTo(hx - f.ca * 5, hy - f.sa * 5); ctx.stroke();
+@@ -6458,7 +6484,7 @@
+       const sh = { boost: m.boost, kind: 'arrow', x: x + m.dx * 16, y: y + m.dy * 16, vx: m.dx * sp, vy: m.dy * sp, dmg: m.dmg, life: 1.6, age: 0, hits: null };
+       const px = nock.x + f.ca * 22, py = nock.y + f.sa * 22;   // 걸려 있던 화살 자리에서 (탄 그림 꼬리가 시위 쪽)
+       sh.ox = px - sh.x; sh.oy = py - (sh.y - 22); sh.tx = nock.x; sh.ty = nock.y;
+-      addBasicShot(sh); m.rel = true; AUDIO.play('attack');
++      addBasicShot(sh, h); m.rel = true; AUDIO.play('attack');
+     }
+     if (m.rel && m.t >= m.T + .1) h.bowM = null;
+   }
+@@ -6483,9 +6509,9 @@
+     return { ph, q, a, push, oy, hand, lean, rot, sx, sy, released: m.released };
+   }
+   // 손 자리·무기 각 (drawHero8과 같은 계산) → 놓는 순간 그 자리·각도에서 날아가요
+-  function throwGrip(h) {
+-    const p = throwPose(h), c = G.country, [cell, flip] = heroDir(h.throwM.ang, c.key);
+-    const kk = 60 / 112, hd = handAt(cell, c.key), ca = Math.cos(h.throwM.ang), sa = Math.sin(h.throwM.ang);
++  function throwGrip(h = G.hero) {
++    const p = throwPose(h), c = h.country, [cell, flip] = heroDir(h.throwM.ang, h);
++    const kk = 60 / 112, hd = handAt(cell, h), ca = Math.cos(h.throwM.ang), sa = Math.sin(h.throwM.ang);
+     const hx = h.x + ca * p.lean + (hd[0] - 64) * kk * (flip ? -1 : 1) + Math.cos(p.a) * p.push + ca * p.hand, hy = h.y + sa * p.lean * .6 + (hd[1] - 124) * kk + Math.sin(p.a) * p.push * .8 + p.oy + sa * p.hand * .6;
+     return { hx, hy, a: p.a, len: 60 * wLen(c) };
+   }
+@@ -6497,20 +6523,20 @@
+       const sh = { boost: m.boost, kind: m.kind, x: h.x + m.dx * 16, y: h.y + m.dy * 16, vx: m.dx * sp, vy: m.dy * sp, dmg: m.dmg, life: 1.6, age: 0, hits: null };
+       sh.ox = cx - sh.x; sh.oy = cy - (sh.y - 22);   // 판정 자리는 그대로, 그림만 손에서 출발해 0.12초에 날아가는 줄로
+       if (m.kind === 'axe') { sh.spin0 = g.a; sh.big = g.len / 52; }   // 도끼: 놓을 때 각도에서 돌기 시작, 손에 든 크기 그대로
+-      addBasicShot(sh); m.released = true; m.relT = G.combatT; h.handEmpty = true; AUDIO.play('attack');
++      addBasicShot(sh, h); m.released = true; m.relT = G.combatT; h.handEmpty = true; AUDIO.play('attack');
+     }
+     if (m.t >= TW.wind + TW.swing + TW.follow + .1) h.throwM = null;   // 휘두름 호가 사라질 때까지
+   }
+   // 무기 끝 (style-guide "원거리 공격 동작"): 손 위치(HAND) + 조준 방향 × 무기 길이 × 0.95 · 총은 총구, 활은 시위 자리
+-  function weaponTip(aim, ext = 0) {
+-    const h = G.hero, c = G.country, [cell, flip] = heroDir(aim, c.key);
+-    const kk = 60 / 112, hd = handAt(cell, c.key), hx = h.x + (hd[0] - 64) * kk * (flip ? -1 : 1), hy = h.y + (hd[1] - 124) * kk, ca = Math.cos(aim), sa = Math.sin(aim);
++  function weaponTip(aim, ext = 0, h = G.hero) {
++    const c = h.country, [cell, flip] = heroDir(aim, h);
++    const kk = 60 / 112, hd = handAt(cell, h), hx = h.x + (hd[0] - 64) * kk * (flip ? -1 : 1), hy = h.y + (hd[1] - 124) * kk, ca = Math.cos(aim), sa = Math.sin(aim);
+     if (FX.GUN[c.key]) { const L = (gunImg(c.key) ? GUN_IMG_LEN * .96 : 32) + ext; return { x: hx - ca * 4 + ca * L, y: hy - GUN_UP + sa * L }; }   // 총구 = 총 끝   // 코드 총: 32px, 어깨 높이
+     if (c.ranged === 'arrow') return { x: hx + ca * 8, y: hy + sa * 6 };   // 활 가운데(시위 자리)
+     const L = 60 * wLen(c) * .95; return { x: hx + ca * L, y: hy + sa * L };
+   }
+   // 탄 그림이 무기 끝에서 출발해 0.12초 동안 원래 날아가는 줄로 합쳐져요 (판정 자리는 그대로) · 충격파는 바닥 높이 그대로
+-  function fromTip(s, tip, ground) { s.ox = tip.x - s.x; s.oy = ground ? 0 : tip.y - (s.y - 22); s.tx = tip.x; s.y0 = s.y; s.gy = G.hero.y; s.ty = ground ? s.y : tip.y; return s; }
++  function fromTip(s, tip, ground, h = G.hero) { s.ox = tip.x - s.x; s.oy = ground ? 0 : tip.y - (s.y - 22); s.tx = tip.x; s.y0 = s.y; s.gy = h.y; s.ty = ground ? s.y : tip.y; return s; }
+   function throwTrail(h, c, hx, hy, a, tp, alpha) {
+     const m = h.throwM, L = 60 * wLen(c);
+     if (tp.ph === 'swing' && !m.released) {   // 휘두르는 0.06초: 앞 프레임 각도로 2개 더(투명도 0.35·0.17) + 무기 끝이 지나간 길 기록
+@@ -6524,12 +6550,12 @@
+     }
+   }
+   // 걷기 (9차 그림): 서기 → A → 서기 → B, 초당 8칸. 걷기 칸 = 방향×2 + (A 0, B 1) · 16방향이면 18칸
+-  function bodyFrame(h, cell) {
+-    const wi = UI.img['walk/' + G.country.key];
++  function bodyFrame(h = G.hero, cell) {
++    const wi = UI.img['walk/' + h.country.key];
+     if (!h.moving || h.swing || h.cast || h.poseFollow || h.dead || reduceMotion || !wi || !wi.naturalWidth) return { folder: 'dir', cell };
+     const ph = Math.floor(h.walkT * 8) % 4;
+     if (ph !== 1 && ph !== 3) return { folder: 'dir', cell };
+-    const n = heroCols(G.country.key), wn = Math.round(wi.naturalWidth / wi.naturalHeight) >= 18 ? 9 : 5;   // 걷기 18칸 = 16방향, 10칸 = 8방향
++    const n = heroCols(h.country.key), wn = Math.round(wi.naturalWidth / wi.naturalHeight) >= 18 ? 9 : 5;   // 걷기 18칸 = 16방향, 10칸 = 8방향
+     const wc = wn === n ? cell : wn === 9 ? cell * 2 : Math.round(cell / 2);   // 서기·걷기 칸 수가 아직 다르면 가까운 방향으로
+     return { folder: 'walk', cell: wc * 2 + (ph === 3 ? 1 : 0) };
+   }
+@@ -6550,12 +6576,12 @@
+     return { name, cell, flip: dir === 1 && x < 0, hand: hand && [hand[0] / 1.5, hand[1] / 1.5, dir === 2] };
+   }
+ 
+-  function drawHero8(h, c, mo, skillPose, tipOnly, cannonStill, eagleHop = false) {
++  function drawHero8(h = G.hero, c, mo, skillPose, tipOnly, cannonStill, eagleHop = false) {
+     const body = eagleHop ? null : castBody(h.cast, c.key);
+     if (!body && !UI.img['dir/' + c.key]?.naturalWidth) return false;
+     const pose = cannonStill ? null : h.cast || h.poseFollow;
+     const aim = pose?.ang ?? (!skillPose && h.swing ? h.swing.ang : Math.atan2(h.dir.y, h.dir.x));
+-    const [cell, dirFlip] = heroDir(aim, c.key);
++    const [cell, dirFlip] = heroDir(aim, h);
+     const flip = body ? body.flip : dirFlip;
+     const bm = Object.assign({}, mo, { flip });
+     if (bm.rot && flip !== mo.flip) bm.rot = -bm.rot;
+@@ -6564,7 +6590,7 @@
+     if (!eagleHop && cp && cp.body) { const b2 = cp.body; if (b2.ox) bm.ox = (bm.ox || 0) + b2.ox; if (b2.oy) bm.oy = (bm.oy || 0) + b2.oy; if (b2.sx) bm.sx = (bm.sx || 1) * b2.sx; if (b2.sy) bm.sy = (bm.sy || 1) * b2.sy; if (b2.rot) bm.rot = (bm.rot || 0) + b2.rot * (flip ? -1 : 1); }
+     const w = cp ? { a: cp.a, push: cp.push } : tp ? { a: tp.a, push: tp.push } : weaponAngle(h, aim, skillPose);
+     // 손 위치: 128칸 기준 좌표를 게임 크기로 (그림이 192칸이어도 비율이 같아요 · 왼쪽 방향은 x → 128 − x)
+-    const kk = 60 / 112, hd = body?.hand || handAt(cell, c.key);
++    const kk = 60 / 112, hd = body?.hand || handAt(cell, h);
+     let hdx = (hd[0] - 64) * kk * ((body?.hand ? flip : dirFlip) ? -1 : 1), hdy = (hd[1] - 124) * kk;
+     if (body?.hand) {
+       const rot = bm.rot || 0, x = hdx * (bm.sx || 1), y = hdy * (bm.sy || 1);
+@@ -6781,7 +6807,7 @@
+   // 위 표시: HP · 돈 · 라운드 · 남은 외계인 · 일시정지
+   function drawHUD() {
+     const r = G.run, h = G.hero, c = G.country;
+-    if (G.country.key === 'korea' && G.skillFlash > 0) { ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(0, 0, VW, VH); }   // 스킬 쓰는 순간 화면 번쩍 0.06초
++    if (h.country.key === 'korea' && G.skillFlash > 0) { ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(0, 0, VW, VH); }   // 스킬 쓰는 순간 화면 번쩍 0.06초
+     const x0 = hudX();   // 안전 영역 안 (QA M15)
+     UI.rr(x0 - 8, VH * .04, 236, 64, 10, 'rgba(10,11,15,.55)');
+     const low = h.hp / h.maxHp <= .25;
+@@ -6791,7 +6817,7 @@
+     UI.txt(UI.money(c, r.money), x0, VH * .17 + 2, 18, COL.glow, 'left', 800);
+     // 남은 스킬(한 판 5번) · 무적(라운드마다 2번)
+     { const sy = VH * .17 + 2, ic = (n, x) => {   // 1번 ×5 · 2번 ×5 · 무적 ×2
+-        const im = UI.img['skill/icon-' + skillOf(c, n).type]; ctx.globalAlpha = sLeft(n) > 0 ? 1 : .4;
++        const im = UI.img['skill/icon-' + skillOf(h.country, n).type]; ctx.globalAlpha = sLeft(n) > 0 ? 1 : .4;
+         if (im && im.naturalWidth) ctx.drawImage(im, x, sy - 10, 20, 20); else UI.I.bolt(x + 10, sy, 16, COL.gold);
+         UI.txt(n + '', x - 2, sy + 7, 8, COL.gold, 'center', 900); UI.txt('×' + sLeft(n), x + 22, sy, 13, COL.fg, 'left', 800); };
+       ic(1, x0 + 96); if (!BAL.SKILL_SHARED) ic(2, x0 + 142);
+@@ -6848,8 +6874,8 @@
+   }
+ 
+   // 장수 머리 위 화면 좌표
+-  function heroHead() {
+-    const h = G.hero, fb = fieldBox; if (!h) return { x: VW / 2, y: VH * .3 };
++  function heroHead(h = G.hero) {
++    const fb = fieldBox; if (!h) return { x: VW / 2, y: VH * .3 };
+     const turtle = turtlePose(h);
+     const ride = turtle?.riding ? turtle : h.skillBattery?.mount() || heroBodyRide(h);
+     const p = R3D.proj(ride?.riderX ?? h.x, ride?.y ?? h.y);
+@@ -6857,9 +6883,9 @@
+     return { x: fb.x + p.x * fb.s, y: fb.y + (p.y - (70 * heroScale() + lift) * p.s) * fb.s };
+   }
+   let shoutBox = null;
+-  function drawInvTimer() {   // 무적 남은 초: 머리 위 16px, 0.1초 단위, 굵게 11px 흰색 + 어두운 띠 28×13 · 0.4초부터 빨강 + 두근 (style-guide C안)
+-    const h = G.hero; if (!h || !(h.boostT > 0) || h.dead) return;
+-    const hd = heroHead(), red = h.boostT <= .5, p = red && !reduceMotion ? 1 + .25 * Math.abs(Math.sin(h.boostT * Math.PI * 5)) : 1;
++  function drawInvTimer(h = G.hero) {   // 무적 남은 초: 머리 위 16px, 0.1초 단위, 굵게 11px 흰색 + 어두운 띠 28×13 · 0.4초부터 빨강 + 두근 (style-guide C안)
++    if (!h || !(h.boostT > 0) || h.dead) return;
++    const hd = heroHead(h), red = h.boostT <= .5, p = red && !reduceMotion ? 1 + .25 * Math.abs(Math.sin(h.boostT * Math.PI * 5)) : 1;
+     let y = hd.y - 16 * heroScale();
+     if (shoutBox && hd.x > shoutBox.x0 - 20 && hd.x < shoutBox.x1 + 20 && y + 7 > shoutBox.y0 && y - 7 < shoutBox.y1) y = shoutBox.y1 + 12;   // 외침 말풍선과 겹치면 그 아래로
+     ctx.save(); ctx.translate(hd.x, y); ctx.scale(p, p); UI.rr(-14, -6.5, 28, 13, 4, 'rgba(10,11,15,.62)'); UI.txt((Math.ceil(h.boostT * 10) / 10).toFixed(1), 0, .5, 11, red ? '#FF6B6B' : '#FFFFFF', 'center', 900); ctx.restore();
