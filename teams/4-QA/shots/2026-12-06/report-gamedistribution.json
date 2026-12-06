@@ -1,0 +1,47 @@
+{
+  "date": "2026-12-06T05:08:18.943Z",
+  "site": "gamedistribution",
+  "url": "/gamedistribution/",
+  "views": [
+    {
+      "view": "P-phone-portrait",
+      "size": "390x700",
+      "loadMs": 450,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "sdkNoise": 10,
+      "horizontalScroll": false,
+      "screenshot": "gamedistribution-P-phone-portrait.png"
+    },
+    {
+      "view": "L-phone-landscape",
+      "size": "700x390",
+      "loadMs": 394,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "sdkNoise": 10,
+      "horizontalScroll": false,
+      "screenshot": "gamedistribution-L-phone-landscape.png"
+    },
+    {
+      "view": "L2-design-844",
+      "size": "844x390",
+      "loadMs": 341,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "sdkNoise": 10,
+      "horizontalScroll": false,
+      "screenshot": "gamedistribution-L2-design-844.png"
+    },
+    {
+      "view": "D-pc",
+      "size": "1280x720",
+      "loadMs": 386,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "sdkNoise": 10,
+      "horizontalScroll": false,
+      "screenshot": "gamedistribution-D-pc.png"
+    }
+  ]
+}

@@ -4,13 +4,18 @@ QA는 게임 코드를 고치지 않아요. 점검 도구는 여기에만 둬요
 
 ## smoke.js — 화면 캡처·콘솔 에러 (1단계)
 ```bash
-NODE_PATH=$(npm root -g) node teams/4-QA/tools/smoke.js [사이트=web] [대기초=6]
+NODE_PATH=$(npm root -g) node teams/4-QA/tools/smoke.js [사이트=web|all] [대기초=6]
 ```
 - 개발 서버(`tools/server.js`)를 빈 포트로 잠깐 띄워 `/<사이트>/`를 열어요.
-- 폰 세로 390×700 · 폰 가로 700×390 · PC 1280×720 세 화면을 캡처해요.
+- 폰 세로 390×700 · 폰 가로 700×390 · **디자인 기준 844×390** · PC 1280×720 네 화면을 캡처해요. `all`이면 web·poki·crazygames·gamedistribution 4곳.
+- 사이트 SDK가 localhost에서 내는 에러(COOP·browsingTopics·광고 요청 실패)는 따로 세요. 개발팀 `tools/smoke.js`와 같은 기준이에요.
+- 캡처가 한 번에 10MB가 넘을 수 있어요. **커밋은 web 캡처 + report json만** 하고 다른 사이트 png는 지워요.
 - 콘솔 에러, 실패한 요청(404 등), 가로 스크롤을 세요. 하나라도 있으면 종료 코드 1이에요.
 - 결과: `teams/4-QA/shots/<날짜>/<사이트>-<화면>.png`, `report-<사이트>.json`
 - Playwright는 컨테이너에 이미 있어요. 다시 설치하지 않아요.
+
+## 개발팀 smoke 같이 돌리기
+`npm run smoke` (개발팀 도구, 타이틀 → 전투 시작까지). QA는 고치지 않고 결과만 봐요.
 
 ## 다음 단계 (개발 대전 빌드 나오면)
 - `duel.js`: 브라우저 2~6개로 빠른 대전·친구 방 접속, 두 화면 상태 비교(checklist §4)
