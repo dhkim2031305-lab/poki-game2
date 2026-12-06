@@ -1,0 +1,1 @@
+[pillar.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-map1/pillar.png)에 돌기둥의 파손 4단계를 2×2 이미지로 생성해 저장했습니다. 크기는 **1024×1024 px**, 배경은 **투명**입니다. 같은 내용을 [result-pillar.md](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-map1/result-pillar.md)에 기록했습니다.
