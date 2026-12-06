@@ -1,0 +1,279 @@
+{
+  "_": "EDDIE-48 기본 공격 다양화 (2026-12-02, 사용자 EDDIE-4 코멘트 3개: 무기 가리지 않기 · 장수마다 다른 3타 · 원거리 검기만 아님). 디자인 추천안. 피해·사거리·간격은 기획 그대로. hits = 1타·2타·3타(마무리), ranged = 원거리 종류. 동작 이름표는 HIT, 원거리 이름표는 RANGED. | 2026-12-03 EDDIE-73: korea 추가(디자인 추천안 — 내려베기 → 가로베기 → 돌진 찌르기 / 활, 사용자 승인 대기), 공격 자세는 attack/<나라>.webp(옆) + <나라>-down.webp(정면) + <나라>-up.webp(뒷모습), 칸 512(한국·미국 시범). | 2026-12-05 사용자 \"추천대로\": 한국 3타 확정. 나머지 나라 3방향 공격 자세(칸 512) 차례대로 넣는 중(r64).",
+  "HIT": {
+    "down": "내려베기",
+    "up": "올려베기",
+    "side": "가로베기",
+    "back": "되베기",
+    "thrust": "찌르기",
+    "double": "두 번 찌르기",
+    "rapid": "연속 찌르기",
+    "lunge": "돌진 찌르기",
+    "spin": "돌려베기",
+    "sweep": "크게 휘두르기",
+    "smash": "내리찍기",
+    "leap": "뛰어 내려찍기",
+    "bash": "방패 밀치기",
+    "cross": "X자 베기",
+    "draw": "발도 일섬",
+    "hook": "갈고리 당겨베기",
+    "bayonet": "총검 내려찍기",
+    "butt": "개머리판 올려치기",
+    "pointblank": "근접 사격"
+  },
+  "RANGED": {
+    "wave": "검기(초승달 칼바람)",
+    "fan": "부채꼴 검기 3갈래",
+    "disc": "회전 칼바람(원반)",
+    "orb": "원소 구슬",
+    "orb3": "원소 구슬 3연발",
+    "beam": "빛 찌르기(곧은 빛줄기)",
+    "throw": "무기 던지기(돌아옴)",
+    "quake": "바닥 충격파",
+    "bullet": "총알",
+    "sling": "투석",
+    "arrow": "활(각궁)"
+  },
+  "heroes": {
+    "luxembourg": {
+      "hits": [
+        "down",
+        "up",
+        "spin"
+      ],
+      "ranged": "wave"
+    },
+    "ireland": {
+      "hits": [
+        "side",
+        "back",
+        "leap"
+      ],
+      "ranged": "throw"
+    },
+    "switzerland": {
+      "hits": [
+        "thrust",
+        "hook",
+        "smash"
+      ],
+      "ranged": "beam"
+    },
+    "usa": {
+      "hits": [
+        "bayonet",
+        "thrust",
+        "pointblank"
+      ],
+      "ranged": "bullet"
+    },
+    "netherlands": {
+      "hits": [
+        "thrust",
+        "double",
+        "lunge"
+      ],
+      "ranged": "orb3"
+    },
+    "denmark": {
+      "hits": [
+        "bash",
+        "side",
+        "smash"
+      ],
+      "ranged": "throw"
+    },
+    "austria": {
+      "hits": [
+        "side",
+        "up",
+        "cross"
+      ],
+      "ranged": "wave"
+    },
+    "australia": {
+      "hits": [
+        "side",
+        "spin",
+        "cross"
+      ],
+      "ranged": "throw"
+    },
+    "germany": {
+      "hits": [
+        "sweep",
+        "spin",
+        "leap"
+      ],
+      "ranged": "quake"
+    },
+    "sweden": {
+      "hits": [
+        "thrust",
+        "down",
+        "lunge"
+      ],
+      "ranged": "fan"
+    },
+    "canada": {
+      "hits": [
+        "smash",
+        "back",
+        "spin"
+      ],
+      "ranged": "throw"
+    },
+    "finland": {
+      "hits": [
+        "thrust",
+        "butt",
+        "pointblank"
+      ],
+      "ranged": "bullet"
+    },
+    "france": {
+      "hits": [
+        "up",
+        "down",
+        "lunge"
+      ],
+      "ranged": "wave"
+    },
+    "italy": {
+      "hits": [
+        "bash",
+        "thrust",
+        "rapid"
+      ],
+      "ranged": "orb"
+    },
+    "spain": {
+      "hits": [
+        "side",
+        "back",
+        "cross"
+      ],
+      "ranged": "fan"
+    },
+    "czechia": {
+      "hits": [
+        "sweep",
+        "bash",
+        "smash"
+      ],
+      "ranged": "quake"
+    },
+    "israel": {
+      "hits": [
+        "down",
+        "side",
+        "lunge"
+      ],
+      "ranged": "sling"
+    },
+    "lithuania": {
+      "hits": [
+        "thrust",
+        "spin",
+        "lunge"
+      ],
+      "ranged": "throw"
+    },
+    "newzealand": {
+      "hits": [
+        "sweep",
+        "thrust",
+        "double"
+      ],
+      "ranged": "throw"
+    },
+    "japan": {
+      "hits": [
+        "draw",
+        "up",
+        "cross"
+      ],
+      "ranged": "wave"
+    },
+    "portugal": {
+      "hits": [
+        "rapid",
+        "side",
+        "lunge"
+      ],
+      "ranged": "beam"
+    },
+    "poland": {
+      "hits": [
+        "thrust",
+        "sweep",
+        "lunge"
+      ],
+      "ranged": "throw"
+    },
+    "hungary": {
+      "hits": [
+        "side",
+        "back",
+        "spin"
+      ],
+      "ranged": "disc"
+    },
+    "slovakia": {
+      "hits": [
+        "smash",
+        "side",
+        "leap"
+      ],
+      "ranged": "throw"
+    },
+    "greece": {
+      "hits": [
+        "bash",
+        "thrust",
+        "lunge"
+      ],
+      "ranged": "throw"
+    },
+    "turkiye": {
+      "hits": [
+        "up",
+        "spin",
+        "cross"
+      ],
+      "ranged": "disc"
+    },
+    "chile": {
+      "hits": [
+        "down",
+        "spin",
+        "lunge"
+      ],
+      "ranged": "orb"
+    },
+    "mexico": {
+      "hits": [
+        "side",
+        "up",
+        "leap"
+      ],
+      "ranged": "fan"
+    },
+    "colombia": {
+      "hits": [
+        "thrust",
+        "side",
+        "spin"
+      ],
+      "ranged": "disc"
+    },
+    "korea": {
+      "hits": [
+        "down",
+        "side",
+        "lunge"
+      ],
+      "ranged": "arrow"
+    }
+  }
+}

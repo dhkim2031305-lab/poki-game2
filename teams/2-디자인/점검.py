@@ -22,13 +22,13 @@ FILE_LIMIT = 1500
 
 # 폴더: (칸 높이, 가로 칸 수 또는 None, 고정 크기 또는 None)
 SPECS = {
-    'dir': (192, 5, None),
-    'walk': (192, 10, None),
-    'pose': (192, 12, None),
+    'dir': (384, 5, None),
+    'walk': (384, 10, None),
+    'pose': (384, 12, None),
     'weapon': (None, None, (288, 240)),
     'skill/u': (None, None, (256, 256)),
     'skill/prop': (192, None, None),
-    'attack': (256, 6, None),      # 기본 공격 몸 6칸 옆모습 (EDD2 아티팩트 가져오기)
+    'attack': (512, 6, None),      # 기본 공격 몸 6칸 × 옆·아래·위 (게임 1 EDDIE-73, 2026-12-06 동기화)
     'skill/prep': (256, 6, None),  # 준비 그림 (기 모으기·바닥 예고)
     'fx/melee': (256, 6, None),    # 근거리 연타 궤적
     'struct': (256, 4, None),      # 구조물 4단계 (EDD2-31)
