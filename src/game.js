@@ -588,10 +588,11 @@
     r.itemSkills = [0, 0, 0];
     r.itemMods = { atk: 1, cooldown: 1, size: 1, reach: 1, move: 1, pierce: 0, split: 0 };
     G.hero = {
-      team: 'A',
+      team: 'A', ctrl: 'local', cmd: newCmd(),
       x: FIELD.W / 2, y: FIELD.H / 2 + 30, r: 14 * ACTOR_SCALE, hp: st.hp, maxHp: st.hp, dir: { x: 1, y: 0 }, moving: false, walkT: 0,
       inv: 0, skillT: 0, dash: null, barrage: null, meleeCd: 0, rangedCd: 0, atkT: 0, dead: false, deadT: 0, hitT: 0,
     };
+    G.fighters = [G.hero];   // 대전에서는 여기에 장수 여럿
     G.aliens = []; G.shots = []; G.eshots = []; G.items = []; G.fx = []; G.parts = []; G.zones = []; G.marks = []; G.timers = []; G.ents = [];
     G.msgs = G.msgs.filter(m => m.keep);
     G.msgs.push({ text: t_('ui.03', { n: r.round }), t: 1.4, big: true });
@@ -637,6 +638,8 @@
   }
 
   // ---------- 입력 ----------
+  function newCmd() { return { mx: 0, my: 0, melee: false, ranged: false, aimX: null, aimY: null, acts: [] }; }   // 조종 명령 한 칸 (사람·AI·온라인 모두 같은 모양)
+  let localActs = [];
   const keys = new Set();
   const input = { mx: 0, my: 0, melee: false, ranged: false, mMelee: false, mRanged: false };
   const mouse = { on: false, x: 0, y: 0, gx: 0, gy: 0 };   // x·y = 조준(가슴 높이) · gx·gy = 커서가 가리키는 바닥 점 (스킬 자리, GDD 0-17)
@@ -715,7 +718,7 @@
       const b = B[k];
       if (Math.abs(p.x - b.x) < b.r + 4 && Math.abs(p.y - b.y) < b.r + 4) {
         if (k === 'skill' || k === 'skill2') { const n = k === 'skill' ? 1 : 2; if (sLeft(n) > 0 && !aim && !(n === 2 && G.hero?.skillBattery?.firing())) aim = { n, id: e.pointerId, b, drag: false, cancel: false, left: false, t: null, t0: e.timeStamp / 1000, p0: { x: p.x, y: p.y }, dp: { x: 0, y: 0 } }; }   // 끌어서 자리 고르기 (GDD 0-17)
-        else if (k === 'invuln') useInvuln();
+        else if (k === 'invuln') localActs.push({ k: 'invuln' });
         else if (!normalAttackLocked() && mArrow.id == null) { mArrow.id = e.pointerId; mArrow.x0 = p.x; mArrow.y0 = p.y; mArrow.dir = null; held.melee.add(e.pointerId); input.melee = true; buf.melee = 0.1; }
         return;
       }
@@ -737,6 +740,7 @@
   function lockNormalAttacks(dur) {
     const h = G.hero;
     h.attackLock = Math.max(h.attackLock || 0, dur + ATTACK_BACK);
+    if (h.ctrl !== 'local') return;
     keys.delete('KeyJ'); keys.delete('KeyK');
     held.melee.clear(); held.ranged.clear(); input.melee = input.ranged = false;
     mArrow.id = null; mArrow.dir = null; rstick.id = null; rstick.x = rstick.y = 0;
@@ -744,8 +748,8 @@
   }
   function pressBtn(bit, now) {
     const other = bit === 1 ? 2 : 1, prevDown = MC.down[other]; MC.down[bit] = now;
-    if (now - prevDown <= M_SIM) { MC.pend = null; MC.mute |= 3; MC.last[1] = MC.last[2] = MC.down[1] = MC.down[2] = -9; useInvuln(); return; }
-    if (now - MC.last[bit] <= M_DBL) { MC.last[bit] = -9; MC.mute |= bit; if (MC.pend && MC.pend.bit === bit) MC.pend = null; useSkill(bit === 2 ? 1 : 2, cursorTarget()); return; }
+    if (now - prevDown <= M_SIM) { MC.pend = null; MC.mute |= 3; MC.last[1] = MC.last[2] = MC.down[1] = MC.down[2] = -9; localActs.push({ k: 'invuln' }); return; }
+    if (now - MC.last[bit] <= M_DBL) { MC.last[bit] = -9; MC.mute |= bit; if (MC.pend && MC.pend.bit === bit) MC.pend = null; localActs.push({ k: 'skill', n: bit === 2 ? 1 : 2, target: cursorTarget() }); return; }
     MC.last[bit] = now;
     if (normalAttackLocked()) { MC.mute |= bit; return; }
     MC.pend = { bit, t: now };
@@ -822,7 +826,7 @@
       if (tap && !tp.moved && e.timeStamp / 1000 - tp.t < TAP_T && G.scene === 'play' && !G.paused && G.hero) { const f = FIELD.floor, q = toGround(toV(e)); moveTo = { x: clamp(q.x, f.x0 + 12, f.x1 - 12), y: clamp(q.y, f.y0 + 22, f.y1), t0: G.t, stuck: 0 }; }   // 외계인 위를 톡해도 그냥 그 자리로 (GDD 0-19, 자동 공격 없음)
     }
     if (mArrow.id === e.pointerId) { mArrow.id = null; mArrow.dir = null; }
-    if (aim && aim.id === e.pointerId) { const a = aim; aim = null; if (tap && G.scene === 'play' && !G.paused) { if (!a.drag) useSkill(a.n); else if (!a.cancel) useSkill(a.n, Math.hypot(a.dp.x, a.dp.y) > 10 ? a.t : undefined); } }   // 톡 = 가까운 외계인 · 끌어서 놓기 = 그 자리 · 취소 원에서 놓기 = 안 씀(횟수 그대로)
+    if (aim && aim.id === e.pointerId) { const a = aim; aim = null; if (tap && G.scene === 'play' && !G.paused) { if (!a.drag || !a.cancel) localActs.push({ k: 'skill', n: a.n, target: a.drag && Math.hypot(a.dp.x, a.dp.y) > 10 ? a.t : undefined }); } }   // 톡 = 가까운 외계인 · 끌어서 놓기 = 그 자리 · 취소 원에서 놓기 = 안 씀(횟수 그대로)
     for (const k of ['melee', 'ranged']) { held[k].delete(e.pointerId); input[k] = held[k].size > 0; }
   };
   cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') mouse.on = false; });
@@ -831,6 +835,7 @@
   cv.addEventListener('lostpointercapture', e => release(e, false));
   // 모든 입력 풀기 (광고 앞뒤, 창을 벗어날 때, 화면을 돌릴 때)
   function clearInput() {
+    localActs.length = 0;
     MC.b = MC.mute = 0; MC.pend = null;
     MC.last[1] = MC.last[2] = MC.down[1] = MC.down[2] = -9;
     buf.melee = buf.ranged = 0;
@@ -943,7 +948,7 @@
     const ok = e.code === 'Enter' || e.code === 'Space';
     // 한 번 누른 키가 다음 화면까지 이어서 눌리지 않게 화면마다 하나만 처리해요
     if (G.scene === 'play') {   // [제안] L = 1번 스킬 · ; = 2번 스킬 · Space = 무적 (ESC·P = 일시정지)
-      if (!G.paused) { if (e.code === 'KeyL') useSkill(1, cursorTarget()); if (e.code === 'Semicolon') useSkill(2, cursorTarget()); if (e.code === 'Space') useInvuln(); }
+      if (!G.paused) { if (e.code === 'KeyL') localActs.push({ k: 'skill', n: 1, target: cursorTarget() }); if (e.code === 'Semicolon') localActs.push({ k: 'skill', n: 2, target: cursorTarget() }); if (e.code === 'Space') localActs.push({ k: 'invuln' }); }
       if (e.code === 'KeyJ') buf.melee = 0.1; if (e.code === 'KeyK') buf.ranged = 0.1;
     }
     else if (G.scene === 'title') { if (ok) action('start'); }
@@ -971,6 +976,20 @@
     if (input.mx || input.my) moveTo = null;   // 조이스틱·키를 쓰면 톡 이동 취소
     else if (moveTo && G.hero) { const dx = moveTo.x - G.hero.x, dy = moveTo.y - G.hero.y, d = Math.hypot(dx, dy); if (d < 6) moveTo = null; else { input.mx = dx / d; input.my = dy / d; } }   // 도착하면 멈춰요
   }
+
+  function readLocalCmd(h, frozen) {
+    const cmd = h.cmd;
+    cmd.aimX = mouse.on ? mouse.gx : null; cmd.aimY = mouse.on ? mouse.gy : null;
+    cmd.acts = localActs; localActs = [];
+    if (frozen) return;
+    readMove();
+    cmd.mx = input.mx; cmd.my = input.my;
+    const stickOn = rstick.id != null && Math.hypot(rstick.x, rstick.y) > .3 && !arrowHeld();   // 화살표를 누르는 동안 손잡이 자동 쏘기 멈춤
+    cmd.melee = input.melee || input.mMelee || keys.has('KeyJ') || buf.melee > 0;
+    cmd.ranged = input.ranged || input.mRanged || keys.has('KeyK') || buf.ranged > 0 || stickOn;
+  }
+  const hasCmdAim = h => h.cmd.aimX != null && h.cmd.aimY != null;
+  const localStick = h => h.ctrl === 'local' && rstick.id != null && Math.hypot(rstick.x, rstick.y) > .3;
 
   function setPause(p) {
     if (G.scene !== 'play') return;
@@ -1086,8 +1105,8 @@
   function melee() {
     const h = G.hero;
     const { riderX: x = h.x, riderY: y = h.y } = h.skillBattery?.mount() ?? {};
-    const near = mouse.on || (mArrow.id != null && mArrow.dir) ? null : aimAt(Math.PI, x, y);  // 폰·키보드: 가까운 적 쪽으로 몸을 돌려 쳐요 (마우스는 커서 쪽)
-    if (mArrow.id != null && mArrow.dir) h.dir = { x: mArrow.dir.x, y: mArrow.dir.y };   // 폰 → 치기 화살표를 끌면 끈 방향 (GDD 0-18)
+    const near = hasCmdAim(h) || (h.ctrl === 'local' && mArrow.id != null && mArrow.dir) ? null : aimAt(Math.PI, x, y);  // 폰·키보드: 가까운 적 쪽으로 몸을 돌려 쳐요 (마우스는 커서 쪽)
+    if (h.ctrl === 'local' && mArrow.id != null && mArrow.dir) h.dir = { x: mArrow.dir.x, y: mArrow.dir.y };   // 폰 → 치기 화살표를 끌면 끈 방향 (GDD 0-18)
     if (near && Math.hypot(near.x - x, near.y - y) < meleeRange() + 40) { const d = Math.hypot(near.x - x, near.y - y) || 1; h.dir = { x: (near.x - x) / d, y: (near.y - y) / d }; }
     h.meleeCd = BAL.MELEE_CD / atkSpd(); h.atkT = 0;
     // 휘두르기 3단계: 예비동작 0.07 → 스윙 0.09 → 마무리 0.12 (피해는 스윙이 시작될 때)
@@ -1172,9 +1191,9 @@
 
   function ranged() {
     const h = G.hero, st = G.run.st;
-    const sOn = rstick.id != null && Math.hypot(rstick.x, rstick.y) > .3;   // 폰 손잡이: 민 방향 그대로
+    const sOn = localStick(h);   // 폰 손잡이: 민 방향 그대로
     const { riderX: x = h.x, riderY: y = h.y } = h.skillBattery?.mount() ?? {};
-    const tgt = mouse.on || sOn ? null : aimAt(Math.PI * 75 / 180, x, y);
+    const tgt = hasCmdAim(h) || sOn ? null : aimAt(Math.PI * 75 / 180, x, y);
     let dx = h.dir.x, dy = h.dir.y;
     if (sOn) { const l = Math.hypot(rstick.x, rstick.y); dx = rstick.x / l; dy = rstick.y / l; if (Math.abs(dx) > .2) h.dir = { x: dx, y: dy }; }
     if (tgt) { const d = Math.hypot(tgt.x - x, tgt.y - y) || 1; dx = (tgt.x - x) / d; dy = (tgt.y - y) / d; if (Math.abs(dx) > .2) h.dir = { x: dx, y: dy }; }
@@ -2042,14 +2061,14 @@
       syncAim() {
         this.x = h.x + offsetX;
         this.y = h.y + offsetY;
-        const stick = rstick.id != null && Math.hypot(rstick.x, rstick.y) > .3;
-        const dx = stick ? rstick.x : mouse.on ? mouse.gx - this.x : 0;
-        const dy = stick ? rstick.y : mouse.on ? mouse.gy - this.y : 0;
+        const stick = localStick(h), aimed = hasCmdAim(h);
+        const dx = stick ? rstick.x : aimed ? h.cmd.aimX - this.x : 0;
+        const dy = stick ? rstick.y : aimed ? h.cmd.aimY - this.y : 0;
         const length = Math.hypot(dx, dy);
         if (length) this.aimDir = { x: dx / length, y: dy / length };
         // 거리: PC = 커서 자리 그대로, 폰 = 오른쪽 조이스틱을 민 만큼 (손 떼면 마지막 자리) · 최대 CANNON.AIM_MAX
         if (stick) this.aimDist = CANNON.AIM_MIN + (CANNON.AIM_MAX - CANNON.AIM_MIN) * clamp((Math.hypot(rstick.x, rstick.y) - .3) / .65, 0, 1);
-        else if (mouse.on && length) this.aimDist = clamp(length, CANNON.AIM_MIN, CANNON.AIM_MAX);
+        else if (aimed && length) this.aimDist = clamp(length, CANNON.AIM_MIN, CANNON.AIM_MAX);
         this.angle = Math.atan2(this.aimDir.y, this.aimDir.x);
         h.dir = this.aimDir;
       },
@@ -2481,9 +2500,9 @@
   function turkiyeBlades(h, dmg) {
     const { SPREAD, WIDTH, RANGE: reach } = TURKIYE1;
     const { x, y } = h;
-    const stick = rstick.id != null && Math.hypot(rstick.x, rstick.y) > .3;
-    const dx = stick ? rstick.x : mouse.on ? mouse.gx - x : 0;
-    const dy = stick ? rstick.y : mouse.on ? mouse.gy - y : 0;
+    const stick = localStick(h), aimed = hasCmdAim(h);
+    const dx = stick ? rstick.x : aimed ? h.cmd.aimX - x : 0;
+    const dy = stick ? rstick.y : aimed ? h.cmd.aimY - y : 0;
     const angle = dx || dy ? Math.atan2(dy, dx) : Math.atan2(h.dir.y, h.dir.x);
     const rays = [-SPREAD, 0, SPREAD].map(offset => {
       const a = angle + offset * D2R;
@@ -2670,7 +2689,7 @@
     const r = G.run, h = G.hero, f = FIELD.floor;
     if (n === 2 && h?.skillBattery?.firing()) return;   // 탑승 공격 중에는 2번을 쓸 수 없어요.
     if (G.scene !== 'play' || G.paused || !r || sLeft(n) <= 0 || h.dead) return;
-    const tg = target || autoTarget();
+    const tg = target || (h.ctrl !== 'local' && hasCmdAim(h) ? { x: h.cmd.aimX, y: h.cmd.aimY } : autoTarget());
     if (skillCasting(h)) {
       h.queuedSkill = { n, target: { x: tg.x, y: tg.y, pc: tg.pc }, expires: performance.now() + 600 };
       return;
@@ -5435,31 +5454,39 @@
   const inFloor = a => { const f = FIELD.floor; return a.x > f.x0 + 4 && a.x < f.x1 - 4 && a.y > f.y0 + 4 && a.y < f.y1 - 4; };
 
   // ---------- 업데이트 ----------
-  function updatePlay(dt) {
+  function updatePlay(dt, frozen = false) {
     const r = G.run, h = G.hero, f = FIELD.floor;
     if (h.dead) {
       h.deadT += dt;
       if (h.deadT > 0.9) showResult('fail');
       return;
     }
-    r.roundT += dt;
     // 장수
-    readMove();
-    h.moving = !!(input.mx || input.my);
+    if (h.ctrl === 'local') readLocalCmd(h, frozen);
+    const cmd = h.cmd, acts = cmd.acts;
+    cmd.acts = [];
+    for (const a of acts) {
+      if (a.k === 'skill') useSkill(a.n, a.target);
+      else if (a.k === 'invuln') useInvuln();
+    }
+    if (frozen) return;
+    r.roundT += dt;
+    h.moving = !!(cmd.mx || cmd.my);
     if (h.moving && !h.dash && !h.spinMove && h.cast?.k !== 'turtle' && h.cast?.k !== 'cannon') {
-      const spd = r.st.speed * heroSpd(), hx0 = h.x, hy0 = h.y; h.x += input.mx * spd * dt; h.y += input.my * spd * dt; h.walkT += dt;
-      const d = Math.hypot(input.mx, input.my); h.dir = { x: input.mx / d, y: input.my / d };
+      const spd = r.st.speed * heroSpd(), hx0 = h.x, hy0 = h.y; h.x += cmd.mx * spd * dt; h.y += cmd.my * spd * dt; h.walkT += dt;
+      const d = Math.hypot(cmd.mx, cmd.my); h.dir = { x: cmd.mx / d, y: cmd.my / d };
       h.x = clamp(h.x, f.x0 + 12, f.x1 - 12); h.y = clamp(h.y, f.y0 + 22, f.y1);
-      if (moveTo) { if (Math.hypot(h.x - hx0, h.y - hy0) < spd * dt * .2) { if ((moveTo.stuck += dt) > .15) moveTo = null; } else moveTo.stuck = 0; }   // 벽에 막히면 멈춰요
+      if (h.ctrl === 'local' && moveTo) { if (Math.hypot(h.x - hx0, h.y - hy0) < spd * dt * .2) { if ((moveTo.stuck += dt) > .15) moveTo = null; } else moveTo.stuck = 0; }   // 벽에 막히면 멈춰요
     }
     h.x = clamp(h.x, f.x0 + 12, f.x1 - 12); h.y = clamp(h.y, f.y0 + 22, f.y1);
-    if (rstick.id != null && Math.hypot(rstick.x, rstick.y) > .3) { const l = Math.hypot(rstick.x, rstick.y); h.dir = { x: rstick.x / l, y: rstick.y / l }; }   // 오른쪽 손잡이를 밀면 조준 쪽을 봐요
+    if (localStick(h)) { const l = Math.hypot(rstick.x, rstick.y); h.dir = { x: rstick.x / l, y: rstick.y / l }; }   // 오른쪽 손잡이를 밀면 조준 쪽을 봐요
     if (h.rangedT > 0) h.rangedT -= dt;
     updateThrow(h, dt); updateBow(h, dt); if (h.handEmpty && !h.throwM && (h.rangedCd <= 0 || h.swing)) h.handEmpty = false;   // 쿨타임이 끝나면 무기가 다시 손에
     // 마우스로 하면 몸이 커서 쪽을 봐요 (폰·키보드만 쓰면 가는 방향)
-    if (mouse.on) {
+    if (hasCmdAim(h)) {
       const { riderX: x = h.x, riderY: y = h.y } = h.skillBattery?.mount() ?? {};
-      const dx = mouse.x - x, dy = mouse.y - (y - 24), d = Math.hypot(dx, dy);
+      const ay = h.ctrl === 'local' && mouse.y !== mouse.gy ? cmd.aimY - 24 : cmd.aimY;
+      const dx = cmd.aimX - x, dy = ay - (h.ctrl === 'local' ? y - 24 : y), d = Math.hypot(dx, dy);
       if (d > 6) h.dir = { x: dx / d, y: dy / d };
     }
     h.inv = Math.max(0, h.inv - dt); h.skillT = Math.max(0, h.skillT - dt); h.boostT = Math.max(0, (h.boostT || 0) - dt); h.atkT = Math.max(0, h.atkT - dt); h.hitT = Math.max(0, h.hitT - dt);
@@ -5469,14 +5496,13 @@
       if (!h.swing.hit && h.swing.t >= SWING.wind + SWING.strike * wp().hitK) { h.swing.hit = true; meleeStrike(); }
       if (h.swing.t >= SWING.wind + SWING.strike + SWING.follow) h.swing = null;
     }
-    if (aim && !aim.drag && performance.now() / 1000 - aim.t0 >= AIM_HOLD) { aim.drag = true; aim.t = aimPoint(aim); }   // 0.2초 꾹 누르면 조준 모드
-    const stickOn = rstick.id != null && Math.hypot(rstick.x, rstick.y) > .3 && !arrowHeld();   // 손잡이를 밀면 계속 쏘기, 화살표를 누르는 동안은 멈춤 (GDD 0-18)
-    const mel = input.melee || input.mMelee || keys.has('KeyJ') || buf.melee > 0, rng = input.ranged || input.mRanged || keys.has('KeyK') || buf.ranged > 0 || stickOn;
+    if (h.ctrl === 'local' && aim && !aim.drag && performance.now() / 1000 - aim.t0 >= AIM_HOLD) { aim.drag = true; aim.t = aimPoint(aim); }   // 0.2초 꾹 누르면 조준 모드
+    const { melee: mel, ranged: rng } = cmd;
     const bat = h.skillBattery?.mount() ? h.skillBattery : null;
     if (bat) bat.syncAim();
     if (!normalAttackLocked()) {
-      if (bat) { if ((mel || rng) && h.meleeCd <= 0) { bat.basicShot(G.run.st.melee * atkMul()); h.meleeCd = BAL.MELEE_CD / atkSpd(); buf.melee = buf.ranged = 0; } }
-      else if (mel && h.meleeCd <= 0) { melee(); buf.melee = 0; } else if (rng && h.rangedCd <= 0) { ranged(); buf.ranged = 0; }
+      if (bat) { if ((mel || rng) && h.meleeCd <= 0) { bat.basicShot(G.run.st.melee * atkMul()); h.meleeCd = BAL.MELEE_CD / atkSpd(); if (h.ctrl === 'local') buf.melee = buf.ranged = 0; } }
+      else if (mel && h.meleeCd <= 0) { melee(); if (h.ctrl === 'local') buf.melee = 0; } else if (rng && h.rangedCd <= 0) { ranged(); if (h.ctrl === 'local') buf.ranged = 0; }
     } else h.attackLock = Math.max(0, h.attackLock - dt);
     updateSkills(dt);
     useQueuedSkill(h);
@@ -5790,9 +5816,11 @@
     if (G.scene === 'play') {
       if (G.paused) return;
       if (G.hero.dead) { updatePlay(dt); return; }
-      buf.melee = Math.max(0, buf.melee - dt); buf.ranged = Math.max(0, buf.ranged - dt);
-      mousePending();
-      if (G.hitstop > 0) { G.hitstop -= dt; return; }
+      if (G.hero.ctrl === 'local') {
+        buf.melee = Math.max(0, buf.melee - dt); buf.ranged = Math.max(0, buf.ranged - dt);
+        mousePending();
+      }
+      if (G.hitstop > 0) { G.hitstop -= dt; updatePlay(dt, true); return; }
       if (G.run && !G.hold && G.run.clearT < 0) G.run.playT = (G.run.playT || 0) + dt;   // 실제 전투 시간만 세요
       const slowDt = reduceMotion ? 0 : Math.min(dt, G.koreaSlow || 0);
       G.koreaSlow = Math.max(0, (G.koreaSlow || 0) - dt);
