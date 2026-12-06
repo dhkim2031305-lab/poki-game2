@@ -1,0 +1,13 @@
+# 개발팀 실제 플레이 점검 스크립트 (헤드리스 크롬)
+
+먼저 `npm run dev`(localhost:8080)를 켜고, **스크린샷이 저장소에 안 생기게 scratchpad 같은 다른 폴더에서** 실행해요.
+
+| 파일 | 하는 일 | 예 |
+|---|---|---|
+| `duel.js` | 장수 골라 AI와 한 경기 끝까지(조준·치기·쏘기·스킬), 라운드별 체력·스킬·AI 대시 기록, 콘솔 에러 | `node duel.js korea out 200` |
+| `skilldmg.js` | 멈춘 AI에게 고유 스킬 1·2를 한 번씩 써서 한 번 총 피해 재기(`G.dbgFreezeAi`, `G.dbgSkillLog`) | `node skilldmg.js usa italy` |
+| `ladder.js` | 3타 기절 + AI전 "이길수록 센 상대" 순서 확인 | `node ladder.js korea` |
+| `touchaim.js` | 844×390 터치로 스킬 버튼 끌기 → 사거리 150/300·방향 확인(`G.dbgBtns`) | `node touchaim.js` |
+| `download.js` | 타이틀·첫 전투까지 실제로 받는 MB·파일 수 | `node download.js usa korea` |
+
+화면 좌표 변환: 가상 좌표 × `U = min(innerWidth/844, innerHeight/390)` + 캔버스 위치 (`G.dbgField`는 가상 좌표).
