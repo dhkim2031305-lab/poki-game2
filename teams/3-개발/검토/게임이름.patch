@@ -1,0 +1,81 @@
+diff --git a/package.json b/package.json
+index 76aed1a..498c272 100644
+--- a/package.json
++++ b/package.json
+@@ -2,7 +2,7 @@
+   "name": "poki-game2",
+   "version": "0.1.0",
+   "private": true,
+-  "description": "장수 대전 (게임2)",
++  "description": "A World Where Only the Strong Survive Ⅱ (게임 2)",
+   "scripts": {
+     "dev": "node tools/server.js",
+     "build": "node tools/build.js",
+diff --git a/src/game.js b/src/game.js
+index 07ed169..afc58c4 100644
+--- a/src/game.js
++++ b/src/game.js
+@@ -6631,8 +6631,8 @@
+     // 장수 4명: 더미 위에 서요 (판마다 무작위)
+     if (!G.titleHeroes.length) { const pool = COUNTRIES.map(c => c.key).sort(() => fxRand() - .5); G.titleHeroes = pool.slice(0, 4); }
+     (hasBg ? [[.09, .86], [.23, .80], [.77, .80], [.91, .86]] : [[.1, .93], [.24, .86], [.76, .86], [.9, .93]]).forEach(([u, f], i) => UI.hero(G.titleHeroes[i], VW * u, VH * f, 150, { flip: i >= 2, sy: reduceMotion ? 1 : 1 + Math.sin(t * 2.2 + i * 1.7) * .015 }));
+-    // 제목: 나라를 고르기 전엔 영어
+-    const title = I18N.t('duel.title', null, langPick || 'en');
++    // 게임 이름 (GDD 5-1-10, 사용자 2026-12-08 "영어로"): 모든 언어에서 영어 하나
++    const title = 'A World Where Only the Strong Survive Ⅱ';
+     ctx.save(); ctx.shadowColor = 'rgba(217,174,79,.7)'; ctx.shadowBlur = 14;
+     UI.para(title, VW / 2, VH * .25, 30, COL.fg, Math.min(420, VW * .45), 36, 800); ctx.restore();
+     const pr = 44 * (1 + (reduceMotion ? 0 : Math.sin(G.t * 3) * .03));
+diff --git a/src/i18n.js b/src/i18n.js
+index e532c75..99a1b63 100644
+--- a/src/i18n.js
++++ b/src/i18n.js
+@@ -91,7 +91,7 @@
+       'lore.cut.15.2': 'Cannon fire shakes their formation',
+       'lore.pick.15.1': 'The spike-roofed turtle ship drove into the heart of the enemy line.',
+       'lore.pick.15.2': 'The Cheonja cannon, Joseon\'s largest gun, shook distant formations.',
+-      'title': 'A World Where Only the Strong Survive',
++      'title': 'A World Where Only the Strong Survive Ⅱ',
+       'ui.01': 'Start', 'ui.02': 'Choose a Country', 'ui.03': 'Round {n}', 'ui.04': 'Aliens left: {n}',
+       'ui.05': 'Restart', 'ui.06': 'Watch an ad to continue', 'ui.07': 'Bankrupt',
+       'ui.08': 'GDP per capita (PPP) · OECD 2024', 'ui.09': 'Settings', 'ui.10': 'Language',
+@@ -220,7 +220,7 @@
+       'lore.cut.15.2': '화포로 진형을 흔든다',
+       'lore.pick.15.1': '쇠송곳을 꽂은 거북선은 적의 대열 한가운데로 파고들었다.',
+       'lore.pick.15.2': '조선의 가장 큰 화포 천자총통은 먼 진형을 흔들었다.',
+-      'title': '강한 놈만 살아남는 세상',
++      'title': 'A World Where Only the Strong Survive Ⅱ',
+       'ui.01': '시작', 'ui.02': '나라 고르기', 'ui.03': '라운드 {n}', 'ui.04': '남은 외계인 {n}',
+       'ui.05': '다시하기', 'ui.06': '광고 보고 이어하기', 'ui.07': '파산',
+       'ui.08': '1인당 GDP(PPP) · OECD 2024', 'ui.09': '설정', 'ui.10': 'Language',
+@@ -269,7 +269,7 @@
+     'ui.08': 'Nominal GDP · IMF 2026 est.',
+     'duel.fight': 'Fight!', 'duel.idleWarning': 'Move or lose in {n}s',
+     'duel.surrender': 'Surrender', 'duel.surrenderPrompt': 'Surrendering will lose this match.',
+-    'duel.title': 'Fighter Duel', 'duel.select': 'Choose Fighter', 'duel.replay': 'Play Again',
++    'duel.title': 'A World Where Only the Strong Survive Ⅱ', 'duel.select': 'Choose Fighter', 'duel.replay': 'Play Again',
+     'duel.round': 'Round {n}', 'duel.deciding': 'Deciding Round {n}', 'duel.decidingResult': 'Deciding Round Result',
+     'duel.ko': 'K.O.', 'duel.doubleKo': 'Double K.O.', 'duel.idle': 'Inactivity Forfeit',
+     'duel.win': 'Victory', 'duel.loss': 'Defeat', 'duel.draw': 'Draw',
+@@ -283,7 +283,7 @@
+     'ui.08': '명목 GDP · IMF 2026 추정',
+     'duel.fight': '싸워라!', 'duel.idleWarning': '움직이지 않으면 {n}초 뒤 패배',
+     'duel.surrender': '항복', 'duel.surrenderPrompt': '항복하면 이번 경기는 패배예요',
+-    'duel.title': '장수 대전', 'duel.select': '장수 고르기', 'duel.replay': '다시 하기',
++    'duel.title': 'A World Where Only the Strong Survive Ⅱ', 'duel.select': '장수 고르기', 'duel.replay': '다시 하기',
+     'duel.round': '라운드 {n}', 'duel.deciding': '결승 라운드 {n}', 'duel.decidingResult': '결승 라운드 결과',
+     'duel.ko': 'K.O.', 'duel.doubleKo': '동시 K.O.', 'duel.idle': '조작 없음',
+     'duel.win': '승리', 'duel.loss': '패배', 'duel.draw': '무승부',
+diff --git a/src/index.html b/src/index.html
+index bb8111b..64c8195 100644
+--- a/src/index.html
++++ b/src/index.html
+@@ -4,7 +4,7 @@
+   <meta charset="utf-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+   <meta name="apple-mobile-web-app-capable" content="yes">
+-  <title>A World Where Only the Strong Survive</title>
++  <title>A World Where Only the Strong Survive Ⅱ</title>
+   <link rel="stylesheet" href="style.css">
+   <!-- PLATFORM_SDK -->
+ </head>
