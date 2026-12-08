@@ -1,0 +1,26 @@
+<title>나라별 맵 30장</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE occasion (game art review)  IDEA a map atlas laid out like a campaign map table
+   PICTURE the 30 floors themselves with one hero for scale  COLOUR game 1 iron #0F1116, parchment ink, old gold
+   TYPE system UI  LAYOUT grid of cards, 3 cols wide, 2 at 720px, 1 on phones */
+:root{color-scheme:dark;--bg:#0F1116;--ink:#F2E3C6;--sub:#B1A599;--gold:#D9AE4F;--edge:#3a3530}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI","Noto Sans KR",sans-serif;overflow-x:clip}
+.band{max-width:1400px;margin:0 auto;padding-block:clamp(22px,3vw,44px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.08;letter-spacing:-.02em;margin:0 0 8px}
+p{color:var(--sub);margin:0 0 6px;max-width:75ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:18px;margin-top:22px}
+figure{margin:0;background:#18161A;border:1px solid var(--edge);border-radius:12px;overflow:hidden}
+img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+figcaption{padding:10px 12px 12px;font-size:15px;line-height:1.4}
+figcaption span{display:block;color:var(--sub);font-size:13px;margin-top:4px}
+em{font-style:normal;font-size:12px;color:#1A1410;background:#F4B860;border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}
+b{color:var(--gold)}
+</style>
+<div class="band">
+<h1>나라별 맵 30장 — 최종본</h1>
+<p>새 순위 순서(1위 미국 → 30위 리투아니아). 가운데 장수는 크기·대비 확인용 한국 장수예요. 모두 문·글자·종교 상징·보라·네온 없음, 1536×864.</p>
+<p>꼬리표: <b>다시 그림</b> = 가장자리에 장소 상징을 넣어 다시 그림 · <b>바닥 어둡게</b> = 장수가 잘 보이게 가운데만 어둡게 · <b>1차</b> = 처음 그림 그대로.</p>
+<div class="grid">{{cards}}</div>
+</div>
