@@ -40,7 +40,43 @@
     C('mexico', 'mx', 26110, 16.5, 'es', 'MXN', '$', 'México', 'Mexico', '멕시코', 'slash', 'wave', '¡México! ¡Aguanta!'),
     C('colombia', 'co', 23021, 14.6, 'es', 'COP', '$', 'Colombia', 'Colombia', '콜롬비아', 'slash', 'wave', '¡Colombia! ¡Aguanta!'),
   ];
-  COUNTRIES.forEach((c, i) => { c.no = i + 1; });
+  // GDD M-1 · approved historic locations in country roster order.
+  const MAP_NAMES = [
+    ["Bock Promontory", "보크 포대(바위 요새)"],
+    ["Dún Aonghasa", "던 앵거스 석조 요새 (아란 섬)"],
+    ["Sion Castle Courtyard", "시옹 성 안뜰"],
+    ["Fort McHenry", "포트 맥헨리 별모양 요새"],
+    ["Naarden Star Fort", "나르던 별모양 요새 도시"],
+    ["Kronborg Castle", "크론보르 성 안뜰"],
+    ["Hohensalzburg Fortress", "호엔잘츠부르크 요새 안뜰"],
+    ["The Rocks, Sydney", "시드니 '더 록스' 옛 돌길"],
+    ["Heidelberg Castle", "하이델베르크 성 안뜰"],
+    ["Visby City Wall", "비스뷔 중세 성벽"],
+    ["Citadelle of Québec", "퀘벡 성채 (별모양)"],
+    ["Suomenlinna Sea Fortress", "수오멘린나 해상 요새"],
+    ["Citadel of Carcassonne", "카르카손 성채"],
+    ["Colosseum Arena", "콜로세움 경기장"],
+    ["Suwon Hwaseong", "수원 화성"],
+    ["Walls of Ávila", "아빌라 성벽"],
+    ["Český Krumlov Castle", "체스키크룸로프 성 안뜰"],
+    ["Caesarea Ancient Harbor", "카이사레아 고대 항구·경기장"],
+    ["Trakai Island Castle", "트라카이 섬 성"],
+    ["Russell Old Harbor", "러셀(코로라레카) 옛 항구"],
+    ["Himeji Castle", "히메지 성 앞마당"],
+    ["Guimarães Castle", "기마랑이스 성"],
+    ["Kraków Main Square", "크라쿠프 중앙 시장 광장"],
+    ["Eger Castle", "에게르 성"],
+    ["Spiš Castle", "스피시 성"],
+    ["Panathenaic Stadium", "아테네 파나티나이코 경기장"],
+    ["Rumeli Fortress", "루멜리 히사르 요새"],
+    ["Valdivia Coastal Forts", "발디비아 해안 요새 (니에블라·코랄)"],
+    ["San Juan de Ulúa", "산후안 데 울루아 요새 (베라크루스)"],
+    ["San Felipe Castle, Cartagena", "카르타헤나 산펠리페 성"],
+  ];
+  COUNTRIES.forEach((c, i) => {
+    c.no = i + 1;
+    [c.mapEn, c.mapKo] = MAP_NAMES[i];
+  });
 
   // 통화 아이템 환율 순위 (1위 ×5.00 … 20위 ×1.50) · 배율 = 5.0 − (순위−1) × 3.5/19
   const CURRENCY_ORDER = 'GBP CHF EUR USD CAD AUD NZD ILS PLN CNY DKK SEK MXN CZK TRY JPY HUF CLP KRW COP'.split(' ');

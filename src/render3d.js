@@ -31,6 +31,7 @@
   const PITCH = 56;                 // 카메라가 내려다보는 각도(도) — 90이면 위에서 똑바로
   let renderer, scene, camera, gl, sun, impactLight;
   const camUp = new T.Vector3(), v1 = new T.Vector3(), v2 = new T.Vector3();
+  let viewportW = W;
   let pixelCap = 2, coarse = false, view = { x: 0, y: 0, w: 1, h: 1, cw: 1, ch: 1 };
 
   R.init = gameCanvas => {
@@ -181,10 +182,12 @@
     R.wantFloor = name;
     if (!R.floorMesh) return false;
     const im = name && UI.img[name];
-    if (!im || !im.naturalWidth) { R.floorMesh.material = R.floorBase; return false; }
+    const loaded = Boolean(im?.naturalWidth);
+    for (const wall of R.walls) wall.visible = !loaded;
+    if (!loaded) { R.floorMesh.material = R.floorBase; return false; }
     const key = 'floormap|' + name;
     let m = R.floorMaps?.[key];
-    if (!m) { const t = texOf(im, name); m = new T.MeshLambertMaterial({ map: t }); (R.floorMaps ??= {})[key] = m; }
+    if (!m) { const t = texOf(im, name); m = new T.MeshLambertMaterial({ map: t, stencilWrite: !R.low, stencilRef: 1, stencilZPass: T.ReplaceStencilOp }); (R.floorMaps ??= {})[key] = m; }
     R.floorMesh.material = m;
     return true;
   };
@@ -196,7 +199,15 @@
     let floorMat;
     if (floorT) { floorT.repeat.set(arenaW / 260, arenaH / 260); floorMat = new T.MeshLambertMaterial({ map: floorT }); }
     else floorMat = new T.MeshLambertMaterial({ color: 0x403c42 });
-    const floor = R.floorMesh = new T.Mesh(new T.PlaneGeometry(arenaW, arenaH), floorMat);
+    // At wide aspects the perspective frustum can see past the far corners.
+    // Extend the floor's edge pixels there while keeping the map UVs and arena bounds.
+    const sidePadding = arenaW / 4;
+    const floorGeometry = new T.PlaneGeometry(arenaW + sidePadding * 2, arenaH);
+    const floorUV = floorGeometry.attributes.uv;
+    for (let i = 0; i < floorUV.count; i++) {
+      floorUV.setX(i, (floorUV.getX(i) * (arenaW + sidePadding * 2) - sidePadding) / arenaW);
+    }
+    const floor = R.floorMesh = new T.Mesh(floorGeometry, floorMat);
     R.floorBase = floorMat;
     floor.rotation.x = -Math.PI / 2; floor.position.set(arenaW / 2, 0, arenaH / 2); floor.receiveShadow = true; scene.add(floor);
     // 가장자리 어둡게 (방 조명)
@@ -206,10 +217,12 @@
     const side = new T.MeshLambertMaterial(wallT ? { map: wallT } : { color: 0x5A5560 });
     const top = new T.MeshLambertMaterial(topT ? { map: topT, color: 0xB4ADBA } : { map: roomTex });
     const mats = [side, side, top, side, side, side];
-    wallBox(0, 0, arenaW, y0, WALL.h, mats);
-    wallBox(0, y0, x0, y1, WALL.h, mats);
-    wallBox(x1, y0, arenaW, y1, WALL.h, mats);
-    wallBox(0, y1, arenaW, arenaH, WALL.low, mats);
+    R.walls = [
+      wallBox(0, 0, arenaW, y0, WALL.h, mats),
+      wallBox(0, y0, x0, y1, WALL.h, mats),
+      wallBox(x1, y0, arenaW, y1, WALL.h, mats),
+      wallBox(0, y1, arenaW, arenaH, WALL.low, mats),
+    ];
 
     // 조명: 은은한 환경광 + 왼쪽 위 앞에서 오는 따뜻한 빛 (그림자는 오른쪽 뒤로)
     scene.add(new T.HemisphereLight(0xC9C2DC, 0x3A3346, .62));
@@ -226,14 +239,7 @@
     }
     fitCamera();
     baseCamera.copy(camera.position);
-    const center = R.unproj(W / 2, H / 2);
-    groundCenter.set(center.x, center.y);
-    // Bound the entire viewport footprint, including its wider far corners.
-    const far = R.unproj(0, 0), near = R.unproj(W, H);
-    cameraBounds.left = -far.x;
-    cameraBounds.right = arenaW - (W - far.x);
-    cameraBounds.back = -far.y;
-    cameraBounds.front = arenaH - near.y;
+    updateViewport();
     R.resetFollow();
     R.follow(arenaW / 2, arenaH / 2, 0);
     R.built = true;
@@ -257,6 +263,33 @@
     camUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
   }
 
+  function updateViewport() {
+    camera.aspect = viewportW / H;
+    camera.updateProjectionMatrix();
+    const position = camera.position.clone();
+    camera.position.copy(baseCamera);
+    camera.updateMatrixWorld();
+    const center = R.unproj(viewportW / 2, H / 2);
+    groundCenter.set(center.x, center.y);
+    const farLeft = R.unproj(0, 0), farRight = R.unproj(viewportW, 0);
+    const near = R.unproj(viewportW, H);
+    cameraBounds.left = -farLeft.x;
+    cameraBounds.right = arenaW - farRight.x;
+    if (cameraBounds.left > cameraBounds.right) {
+      cameraBounds.left = cameraBounds.right = (cameraBounds.left + cameraBounds.right) / 2;
+    }
+    cameraBounds.back = -farLeft.y;
+    cameraBounds.front = arenaH - near.y;
+    camera.position.copy(position);
+    camera.updateMatrixWorld();
+  }
+
+  R.setViewWidth = width => {
+    if (viewportW === width) return;
+    viewportW = width;
+    if (R.built) updateViewport();
+  };
+
   R.resetFollow = () => { following = false; };
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   R.follow = (x, y, dt, shakeX = 0, shakeY = 0) => {
@@ -279,12 +312,12 @@
   };
 
   R.clipArena = ctx => {
-    ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+    ctx.beginPath(); ctx.rect(0, 0, viewportW, H); ctx.clip();
   };
 
   R.clipEffectTop = ctx => {
     ctx.beginPath();
-    ctx.rect(0, effectTopY, W, H - effectTopY);
+    ctx.rect(0, effectTopY, viewportW, H - effectTopY);
     ctx.clip();
   };
 
@@ -432,23 +465,23 @@
     camera.position.set(cxz[0] + Math.sin(a) * r * .55, 520, cxz[1] + Math.cos(a) * r * .55);
     camera.aspect = cw / ch; camera.updateProjectionMatrix(); camera.lookAt(cxz[0], 0, cxz[1]);
     renderer.setViewport(0, 0, view.cw, view.ch); renderer.clear(true, true, !R.low); renderer.render(scene, camera);
-    camera.position.copy(savePos); camera.quaternion.copy(saveQ); camera.aspect = W / H; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    camera.position.copy(savePos); camera.quaternion.copy(saveQ); camera.aspect = viewportW / H; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     return true;
   };
-  // 바닥 점(x, y, 높이 hgt) → 전장 좌표(0~FIELD.W, 0~FIELD.H) + 그 자리에서 게임 단위 1의 크기
+  // 바닥 점(x, y, 높이 hgt) → 전장 좌표(0~viewportW, 0~H) + 그 자리에서 게임 단위 1의 크기
   const out = { x: 0, y: 0, s: 1 };
   R.proj = (x, y, hgt = 0) => {
     v1.set(x, hgt, y).project(camera);
-    out.x = (v1.x + 1) / 2 * W; out.y = (1 - v1.y) / 2 * H;
+    out.x = (v1.x + 1) / 2 * viewportW; out.y = (1 - v1.y) / 2 * H;
     v2.set(x, hgt, y).addScaledVector(camUp, 10).project(camera);
-    out.s = Math.hypot((v2.x - v1.x) / 2 * W, (v2.y - v1.y) / 2 * H) / 10;
+    out.s = Math.hypot((v2.x - v1.x) / 2 * viewportW, (v2.y - v1.y) / 2 * H) / 10;
     return out;
   };
   // 전장 좌표의 화면 점 → 바닥(높이 hgt) 위 점 (마우스 조준)
   const ray = new T.Raycaster(), nd = new T.Vector2();
   R.unproj = (fx, fy, hgt = 0, point = {}) => {
     if (!camera) return null;
-    nd.set(fx / W * 2 - 1, 1 - fy / H * 2); ray.setFromCamera(nd, camera);
+    nd.set(fx / viewportW * 2 - 1, 1 - fy / H * 2); ray.setFromCamera(nd, camera);
     const o = ray.ray.origin, d = ray.ray.direction; if (Math.abs(d.y) < 1e-4) return null;
     const k = (hgt - o.y) / d.y; point.x = o.x + d.x * k; point.y = o.z + d.z * k; return point;
   };
@@ -456,6 +489,7 @@
   R.low = false;
   R.lowQuality = ratio => {
     R.low = true;
+    for (const mat of Object.values(R.floorMaps ?? {})) mat.stencilWrite = false;
     if (arenaMaterials) for (const mat of arenaMaterials) mat.stencilWrite = false;
     for (const { m } of pool.s) m.material.stencilWrite = false;
     pixelCap = ratio;

@@ -34,10 +34,13 @@ async function waitFor(p, fn, ms) { const end = Date.now() + ms; while (Date.now
       await page.goto(`http://localhost:8080/${site}/`);
       step.push(['로딩→타이틀', await waitFor(page, () => window.G && G.scene === 'title', 30000)]);
       await page.screenshot({ path: path.join(outDir, `${site}-title.png`) });
-      await page.mouse.click(640, 400); await wait(800);
-      await page.keyboard.press('Enter'); await wait(800);
-      await page.keyboard.press('Enter');
-      step.push(['전투 시작', await waitFor(page, () => G.scene === 'play' && !!G.hero, 20000)]);
+      // 타이틀 → 모드 고르기 → 장수 고르기 → 맵 고르기 → 경기 (EDD2-15): 경기가 될 때까지 Enter
+      const end = Date.now() + 30000;
+      while (Date.now() < end && !(await page.evaluate(() => G.scene === 'play' && !!G.hero))) {
+        if (await page.evaluate(() => ['title', 'mode', 'select', 'map'].includes(G.scene))) await page.keyboard.press('Enter');
+        await wait(700);
+      }
+      step.push(['전투 시작', await waitFor(page, () => G.scene === 'play' && !!G.hero, 5000)]);
       await wait(3000);
       await page.screenshot({ path: path.join(outDir, `${site}-play.png`) });
     } catch (e) { errs.push('도구 오류: ' + e.message); }

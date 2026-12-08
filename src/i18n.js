@@ -3,6 +3,13 @@
 (() => {
   const T = {
     en: {
+      'mode.title': "Choose Mode",
+      'mode.human': "1v1 · Human",
+      'mode.ai': "1v1 · AI",
+      'mode.teamHuman': "Team · Human",
+      'mode.teamAi': "Team · AI",
+      'mode.soon': "Online coming soon",
+      'map.title': "Choose Map",
       'fs.on': 'Enter fullscreen',
       'fs.off': 'Exit fullscreen',
       'fs.ios': 'Tap Share, then Add to Home Screen.',
@@ -125,6 +132,13 @@
       'x.loading': 'Loading…', 'x.rotate': '', 'x.cancel': 'Cancel',
     },
     ko: {
+      'mode.title': "모드 고르기",
+      'mode.human': "1대1·사람",
+      'mode.ai': "1대1·AI",
+      'mode.teamHuman': "팀전·사람",
+      'mode.teamAi': "팀전·AI",
+      'mode.soon': "온라인 준비 중",
+      'map.title': "맵 고르기",
       'fs.on': '전체화면 켜기',
       'fs.off': '전체화면 나가기',
       'fs.ios': '공유 버튼을 누른 뒤 홈 화면에 추가하세요.',

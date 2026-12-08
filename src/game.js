@@ -2,12 +2,12 @@
 // 대전 규칙: teams/1-기획/GDD.md · balance.md
 // 광고·SDK는 window.Platform 만 불러요.
 (() => {
-  const { COUNTRIES, CURRENCY_MUL, BAL, TEMP, FIELD: ROOM, DUEL_FIELD: FIELD, SKILL_COL, DUEL } = window.DATA;
+  const { COUNTRIES, CURRENCY_ORDER, CURRENCY_MUL, BAL, TEMP, FIELD: ROOM, DUEL_FIELD: FIELD, SKILL_COL, DUEL } = window.DATA;
   const UI = window.UI, I18N = window.I18N, AUDIO = window.AUDIO, COL = UI.COL;
   // Convert duel coordinates at the rendering boundary so the original room keeps its wall geometry.
   const roomRenderer = window.R3D;
   const roomScale = DUEL.view.h / ROOM.H;
-  const viewW = DUEL.view.w, viewH = DUEL.view.h;
+  const viewH = DUEL.view.h;
   const roomPoint = { x: 0, y: 0 };
   const inRoom = value => value / roomScale;
   function clipRoom(context, clip) {
@@ -253,14 +253,17 @@
 
   // ---------- 화면 크기 ----------
   let W = 0, H = 0, DPR = 1, U = 1, VW = 844, VH = 390;
-  const fieldBox = { x: 0, y: 0, s: 1 };
+  const fieldBox = { x: 0, y: 0, w: DUEL.view.w, s: 1 };
   function resize() {
     DPR = Math.min(window.devicePixelRatio || 1, 2);
     W = window.innerWidth; H = window.innerHeight;
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
     U = Math.min(W / 844, H / 390); VW = W / U; VH = H / U; UI.VW = VW; UI.VH = VH;
-    fieldBox.s = Math.min(VW / viewW, VH / viewH);
-    fieldBox.x = (VW - viewW * fieldBox.s) / 2; fieldBox.y = (VH - viewH * fieldBox.s) / 2;
+    fieldBox.w = Math.min(FIELD.W, Math.max(DUEL.view.w, viewH * W / H));
+    fieldBox.s = Math.min(VW / fieldBox.w, VH / viewH);
+    fieldBox.x = (VW - fieldBox.w * fieldBox.s) / 2;
+    fieldBox.y = (VH - viewH * fieldBox.s) / 2;
+    roomRenderer.setViewWidth(inRoom(fieldBox.w));
     UI.hits = [];
     R3D.resize(W, H, DPR);
     fullscreenControls.style.setProperty('--pause-radius', (22 * U) + 'px');
@@ -271,7 +274,7 @@
   const portrait = () => (G.touchUI || coarse) && H > W;   // 세로 폰이면 회전 안내 + 모든 진행 멈춤
 
   // ---------- 상태 ----------
-  // scene: loading · title · select · play · roundPanel · ending · result · ad
+  // scene: loading · title · mode · select · map · play · result · ad
   const G = window.G = {
     t: 0, combatT: 0, scene: 'loading', paused: false, itemPick: null, sel: 0, selScroll: 0, country: null, run: null, hero: null,
     fighters: [], structures: [], aliens: [], shots: [], eshots: [], items: [], fx: [], zones: [], marks: [], timers: [], ents: [], parts: [], msgs: [], shake: 0, hurtFlash: 0,
@@ -508,6 +511,7 @@
     list.push('room', 'title-bg', 'fx/slash', 'fx/thrust', 'fx/smash', 'fx/hit', 'fx/death', 'fx/wave',
       '3d/floor', '3d/wall', '3d/wall-top', 'skill/icon-dash', 'skill/icon-area', 'skill/icon-barrage', 'skill/icon-zone'); // title-bg는 없어도 돼요(없으면 코드 돈더미)
     Object.keys(CURRENCY_MUL).forEach(c => list.push('item/' + c));
+    Object.keys(ITEM_CARD.effects).forEach(id => list.push('item/card-' + id));
     return loadList(list, k => { G.load = k; });
   }
 
@@ -515,6 +519,126 @@
   let laters = [];
   const later = (fn, ms) => laters.push(setTimeout(fn, ms));
   const cancelLater = () => { laters.forEach(clearTimeout); laters = []; AUDIO.cancelPending(); };
+
+  // Game 1 card values. Each duel fighter owns their round's cards and modifiers.
+  const ITEM_CARD = {
+    limit: 2,
+    strong: 3,
+    time: 3,
+    effects: {
+      atk: { rate: .08, icon: '⚔' },
+      aspd: { rate: .06, icon: '◷' },
+      small: { size: .7, move: .15, reach: .85, excludes: 'big', icon: '↓' },
+      big: { size: 1.4, reach: 1.3, push: 5, excludes: 'small', icon: '↑' },
+      move: { rate: .05, icon: '➟' },
+      pierce: { hits: 1, strongHits: 2, icon: '➶' },
+      split: { sides: 1, damage: .5, angle: 12 * Math.PI / 180, icon: '⑂' },
+      skill: { extra: 1, icon: '✦' },
+    },
+  };
+  const ITEM_RADIUS = 16;
+
+  function roundCurrency(run) {
+    const rng = seeded(run.itemSeed + Math.imul(run.round, 7919));
+    const currencies = [...CURRENCY_ORDER], spots = [...TEMP.ITEM_SPOTS];
+    const take = pool => pool.splice(Math.floor(rng() * pool.length), 1)[0];
+    return TEMP.ITEM_TIMES.map((spawn, ordinal) => {
+      const [u, v] = take(spots);
+      return { spawn, ordinal, x: u * FIELD.W, y: v * FIELD.H, cur: take(currencies) };
+    });
+  }
+
+  function openItemPick(h, item) {
+    const m = CURRENCY_MUL[item.cur], counts = h.itemCards;
+    const rng = seeded(G.run.itemSeed + Math.imul(G.run.round, 7919) + item.ordinal + 1);
+    const effects = ITEM_CARD.effects, pool = Object.keys(effects);
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const cards = pool.filter(id => (counts[id] || 0) < ITEM_CARD.limit &&
+      !counts[effects[id].excludes] && (id !== 'skill' || m >= ITEM_CARD.strong)).slice(0, 3);
+    const choice = { m, cards, ends: G.run.roundT + ITEM_CARD.time };
+    if (h.ctrl === 'ai') applyItemCard(h, cards[Math.floor(rng() * cards.length)], m);
+    else {
+      G.itemPick = choice;
+      AUDIO.play('pickup');
+    }
+  }
+
+  function applyItemCard(h, id, m) {
+    const mods = h.itemMods, card = ITEM_CARD.effects[id];
+    h.itemCards[id] = (h.itemCards[id] || 0) + 1;
+    switch (id) {
+      case 'atk': mods.atk *= 1 + card.rate * m; break;
+      case 'aspd': {
+        const factor = 1 - card.rate * m;
+        mods.cooldown *= factor;
+        h.meleeCd *= factor;
+        h.rangedCd *= factor;
+        break;
+      }
+      case 'small':
+      case 'big':
+        mods.size *= card.size;
+        mods.reach *= card.reach;
+        h.r *= card.size;
+        if (id === 'small') mods.move *= 1 + card.move;
+        break;
+      case 'move': mods.move *= 1 + card.rate * m; break;
+      case 'pierce': mods.pierce += m >= ITEM_CARD.strong ? card.strongHits : card.hits; break;
+      case 'split': mods.split += card.sides; break;
+      case 'skill': {
+        const slot = BAL.SKILL_SHARED || sLeft(1, h) <= sLeft(2, h) ? 1 : 2;
+        h.itemSkills[slot] += card.extra;
+        break;
+      }
+    }
+  }
+
+  function chooseItemCard(index, manual = true) {
+    const pick = G.itemPick, id = pick?.cards[index];
+    if (!id) return;
+    applyItemCard(G.fighters[0], id, pick.m);
+    G.itemPick = null;
+    UI.hits = UI.hits.filter(hit => !hit.id.startsWith('boost:'));
+    if (manual) {
+      G.run.idleT = 0;
+      playerActivity = true;
+      AUDIO.play('button');
+    }
+  }
+
+  function updateCurrency() {
+    const r = G.run;
+    G.items = G.items.filter(item => r.roundT + 1e-9 < item.spawn + BAL.ITEM_LIFE);
+    const next = r.currency[r.nextCurrency];
+    if (next && r.roundT + 1e-9 >= next.spawn) {
+      G.items.push(next);
+      r.nextCurrency++;
+    }
+    const pick = G.itemPick;
+    if (pick && r.roundT + 1e-9 >= pick.ends) {
+      chooseItemCard(Math.floor(Math.random() * pick.cards.length), false);
+    }
+  }
+
+  function collectCurrency() {
+    G.items = G.items.filter(item => {
+      let nearest = null, best = Infinity;
+      for (const h of G.fighters) {
+        if (h.hp <= 0 || (h.ctrl === 'local' && G.itemPick)) continue;
+        const distance = Math.hypot(h.x - item.x, h.y - item.y);
+        if (distance <= h.r + ITEM_RADIUS && distance < best) {
+          nearest = h;
+          best = distance;
+        }
+      }
+      if (!nearest) return true;
+      openItemPick(nearest, item);
+      return false;
+    });
+  }
 
   const meleeRange = () => TEMP.MELEE_RANGE * (G.run.itemMods?.reach ?? 1);
 
@@ -532,7 +656,7 @@
     return loadList(names).then(() => { try { R3D.warm(names.filter(name => name.startsWith('skill/'))); } catch {} });
   }
 
-  function loadMatch(player, opponent) {
+  function loadMatch(player, opponent, map = player) {
     G.scene = 'loading';
     G.country = player;
     G.load = 0;
@@ -544,16 +668,16 @@
     }
     AUDIO.preload('battle');
     for (const type of new Set(DUEL.structures.layout.map(([type]) => type))) assets.add('struct/' + type);
-    assets.add('map/' + player.key);   // 맵 = 내 장수 나라 장소 (맵 고르기 화면 전 임시, GDD M-1) · 그림 없으면 loadList가 빼요
+    assets.add('map/' + map.key);
     loadList([...assets], progress => { G.load = progress; }).then(() => {
       try { R3D.warm([...assets].filter(name => name.startsWith('skill/'))); } catch {}
-      if (G.scene === 'loading') newMatch(player, opponent);
+      if (G.scene === 'loading') newMatch(player, opponent, map);
     });
   }
 
   function newFighter(country, index, previous) {
     const st = duelStats(country), local = index === 0;
-    const spawnX = DUEL.arena.w * (155 / viewW);
+    const spawnX = DUEL.arena.w * (155 / DUEL.view.w);
     return {
       country, st, team: local ? 'A' : 'B', ctrl: local ? 'local' : 'ai', cmd: newCmd(),
       type: 'hero', entering: false, r: 14 * ACTOR_SCALE, hp: st.hp, max: st.hp, maxHp: st.hp,
@@ -563,13 +687,14 @@
       meleeCd: 0, rangedCd: 0, dashCd: 0, dashCount: 0, vx: 0, vy: 0, atkT: 0, hitT: 0,
       skillsLeft: previous?.skillsLeft ?? [0, DUEL.skillUses, DUEL.skillUses],
       invuln: DUEL.invulnUses,
+      itemCards: Object.create(null), itemSkills: [0, 0, 0],
       itemMods: { atk: 1, cooldown: 1, size: 1, reach: 1, move: 1, pierce: 0, split: 0 },
       lastSkill: previous?.lastSkill ?? -Infinity, observations: []
     };
   }
 
   // The combat routines use G.hero and these run fields for the current attacker.
-  const fighterRunFields = ['st', 'skillsLeft', 'invuln', 'itemMods'];
+  const fighterRunFields = ['st', 'skillsLeft', 'invuln', 'itemMods', 'itemSkills'];
   function setFighterContext(f) {
     G.hero = f;
     G.country = f.country;
@@ -588,8 +713,8 @@
     }
   }
 
-  function newMatch(player, opponent) {
-    G.run = { countries: [player, opponent], round: 1, wins: [0, 0], activeT: 0, deciding: false };
+  function newMatch(player, opponent, map = player) {
+    G.run = { countries: [player, opponent], map, round: 1, wins: [0, 0], itemSeed: Math.floor(Math.random() * 0x100000000), activeT: 0, deciding: false };
     G.fighters = [];
     G.result = null;
     G.paused = G.langOpen = G.surrenderOpen = false;
@@ -617,7 +742,10 @@
       hp: DUEL.structures.hp, maxHp: DUEL.structures.hp, stage: 0, dead: false, flash: 0, collapse: 0
     }));
     roomRenderer.resetFollow();
-    try { roomRenderer.setFloorMap?.('map/' + r.countries[0].key); } catch {}
+    try { roomRenderer.setFloorMap?.('map/' + r.map.key); } catch {}
+    r.roundT = 0;
+    r.currency = roundCurrency(r);
+    r.nextCurrency = 0;
     r.phase = 'intro';
     r.phaseT = DUEL.bannerTime;
     r.idleT = 0;
@@ -635,6 +763,8 @@
     }
     r.winner = winner;
     r.reason = reason;
+    G.itemPick = null;
+    G.items = [];
     r.phase = 'ko';
     r.phaseT = DUEL.koTime;
     clearInput();
@@ -676,9 +806,10 @@
   }
 
   async function leaveResult(replay) {
-    const [player, opponent] = G.run.countries;
+    const [player] = G.run.countries;
+    const map = G.run.map;
     await runAd(cb => Platform.commercialBreak(cb));
-    if (replay) loadMatch(player, pickAiOpponent(player, 0));   // 다시 하기 = 사다리 처음부터 (GDD 4-10)
+    if (replay) loadMatch(player, pickAiOpponent(player, 0), map);   // 다시 하기 = 사다리 처음부터 (GDD 4-10)
     else { G.scene = 'select'; scrollToSel(); }
   }
 
@@ -743,9 +874,9 @@
   const toV = e => { const b = cv.getBoundingClientRect(); return { x: (e.clientX - b.left) / U, y: (e.clientY - b.top) / U }; };
   let drag = null;
 
-  function toGround(p) {
-    const fb = fieldBox; let x = (p.x - fb.x) / fb.s, y = (p.y - fb.y) / fb.s;
-    return R3D.unproj(x, y) ?? { x, y };
+  function toGround(p, out) {
+    const fb = fieldBox, x = (p.x - fb.x) / fb.s, y = (p.y - fb.y) / fb.s;
+    return R3D.unproj(x, y, 0, out) ?? { x, y };
   }
   const AIM_HOLD = .2, AIM_JOY = 60, AIM_RANGE = DUEL.skillReach, AIM_AUTO = 10;
   function clampAim(x, y) {
@@ -754,17 +885,17 @@
   }
 
   function aimPoint(a) {
-    if (Math.hypot(a.dp.x, a.dp.y) <= AIM_AUTO) {
+    if (Math.hypot(a.dp.x, a.dp.y) * U <= AIM_AUTO) {
       const target = autoTarget();
       return clampAim(target.x, target.y);
     }
     const h = G.hero, origin = G.dbgField(h.x, h.y);
-    const vx = a.p0.x + a.dp.x - a.b.x, vy = a.p0.y + a.dp.y - a.b.y;
+    const { x: vx, y: vy } = a.dp;
     const distance = Math.hypot(vx, vy);
     if (!distance) return clampAim(h.x, h.y);
     const probe = toGround({ x: origin.x + vx / distance * 40, y: origin.y + vy / distance * 40 });
     const dx = probe.x - h.x, dy = probe.y - h.y, length = Math.hypot(dx, dy) || 1;
-    const reach = AIM_RANGE * Math.min(1, distance / AIM_JOY);
+    const reach = AIM_RANGE * Math.min(1, distance * U / AIM_JOY);
     return clampAim(h.x + dx / length * reach, h.y + dy / length * reach);
   }
   G.dbgField = (x, y) => { const fb = fieldBox; if (R3D.built) { const q = R3D.proj(x, y); return { x: fb.x + q.x * fb.s, y: fb.y + q.y * fb.s }; } return { x: fb.x + x * fb.s, y: fb.y + y * fb.s }; };
@@ -778,6 +909,10 @@
     try { cv.setPointerCapture(e.pointerId); } catch {}
     const id = UI.hitAt(p.x, p.y);
     if (G.surrenderOpen && id !== 'surrender:yes' && id !== 'surrender:no') return;
+    if (G.scene === 'map' && p.y >= mapRowY() && p.y <= mapRowY() + 200) {
+      drag = { id: e.pointerId, x0: p.x, s0: G.mapScroll, moved: false, card: id, map: true };
+      return;
+    }
     if (id) { if (id.startsWith('card:')) { drag = { id: e.pointerId, y0: p.y, s0: G.selScroll, moved: false, card: id }; return; } AUDIO.play('button'); return action(id); }
     if (G.scene === 'select' && p.x < VW * .6 && p.y > VH * .18) { drag = { id: e.pointerId, y0: p.y, s0: G.selScroll, moved: false }; return; }
     if (!acceptsCombatInput()) return;
@@ -852,16 +987,20 @@
   const mouseGround = { x: 0, y: 0 };
   function updateMouseGround() {
     if (!mouse.on) return;
-    const fb = fieldBox, x = (mouse.sx - fb.x) / fb.s, y = (mouse.sy - fb.y) / fb.s;
-    const q = R3D.unproj(x, y, 0, mouseGround);
-    mouse.x = mouse.gx = q ? q.x : x;
-    mouse.gy = q ? q.y : y;
-    mouse.y = q ? q.y - 24 : y;
+    const q = toGround({ x: mouse.sx, y: mouse.sy }, mouseGround);
+    mouse.x = mouse.gx = q.x;
+    mouse.gy = q.y;
+    mouse.y = q.y - 24;
   }
   cv.addEventListener('pointermove', e => {
     const p = toV(e);
     if (e.pointerType === 'mouse') mouseButtons(e);
     if (drag && drag.id === e.pointerId) {
+      if (drag.map) {
+        if (Math.abs(p.x - drag.x0) > 6) drag.moved = true;
+        if (drag.moved) G.mapScroll = clamp(drag.s0 - p.x + drag.x0, 0, mapMaxScroll());
+        return;
+      }
       if (Math.abs(p.y - drag.y0) > 6) drag.moved = true;
       if (drag.moved) G.selScroll = clamp(drag.s0 - (p.y - drag.y0), 0, selMaxScroll());
       return;
@@ -905,7 +1044,7 @@
       const a = aim;
       aim = null;
       if (tap && acceptsCombatInput() && !a.cancel) {
-        const target = a.t ?? (Math.hypot(a.dp.x, a.dp.y) > AIM_AUTO ? aimPoint(a) : autoTarget());
+        const target = aimPoint(a);
         localActs.push({ k: 'skill', n: a.n, target });
       }
     }
@@ -926,7 +1065,12 @@
     held.melee.clear(); held.ranged.clear(); input.melee = input.ranged = input.mMelee = input.mRanged = false; input.mx = input.my = 0;
   }
   window.addEventListener('orientationchange', clearInput);
-  cv.addEventListener('wheel', e => { if (G.scene === 'select') { G.selScroll = clamp(G.selScroll + e.deltaY * .5, 0, selMaxScroll()); e.preventDefault(); } }, { passive: false });
+  cv.addEventListener('wheel', e => {
+    if (G.scene === 'select') G.selScroll = clamp(G.selScroll + e.deltaY * .5, 0, selMaxScroll());
+    else if (G.scene === 'map') G.mapScroll = clamp(G.mapScroll + (e.deltaX || e.deltaY) / U, 0, mapMaxScroll());
+    else return;
+    e.preventDefault();
+  }, { passive: false });
   cv.addEventListener('contextmenu', e => e.preventDefault());
 
   const fullscreenToggle = document.getElementById('fullscreen-toggle');
@@ -1027,15 +1171,25 @@
       if (length) moveTap(input.mx / length, input.my / length, e.timeStamp / 1000);
     }
     if (e.code === 'Escape') {   // 설정 창은 ESC로만 (사용자 "세팅창 esc 누르기전까지 나오지 않게해", 2026-11-25) — P는 스킬 키 L·; 옆이라 뺐어요
-      if (G.scene === 'select') return action('back');
+      if (['select', 'mode', 'map'].includes(G.scene)) return action('back');
     }
     const ok = e.code === 'Enter' || e.code === 'Space';
     // 한 번 누른 키가 다음 화면까지 이어서 눌리지 않게 화면마다 하나만 처리해요
+    if (G.scene === 'play' && G.itemPick) {
+      const card = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2 }[e.code];
+      if (card != null) return chooseItemCard(card);
+    }
     if (G.scene === 'play') {   // [제안] L = 1번 스킬 · ; = 2번 스킬 · Space = 무적 (ESC·P = 일시정지)
       if (!G.paused) { if (e.code === 'KeyL') localActs.push({ k: 'skill', n: 1, target: cursorTarget() }); if (e.code === 'Semicolon') localActs.push({ k: 'skill', n: 2, target: cursorTarget() }); if (e.code === 'Space') localActs.push({ k: 'invuln' }); }
       if (e.code === 'KeyJ') buf.melee = 0.1; if (e.code === 'KeyK') buf.ranged = 0.1;
     }
     else if (G.scene === 'title') { if (ok) action('start'); }
+    else if (G.scene === 'mode') { if (ok) action('mode:ai'); }
+    else if (G.scene === 'map') {
+      const dir = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }[e.code];
+      if (dir) focusMap(G.mapFocus + dir);
+      if (ok) action('map:' + G.mapFocus);
+    }
     else if (G.scene === 'select') {
       const mv = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -5, ArrowDown: 5, KeyA: -1, KeyD: 1, KeyW: -5, KeyS: 5 }[e.code];
       if (mv) { G.sel = clamp(G.sel + mv, 0, COUNTRIES.length - 1); scrollToSel(); }
@@ -1100,17 +1254,31 @@
     if (id.startsWith('lang:')) { I18N.set(id.slice(5)); langPick = I18N.lang; store.set('langPick', langPick); G.langOpen = false; return; }   // 고른 언어가 모든 화면에 우선 (GDD 0-6)
     switch (G.scene) {
       case 'title':
-        if (id === 'start') { G.scene = 'select'; G.sel = Math.max(0, COUNTRIES.findIndex(c => c.key === lastCountry)); scrollToSel(); }
+        if (id === 'start') G.scene = 'mode';
+        break;
+      case 'mode':
+        if (id === 'back') G.scene = 'title';
+        if (id === 'mode:ai') { G.scene = 'select'; G.sel = Math.max(0, COUNTRIES.findIndex(c => c.key === lastCountry)); scrollToSel(); }
         break;
       case 'select':
-        if (id === 'back') G.scene = 'title';
+        if (id === 'back') G.scene = 'mode';
         if (id.startsWith('card:')) { const i = +id.slice(5); if (i === G.sel && G.touchUI) action('confirm'); else G.sel = i; }
         if (id === 'confirm') {
           lastCountry = COUNTRIES[G.sel].key; store.set('lastCountry', lastCountry);
-          loadMatch(COUNTRIES[G.sel], pickAiOpponent(COUNTRIES[G.sel], 0));   // 첫 상대: 나보다 순위 낮은 나라 (GDD 4-10)
+          G.scene = 'map';
+          G.mapDeadline = performance.now() + 10000;
+          focusMap(G.sel);
+        }
+        break;
+      case 'map':
+        if (id === 'back') G.scene = 'select';
+        if (id.startsWith('map:')) {
+          const player = COUNTRIES[G.sel], map = COUNTRIES[+id.slice(4)];
+          if (map) loadMatch(player, pickAiOpponent(player, 0), map);
         }
         break;
       case 'play':
+        if (id.startsWith('boost:') && acceptsCombatInput()) chooseItemCard(+id.slice(6));
         if (id === 'pause') setPause(!G.paused);
         if (id === 'resume') setPause(false);
         if (id === 'surrender' && G.paused) { G.surrenderOpen = true; G.langOpen = false; }
@@ -1274,8 +1442,18 @@
     if (finisher) later(() => AUDIO.play('tink'), 30);
   }
   function addBasicShot(shot, h = G.hero) {
+    const { split, pierce } = h.itemMods;
+    const card = ITEM_CARD.effects.split;
+    const angle = Math.atan2(shot.vy, shot.vx), speed = Math.hypot(shot.vx, shot.vy);
     shot.owner = h;
-    G.shots.push(shot);
+    if (split) shot.dmg *= card.damage;
+    for (let side = -split; side <= split; side++) {
+      const a = angle + side * card.angle;
+      const s = side ? { ...shot, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed } : shot;
+      if (side && shot.hits) s.hits = new Set();
+      if (pierce) { s.pierce = pierce; s.pierced = new Set(); }
+      G.shots.push(s);
+    }
   }
 
   function ranged() {
@@ -1337,9 +1515,9 @@
   const BARRAGE_SHOT = { wave: 'wave', beam: 'beam', boomerang: 'boomerang', axe: 'axe', sling: 'sling', bullet: 'bullet', arrow: 'arrow' };   // 쏘는 무기 나라는 그 탄, 칼·창 나라는 빛줄기
   const skillOf = (c, n) => (n === 2 ? c.skill2 : c.skill);
   // 남은 횟수: 1번·2번 각각 5번 (BAL.SKILL_SHARED면 합쳐서 5번 — 1번 칸 하나를 같이 써요)
-  const sLeft = n => {
+  const sLeft = (n, h = G.hero) => {
     const slot = BAL.SKILL_SHARED ? 1 : n;
-    return G.run.skillsLeft[slot] + (G.run.itemSkills?.[slot] || 0);
+    return h.skillsLeft[slot] + h.itemSkills[slot];
   };
   // 무적 (좌·우 동시 / Space / 무적 버튼): 0.5초, 라운드마다 2번 — 고유 스킬과 따로 (사용자 결정 2026-11-25)
   function useInvuln() {
@@ -2817,7 +2995,7 @@
     if (m.k !== 'orbit') h.dir = { x: Math.cos(ang), y: Math.sin(ang) };   // 고른 쪽을 바라봐요 (튀르키예 1은 예외)
     const hx0 = h.x, hy0 = h.y, oo = { sk, n, dmg, ang, x0: hx0, y0: hy0, dx: Math.cos(ang), dy: Math.sin(ang), tx, ty, mod: m };
     const id = h.country.key + '-' + n;
-    const source = h.country.key === 'korea' ? { id, hero: h } : { id, hero: h, n, type: sk.type, itemAtk, sceneStart: cleanTime };
+    const source = h.country.key === 'korea' ? { id, hero: h, itemAtk } : { id, hero: h, n, type: sk.type, itemAtk, sceneStart: cleanTime };
     if (SKILL_MOTION[id]) source.motionCast = oo;
     const battery = n === 1 && SKILL_BATTERIES.has(id);
     if (!battery && (source?.type === 'dash' || BODY_RIDEABLE.has(id))) {
@@ -5134,7 +5312,7 @@
     return !h.dead && h.boostT > 0 && (h.boostT > .5 || Math.ceil(h.boostT / .1) % 2 === 1);
   }
 
-  const heroScale = () => ACTOR_SCALE * (G.run?.itemMods?.size ?? 1);
+  const heroScale = (h = G.hero) => ACTOR_SCALE * (h?.itemMods?.size ?? 1);
 
   function drawInvulnShield(h, ride) {
     if (!invulnVisible(h)) return;
@@ -5722,7 +5900,24 @@
         if (s.skill && !s.launched) { s.launched = true; return; }   // 놓는 프레임에는 손 위치에서 그려요.
         const step = s.lob != null ? Math.min(dt, s.life) : dt;
         const dx = s.vx * step, dy = s.vy * step;
-        if (!s.skill && !s.noHit && s.life > 0) {
+        if (!s.skill && !s.noHit && s.life > 0 && s.pierced) {
+          const radius = s.hits ? s.radius ?? (s.kind === 'quake' ? QUAKE.radius : 8) : 6;
+          const targets = targetsOf(owner)
+            .filter(a => !a.dead && !fighterProtected(a) && !s.pierced.has(a) && !s.hits?.has(a))
+            .map(a => ({ a, t: circleContact(s.x, s.y, dx, dy, a, radius) }))
+            .filter(contact => Number.isFinite(contact.t))
+            .sort((a, b) => a.t - b.t);
+          const speed = Math.hypot(s.vx, s.vy) || 1;
+          for (const { a } of targets) {
+            damage(a, s.dmg, s.vx / speed, s.vy / speed, s.kind === 'quake', { owner });
+            if (a.type === 'hero' && s.hits) s.hits.add(a);
+            else {
+              if (s.pierce <= 0) { s.life = 0; return; }
+              s.pierce--;
+              s.pierced.add(a);
+            }
+          }
+        } else if (!s.skill && !s.noHit && s.life > 0) {
           const radius = s.radius ?? (s.hits ? 8 : 6);
           const wall = structureOnLine(s.x, s.y, s.x + dx, s.y + dy, radius);
           if (wall) {
@@ -5773,7 +5968,7 @@
           if (s.runnerX != null) sfx('motion', s.x, s.y, .36, { source: s.source, r: RANGE.axe, runner: s });
           axeEnt(s.x, s.y, s.stick);
         }
-        if (s.noHit) return;
+        if (s.noHit || (!s.skill && s.pierced)) return;
         const hitRadius = s.skill ? shotRadius(s) : (s.hits ? (s.kind === 'quake' ? s.radius ?? QUAKE.radius : 8) : 6);
         if (s.hits) {   // 꿰뚫는 탄(부메랑·충격파): 지나가며 맞히고, 한 번 지날 때 같은 외계인은 한 번만
           for (const a of targetsOf(owner)) if (s.life > 0 && !a.dead && !fighterProtected(a) && (!s.skill || onSkillFloor(a)) && (s.skill || a.type === 'hero') && !s.hits.has(a) && (s.x - a.x) ** 2 + (s.y - a.y) ** 2 < (a.r + hitRadius) ** 2) {
@@ -5976,7 +6171,7 @@
       const attackDistance = Math.hypot(attack.x - ai.x, attack.y - ai.y);
       cmd.aimX = attack.x;
       cmd.aimY = attack.y;
-      cmd.melee = attackDistance <= TEMP.MELEE_RANGE + (blocking ? blocking.r : player.r);
+      cmd.melee = attackDistance <= TEMP.MELEE_RANGE * ai.itemMods.reach + (blocking ? blocking.r : player.r);
       cmd.ranged = !cmd.melee && attackDistance <= DUEL.skillReach + 60;
       if (blocking && !cover && attackDistance > TEMP.MELEE_RANGE + blocking.r && desired < 100) {
         cmd.mx = (attack.x - ai.x) / attackDistance;
@@ -5988,6 +6183,23 @@
         cmd.mx = cover.covered || length < 5 ? 0 : cx / length;
         cmd.my = cover.covered || length < 5 ? 0 : cy / length;
         if (blocking === cover.s) cmd.melee = cmd.ranged = false;
+      }
+    }
+
+    if (reacted && !threat && !lowHp && currentDistance > 190) {
+      let nearby = null, best = 230;
+      for (const item of G.items) {
+        const distance = Math.hypot(item.x - ai.x, item.y - ai.y);
+        if (distance < best && !structureOnLine(ai.x, ai.y, item.x, item.y, ai.r)) {
+          nearby = item;
+          best = distance;
+        }
+      }
+      if (nearby) {
+        cmd.mx = (nearby.x - ai.x) / (best || 1);
+        cmd.my = (nearby.y - ai.y) / (best || 1);
+        cmd.melee = cmd.ranged = false;
+        return;
       }
     }
 
@@ -6004,7 +6216,7 @@
     }
     if (cmd.acts.length || !reacted || cover || (!blocking && target.protected) || skillCasting(ai) || ai.moveDash ||
         time - ai.lastSkill < DUEL.aiSkillGap) return;
-    const ready = [1, 2].filter(n => ai.skillsLeft[n] > 0 && (blocking ? Math.hypot(blocking.x - ai.x, blocking.y - ai.y) : distance)
+    const ready = [1, 2].filter(n => sLeft(n, ai) > 0 && (blocking ? Math.hypot(blocking.x - ai.x, blocking.y - ai.y) : distance)
       <= skillReach(ai, n) + (blocking?.r ?? player.r));
     if (ready.length) {
       const n = ready[Math.floor(Math.random() * ready.length)];
@@ -6038,7 +6250,8 @@
 
     const heldInput = joy.id != null || rstick.id != null || aim || mArrow.id != null || MC.b ||
       [...keys].some(key => key in moveKeys || key === 'KeyJ' || key === 'KeyK');
-    r.idleT = !rotated && !G.paused && (playerActivity || heldInput) ? 0 : r.idleT + dt;
+    if (!rotated && !G.paused && (playerActivity || heldInput)) r.idleT = 0;
+    else if (rotated || !G.itemPick) r.idleT += dt;
     playerActivity = false;
     const idle = r.idleT + 1e-9 >= DUEL.idleTime;
     if (!rotated) stepDuelCombat(dt, player, ai);
@@ -6051,12 +6264,15 @@
 
   function stepDuelCombat(dt, player, ai) {
     G.run.activeT += dt;
+    G.run.roundT += dt;
+    updateCurrency();
     buf.melee = Math.max(0, buf.melee - dt);
     buf.ranged = Math.max(0, buf.ranged - dt);
     mousePending();
     if (G.hitstop > 0) {
       G.hitstop -= dt;
       updateFighter(dt, true);
+      collectCurrency();
       return;
     }
     const slowDt = reduceMotion ? 0 : Math.min(dt, G.koreaSlow || 0);
@@ -6072,6 +6288,18 @@
     updateSharedSkills(step);
     updateShots(step);
     for (const f of G.fighters) clampFighter(f);
+    // Apply the Game 1 Grow contact push to the opposing fighter.
+    for (const [h, other] of [[player, ai], [ai, player]]) {
+      const grow = h.itemCards.big;
+      if (!grow || h.hp <= 0 || other.hp <= 0) continue;
+      const dx = other.x - h.x, dy = other.y - h.y, distance = Math.hypot(dx, dy);
+      if (distance > 0 && distance < h.r + other.r) {
+        const push = Math.min(h.r + other.r - distance, ITEM_CARD.effects.big.push * grow);
+        moveFighter(other, dx / distance * push, dy / distance * push);
+        clampFighter(other);
+      }
+    }
+    collectCurrency();
     player.vx = (player.x - px) / step;
     player.vy = (player.y - py) / step;
   }
@@ -6128,13 +6356,16 @@
     for (const m of G.msgs) m.t -= dt;
     G.msgs = G.msgs.filter(m => m.t > 0);
     if (G.scene === 'result') G.result.t += dt;
+    if (G.scene === 'map' && performance.now() >= G.mapDeadline) {
+      action('map:' + Math.floor(Math.random() * COUNTRIES.length));
+    }
     if (G.scene !== 'play') { G.t += dt; return; }
     updateDuel(dt, pt);
   }
 
   // ---------- 그리기 ----------
   const FIELD_SCENES = new Set(['play']);
-  const BACK3D = new Set(['select', 'result']);
+  const BACK3D = new Set(['mode', 'select', 'map', 'result']);
   function draw(dt = SIM_STEP) {
     ctx.setTransform(DPR * U, 0, 0, DPR * U, 0, 0);
     UI.hits = [];
@@ -6149,6 +6380,8 @@
     switch (G.scene) {
       case 'loading': return drawLoading();
       case 'title': return drawTitle();
+      case 'mode': return drawModeSelect();
+      case 'map': return drawMapSelect();
       case 'select': return drawSelect();
       case 'play':
         drawField(dt);
@@ -6160,7 +6393,10 @@
           for (const f of G.fighters) if (!f.covered) drawInvTimer(f);
         } else drawDuelBanner();
         if (G.paused) drawPause();
-        if (G.run.phase === 'fight') drawIdleWarning();
+        if (G.run.phase === 'fight') {
+          if (!G.paused && G.itemPick) drawItemPick();
+          else drawIdleWarning();
+        }
         return;
       case 'result': return drawResult();
       case 'ad': return;
@@ -6245,6 +6481,85 @@
     const pr = 44 * (1 + (reduceMotion ? 0 : Math.sin(G.t * 3) * .03));
     UI.btnMain('start', VW / 2, VH * .66, pr, 'play');
     UI.btnSub('sound', VW * .93, VH * .1, 44, 'speaker', !settings.sound);
+  }
+
+  function drawModeSelect() {
+    const modes = ['human', 'ai', 'teamHuman', 'teamAi'];
+    const w = Math.min(172, VW * .19), gap = Math.min(14, VW * .015);
+    const h = Math.min(236, VH * .60), top = VH * .25;
+    UI.txt(t_('mode.title'), VW / 2, VH * .13, 28, COL.fg, 'center', 800);
+    const safe = safeArea();
+    UI.btnSub('back', Math.max(VW * .06, safe.l + 22), Math.max(VH * .08, safe.t + 22), 44, 'back');
+    UI.btnSub('sound', Math.min(VW * .93, VW - safe.r - 22), Math.max(VH * .08, safe.t + 22), 44, 'speaker', !settings.sound);
+    modes.forEach((mode, i) => {
+      const enabled = i === 1, team = i >= 2, square = i % 2 === 1;
+      const x = (VW - 4 * w - 3 * gap) / 2 + i * (w + gap), cx = x + w / 2;
+      UI.rr(x, top, w, h, 12, enabled ? COL.btn2 : '#18161A', enabled ? '#FFD166' : '#63594D', enabled ? 3 : 1);
+      ctx.save();
+      if (!enabled) ctx.globalAlpha = .55;
+      const size = Math.min(w * .18, h * .18);
+      for (const side of [-1, 1]) {
+        const color = side < 0 ? '#4C9BE8' : '#F08A3C';
+        for (let n = 0; n < (team ? 2 : 1); n++) {
+          const px = cx + side * (w * .19 + n * size * .65), py = top + h * .37 - n * size * .5;
+          UI.rr(px - size * .53, py + size * .20, size * 1.06, size * .63, size * .22, color);
+          if (square) UI.rr(px - size * .36, py - size * .63, size * .72, size * .72, 3, color);
+          else UI.circ(px, py - size * .26, size * .37, color);
+        }
+      }
+      ctx.restore();
+      UI.txt(t_('mode.' + mode), cx, top + h * .68, 20, COL.fg, 'center', 800, w - 12);
+      if (enabled) UI.hit('mode:ai', x, top, w, h);
+      else UI.txt(t_('mode.soon'), cx, top + h * .84, 13, '#C6B8A4', 'center', 600, w - 12);
+    });
+  }
+
+  const MAP_CARD_W = 150, MAP_CARD_STEP = 162;
+  const mapRowY = () => (VH - 200) / 2;
+  const mapRowW = () => VW * .90;
+  const mapMaxScroll = () => Math.max(0, (COUNTRIES.length - 1) * MAP_CARD_STEP + MAP_CARD_W - mapRowW());
+  function focusMap(index) {
+    G.mapFocus = clamp(index, 0, COUNTRIES.length - 1);
+    G.mapScroll = clamp(G.mapFocus * MAP_CARD_STEP + (MAP_CARD_W - mapRowW()) / 2, 0, mapMaxScroll());
+  }
+
+  function drawMapSelect() {
+    const left = VW * .05, top = mapRowY(), width = mapRowW();
+    const safe = safeArea(), seconds = Math.max(0, Math.ceil((G.mapDeadline - performance.now()) / 1000));
+    UI.btnSub('back', Math.max(VW * .06, safe.l + 22), Math.max(VH * .08, safe.t + 22), 44, 'back');
+    UI.txt(t_('map.title'), VW / 2, VH * .08, 24, COL.fg, 'center', 800);
+    UI.txt(String(seconds), VW / 2, VH * .17, 20, COL.glow, 'center', 800);
+    G.mapScroll = clamp(G.mapScroll, 0, mapMaxScroll());
+    ctx.save();
+    ctx.beginPath(); ctx.rect(left, top, width, 200); ctx.clip();
+    COUNTRIES.forEach((c, i) => {
+      const x = left + i * MAP_CARD_STEP - G.mapScroll;
+      if (x >= left + width || x + MAP_CARD_W <= left) return;
+      const focus = G.mapFocus === i, cx = x + MAP_CARD_W / 2;
+      UI.rr(x + 2, top + 2, MAP_CARD_W - 4, 196, 9, '#18161A', focus ? '#FFD166' : '#8C6B32', focus ? 3 : 1);
+      const key = 'map/' + c.key;
+      const image = UI.img[key];
+      UI.rr(x + 7, top + 8, 136, 118, 5, '#302E2C');
+      if (image?.naturalWidth) {
+        const scale = Math.min(136 / image.naturalWidth, 118 / image.naturalHeight);
+        const w = image.naturalWidth * scale, h = image.naturalHeight * scale;
+        UI.draw(key, cx - w / 2, top + 67 - h / 2, w, h);
+      } else UI.flag(c.iso, cx - 23, top + 50, 46, 30);
+      ctx.drawImage(placeholderStructure('pillar', 0).image, x + 10, top + 102, 20, 20);
+      ctx.drawImage(placeholderStructure('crate', 0).image, x + 30, top + 102, 20, 20);
+      const ko = I18N.lang === 'ko';
+      UI.para(ko ? c.mapKo : c.mapEn, cx, top + 150, 15, COL.fg, 132, 17, 800);
+      UI.txt(ko ? c.ko : c.en, cx, top + 183, 12, '#C6B8A4', 'center', 600, 132);
+      const start = Math.max(left, x);
+      UI.hit('map:' + i, start, top, Math.min(left + width, x + MAP_CARD_W) - start, 200);
+    });
+    ctx.restore();
+    const max = mapMaxScroll();
+    if (max > 0) {
+      const thumb = width * width / (max + width);
+      UI.rr(left, top + 211, width, 5, 2, '#302E2C');
+      UI.rr(left + (width - thumb) * G.mapScroll / max, top + 211, thumb, 5, 2, '#8C6B32');
+    }
   }
 
   // 나라 고르기
@@ -6512,6 +6827,11 @@
       if (aim.drag) aim.t = aimPoint(aim);
     }
     for (const s of G.structures) drawStructure(s);
+    for (const item of G.items) {
+      const texture = R3D.tex('item/' + item.cur);
+      R3D.blob(item.x, item.y, ITEM_RADIUS, .42);
+      R3D.sprite(texture, item.x, item.y, 25, {}, { lift: 4, depth: true });
+    }
     let slot = 0;
     for (const f of G.fighters) withFighter(f, () => {
       f.covered = structureHides(f);
@@ -6601,8 +6921,8 @@
     R3D.clipEffectTop(ctx);
     drawElemCoats();
     ctx.restore();
-    R3D.render(fb.x * U, fb.y * U, viewW * fb.s * U, viewH * fb.s * U);
-    if (G.hurtFlash > 0 && settings.flash) { ctx.strokeStyle = `rgba(255,90,95,${G.hurtFlash / .15 * .8})`; ctx.lineWidth = 10; ctx.strokeRect(fb.x + 5, fb.y + 5, viewW * fb.s - 10, viewH * fb.s - 10); }
+    R3D.render(fb.x * U, fb.y * U, fb.w * fb.s * U, viewH * fb.s * U);
+    if (G.hurtFlash > 0 && settings.flash) { ctx.strokeStyle = `rgba(255,90,95,${G.hurtFlash / .15 * .8})`; ctx.lineWidth = 10; ctx.strokeRect(fb.x + 5, fb.y + 5, fb.w * fb.s - 10, viewH * fb.s - 10); }
   }
 
   function heroGround(h = G.hero) {
@@ -7009,7 +7329,7 @@
   function drawEnemyMarker() {
     const enemy = G.fighters[1], point = G.dbgField(enemy.x, enemy.y);
     const fb = fieldBox, safe = safeArea();
-    const left = fb.x, right = left + fb.s * viewW;
+    const left = fb.x, right = left + fb.s * fb.w;
     const top = fb.y, bottom = top + fb.s * viewH;
     if (enemy.dead || (point.x >= left && point.x <= right && point.y >= top && point.y <= bottom)) return;
     const x = clamp(point.x, Math.max(left, safe.l) + 19, Math.min(right, VW - safe.r) - 19);
@@ -7073,6 +7393,27 @@
     }
   }
 
+  function drawItemPick() {
+    const pick = G.itemPick, w = 68, h = 84, step = 76;
+    const center = VW / 2, y = Math.min(VH * .88 - h / 2, VH - safeArea().b - h);
+    const left = Math.max(0, pick.ends - G.run.roundT), timerX = center + step + w / 2 + 20;
+    UI.circ(timerX, y + h / 2, 14, '#18161A', '#8C6B32', 2);
+    ctx.beginPath();
+    ctx.arc(timerX, y + h / 2, 14, -Math.PI / 2, Math.PI * 2 * left / ITEM_CARD.time - Math.PI / 2);
+    ctx.lineWidth = 3; ctx.strokeStyle = COL.glow; ctx.stroke();
+    UI.txt(String(Math.ceil(left)), timerX, y + h / 2, 12, COL.fg, 'center', 800);
+    pick.cards.forEach((id, i) => {
+      const cx = center + (i - 1) * step, x = cx - w / 2;
+      UI.rr(x, y, w, h, 7, '#18161A', '#D9AE4F', 2);
+      const art = 'item/card-' + id;
+      if (UI.img[art]?.naturalWidth) UI.draw(art, x + 12, y + 5, 44, 44);
+      else UI.txt(ITEM_CARD.effects[id].icon, cx, y + 25, 22, COL.glow);
+      UI.txt(String(i + 1), x + 10, y + 10, 12, COL.fg, 'center', 800);
+      UI.para(t_('item.card.' + id), cx, y + 65, 12, COL.fg, w - 8, 13, 700);
+      UI.hit('boost:' + i, x, y, w, h);
+    });
+  }
+
   function drawIdleWarning() {
     const left = DUEL.idleTime - G.run.idleT;
     if (left > 5) return;
@@ -7128,13 +7469,13 @@
     const ride = turtle?.riding ? turtle : h.skillBattery?.mount() || heroBodyRide(h);
     const p = R3D.proj(ride?.riderX ?? h.x, ride?.y ?? h.y);
     const lift = ride?.riderY != null ? ride.y - ride.riderY : 0;
-    return { x: fb.x + p.x * fb.s, y: fb.y + (p.y - (70 * heroScale() + lift) * p.s) * fb.s };
+    return { x: fb.x + p.x * fb.s, y: fb.y + (p.y - (70 * heroScale(h) + lift) * p.s) * fb.s };
   }
   let shoutBox = null;
   function drawInvTimer(h = G.hero) {   // 무적 남은 초: 머리 위 16px, 0.1초 단위, 굵게 11px 흰색 + 어두운 띠 28×13 · 0.4초부터 빨강 + 두근 (style-guide C안)
     if (!h || !(h.boostT > 0) || h.dead) return;
     const hd = heroHead(h), red = h.boostT <= .5, p = red && !reduceMotion ? 1 + .25 * Math.abs(Math.sin(h.boostT * Math.PI * 5)) : 1;
-    let y = hd.y - 16 * heroScale();
+    let y = hd.y - 16 * heroScale(h);
     if (shoutBox && hd.x > shoutBox.x0 - 20 && hd.x < shoutBox.x1 + 20 && y + 7 > shoutBox.y0 && y - 7 < shoutBox.y1) y = shoutBox.y1 + 12;   // 외침 말풍선과 겹치면 그 아래로
     ctx.save(); ctx.translate(hd.x, y); ctx.scale(p, p); UI.rr(-14, -6.5, 28, 13, 4, 'rgba(10,11,15,.62)'); UI.txt((Math.ceil(h.boostT * 10) / 10).toFixed(1), 0, .5, 11, red ? '#FF6B6B' : '#FFFFFF', 'center', 900); ctx.restore();
   }
