@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
     await p.mouse.click(640,400); await p.waitForTimeout(600);
     for (let i=0;i<10 && !(await p.evaluate(()=>G.scene==='select')); i++){ await p.keyboard.press('Enter'); await p.waitForTimeout(500); }
     await p.evaluate(k => { G.sel = DATA.COUNTRIES.findIndex(c=>c.key===k); }, key); await p.keyboard.press('Enter');
-    for (let i=0;i<200;i++){ if (await p.evaluate(()=>G.scene==='play')) break; await p.waitForTimeout(200); }
+    for (let i=0;i<200;i++){ if (await p.evaluate(()=>G.scene==='play')) break; if (await p.evaluate(()=>G.scene==='map')) await p.keyboard.press('Enter'); await p.waitForTimeout(200); }
     await p.waitForTimeout(2500);
     console.log(key, 'title MB', title.toFixed(1), 'first fight MB', (bytes/1e6).toFixed(1), 'files', n, 'opponent', await p.evaluate(()=>G.fighters[1].country.key));
     await p.close();

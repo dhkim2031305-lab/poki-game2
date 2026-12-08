@@ -9,7 +9,7 @@ const key = process.argv[2] || 'korea';
   await p.mouse.click(640,400); await p.waitForTimeout(600);
   for (let i=0;i<10 && !(await p.evaluate(()=>G.scene==='select')); i++){ await p.keyboard.press('Enter'); await p.waitForTimeout(500); }
   await p.evaluate(k => { G.sel = DATA.COUNTRIES.findIndex(c=>c.key===k); }, key); await p.keyboard.press('Enter');
-  for (let i=0;i<150;i++){ if (await p.evaluate(()=>G.scene==='play')) break; await p.waitForTimeout(200); }
+  for (let i=0;i<150;i++){ if (await p.evaluate(()=>G.scene==='play')) break; if (await p.evaluate(()=>G.scene==='map')) await p.keyboard.press('Enter'); await p.waitForTimeout(200); }
   // 1) 3타 기절: AI 멈추고 바로 앞에 세운 뒤 J 세 번
   await p.evaluate(() => { G.dbgFreezeAi = true; }); await p.waitForTimeout(3000);
   await p.evaluate(() => { const h = G.hero, ai = G.fighters[1]; ai.x = h.x + 30; ai.y = h.y; h.dir = { x: 1, y: 0 }; ai.hp = ai.maxHp = ai.max = 1e5; });

@@ -10,7 +10,7 @@ const country = process.argv[2] || 'korea', out = process.argv[3] || 'duel', max
   await p.mouse.click(640,400); await p.waitForTimeout(800);
   for (let i=0;i<10 && !(await p.evaluate(()=>G.scene==='select')); i++){ await p.keyboard.press('Enter'); await p.waitForTimeout(600); }
   await p.evaluate(k => { G.sel = DATA.COUNTRIES.findIndex(c=>c.key===k); }, country); await p.keyboard.press('Enter');
-  for (let i=0;i<150;i++){ if (await p.evaluate(()=>G.scene==='play')) break; await p.waitForTimeout(200); }
+  for (let i=0;i<150;i++){ if (await p.evaluate(()=>G.scene==='play')) break; if (await p.evaluate(()=>G.scene==='map')) await p.keyboard.press('Enter'); await p.waitForTimeout(200); }
   const snap = () => p.evaluate(() => { const f = G.fighters||[]; return { scene: G.scene, round: G.run && (G.run.round ?? G.run.duelRound), wins: G.run && (G.run.wins || G.run.score), t: +(G.combatT||0).toFixed(1), f: f.map(x => ({ k: x.country.key, rk: x.country.rank, team: x.team, hp: Math.round(x.hp), max: Math.round(x.maxHp||x.max||0), dead: !!x.dead, s: x.skillsLeft || null, dash: x.dashCount ?? null })) }; });
   await p.evaluate(() => { window.__d = { n: 0, last: 0, rounds: 0, t: 0 }; let prevR = G.run.round, prevC = 0; setInterval(() => { const a = G.fighters && G.fighters[1]; if (!a || G.scene !== 'play') return; const c = a.dashCount || 0; if (G.run.round !== prevR) { prevR = G.run.round; prevC = 0; window.__d.rounds++; } if (c > prevC) window.__d.n += c - prevC; prevC = c; window.__d.t += .05; }, 50); });
   const log = [await snap()]; await p.screenshot({ path: out + '-start.png' });

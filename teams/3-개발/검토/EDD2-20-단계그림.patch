@@ -1,0 +1,125 @@
+diff --git a/src/game.js b/src/game.js
+index 7d9aae8..cd3ad2d 100644
+--- a/src/game.js
++++ b/src/game.js
+@@ -466,13 +466,38 @@
+     'mexico-2': ['hero', 'fx'],
+     'luxembourg-2': ['hero', 'fx1', 'body', 'fx2'],   // 황금 사자의 포효 (디자인 stage-art-r31 끝 절, 사용자 정정 2026-11-30)
+   };
++  // 나라별 아티팩트 단계 그림 (EDD2-20, 게임 1 EDDIE-47·53·54·56·59·67에서 옮김): 장수 0~0.6초(hero) → 목표에 fx1 → 첫 피해 때 fx2
++  // 값 = [fx1 더하기, fx2 더하기] — 검은 배경 그림은 더하기, 초록 배경(투명) 그림은 보통
++  const STAGED = {
++    'ireland-1': [1, 1], 'ireland-2': [1, 1], 'switzerland-1': [1, 1], 'switzerland-2': [1, 1], 'usa-1': [1, 1],
++    'denmark-2': [0, 0], 'australia-1': [1, 1], 'australia-2': [1, 1], 'germany-1': [1, 1], 'germany-2': [0, 0],
++    'sweden-1': [1, 1], 'sweden-2': [0, 0], 'canada-1': [1, 1], 'canada-2': [0, 0], 'finland-2': [1, 1],
++    'france-1': [1, 1], 'italy-2': [1, 1], 'spain-1': [1, 1], 'spain-2': [1, 1], 'czechia-1': [0, 0],
++    'czechia-2': [0, 0], 'israel-1': [1, 1], 'israel-2': [0, 0], 'lithuania-2': [1, 1], 'newzealand-1': [0, 0],
++    'newzealand-2': [1, 1], 'japan-1': [1, 1], 'japan-2': [1, 1], 'portugal-2': [1, 1], 'poland-2': [1, 1],
++    'hungary-1': [1, 1], 'hungary-2': [0, 0], 'slovakia-2': [1, 1], 'greece-1': [1, 1], 'turkiye-1': [1, 1],
++    'colombia-1': [1, 1], 'luxembourg-1': [1, 1],
++    'france-2': [0, 0], 'colombia-2': [0, 0], 'turkiye-2': [0, 0], 'netherlands-2': [0, 0], 'netherlands-1': [0, 0],
++  };
++  for (const id of ['spain-1', 'switzerland-2', 'israel-1', 'turkiye-1', 'lithuania-2']) STAGED[id] = [0, 0];
++  for (const id of ['australia-1', 'sweden-1', 'newzealand-2', 'japan-1', 'portugal-2', 'hungary-1', 'usa-1', 'ireland-1', 'greece-1']) STAGED[id] = [0, 0];
++  STAGED['france-1'] = [1, 0];
++  // 판정 자리에 그리는 스킬: 그리스1 방패진 가운데 · 튀르키예1 회전·체코1 포대 = 장수 자리 (게임 1 EDDIE-67)
++  const STAGED_AT = { 'greece-1': (hx, hy, dx, dy) => [hx + dx * RANGE.phalanxLength / 2, hy + dy * RANGE.phalanxLength / 2], 'turkiye-1': (hx, hy) => [hx, hy], 'czechia-1': (hx, hy) => [hx, hy] };
++  const STAGED_NEAR = new Set(Object.keys(STAGED_AT));
++  for (const id in STAGED) STAGE_ART[id] = ['hero', 'fx1', 'fx2'];
++  // 장수가 그려진 그림(hero·body·ride·motion·대표 u)에는 원소 빛을 안 씌워요 ('장수 두 명' 막기, 게임 1 EDDIE-5)
++  const COAT_HERO_ART = /^skill\/u\/|-(?:hero|body|ride|motion)$/;
++  const FX2_DROP = {};
++  // fx1이 '장수에게서 날아가는 길' 그림인 스킬: 장수~목표 사이에 놓고 길이를 맞춰요
++  const STAGED_PATH = new Set(['switzerland-2', 'spain-1', 'israel-2', 'portugal-2', 'italy-2']);
++  const HIDE_ART = new Set(['skill/seq/usa-2-body']);
+   const stageArt = (id, part) => 'skill/seq/' + id + '-' + part;
+   const EAGLE_RIDE = { id: 'mexico-1', mount: .15, dismount: .12, frame: .07, seat: { dx: 0, lift: .41 } };
+   const RIDE_ART = {
+-    'colombia-2': 170, 'turkiye-2': 170, 'greece-2': 185, 'poland-1': 170,
++    'greece-2': 185, 'poland-1': 170,
+     'austria-1': 170, 'finland-1': 170, 'lithuania-1': 170, 'denmark-1': 175,
+-    'france-2': 185, 'netherlands-2': 185,
+-  };
++  };   // 프랑스2·콜롬비아2·튀르키예2·네덜란드2는 단계 장면(STAGED)으로 바뀌어 뺐어요 (게임 1 EDDIE-53)
+   const RIDE_MOUNT = .15, RIDE_FRAME = .07;
+   const hasRideArt = id => !!RIDE_ART[id] && !!UI.img[stageArt(id, 'ride')]?.naturalWidth;
+   const hasEagleRide = id => id === EAGLE_RIDE.id && UI.img[stageArt(id, 'ride')]?.naturalWidth;
+@@ -732,7 +757,7 @@
+     G.hitstop = G.koreaSlow = G.shake = G.hurtFlash = G.skillFlash = 0;
+     G.kick = G.itemPick = null;
+     G.aliens = []; G.eshots = []; G.items = [];
+-    G.shots = []; G.fx = []; G.parts = []; G.zones = []; G.marks = [];
++    G.shots = []; G.fx = []; G.stageFx = []; G.parts = []; G.zones = []; G.marks = [];
+     G.timers = []; G.ents = []; G.skillBodies = []; G.msgs = [];
+     const r = G.run;
+     G.fighters = r.countries.map((c, index) => newFighter(c, index, G.fighters[index]));
+@@ -3014,6 +3039,11 @@
+     };
+     if (m.k === 'cannon' && layerFx()) G.skillFlash = .06;
+     h.heroSkill = { n, a: ang, x: hx0, y: hy0, tx, ty, start: G.combatT, source };
++    if (STAGED[id] && hasStageFx(id)) {   // 단계 그림 (EDD2-20): 목표 자리(가까이 쓰는 스킬은 판정 자리)에 fx1 → 첫 피해 때 fx2
++      const near = STAGED_NEAR.has(id), at = near ? STAGED_AT[id](hx0, hy0, oo.dx, oo.dy) : [tx, ty];
++      (G.stageFx ||= []).push({ id, source, flip: oo.dx < 0, hx: hx0, hy: hy0, tx, ty, x: at[0], y: at[1],
++        t0: cleanTime, lead: Math.max(.25, Math.min(1.2, (source.motionLead ?? source.sceneFlight ?? .48) + .02)), hit: null });
++    }
+     const previousCast = h.cast;
+     if (battery) withSkill(source, () => startSkillBattery(oo, id));
+     else if (m.k !== 'cannon' && feelOn() && (sk.type === 'area' || sk.type === 'barrage')) {   // 연결체는 도착하는 프레임에 판정과 그림을 발동해요
+@@ -3879,7 +3909,32 @@
+     for (const p of elemCoatParticles) drawElemParticle(p, cleanTime - p.start);
+   }
+ 
++  const STAGE_PLAY = { size: 200, fx1Step: .08, fx1Min: .48, fx2Step: .11, fx2Life: .8, fade: .15 };
++  function drawStagedFx() {   // EDD2-20: 게임 1 drawStagedFx (끝 큰 터짐 fx3·멕시코 도약은 빼고)
++    if (!G.stageFx?.length) return;
++    G.stageFx = G.stageFx.filter(e => STAGED[e.id] && (e.show == null ? cleanTime - e.t0 < 2.5 : cleanTime - e.show < STAGE_PLAY.fx2Life));
++    for (const e of G.stageFx) {
++      if (e.hit == null && cleanTime - e.t0 >= e.lead) e.hit = e.t0 + e.lead;   // 아무도 안 맞아도 제때 fx2
++      if (e.hit != null && e.show == null) e.show = Math.max(e.hit, e.t0 + STAGE_PLAY.fx1Min);
++      const [add1, add2] = STAGED[e.id], size = STAGE_PLAY.size * skillSizeRatio(e.id) * heroScale() / ACTOR_SCALE;
++      if (e.show == null || cleanTime < e.show) {
++        const age = cleanTime - e.t0, path = STAGED_PATH.has(e.id);
++        const px = path ? (e.hx + e.tx) / 2 : e.x, py = path ? (e.hy + e.ty) / 2 : e.y, ps = path ? clamp(Math.hypot(e.tx - e.hx, e.ty - e.hy) * 1.15, 160, 340) : size;
++        skillSheet(stageArt(e.id, 'fx1'), null, 6, Math.min(5, Math.floor(age / STAGE_PLAY.fx1Step)), px, py, ps, Math.min(1, age / .08),
++          { ground: py, base: true, scene: true, add: !!add1, renderOrder: 100 + py + 40, flip: e.flip });
++      } else {
++        const age = cleanTime - e.show, alpha = clamp((STAGE_PLAY.fx2Life - age) / STAGE_PLAY.fade, 0, 1);
++        const drop = FX2_DROP[e.id] ?? 0, fx2x = drop ? e.tx : e.x, fx2y = drop ? e.ty : e.y;
++        skillSheet(stageArt(e.id, 'fx2'), null, 6, Math.min(5, Math.floor(age / STAGE_PLAY.fx2Step)), fx2x, fx2y + size * drop, size, alpha,
++          { ground: fx2y, base: true, scene: true, add: !!add2, renderOrder: 100 + e.y + 40, flip: e.flip });
++      }
++    }
++  }
++  // 단계 그림 스킬은 아티팩트처럼 단계 그림만 보여요: 그 스킬의 대표·act·body·움직임·바닥 그림은 안 그려요 (게임 1 EDDIE-47)
++  const STAGED_HIDE = /^skill\/(?:seq|u|prop)\/([a-z]+-[12])(?:-(act|body|motion|ground))?$/;
++  function stagedHidden(name) { if (HIDE_ART.has(name)) return true; const m = STAGED_HIDE.exec(name); return !!m && !!STAGED[m[1]] && hasStageFx(m[1]); }
+   function drawSkillCell(name, count, frame, x, y, angle, size, alpha, opts = {}) {
++    if (stagedHidden(name)) return;
+     const { ground = y, add = true, color, flat = false, facing = false, rot = facing ? 0 : angle,
+       height = size, base = false, center = !base, lift = 0, tint = 1, orderOffset = 0,
+       renderOrder, top = false, variant = null, essential = false, scene = false,
+@@ -3891,7 +3946,7 @@
+     const tex = count === 1 ? R3D.tex(textureName, textureVariant) :
+       R3D.cellTex(textureName, textureVariant, count, frame);
+     if (!tex || alpha <= 0) return;
+-    const coatId = layer !== 'after' ? elemCoatArt.exec(name)?.[1] : undefined;
++    const coatId = layer !== 'after' && !COAT_HERO_ART.test(name) ? elemCoatArt.exec(name)?.[1] : undefined;
+     const coat = ELEM_COAT.skills[coatId];
+     if (flat) {
+       const opacity = .75 * Math.min(alpha, 1);
+@@ -5497,6 +5552,7 @@
+     drawSkillBodies();
+     for (const f of G.fighters) drawMotionHero(f);
+     drawSkillMotions();
++    drawStagedFx();
+     ctx.restore();
+   }
+ 
+@@ -5667,6 +5723,7 @@
+   }
+   function damage(a, dmg, nx, ny, heavy, o = {}) {
+     if (a.dead || fighterProtected(a) || dmg <= 0) return;
++    if (o.skill && !o.prep && activeSkill && G.stageFx) { const sf = G.stageFx.find(e => e.source === activeSkill && e.hit == null); if (sf) sf.hit = cleanTime; }   // 첫 피해 = fx2 시작 (EDD2-20)
+ 
+     const main = o.main !== false;
+     const owner = o.owner ?? activeSkill?.hero ?? G.hero;

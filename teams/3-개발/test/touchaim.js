@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
   await p.goto('http://localhost:8080/web/');
   for (let i=0;i<150;i++){ if (await p.evaluate(()=>window.G&&G.scene==='title')) break; await p.waitForTimeout(200); }
   await p.evaluate(() => { G.scene = 'select'; G.sel = DATA.COUNTRIES.findIndex(c=>c.key==='korea'); }); await p.keyboard.press('Enter');
-  for (let i=0;i<150;i++){ if (await p.evaluate(()=>G.scene==='play')) break; await p.waitForTimeout(200); }
+  for (let i=0;i<150;i++){ if (await p.evaluate(()=>G.scene==='play')) break; if (await p.evaluate(()=>G.scene==='map')) await p.keyboard.press('Enter'); await p.waitForTimeout(200); }
   await p.evaluate(() => { G.dbgFreezeAi = true; G.touchUI = true; }); await p.waitForTimeout(3000);
   const btns = await p.evaluate(() => G.dbgBtns()); console.log('btn keys', btns && Object.keys(btns).join(','));
   const sk = btns.skill || btns.s1 || btns.skill1; const U = await p.evaluate(() => Math.min(innerWidth / 844, innerHeight / 390));
