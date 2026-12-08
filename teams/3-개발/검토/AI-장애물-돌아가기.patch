@@ -1,0 +1,62 @@
+diff --git a/src/game.js b/src/game.js
+index 9ff6566..f21280f 100644
+--- a/src/game.js
++++ b/src/game.js
+@@ -6250,6 +6250,22 @@
+     return best;
+   }
+ 
++  // 장애물 옆으로 돌아갈 자리: 장애물 양옆 두 점 중 상대에게 더 가깝고 내 쪽에서 막히지 않은 곳
++  function aiFlank(ai, s, target) {
++    const ax = ai.x - s.x, ay = ai.y - s.y, len = Math.hypot(ax, ay) || 1, side = (s.r + ai.r + 18) / len;
++    let best = null, cost = Infinity;
++    for (const sign of [-1, 1]) {
++      const p = { x: s.x - ay * sign * side + (target.x - s.x) * .15, y: s.y + ax * sign * side + (target.y - s.y) * .15, r: ai.r };
++      clampFighter(p);
++      const other = structureOnLine(ai.x, ai.y, p.x, p.y, ai.r);
++      if (other && other !== s) continue;   // 붙어 있는 그 장애물은 미끄러져 돌아가니 괜찮아요
++      const c = Math.hypot(p.x - target.x, p.y - target.y) + Math.hypot(p.x - ai.x, p.y - ai.y) * .5 + (ai.flankSign === sign ? -40 : 0);   // 고른 쪽을 계속 (왔다 갔다 막기)
++      if (c < cost) { cost = c; best = p; best.sign = sign; }
++    }
++    if (best) ai.flankSign = best.sign;
++    return best;
++  }
++
+   function readAiCmd(ai, player) {
+     if (G.dbgFreezeAi) { Object.assign(ai.cmd, { mx: 0, my: 0, melee: false, ranged: false, acts: [] }); return; }   // 시험용: AI 멈춤
+     const time = G.run.activeT;
+@@ -6266,7 +6282,12 @@
+     const desired = rangedWeapons.has(player.country.ranged) ? meleeRange * .75 : 260;
+     const currentDistance = Math.hypot(player.x - ai.x, player.y - ai.y);
+     const lowHp = ai.hp / ai.maxHp < .3;
+-    const blocking = reacted && structureOnLine(ai.x, ai.y, target.x, target.y);
++    // 장애물이 가로막을 때 (사용자 2026-12-08 "장애물이 보이면 가만이 서있는대?"): 상대가 그 장애물 바로 뒤에 숨었을 때만 부숴요 (GDD 4-7).
++    //   그 밖에는 장애물 옆으로 돌아가요 — 예전엔 늘 장애물을 쳐서 부서질 때까지 제자리였어요
++    const wall = reacted ? structureOnLine(ai.x, ai.y, target.x, target.y) : null;
++    const hiding = !!wall && Math.hypot(target.x - wall.x, target.y - wall.y) < wall.r + player.r + 70;
++    const blocking = hiding ? wall : null;
++    const flank = wall && !hiding ? aiFlank(ai, wall, target) : null;
+     const cover = reacted && lowHp ? aiCover(ai, target) : null;
+     const threat = aiThreat(ai, player);
+     if (ai.invuln > 0 && ai.skillT <= 0 && (threat?.skill || lowHp)) {
+@@ -6289,6 +6310,11 @@
+         cmd.mx = (attack.x - ai.x) / attackDistance;
+         cmd.my = (attack.y - ai.y) / attackDistance;
+       }
++      if (flank && !cover) {   // 옆으로 돌아가는 동안은 장애물을 치지 않아요
++        const fx = flank.x - ai.x, fy = flank.y - ai.y, fl = Math.hypot(fx, fy) || 1;
++        cmd.mx = fx / fl; cmd.my = fy / fl;
++        cmd.melee = cmd.ranged = false;
++      }
+       if (cover) {
+         const cx = cover.waypoint.x - ai.x, cy = cover.waypoint.y - ai.y;
+         const length = Math.hypot(cx, cy);
+@@ -6326,7 +6352,7 @@
+       cmd.acts.push({ k: 'dash', ...direction });
+       return;
+     }
+-    if (cmd.acts.length || !reacted || cover || (!blocking && target.protected) || skillCasting(ai) || ai.moveDash ||
++    if (cmd.acts.length || !reacted || cover || flank || (!blocking && target.protected) || skillCasting(ai) || ai.moveDash ||
+         time - ai.lastSkill < DUEL.aiSkillGap) return;
+     const ready = [1, 2].filter(n => sLeft(n, ai) > 0 && (blocking ? Math.hypot(blocking.x - ai.x, blocking.y - ai.y) : distance)
+       <= skillReach(ai, n) + (blocking?.r ?? player.r));
