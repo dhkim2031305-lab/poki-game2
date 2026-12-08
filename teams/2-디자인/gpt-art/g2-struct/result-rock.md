@@ -1,0 +1,1 @@
+[rock.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-struct/rock.png)을 저장했습니다. 내장 이미지 생성 도구로 이끼가 조금 낀 회색 바위의 파괴 4단계를 그렸으며, 생성본을 지시서 규격인 1024×1024 투명 PNG로 조정했습니다.
