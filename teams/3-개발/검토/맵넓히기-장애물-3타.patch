@@ -1,5 +1,5 @@
 diff --git a/src/data.js b/src/data.js
-index 25533e5..30ac916 100644
+index 25533e5..d867f1e 100644
 --- a/src/data.js
 +++ b/src/data.js
 @@ -230,11 +230,17 @@
@@ -22,30 +22,56 @@ index 25533e5..30ac916 100644
      },
      BASE: { hp: 100, melee: 15, ranged: 8, skill: 30, speed: 220 },
      POWER: { first: 1.3, second: 1.1, spread: .2 },
-@@ -259,7 +265,12 @@
+@@ -259,7 +265,29 @@
    const wallX = Math.round(DUEL_FIELD.W * .07), wallY = Math.round(DUEL_FIELD.H * .07);
    DUEL_FIELD.floor = { x0: wallX, y0: wallY, x1: DUEL_FIELD.W - wallX, y1: DUEL_FIELD.H - wallY };
    // 인원별 싸움터 크기 (GDD M-2, 사용자 2026-12-06): 1대1 1560×880 · 2대2 1950×1100 · 3대3 2340×1320
 -  DUEL.arenas = { 1: [1560, 880], 2: [1950, 1100], 3: [2340, 1320] };
 +  // 사용자 2026-12-08 "맵을 더 넓게": 한 번 더 1.5배 → 1대1 2340×1320 (맵 그림 원래 크기) · 2대2 2730×1540 · 3대3 3120×1760
 +  DUEL.arenas = { 1: [2340, 1320], 2: [2730, 1540], 3: [3120, 1760] };
-+  DUEL.structureLayout = size => {
-+    const S = DUEL.structures;
-+    return [...S.layout, ...S.ring, ...(size >= 2 ? S.team : []), ...(size >= 3 ? S.team3 : [])];
++  // 맵마다 구조물 3종 (디자인 style-guide "구조물 6종을 맵마다 2~3종", 디자인팀 [제안] 재질 맞추기 2026-12-08):
++  //   [돌기둥 자리, 나무 상자 자리, 팀전 추가 자리]에 들어갈 종류 — 성채·요새 = pillar·wall·cannon · 항구·부두 = crate·barrel · 풀밭·폐허 = rock·wall
++  DUEL.structureKinds = ['pillar', 'crate', 'cannon', 'wall', 'barrel', 'rock'];
++  DUEL.mapStructs = {
++    usa: ['wall', 'barrel', 'cannon'], netherlands: ['wall', 'barrel', 'crate'], denmark: ['pillar', 'cannon', 'barrel'],
++    austria: ['pillar', 'wall', 'cannon'], australia: ['crate', 'barrel', 'rock'], germany: ['pillar', 'rock', 'wall'],
++    sweden: ['wall', 'barrel', 'pillar'], canada: ['wall', 'cannon', 'barrel'], finland: ['rock', 'cannon', 'wall'],
++    france: ['pillar', 'wall', 'barrel'], italy: ['pillar', 'crate', 'rock'], korea: ['wall', 'crate', 'pillar'],
++    spain: ['wall', 'rock', 'barrel'], czechia: ['pillar', 'barrel', 'crate'], israel: ['pillar', 'crate', 'rock'],
++    lithuania: ['wall', 'barrel', 'crate'], newzealand: ['crate', 'barrel', 'rock'], japan: ['wall', 'rock', 'crate'],
++    portugal: ['rock', 'wall', 'pillar'], poland: ['pillar', 'crate', 'barrel'], hungary: ['wall', 'cannon', 'barrel'],
++    slovakia: ['rock', 'wall', 'pillar'], greece: ['pillar', 'rock', 'crate'], turkiye: ['wall', 'cannon', 'rock'],
++    chile: ['rock', 'cannon', 'barrel'], mexico: ['wall', 'cannon', 'crate'], colombia: ['wall', 'cannon', 'rock'],
++    luxembourg: ['rock', 'wall', 'cannon'], ireland: ['wall', 'rock', 'pillar'], switzerland: ['pillar', 'barrel', 'wall'],
++  };
++  DUEL.structureLayout = (size, mapKey) => {
++    const S = DUEL.structures, [a, b, c] = DUEL.mapStructs[mapKey] || ['pillar', 'crate', 'pillar'];
++    const pick = kind => kind === 'pillar' ? a : kind === 'crate' ? b : kind;
++    return [...S.layout.map(([k, u, v]) => [pick(k), u, v]), ...S.ring.map(([k, u, v]) => [pick(k), u, v]),
++      ...(size >= 2 ? S.team.map(([, u, v]) => [c, u, v]) : []), ...(size >= 3 ? S.team3.map(([, u, v]) => [c, u, v]) : [])];
 +  };
    function setDuelArena(size) {
      const [w, h] = DUEL.arenas[size] || DUEL.arenas[1];
      const x = Math.round(w * .07), y = Math.round(h * .07);
 diff --git a/src/game.js b/src/game.js
-index 07ed169..76a47ba 100644
+index 07ed169..5a7710b 100644
 --- a/src/game.js
 +++ b/src/game.js
+@@ -708,7 +708,7 @@
+       for (const n of [1, 2, 'inv']) AUDIO.load(voice + n + '.mp3');
+     }
+     AUDIO.preload('battle');
+-    for (const type of new Set(DUEL.structures.layout.map(([type]) => type))) assets.add('struct/' + type);
++    for (const type of DUEL.mapStructs[map.key] || DUEL.structureKinds) assets.add('struct/' + type);   // 이 맵 구조물만
+     assets.add('map/' + map.key);
+     loadList([...assets], progress => { G.load = progress; }).then(() => {
+       try { R3D.warm([...assets].filter(name => name.startsWith('skill/'))); } catch {}
 @@ -797,7 +797,7 @@
        out.forEach((e, i) => G.fighters.push(newFighter(e, spawnPoint(team, i, out.length), r.saved.get(e))));
      }
      setFighterContext(G.fighters[0]);
 -    G.structures = DUEL.structures.layout.map(([kind, u, v]) => ({
-+    G.structures = DUEL.structureLayout(r.size).map(([kind, u, v]) => ({
++    G.structures = DUEL.structureLayout(r.size, r.map.key).map(([kind, u, v]) => ({
        type: 'structure', kind, x: u * FIELD.W, y: v * FIELD.H, r: 32,
        hp: DUEL.structures.hp, maxHp: DUEL.structures.hp, stage: 0, dead: false, flash: 0, collapse: 0
      }));
