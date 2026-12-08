@@ -238,7 +238,7 @@
     sun.position.set(arenaW * .5 - 260, 520, arenaH * .5 + 180); sun.target.position.set(arenaW / 2, 0, arenaH / 2);
     room.add(sun); room.add(sun.target);
     sun.castShadow = !R.low;
-    const sc = sun.shadow.camera; sc.left = -arenaW * .65; sc.right = arenaW * .65; sc.top = arenaH * .85; sc.bottom = -arenaH * .85; sc.near = 100; sc.far = 1400;
+    const sc = sun.shadow.camera; sc.left = -arenaW * .65; sc.right = arenaW * .65; sc.top = arenaH * .85; sc.bottom = -arenaH * .85; sc.near = 100; sc.far = 2600;
     { const big = pixelCap >= 2 && !coarse; sun.shadow.mapSize.set(big ? 2048 : 1024, big ? 2048 : 1024); }   sun.shadow.bias = -0.0015; sun.shadow.normalBias = .6;   // 폰(터치)은 화질 2여도 그림자 맵 1024 유지
     // 불투명한 방 표면이 보이는 픽셀만 스킬 빌보드에 허용해요.
     arenaMaterials = new Set([floorMat, side, top]);

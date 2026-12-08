@@ -2,7 +2,7 @@
   "name": "poki-game2",
   "version": "0.1.0",
   "private": true,
-  "description": "장수 대전 (게임2)",
+  "description": "A World Where Only the Strong Survive Ⅱ (게임 2)",
   "scripts": {
     "dev": "node tools/server.js",
     "build": "node tools/build.js",

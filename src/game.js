@@ -708,7 +708,7 @@
       for (const n of [1, 2, 'inv']) AUDIO.load(voice + n + '.mp3');
     }
     AUDIO.preload('battle');
-    for (const type of new Set(DUEL.structures.layout.map(([type]) => type))) assets.add('struct/' + type);
+    for (const type of DUEL.mapStructs[map.key] || DUEL.structureKinds) assets.add('struct/' + type);   // 이 맵 구조물만
     assets.add('map/' + map.key);
     loadList([...assets], progress => { G.load = progress; }).then(() => {
       try { R3D.warm([...assets].filter(name => name.startsWith('skill/'))); } catch {}
@@ -797,7 +797,7 @@
       out.forEach((e, i) => G.fighters.push(newFighter(e, spawnPoint(team, i, out.length), r.saved.get(e))));
     }
     setFighterContext(G.fighters[0]);
-    G.structures = DUEL.structures.layout.map(([kind, u, v]) => ({
+    G.structures = DUEL.structureLayout(r.size, r.map.key).map(([kind, u, v]) => ({
       type: 'structure', kind, x: u * FIELD.W, y: v * FIELD.H, r: 32,
       hp: DUEL.structures.hp, maxHp: DUEL.structures.hp, stage: 0, dead: false, flash: 0, collapse: 0
     }));
@@ -1496,11 +1496,12 @@
       let da = Math.abs(Math.atan2(dy, dx) - ang0); if (da > Math.PI) da = Math.PI * 2 - da;
       if (d < a.r + 10 || da <= TEMP.MELEE_ARC / 2) hits.push({ a, d, nx: dx / (d || 1), ny: dy / (d || 1) });
     }
-    if (!hits.length) return;   // 헛스윙: 히트스톱 없음
+    // 근거리 3타 (사용자 2026-12-08): 휘두를 때마다 셈 — 허공을 쳐도, 사이에 원거리 공격을 해도 이어져요. 시간 제한 없음
+    //   3번째 휘두르기 = 마무리 타(맞으면 기절 + 파편 1.2배 + 금속 꼬리) → 다시 1타부터. 라운드가 바뀌면 새로 (newFighter)
+    h.combo = (h.combo || 0) % 3 + 1;
+    const finisher = h.combo === 3;
+    if (!hits.length) return;   // 헛스윙: 히트스톱 없음 (그래도 횟수는 셌어요)
     hits.sort((p, q) => p.d - q.d);
-    // 연속타 (리뷰 11): 0.62초 안에 이어 맞힌 3번째마다 파편 1.2배 + 금속 꼬리
-    h.combo = (G.combatT - (h.lastHitT || -9) <= 0.62) ? (h.combo || 0) + 1 : 1; h.lastHitT = G.combatT;
-    const finisher = h.combo >= 3 && h.combo % 3 === 0;
     hits.forEach((o, i) => {
       const main = i === 0;   // 대표 표적 하나만 강한 코어, 나머지는 반쯤
       damage(o.a, dmg, o.nx, o.ny, true, { owner: h, main, finisher, comboStun: finisher });   // 3타째 = 기절 (GDD 3절)
@@ -6631,8 +6632,8 @@
     // 장수 4명: 더미 위에 서요 (판마다 무작위)
     if (!G.titleHeroes.length) { const pool = COUNTRIES.map(c => c.key).sort(() => fxRand() - .5); G.titleHeroes = pool.slice(0, 4); }
     (hasBg ? [[.09, .86], [.23, .80], [.77, .80], [.91, .86]] : [[.1, .93], [.24, .86], [.76, .86], [.9, .93]]).forEach(([u, f], i) => UI.hero(G.titleHeroes[i], VW * u, VH * f, 150, { flip: i >= 2, sy: reduceMotion ? 1 : 1 + Math.sin(t * 2.2 + i * 1.7) * .015 }));
-    // 제목: 나라를 고르기 전엔 영어
-    const title = I18N.t('duel.title', null, langPick || 'en');
+    // 게임 이름 (GDD 5-1-10, 사용자 2026-12-08 "영어로"): 모든 언어에서 영어 하나
+    const title = 'A World Where Only the Strong Survive Ⅱ';
     ctx.save(); ctx.shadowColor = 'rgba(217,174,79,.7)'; ctx.shadowBlur = 14;
     UI.para(title, VW / 2, VH * .25, 30, COL.fg, Math.min(420, VW * .45), 36, 800); ctx.restore();
     const pr = 44 * (1 + (reduceMotion ? 0 : Math.sin(G.t * 3) * .03));

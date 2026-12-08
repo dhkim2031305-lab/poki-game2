@@ -230,13 +230,19 @@
 
   // teams/1-기획/balance.md §§1-1, 1-2, 2 · 라운드 규칙은 GDD §§2-6, 2-9.
   const DUEL = {
-    arena: { w: 1560, h: 880 },
+    arena: { w: 2340, h: 1320 },
     view: { w: 1040, h: 585 },
     structures: {
       hp: 150,
-      layout: [['pillar', .5, .435], ['pillar', .5, .565], ['crate', .33, .5], ['crate', .67, .5]]
+      layout: [['pillar', .5, .435], ['pillar', .5, .565], ['crate', .33, .5], ['crate', .67, .5]],
+      // 사용자 2026-12-08 "장애물도 더 늘려줘": 가운데 4개 + 둘레 8개(1대1) · 팀전은 더 (가운데 기준 점대칭 = 양쪽 공평)
+      //   시작 자리(왼쪽·오른쪽 끝)와 화폐 자리 6곳(ITEM_SPOTS)은 비워요. 생김새는 나머지 4종이 나올 때까지 돌기둥·나무 상자만 (디자인팀)
+      ring: [['pillar', .22, .25], ['pillar', .78, .75], ['pillar', .22, .75], ['pillar', .78, .25],
+        ['crate', .4, .18], ['crate', .6, .82], ['crate', .6, .18], ['crate', .4, .82]],
+      team: [['pillar', .38, .62], ['pillar', .62, .38]],
+      team3: [['pillar', .5, .2], ['pillar', .5, .8]],
     },
-    BASE: { hp: 100, melee: 15, ranged: 8, skill: 30, speed: 220 },
+    BASE: { hp: 100, melee: 30, ranged: 8, skill: 30, speed: 220 },   // 근거리 15 → 30 (사용자 2026-12-08 "근거리공격하기가 너무 어렵네 … 2배")
     POWER: { first: 1.3, second: 1.1, spread: .2 },
     SPEED: { first: 1.03, second: 1.02, spread: .04 },
     dash: { distance: 150, time: .15, cooldown: .8, tapTime: .25 },
@@ -259,7 +265,29 @@
   const wallX = Math.round(DUEL_FIELD.W * .07), wallY = Math.round(DUEL_FIELD.H * .07);
   DUEL_FIELD.floor = { x0: wallX, y0: wallY, x1: DUEL_FIELD.W - wallX, y1: DUEL_FIELD.H - wallY };
   // 인원별 싸움터 크기 (GDD M-2, 사용자 2026-12-06): 1대1 1560×880 · 2대2 1950×1100 · 3대3 2340×1320
-  DUEL.arenas = { 1: [1560, 880], 2: [1950, 1100], 3: [2340, 1320] };
+  // 사용자 2026-12-08 "맵을 더 넓게": 한 번 더 1.5배 → 1대1 2340×1320 (맵 그림 원래 크기) · 2대2 2730×1540 · 3대3 3120×1760
+  DUEL.arenas = { 1: [2340, 1320], 2: [2730, 1540], 3: [3120, 1760] };
+  // 맵마다 구조물 3종 (디자인 style-guide "구조물 6종을 맵마다 2~3종", 디자인팀 [제안] 재질 맞추기 2026-12-08):
+  //   [돌기둥 자리, 나무 상자 자리, 팀전 추가 자리]에 들어갈 종류 — 성채·요새 = pillar·wall·cannon · 항구·부두 = crate·barrel · 풀밭·폐허 = rock·wall
+  DUEL.structureKinds = ['pillar', 'crate', 'cannon', 'wall', 'barrel', 'rock'];
+  DUEL.mapStructs = {
+    usa: ['wall', 'barrel', 'cannon'], netherlands: ['wall', 'barrel', 'crate'], denmark: ['pillar', 'cannon', 'barrel'],
+    austria: ['pillar', 'wall', 'cannon'], australia: ['crate', 'barrel', 'rock'], germany: ['pillar', 'rock', 'wall'],
+    sweden: ['wall', 'barrel', 'pillar'], canada: ['wall', 'cannon', 'barrel'], finland: ['rock', 'cannon', 'wall'],
+    france: ['pillar', 'wall', 'barrel'], italy: ['pillar', 'crate', 'rock'], korea: ['wall', 'crate', 'pillar'],
+    spain: ['wall', 'rock', 'barrel'], czechia: ['pillar', 'barrel', 'crate'], israel: ['pillar', 'crate', 'rock'],
+    lithuania: ['wall', 'barrel', 'crate'], newzealand: ['crate', 'barrel', 'rock'], japan: ['wall', 'rock', 'crate'],
+    portugal: ['rock', 'wall', 'pillar'], poland: ['pillar', 'crate', 'barrel'], hungary: ['wall', 'cannon', 'barrel'],
+    slovakia: ['rock', 'wall', 'pillar'], greece: ['pillar', 'rock', 'crate'], turkiye: ['wall', 'cannon', 'rock'],
+    chile: ['rock', 'cannon', 'barrel'], mexico: ['wall', 'cannon', 'crate'], colombia: ['wall', 'cannon', 'rock'],
+    luxembourg: ['rock', 'wall', 'cannon'], ireland: ['wall', 'rock', 'pillar'], switzerland: ['pillar', 'barrel', 'wall'],
+  };
+  DUEL.structureLayout = (size, mapKey) => {
+    const S = DUEL.structures, [a, b, c] = DUEL.mapStructs[mapKey] || ['pillar', 'crate', 'pillar'];
+    const pick = kind => kind === 'pillar' ? a : kind === 'crate' ? b : kind;
+    return [...S.layout.map(([k, u, v]) => [pick(k), u, v]), ...S.ring.map(([k, u, v]) => [pick(k), u, v]),
+      ...(size >= 2 ? S.team.map(([, u, v]) => [c, u, v]) : []), ...(size >= 3 ? S.team3.map(([, u, v]) => [c, u, v]) : [])];
+  };
   function setDuelArena(size) {
     const [w, h] = DUEL.arenas[size] || DUEL.arenas[1];
     const x = Math.round(w * .07), y = Math.round(h * .07);
