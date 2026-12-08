@@ -218,7 +218,7 @@ index b6cdced..078a287 100644
      GUN,
      drawGun(key, px, py, ang, flipY, sc = 1) { const g = GUN[key]; if (!g) return false; const x = UI.x; x.save(); x.translate(px, py); x.rotate(ang); x.scale(sc, flipY ? -sc : sc); g(x); x.restore(); return true; },
 diff --git a/src/game.js b/src/game.js
-index 9ff6566..8d65d30 100644
+index 9ff6566..13c9717 100644
 --- a/src/game.js
 +++ b/src/game.js
 @@ -79,7 +79,24 @@
@@ -645,7 +645,7 @@ index 9ff6566..8d65d30 100644
      const id = source?.id, effect = AFTER_EFFECT[id];
      if (PULL_SKILLS.has(id)) return;
      let dx = a.x - (o.hitX ?? o.afterX ?? a.x), dy = a.y - (o.hitY ?? o.afterY ?? a.y);
-@@ -1936,6 +2131,304 @@
+@@ -1936,6 +2131,307 @@
      a.kb = null;
    }
  
@@ -845,6 +845,9 @@ index 9ff6566..8d65d30 100644
 +  const HIT_FEEL = { small: { stop: .025, kick: 1 }, mid: { stop: .04, kick: 2 }, big: { stop: .08, kick: 3 } };
 +  function skillGrade(id) { return OBSTACLE_SKILLS.has(id) ? 'big' : SKILL_GRADE[SKILL_MOTION[id]] || 'small'; }
 +  function skillElement(id) { const n = Number(id?.at(-1)); return SKILL_AURAS[id?.slice(0, -2)]?.[n - 1] || 'gold'; }
++  // 대전 손맛 (사용자 2026-12-08 "수정해"): 스킬 멈칫·느려짐은 맞은 장수에게만 걸어요 (게임 1은 화면 전체를 멈춰서 시전자도 같이 멈췄어요)
++  function feelStop(a, t) { if (a?.type === 'hero') a.feelStop = Math.max(a.feelStop || 0, t); }
++  function feelSlow(a, t) { if (a?.type === 'hero') a.feelSlow = Math.max(a.feelSlow || 0, t); }
 +  function skillHitFeel(source, a, nx, ny, o) {
 +    if (!source || source.feelDone || o.periodic) return;
 +    source.feelDone = true;
@@ -853,7 +856,7 @@ index 9ff6566..8d65d30 100644
 +    if (grade === 'mid') midSkillFx(a);
 +    if (reduceMotion) return;
 +    const f = HIT_FEEL[grade];
-+    G.hitstop = Math.max(G.hitstop || 0, a.type === 'boss' ? f.stop * 1.3 : f.stop);
++    feelStop(a, f.stop);
 +    if (layerFx()) G.kick = { x: nx || 0, y: ny || 0, t: 0, amount: f.kick };
 +  }
 +  // 중간 급 (skill-extra 3): 맞은 자리 둘레 바닥 먼지 + 작은 쿵
@@ -872,8 +875,8 @@ index 9ff6566..8d65d30 100644
 +    if (cleanTime < (G.bigFxNext ?? -Infinity)) return;   // 그 안의 두 번째 큰 스킬은 그 스킬 그림·소리만
 +    G.bigFxNext = cleanTime + BIG_FX.cd;
 +    const x = a.x, y = a.y, elem = skillElement(source.id), f = FIELD;
-+    G.hitstop = Math.max(G.hitstop || 0, BIG_FX.stop);
-+    if (!reduceMotion) G.bigSlow = BIG_FX.slow;   // 움직임 줄이기: 멈칫만
++    feelStop(a, BIG_FX.stop);
++    if (!reduceMotion) feelSlow(a, BIG_FX.slow);   // 움직임 줄이기: 멈칫만 · 맞은 장수만
 +    const reach = Math.max(...[[0, 0], [f.W, 0], [0, f.H], [f.W, f.H]].map(([cx, cy]) => Math.hypot(cx - x, cy - y)));
 +    G.bigFx = { t0: cleanTime, id: source.id, x, y, elem, col: PREP_ELEMENT_COLOR[elem] || '#FFC93C', reach,
 +      hx: G.hero?.x ?? x, hy: G.hero?.y ?? y };
@@ -950,7 +953,7 @@ index 9ff6566..8d65d30 100644
    function updateSkillKnock(a, dt) {
      const knock = a.skillKnock;
      if (!knock || knock.deferred) return;
-@@ -1997,6 +2490,8 @@
+@@ -1997,6 +2493,8 @@
    const feelOn = (h = activeSkill?.hero ?? G.hero) => FEEL_ALL || FEEL.has(h.country.key);
    // 시간은 style-guide "스킬 시전 동작" 표 (디자인팀 9e253d1)
    const FEEL_T = { BOW_REL: .15, BOW_FLY: .30, BOW_BACK: .10, THROW_PREP: .10, THROW_REL: .15, THROW_BACK: .10, DASH_PREP: .06, DASH_BACK: .12, AREA_PREP: .10, AREA_HIT: .05, AREA_BACK: .10, AIM_PREP: .08 };
@@ -959,7 +962,7 @@ index 9ff6566..8d65d30 100644
    const AREA_AT_HERO = ['orbit', 'spinMove', 'fear', 'phalanx', 'crack', 'pole', 'chain3'];   // 장수 자리에서 터지는 범위 (연결체 없음)
    const flyT = (x0, y0, x1, y1) => clamp(Math.hypot(x1 - x0, y1 - y0) / 900, .15, .35);   // 연결체 비행 = 거리 ÷ 900, 0.15~0.35초
    // 잔상 없애기 (사용자 "전부다 잔상 남기지마", GDD 0-20 3) 8a572da): 분신·길 복제·긁힘·그을림·스킬 탄 꼬리 없음, 효과 본체는 끝에 0.15초 페이드
-@@ -2090,13 +2585,16 @@
+@@ -2090,13 +2588,16 @@
      'korea-fire-ground': 4, 'korea-ground': 6, 'korea-debris': 6,
    };
  
@@ -977,7 +980,7 @@ index 9ff6566..8d65d30 100644
      if (!UI.img[name]?.naturalWidth) name = fallback;
      if (!UI.img[name]?.naturalWidth || alpha <= 0) return;
      drawSkillCell(name, count, frame, x, y, options.angle || 0, size, alpha, options);
-@@ -2122,7 +2620,7 @@
+@@ -2122,7 +2623,7 @@
      skillTrace(source, x, y);
      if (!UI.img[skillExtra(source.id, 'hit')]?.naturalWidth) return;
      sfx('skillBurst', x, y, SCENE_SKILL.hitLife, { source, size });
@@ -986,7 +989,7 @@ index 9ff6566..8d65d30 100644
    }
  
    function skillBlast(source, x, y, radius) {
-@@ -2133,7 +2631,7 @@
+@@ -2133,7 +2634,7 @@
      const size = clamp(radius * 2, 72, 165) * 1.5;
      sfx('skillBurst', x, y, SCENE_SKILL.hitLife, { source, size, beat });
      skillTrace(source, x, y);
@@ -995,7 +998,7 @@ index 9ff6566..8d65d30 100644
      if (beat) {
        source.beat = true;
        if (!SKILL_MOTION[source.id]) skillImpactBeat(x, y, 3);
-@@ -2160,7 +2658,7 @@
+@@ -2160,7 +2661,7 @@
      const cy = a.y - (length ? ey / length : dy) * a.r;
      sfx('skillContact', cx, cy, SCENE_SKILL.hitLife, { source, size: dash ? 144 : 96,
        height: a.type === 'boss' ? 50 : 22, angle: Math.atan2(dy, dx), beat: beat ? .03 : 0 });
@@ -1004,7 +1007,7 @@ index 9ff6566..8d65d30 100644
      if (dash) {
        const side = Math.sign(ey * dx - ex * dy) || (source.side = -(source.side || -1));
        skillRecoil(a, -dy * side, dx * side, beat ? .03 : 0);
-@@ -2182,13 +2680,13 @@
+@@ -2182,13 +2683,13 @@
      if (e.type === 'skillContact') {   // 닿는 스킬(돌진·던지기·연속 찌르기)도 맞은 자리에 hit 시트 — 47f에서 빠졌던 것 (QA EDDIE-14 ④ 2026-12-02)
        const alpha = clamp(1 - (t - scene.hitLife) / scene.hitFade, 0, 1);
        skillSheet(skillExtra(source.id, 'hit'), 'skill/seq/common-impact', SKILL_COMPONENTS.hit,
@@ -1021,7 +1024,7 @@ index 9ff6566..8d65d30 100644
        const alpha = clamp((scene.groundLife - t) / (scene.groundLife - scene.groundFadeAt), 0, 1);
        skillSheet(skillExtra(source.id, 'ground'), null, SKILL_COMPONENTS.ground,
          expanding ? Math.floor(t / scene.frame) : 4, x, y + 6, size, alpha,
-@@ -2197,8 +2695,8 @@
+@@ -2197,8 +2698,8 @@
      }
      const alpha = clamp(1 - (t - scene.hitLife) / scene.hitFade, 0, 1);
      skillSheet(skillExtra(source.id, 'hit'), 'skill/seq/common-impact', SKILL_COMPONENTS.hit,
@@ -1032,7 +1035,7 @@ index 9ff6566..8d65d30 100644
    }
  
    function drawSkillAura(h = G.hero, front, ride) {
-@@ -2222,6 +2720,8 @@
+@@ -2222,6 +2723,8 @@
        { ground, lift, base: true, scene: true, renderOrder: front ? SCENE_ORDER.front : SCENE_ORDER.back });
    }
  
@@ -1041,7 +1044,7 @@ index 9ff6566..8d65d30 100644
    function skillDebris(x, y, count, frames, angle, name = skillExtra('korea', 'debris'), cleanId) {
      const active = G.fx.filter(e => e.type === 'koreaDebris').length;
      for (let i = 0; i < Math.min(count, reduceMotion ? 4 : 8, 8 - active); i++) {
-@@ -2239,6 +2739,7 @@
+@@ -2239,6 +2742,7 @@
    function koreaBlast(x, y, big) {
      const cleanId = 'korea-2';
      sfx('koreaBlast', x, y, 2.1, { big, cleanId });
@@ -1049,7 +1052,7 @@ index 9ff6566..8d65d30 100644
      for (let i = 0; i < (big ? 3 : 2); i++) {
        const seed = x + y * 17 + G.combatT * 103 + i * 13;
        sfx('koreaFire', x + (hash(seed) - .5) * (big ? 75 : 50),
-@@ -2258,12 +2759,12 @@
+@@ -2258,12 +2762,12 @@
    function drawKoreaEffect(e) {
      const { x, y, t } = e;
      if (e.type === 'koreaHit') {
@@ -1064,7 +1067,7 @@ index 9ff6566..8d65d30 100644
        if (IMPACT_LIGHT && t < .12) R3D.impactLight(x, y, (1 - t / .12) * (e.big ? 2 : 1));
      } else if (e.type === 'koreaFire') {
        koreaCell('korea-fire-ground', (Math.floor(t / .08) + e.frame) % 4, x, y, 40,
-@@ -2316,6 +2817,7 @@
+@@ -2316,6 +2820,7 @@
      c.filter = 'saturate(.72)';
      c.strokeStyle = STATUS.COLOR[kind];
      c.lineWidth = 5;
@@ -1072,7 +1075,7 @@ index 9ff6566..8d65d30 100644
      c.beginPath(); c.arc(32, 32, 27, 0, Math.PI * 2); c.stroke();
      return statusRings[kind] = R3D.canvasTex(canvas);
    }
-@@ -2328,7 +2830,10 @@
+@@ -2328,7 +2833,10 @@
        if (!slot || (slot.left <= 0 && !slot.zone && !slot.zonePower && !slot.artLeft)) continue;
        const size = a.r * 2.5 + rings++ * 5;
        statusDecal.alpha = .65;
@@ -1084,7 +1087,7 @@ index 9ff6566..8d65d30 100644
        const id = slot.zonePower > (slot.zone || slot.left > 0 ? slot.power : 0) ? slot.zoneId : slot.id;
        const name = id === slot.zoneId ? slot.zoneArt : slot.art;
        if (cleanTime - (a.skillAfter?.get(id)?.start ?? -Infinity) < SCENE_SKILL.afterLife ||
-@@ -2365,6 +2870,7 @@
+@@ -2365,6 +2873,7 @@
      const elapsed = d.t - d.dur;
      cast.end = { t: cast.t - elapsed, x, y };
      sfx('koreaDust', x + dx * 20, y + dy * 20 + 6, 1.4, { cleanId: 'korea-1' });
@@ -1092,7 +1095,7 @@ index 9ff6566..8d65d30 100644
      after(TURTLE.SMOKE - elapsed, () => {
        hitCircle(x, y, d.mod.r, d.base * d.mod.smoke, {
          dx, dy, turtle: true, test: (a, ex, ey) => d.hit.has(a) || ex * dx + ey * dy >= Math.hypot(ex, ey) * Math.SQRT1_2,
-@@ -2484,7 +2990,7 @@
+@@ -2484,7 +2993,7 @@
          const x = h.x + offsetX, y = h.y + offsetY;
          const side = Math.cos(this.angle) < 0 ? -1 : 1;
          if (korea) return { y, riderX: x - side * 18, riderY: y - 30 };
@@ -1101,7 +1104,7 @@ index 9ff6566..8d65d30 100644
          return { x, y, riderX: x + side * bodySize * seat.dx, riderY: y - bodySize * seat.lift };
        },
        drawCannon(p) {
-@@ -2604,9 +3110,9 @@
+@@ -2604,9 +3113,9 @@
  
    function drawKoreaFireball({ x, y, z, dx, dy, dz }, age, big) {
      koreaShadow(x, y, z, 8, .28);
@@ -1113,7 +1116,7 @@ index 9ff6566..8d65d30 100644
        { ground: y, lift: z, angle, add: false, layer: 'act' });
    }
  
-@@ -2876,7 +3382,8 @@
+@@ -2876,7 +3385,8 @@
      const color = '#91d5d5';   // aura-wind의 청록색 발광부
      const hit = new Set();
      const bursts = [];
@@ -1123,7 +1126,7 @@ index 9ff6566..8d65d30 100644
      const speed = reach / .32;
      let travel = 0;
      return {
-@@ -2921,7 +3428,13 @@
+@@ -2921,7 +3431,13 @@
                const q = R3D.proj(x + ray.dx * (travel - drift) - ray.dy * side,
                  y + ray.dy * (travel - drift) + ray.dx * side, 24);
                ctx.globalAlpha = fade * (1 - drift / 100) * .65;
@@ -1137,7 +1140,7 @@ index 9ff6566..8d65d30 100644
                ctx.arc(q.x, q.y, (1 + i % 3 * .45) * q.s, 0, Math.PI * 2);
                ctx.fill();
              }
-@@ -2935,6 +3448,8 @@
+@@ -2935,6 +3451,8 @@
          for (const burst of bursts) {
            const p = burst.age / burstTime;
            const q = R3D.proj(burst.x, burst.y, 16);
@@ -1146,7 +1149,7 @@ index 9ff6566..8d65d30 100644
            ctx.globalAlpha = (1 - p) * .8;
            ctx.lineWidth = 2 * q.s;
            ctx.beginPath();
-@@ -2964,6 +3479,10 @@
+@@ -2964,6 +3482,10 @@
      if (shot?.naturalWidth) {
        ctx.drawImage(shot, -length, -half, length, half * 2);
      } else {
@@ -1157,7 +1160,7 @@ index 9ff6566..8d65d30 100644
        const glow = ctx.createLinearGradient(-length, 0, 0, 0);
        glow.addColorStop(0, 'transparent');
        glow.addColorStop(.35, color);
-@@ -3076,6 +3595,9 @@
+@@ -3076,6 +3598,9 @@
      const hx0 = h.x, hy0 = h.y, oo = { sk, n, dmg, ang, x0: hx0, y0: hy0, dx: Math.cos(ang), dy: Math.sin(ang), tx, ty, mod: m };
      const id = h.country.key + '-' + n;
      const source = h.country.key === 'korea' ? { id, hero: h, itemAtk } : { id, hero: h, n, type: sk.type, itemAtk, sceneStart: cleanTime };
@@ -1167,7 +1170,7 @@ index 9ff6566..8d65d30 100644
      if (SKILL_MOTION[id]) source.motionCast = oo;
      const battery = n === 1 && SKILL_BATTERIES.has(id);
      if (!battery && (source?.type === 'dash' || BODY_RIDEABLE.has(id))) {
-@@ -3094,9 +3616,9 @@
+@@ -3094,9 +3619,9 @@
      };
      if (m.k === 'cannon' && layerFx()) G.skillFlash = .06;
      h.heroSkill = { n, a: ang, x: hx0, y: hy0, tx, ty, start: G.combatT, source };
@@ -1180,7 +1183,7 @@ index 9ff6566..8d65d30 100644
          t0: cleanTime, lead: Math.max(.25, Math.min(1.2, (source.motionLead ?? source.sceneFlight ?? .48) + .02)), hit: null });
      }
      const previousCast = h.cast;
-@@ -3122,6 +3644,7 @@
+@@ -3122,6 +3647,7 @@
      if (h.cast && h.cast !== previousCast) {
        h.cast.type = sk.type;
        if (SKILL_CAST_PREP.has(id)) {
@@ -1188,7 +1191,7 @@ index 9ff6566..8d65d30 100644
          source.prepTime = {
            cannon: CANNON.PREP, dash: FEEL_T.DASH_PREP, aim: FEEL_T.AIM_PREP,
            area: FEEL_T.AREA_PREP + FEEL_T.AREA_HIT, throw: FEEL_T.THROW_REL, bowUp: FEEL_T.BOW_REL,
-@@ -3136,7 +3659,7 @@
+@@ -3136,7 +3662,7 @@
      G.msgs = G.msgs.filter(m => !m.shout || m.owner !== h);
      const nameKey = (n === 2 ? 'skill2.name.' : 'skill.name.') + String(G.country.no).padStart(2, '0');
      const name = t_(nameKey);
@@ -1197,7 +1200,7 @@ index 9ff6566..8d65d30 100644
      if (settings.shake && h.country.key === 'korea' && sk.type !== 'area' && m.k !== 'turtle') G.shake = Math.max(G.shake, 2);
      AUDIO.play('skill');
      AUDIO.voice(`assets/sound/shout/${String(G.country.no).padStart(2, '0')}-${G.country.key}-${n}.mp3`);   // 외침 목소리 (사용자 "만들어" 2026-11-26): 파일이 아직 없으면 조용히 넘어가요 · 나면 배경음 덕킹
-@@ -3156,6 +3679,7 @@
+@@ -3156,6 +3682,7 @@
      const h = G.hero, f = FIELD.floor;
      const cast = h.cast;
      if (cast) cast.t += dt;
@@ -1205,7 +1208,7 @@ index 9ff6566..8d65d30 100644
      if (h.poseFollow && (h.poseFollow.t += dt) >= h.poseFollow.life) h.poseFollow = null;
      if (h.wpop > 0) h.wpop = Math.max(0, h.wpop - dt);
      const turtleWait = h.dash?.k === 'turtle' ? Math.max(0, h.dash.wait) : 0;
-@@ -3274,6 +3798,7 @@
+@@ -3274,6 +3801,7 @@
          }
          if (d.source) skillLanding(d.source, h.x, h.y, 108);
          if (hasRideArt(d.source?.id)) d.source.rideEnded = G.combatT;
@@ -1213,7 +1216,7 @@ index 9ff6566..8d65d30 100644
          endSkillBody(d.source, BODY.HOLD);
          // 돌진이 끝나는 순간 잔상·분신 꼬리·지나간 길 그림을 0초로 지워요 — 사용자 확정 2026-11-30 (기획 GDD 0-20 3), 11~20위 플레이 뒤)
          G.fx = G.fx.filter(e => !(e.dash === d && (e.kind === 'ghost' || e.mode === 'trail')));
-@@ -3306,7 +3831,7 @@
+@@ -3306,7 +3834,7 @@
          else if (m.k === 'boomer') { kind = 'boomerang'; extra.hits = new Set(); extra.big = RANGE.bigBoomer; dmg = b.base * m.out; extra.dmgBack = b.base * m.back; sp = TEMP.SHOT_SPEED; }   // 호주 1: 부메랑 5개 부채꼴 (기획 2026-11-25), 하나당 가고 오며
          else if (m.k === 'stick') { kind = 'axe'; dmg = b.base * m.mul; extra.stick = b.base / m.div; extra.life = .45; sp = TEMP.SHOT_SPEED * .9; }   // 캐나다 1: 바닥에 박혀 2초
          else if (m.k === 'lob') { kind = 'sling'; extra.lob = b.base * m.mul; dmg = 0; sp = 300; extra.life = clamp(Math.hypot(b.tx - h.x, b.ty - h.y) / sp, .12, 2.5); extra.noHit = true; }   // 이스라엘 1: 포물선으로 떨어진 자리
@@ -1222,7 +1225,7 @@ index 9ff6566..8d65d30 100644
          else if (m.k === 'ricochet') { kind = 'axe'; dmg = b.base * m.mul; extra.bounces = m.n; extra.chain = new Set(); extra.onHit = ricochet; sp = TEMP.SHOT_SPEED; }   // 슬로바키아 2
          else if (kind === 'boomerang') extra.hits = new Set();
          if (m.k === 'stepThrust') {   // QA 고침 2026-11-27: 목표까지만 전진하고 그 자리에서 찔러요.
-@@ -3488,7 +4013,18 @@
+@@ -3488,7 +4016,18 @@
      }
      drawShotS1(s, lift);
    }
@@ -1242,7 +1245,7 @@ index 9ff6566..8d65d30 100644
      if (spin0 != null) age += spin0 / 22;   // 도끼: 놓을 때 손에 든 각도에서 돌기 시작 (FX SPIN.axe 22)
      const bi = (kind === 'beam' || kind === 'bullet') && bulletImg(key);
      if (bi) return FX.cell(bi, 4, 1 + Math.floor(age / .05) % 2, x - Math.cos(a) * 19.8, y - Math.sin(a) * 19.8, a, 64);   // 탄 A·B 0.05초마다 번갈아, 64px
-@@ -3502,6 +4038,7 @@
+@@ -3502,6 +4041,7 @@
      }
      if (s.big) { ctx.save(); ctx.translate(s.x, y); ctx.scale(s.big, s.big); ctx.translate(-s.x, -y); shotKind(s.kind, s.x, y, a, s.age, s.spin0, key); ctx.restore(); }
      else shotKind(s.kind, s.x, y, a, s.age, s.spin0, key);
@@ -1250,7 +1253,7 @@ index 9ff6566..8d65d30 100644
      if (s.boost && !reduceMotion) for (const [dt, al] of [[.04, .4], [.08, .2]]) { ctx.save(); ctx.globalAlpha *= al; shotKind(s.kind, s.x - s.vx * dt, y - s.vy * dt, a, s.age, s.spin0, key); ctx.restore(); }   // 무적 중 쏜 탄: 흰 잔상 2개 (0.04초 간격)
    }
    // ---- 스킬 그림과 조준 UI ----
-@@ -3509,6 +4046,7 @@
+@@ -3509,6 +4049,7 @@
    function coneShape(x, y, r, angle, stroke, halfAngle = Math.PI / 3) {
      ctx.beginPath();
      ctx.moveTo(x, y);
@@ -1258,7 +1261,7 @@ index 9ff6566..8d65d30 100644
      ctx.arc(x, y, r, angle - halfAngle, angle + halfAngle);
      ctx.closePath();
      ctx.strokeStyle = stroke;
-@@ -3516,6 +4054,53 @@
+@@ -3516,6 +4057,53 @@
      ctx.stroke();
    }
  
@@ -1312,7 +1315,7 @@ index 9ff6566..8d65d30 100644
    function floorRing(x, y, r, col, alpha = ctx.globalAlpha, ratio = 1) {
      ctx.save();
      ctx.globalCompositeOperation = 'source-over';
-@@ -3523,6 +4108,7 @@
+@@ -3523,6 +4111,7 @@
      ctx.strokeStyle = col;
      ctx.lineWidth = 2;
      ctx.beginPath();
@@ -1320,7 +1323,7 @@ index 9ff6566..8d65d30 100644
      ctx.ellipse(x, y, r, r * ratio, 0, Math.PI, Math.PI * 2);
      ctx.stroke();
      ctx.globalAlpha = alpha;
-@@ -3562,20 +4148,62 @@
+@@ -3562,20 +4151,62 @@
      ctx.clip();
    }
    // 폰 끌기 조준 표시 (바닥 층, 캐릭터 아래)
@@ -1387,7 +1390,7 @@ index 9ff6566..8d65d30 100644
        const [x, y] = coneOrigin(h.x, h.y, tx, ty, sk.mod.back);
        at(x, y, () => {
          ctx.globalAlpha = aim.cancel ? .35 : 1;
-@@ -3586,7 +4214,8 @@
+@@ -3586,7 +4217,8 @@
      const dash = (a, b, off) => { ctx.setLineDash([a, b]); ctx.lineDashOffset = off; };
      at(h.x, h.y, () => {
        ctx.save(); ctx.globalAlpha = aim.cancel ? .35 : 1; ctx.lineCap = 'round';
@@ -1397,7 +1400,7 @@ index 9ff6566..8d65d30 100644
        const ring = (x, y, r, solid, col = solid ? SKW : SKS, ratio = 1) => {
          rings.push({ x, y, r, solid, col, ratio, alpha: ctx.globalAlpha });
        };
-@@ -3596,9 +4225,11 @@
+@@ -3596,9 +4228,11 @@
          if (k === 'trap' || k === 'corners' || k === 'half') {
            const points = k === 'trap' ? [[-R, 0], [0, -R * RANGE.zoneEdgeRatio], [R, 0], [0, R * RANGE.zoneEdgeRatio]]
              : [[-R, -R * RANGE.zoneEdgeRatio], [R, -R * RANGE.zoneEdgeRatio], [R, R * RANGE.zoneEdgeRatio], [-R, R * RANGE.zoneEdgeRatio]];
@@ -1410,7 +1413,7 @@ index 9ff6566..8d65d30 100644
            if (k === 'corners') ring(tx, ty, RANGE.corners, true, SKG);
          } else {
            const [x, y] = id === 'chile-2' ? zoneCenter(tx, ty) : [tx, ty];
-@@ -3608,6 +4239,7 @@
+@@ -3608,6 +4242,7 @@
        else if (sk.type === 'area' && k === 'fear') { link(); ctx.strokeStyle = SKW; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(h.x, h.y, R, R, 0, ang - Math.PI / 2, ang + Math.PI / 2); ctx.lineTo(h.x, h.y); ctx.closePath(); ctx.stroke(); }
        else if (sk.type === 'area' && k === 'phalanx') { const L = RANGE.phalanxLength, W = RANGE.phalanxWidth, c = Math.cos(ang), s2 = Math.sin(ang), P = [[0, -W], [L, -W], [L, W], [0, W]].map(([u, v]) => [h.x + c * u - s2 * v, h.y + s2 * u + c * v]);   // 판정과 같은 바닥 좌표
          ctx.strokeStyle = SKW; ctx.lineWidth = 2; ctx.beginPath(); P.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.stroke(); }
@@ -1418,7 +1421,7 @@ index 9ff6566..8d65d30 100644
        else if (k === 'crack') {
          const points = crackPath(h.x, h.y, tx, ty, Math.cos(ang), Math.sin(ang));
          ctx.beginPath();
-@@ -3626,20 +4258,26 @@
+@@ -3626,20 +4261,26 @@
        else if (sk.type === 'dash' || k === 'spinMove') {
          let ex = tx, ey = ty; if (k === 'long') { ex = clamp(h.x + (tx - h.x) * 2, f.x0 + 12, f.x1 - 12); ey = clamp(h.y + (ty - h.y) * 2, f.y0 + 22, f.y1); }
          const band = (x1, y1, a, w = k === 'spinMove' ? R : dashRadius(k)) => { const L = Math.hypot(x1 - h.x, y1 - h.y), c = (x1 - h.x) / (L || 1), s2 = (y1 - h.y) / (L || 1);
@@ -1448,7 +1451,7 @@ index 9ff6566..8d65d30 100644
        else {   // 연사(쏘기): ±12° 부채꼴 + 목표 십자 원
          const L = Math.hypot(tx - h.x, ty - h.y) + 30, sp = 12 * Math.PI / 180; ctx.strokeStyle = SKS; ctx.lineWidth = 1.5; dash(6, 6, -G.t * 40);
          ctx.beginPath(); ctx.moveTo(h.x, h.y); ctx.lineTo(h.x + Math.cos(ang - sp) * L, h.y + Math.sin(ang - sp) * L); ctx.lineTo(h.x + Math.cos(ang + sp) * L, h.y + Math.sin(ang + sp) * L); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
-@@ -3647,7 +4285,10 @@
+@@ -3647,7 +4288,10 @@
        }
        ctx.restore();
      });
@@ -1460,7 +1463,7 @@ index 9ff6566..8d65d30 100644
        ctx.save();
        ctx.globalAlpha = alpha;
        ctx.lineCap = 'round';
-@@ -3663,6 +4304,7 @@
+@@ -3663,6 +4307,7 @@
        const r = radiusAt(dx, dy);
        const p = R3D.proj(center.x + dx * r, center.y + dy * r);
        if (i === 0) ctx.moveTo(p.x, p.y);
@@ -1468,7 +1471,7 @@ index 9ff6566..8d65d30 100644
        else ctx.lineTo(p.x, p.y);
      }
      ctx.closePath();
-@@ -3674,10 +4316,22 @@
+@@ -3674,10 +4319,22 @@
      if (!c?.firing() || G.scene !== 'play') return;
      const aim = c.aim(), basic = c.basicTarget();
      const shells = c.korea ? Array.from({ length: CANNON.COUNT - 1 }, (_, i) => c.shellTarget(i, aim)) : [];
@@ -1492,7 +1495,7 @@ index 9ff6566..8d65d30 100644
      ctx.strokeStyle = SKS; ctx.lineWidth = 2;
      ctx.setLineDash([10, 6]); ctx.lineDashOffset = -G.t * 40;
      if (c.korea) drawAimOutline(aim, (dx, dy) => {
-@@ -3840,7 +4494,14 @@
+@@ -3840,7 +4497,14 @@
    }
  
    function drawElemParticle(p, age) {
@@ -1508,7 +1511,7 @@ index 9ff6566..8d65d30 100644
      ctx.save();
      ctx.translate(p.x + p.vx * age, p.y + p.vy * age + .5 * p.gravity * age ** 2);
      ctx.globalAlpha = 1 - k;
-@@ -3850,6 +4511,7 @@
+@@ -3850,6 +4514,7 @@
      switch (p.element) {
        case 'fire':
          ctx.fillStyle = k < .4 ? '#ffe08a' : k < .75 ? '#ff9a3a' : '#e0502a';
@@ -1516,7 +1519,7 @@ index 9ff6566..8d65d30 100644
          ctx.arc(0, 0, 2.6 * s * (1 - k * .5), 0, Math.PI * 2);
          ctx.fill();
          break;
-@@ -3944,8 +4606,8 @@
+@@ -3944,8 +4609,8 @@
        const b = elemCoatBursts[i], age = cleanTime - b.start, k = age / burst.life;
        if (k >= 1) { elemCoatBursts.splice(i, 1); continue; }
        ctx.globalAlpha = (1 - k) * burst.alpha;
@@ -1527,7 +1530,7 @@ index 9ff6566..8d65d30 100644
          const size = burst.size * (burst.scale[0] + (burst.scale[1] - burst.scale[0]) * k);
          const tex = R3D.cellTex('skill/seq/aura-' + b.element, null, 4, frame);
          const { x, ground, lift, ox, oy } = b.anchor;
-@@ -3956,40 +4618,22 @@
+@@ -3956,40 +4621,22 @@
        const radius = burst.radius[0] + (burst.radius[1] - burst.radius[0]) * Math.sqrt(k);
        ctx.strokeStyle = ELEM_COAT.colors[b.element];
        ctx.lineWidth = burst.line[0] + (burst.line[1] - burst.line[0]) * k;
@@ -1576,7 +1579,7 @@ index 9ff6566..8d65d30 100644
      const { ground = y, add = true, color, flat = false, facing = false, rot = facing ? 0 : angle,
        height = size, base = false, center = !base, lift = 0, tint = 1, orderOffset = 0,
        renderOrder, top = false, variant = null, essential = false, scene = false,
-@@ -4013,7 +4657,7 @@
+@@ -4013,7 +4660,7 @@
          elemCoatSpot(coatId, p.x, p.y, size * p.s, 2 * Math.abs(far.y - p.y), rot, coatHit,
            coatHit && { x, ground });
        }
@@ -1585,7 +1588,7 @@ index 9ff6566..8d65d30 100644
        return;
      }
      const id = cleanId;
-@@ -4172,6 +4816,7 @@
+@@ -4172,6 +4819,7 @@
      c.lineCap = 'round';
      c.beginPath();
      if (shape === 'diamond') {
@@ -1593,7 +1596,7 @@ index 9ff6566..8d65d30 100644
        c.moveTo(4, 48); c.lineTo(48, 4); c.lineTo(92, 48); c.lineTo(48, 92); c.closePath();
      } else if (shape === 'square') {
        c.rect(4, 4, 88, 88);
-@@ -4208,7 +4853,9 @@
+@@ -4208,7 +4856,9 @@
      });
      if (!z && !root) return;
      const size = Math.max(16, a.r * (root ? 2.7 : 2.2));
@@ -1604,7 +1607,7 @@ index 9ff6566..8d65d30 100644
        a.x, a.y, size, size, { alpha: .75, order: 97, effect: true });
    }
  
-@@ -4218,12 +4865,22 @@
+@@ -4218,12 +4868,22 @@
        const size = z.r * 2 * (z.t >= 0 || reduceMotion ? 1 : .18 + .82 * (1 - (1 - progress) ** 2));
        const shape = z.k === 'trap' ? 'diamond' : z.k === 'corners' ? 'square' : 'ring';
        const ratio = shape !== 'ring' ? RANGE.zoneEdgeRatio : z.k === 'ring6' ? RANGE.ring6Ratio : 1;
@@ -1629,7 +1632,7 @@ index 9ff6566..8d65d30 100644
      const start = { ...R3D.proj(z.castX, z.castY, 34) }, end = { ...R3D.proj(z.x, z.y) };
      const reach = reduceMotion ? 1 : clamp(age / .09, 0, 1);
      ctx.save();
-@@ -4231,6 +4888,7 @@
+@@ -4231,6 +4891,7 @@
      ctx.lineCap = 'round';
      ctx.beginPath();
      ctx.moveTo(start.x, start.y);
@@ -1637,7 +1640,7 @@ index 9ff6566..8d65d30 100644
      ctx.lineTo(start.x + (end.x - start.x) * reach, start.y + (end.y - start.y) * reach);
      ctx.lineWidth = 5;
      ctx.strokeStyle = '#25222c';
-@@ -4244,6 +4902,7 @@
+@@ -4244,6 +4905,7 @@
    function drawImpactSpark(x, y, height, age, angle, color = SKW, size = 10) {
      if (age < 0 || age >= .11) return;
      const p = R3D.proj(x, y, height);
@@ -1645,7 +1648,7 @@ index 9ff6566..8d65d30 100644
      ctx.save();
      ctx.translate(p.x, p.y);
      ctx.rotate(angle);
-@@ -4251,6 +4910,7 @@
+@@ -4251,6 +4913,7 @@
      ctx.lineJoin = 'round';
      const r = size * p.s * (1 + age * 4);
      ctx.beginPath();
@@ -1653,7 +1656,7 @@ index 9ff6566..8d65d30 100644
      ctx.moveTo(-r, 0); ctx.lineTo(-r * .24, -r * .18); ctx.lineTo(0, -r * .65);
      ctx.lineTo(r * .24, -r * .18); ctx.lineTo(r, 0); ctx.lineTo(r * .24, r * .18);
      ctx.lineTo(0, r * .65); ctx.lineTo(-r * .24, r * .18); ctx.closePath();
-@@ -4324,7 +4984,7 @@
+@@ -4324,7 +4987,7 @@
    }
  
    function placeSideBody(body, hero, angle, side, back) {
@@ -1662,7 +1665,7 @@ index 9ff6566..8d65d30 100644
      const dx = Math.cos(angle), dy = Math.sin(angle);
      body.x = hero.x - dx * back - dy * side;
      body.y = hero.y - dy * back + dx * side;
-@@ -4444,6 +5104,9 @@
+@@ -4444,6 +5107,9 @@
      if (!kind) return;
      source.motionStarted = true;
      const { ang, x0, y0 } = source.motionCast;
@@ -1672,7 +1675,7 @@ index 9ff6566..8d65d30 100644
      const e = { source, x, y, r, x0, y0, ...options, angle: options.angle ?? ang };
      let life = MOTION_LIFE[kind];
      if (kind === 'wave') {
-@@ -4460,6 +5123,7 @@
+@@ -4460,6 +5126,7 @@
        life = Math.max(.42, ...e.lanes.map(lane => lane.delay + lane.exit / CHARGE_SPEED));
      }
      if (source.id === 'luxembourg-2' && hasStageFx(source.id)) life = Math.max(life, LUX_LION.body + .72 + .3);
@@ -1680,7 +1683,7 @@ index 9ff6566..8d65d30 100644
      if (source.id === 'mexico-2' && hasStageFx(source.id)) {
        life = Math.max(life, .4);
        if (e.wing === 1) source.mexicoSecond = true;
-@@ -4508,10 +5172,12 @@
+@@ -4508,10 +5175,12 @@
          pull = strength;
        }
      }
@@ -1694,7 +1697,7 @@ index 9ff6566..8d65d30 100644
          const pixels = Math.hypot(end.x - p.x, end.y - p.y) * fieldBox.s;
          const scale = Math.min(1, 20 / Math.max(1, length, pixels)) * pull ** 3;
          offset.x = dx * scale;
-@@ -4561,17 +5227,36 @@
+@@ -4561,17 +5230,36 @@
    function motionRing(e, radius, alpha, start = 0, arc = Math.PI * 2, width = 3, elementColor) {
      if (alpha <= 0 || radius < 1) return;
      const color = elementColor || (e.source.id === 'usa-2' ? SKG : SKILL_COL[(e.source.hero ?? G.hero).country.key]?.[e.source.n - 1]?.[1] || SKW);
@@ -1731,7 +1734,7 @@ index 9ff6566..8d65d30 100644
  
    function motionBeam(x0, y0, x1, y1, alpha, width = 10) {
      const angle = Math.atan2(y1 - y0, x1 - x0);
-@@ -4580,20 +5265,140 @@
+@@ -4580,20 +5268,140 @@
        length, alpha, { flat: true, height: width, angle, scene: true });
    }
  
@@ -1875,7 +1878,7 @@ index 9ff6566..8d65d30 100644
        if (t < 0) drawStageFx(source.id, 'fx1', x, y, size, t + .48, .08);
        else drawStageFx(source.id, 'fx2', x, y, size, t, .13, .3);
        return;
-@@ -4602,7 +5407,7 @@
+@@ -4602,7 +5410,7 @@
      const rim = !e.local && ['twoRings', 'ring6', 'lift'].includes(source.motionCast.mod.k);
      const centerX = line && e.x0 != null ? (e.x0 + x) / 2 : x;
      const centerY = line && e.y0 != null ? (e.y0 + y) / 2 : y;
@@ -1884,7 +1887,7 @@ index 9ff6566..8d65d30 100644
      const fade = clamp(1 - (t - 1.29) / .5, 0, 1);
      const crack = e.waiting ? e.prep : clamp((t + .46) / .35, 0, 1);
      motionGround(e, centerX, centerY, 200 * scale, .9 * crack * fade, angle, 90 * scale);
-@@ -4765,9 +5570,11 @@
+@@ -4765,9 +5573,11 @@
  
    let motionDust;
    function drawMotionDust(x, y, size, alpha) {
@@ -1896,7 +1899,7 @@ index 9ff6566..8d65d30 100644
        c.beginPath(); c.arc(16, 16, 15, 0, Math.PI * 2); c.fill();
        motionDust = R3D.canvasTex(cv);
      }
-@@ -4795,6 +5602,7 @@
+@@ -4795,6 +5605,7 @@
      for (let k = 0; k < 4; k++) {   // 칼바람 호 4개 (끊긴 고리 — 도는 게 보이게)
        const a0 = k * Math.PI / 2;
        for (const [color, width] of [['rgba(150,200,255,.55)', 7], ['rgba(235,246,255,.95)', 2.5]]) {
@@ -1904,7 +1907,7 @@ index 9ff6566..8d65d30 100644
          c.strokeStyle = color; c.lineWidth = width; c.beginPath(); c.arc(64, 64, 56, a0, a0 + Math.PI * .38); c.stroke();
        }
      }
-@@ -4810,8 +5618,10 @@
+@@ -4810,8 +5621,10 @@
      for (let i = 0; i < 3; i++) {   // 고리 3겹: 크기가 숨 쉬듯 넓어졌다 줄었다, 겹마다 반대로 돌아요
        const breathe = reduceMotion ? 0 : .08 * Math.sin(age * 9 + i * 2.1);
        const size = r * 2 * (1 - i * .2 + breathe) / (56 / 64);
@@ -1916,7 +1919,7 @@ index 9ff6566..8d65d30 100644
        });
      }
      waveSheet('spain-2', age / life, x, y, r, .45, age * Math.PI / 2);
-@@ -4901,12 +5711,14 @@
+@@ -4901,12 +5714,14 @@
  
    // 룩셈부르크2 황금 사자의 포효: 장수 앞 80px 바닥에서 문장 사자 정령이 솟고(fx1, 판정 0.48초 전) → 포효(body + 금빛 기운, ~0.75초) → 빛가루로 흩어짐(fx2)
    // 앞쪽 반원 음파 3겹은 코드로 (판정 시각부터 0.18초 간격). 서 있는 그림이라 좌우 뒤집기만 (GDD 4-3)
@@ -1932,7 +1935,7 @@ index 9ff6566..8d65d30 100644
        c.strokeStyle = color; c.lineWidth = width; c.beginPath(); c.arc(64, 64, 58, -Math.PI / 2, Math.PI / 2); c.stroke();
      }
      return (luxWave = R3D.canvasTex(cv));
-@@ -4915,8 +5727,8 @@
+@@ -4915,8 +5730,8 @@
      const { x, y, t, r, angle, source } = e, id = source.id;
      const dx = Math.cos(angle), dy = Math.sin(angle), flip = dx < 0;
      const px = x + dx * LUX_LION.ahead, py = y + dy * LUX_LION.ahead, size = LUX_LION.size;
@@ -1943,7 +1946,7 @@ index 9ff6566..8d65d30 100644
      if (t < 0) {
        const age = t + LUX_LION.rise;
        if (age >= 0) sheet('fx1', Math.min(5, Math.floor(age / .08)), 1, true);
-@@ -4933,7 +5745,9 @@
+@@ -4933,7 +5748,9 @@
        const age = t - i * LUX_LION.gap;
        if (age < 0 || age >= LUX_LION.waveLife) continue;
        const q = age / LUX_LION.waveLife, radius = 30 + (r - 30) * (1 - (1 - q) ** 2), alpha = .85 * (1 - q);   // 세로 눌림은 바닥 투영이 해요
@@ -1954,7 +1957,7 @@ index 9ff6566..8d65d30 100644
      }
    }
  
-@@ -4951,8 +5765,9 @@
+@@ -4951,8 +5768,9 @@
            { base: true, scene: true, add: false, flip: second });
          if (strikeAge >= 0) {
            const frame = (second ? 3 : 0) + Math.min(2, Math.floor(strikeAge / .13));
@@ -1966,7 +1969,7 @@ index 9ff6566..8d65d30 100644
          }
        };
        if (e.wing === 1) drawWarrior(t, true);
-@@ -4994,9 +5809,25 @@
+@@ -4994,9 +5812,25 @@
      else for (const a of e.contacts ?? []) motionFlash(e, a.x, a.y, t, 100);
    }
  
@@ -1993,7 +1996,7 @@ index 9ff6566..8d65d30 100644
      const fade = t < 0 ? e.prep : clamp(1 - t / .40, 0, 1);
      const angle = reduceMotion ? 0 : (t + MOTION_CUE.vortex) * -7;
      if (hasMotionSheet(source.id)) {
-@@ -5115,7 +5946,8 @@
+@@ -5115,7 +5949,8 @@
      const art = usaBellFrame(frame);
      if (!art) return;
  
@@ -2003,7 +2006,7 @@ index 9ff6566..8d65d30 100644
      const bellX = x + sway;
      const mouth = { ...R3D.proj(bellX, y, lift) };
      const floor = R3D.proj(x, y);
-@@ -5125,6 +5957,7 @@
+@@ -5125,6 +5960,7 @@
        R3D.sprite(R3D.cellTex(USA_BEAM, null, 6, beamFrame), x + sway * .3, y, lift + 14, { alpha },
          { aspect: 1, add: true, shadow: false, effect: true });
      } else {
@@ -2011,7 +2014,7 @@ index 9ff6566..8d65d30 100644
        const glow = ctx.createLinearGradient(mouth.x, mouth.y, floor.x, floor.y);
        glow.addColorStop(0, `rgba(255,220,140,${.46 * alpha})`);
        glow.addColorStop(1, `rgba(255,200,110,${.12 * alpha})`);
-@@ -5150,6 +5983,37 @@
+@@ -5150,6 +5986,37 @@
    const showingSkillAct = (source, h = source.hero ?? G.hero) => h.heroSkill?.source === source && h.cast?.pending
      && cleanTime - source.sceneStart < skillActTime(source);
  
@@ -2049,7 +2052,7 @@ index 9ff6566..8d65d30 100644
    function drawSkillPreparation(h = G.hero) {
      const skill = h.heroSkill, source = skill?.source;
      if (!source?.prepTime || h.dead || !h.cast?.pending) return;
-@@ -5172,7 +6036,7 @@
+@@ -5172,7 +6039,7 @@
        const count = SKILL_COMPONENTS.act;
        const frame = Math.min(count - 1, Math.floor(age / skillActTime(source) * count));
        skillSheet(skillExtra(id, 'act'), null, count, frame, h.x, h.y, 96, 1,
@@ -2058,7 +2061,7 @@ index 9ff6566..8d65d30 100644
      }
    }
  
-@@ -5231,7 +6095,7 @@
+@@ -5231,7 +6098,7 @@
        if (!z.source?.motionCast) continue;
        const radius = z.k === 'rings' ? RANGE.zonePulse : z.r;
        if (z.source.id === 'chile-2' && hasStageFx('chile-2')) {
@@ -2067,7 +2070,7 @@ index 9ff6566..8d65d30 100644
          if (z.t >= 0) {
            const forming = z.t < .48;
            drawStageFx('chile-2', forming ? 'fx1' : 'fx2', z.x, z.y, size,
-@@ -5280,14 +6144,16 @@
+@@ -5280,14 +6147,16 @@
            const d = e.r * .5;
            motionSheet(e.source.id, e.t / e.life, e.x + Math.cos(e.angle) * d, e.y + Math.sin(e.angle) * d,
              e.r * 2, alpha, { angle: e.angle, flat: true, add: true });
@@ -2086,7 +2089,7 @@ index 9ff6566..8d65d30 100644
        if (e.type === 'motion') MOTION_DRAW[SKILL_MOTION[e.source.id]](e);
        if (e.type === 'flight' && e.id === 'lithuania-2') {
          drawMotionPrep({ source: e.source, x: e.x1, y: e.y1, r: RANGE.javelin3,
-@@ -5390,7 +6256,7 @@
+@@ -5390,7 +6259,7 @@
      addSceneBodyBounds(x, y, lift, size);
      const order = mounted ? SCENE_ORDER.mount : SCENE_ORDER.body;
      skillSheet(skillExtra(id, 'body'), null, BODY.CELLS, frame, x, y, size, alpha,
@@ -2095,7 +2098,7 @@ index 9ff6566..8d65d30 100644
    }
  
    function drawHeroProp(h, at) {
-@@ -5453,9 +6319,9 @@
+@@ -5453,9 +6322,9 @@
      const { x, y, center, side, angle, alpha, t } = p;
      const glow = Math.floor(t / .07) % 4;
      if (!front) koreaShadow(x, y + 2, 0, 48 * alpha, .35);
@@ -2107,7 +2110,7 @@ index 9ff6566..8d65d30 100644
        { ground: y, facing: true, angle, add: false, orderOffset: -.01, layer: 'body' });
    }
  
-@@ -5481,6 +6347,7 @@
+@@ -5481,6 +6350,7 @@
      const tick = skillFrame('area', e.t);
      const remaining = e.life - e.t, cleanup = e.clean ? cleanFade(e.clean) : 1;
      if (remaining <= 0) return;
@@ -2115,7 +2118,7 @@ index 9ff6566..8d65d30 100644
      if (e.smoke) {
        if (remaining <= SKILL_FRAME) {
          drawSkillCell(e.name, 6, 5, e.x, e.y, e.angle, e.size * 1.3, .6 * remaining / SKILL_FRAME * cleanup,
-@@ -5555,7 +6422,7 @@
+@@ -5555,7 +6425,7 @@
          layer: impact ? 'hit' : 'act', coatHit: impact ? e : undefined });
    }
  
@@ -2124,7 +2127,7 @@ index 9ff6566..8d65d30 100644
      const name = 'skill/seq/common-ring';
      // The persistent frame has a 224×108 ring within its 256×256 cell.
      const tex = R3D.cellTex(name, null, SKILL_COMPONENTS.ground, 3);
-@@ -5569,7 +6436,7 @@
+@@ -5569,7 +6439,7 @@
      if (!h) return;
      ctx.save();
      clipSkillFloor();
@@ -2133,7 +2136,7 @@ index 9ff6566..8d65d30 100644
        ctx.strokeStyle = 'rgba(255,255,255,.3)';
        ctx.lineWidth = 1;
        drawAimOutline(h, () => AIM_RANGE);
-@@ -5582,7 +6449,9 @@
+@@ -5582,7 +6452,9 @@
      ctx.restore();
      if (moveTo) {   // 톡 이동 목적지 (디자인 47d5870): 톡한 순간 은색 실선 고리 지름 32 → 12, 0.4초 · 가운데 흰 점 · 걷는 동안 흰 점(0.6)만 · 움직임 줄이기면 지름 20 고리 0.3초 깜빡
        const mt = moveTo, age = G.t - mt.t0, T = reduceMotion ? .3 : .4;
@@ -2144,7 +2147,7 @@ index 9ff6566..8d65d30 100644
          ctx.save(); const k = Math.min(1, age / T);
          if (age < T) { const rad = reduceMotion ? 10 : 16 - 10 * k; ctx.globalAlpha = reduceMotion ? (Math.floor(age * 13) % 2 ? .2 : .9) : .9 * (1 - k); ctx.strokeStyle = '#C9CED6'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(mt.x, mt.y, rad, rad * .6, 0, 0, Math.PI * 2); ctx.stroke(); }
          ctx.globalAlpha = age < T ? 1 : .6; ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(mt.x, mt.y, 2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-@@ -5616,8 +6485,8 @@
+@@ -5616,8 +6488,8 @@
      let name = 'alien/fx-land';
      if (e.green) { const im = UI.img[name]; if (im && im.naturalWidth && !landGreen) { landGreen = UI.hueRotate(im, -150); UI.img['alien/fx-land-green'] = landGreen; } name = 'alien/fx-land-green'; }
      if (FX.cell(name, 6, k * 6, e.x, e.y, 0, e.r * 2.4, .9)) return;
@@ -2155,7 +2158,7 @@ index 9ff6566..8d65d30 100644
    }
    function drawSkillFx(e) {
      if (e.type === 'eagleLanding') return drawStageFx(EAGLE_RIDE.id, 'fx', e.x, e.y, e.size, e.t, .1, .3);
-@@ -5631,12 +6500,19 @@
+@@ -5631,12 +6503,19 @@
    function drawBasicFx(e, k) {
      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
      const done = () => ctx.restore();
@@ -2177,7 +2180,7 @@ index 9ff6566..8d65d30 100644
      }
      ctx.restore();
    }
-@@ -5723,7 +6599,7 @@
+@@ -5723,7 +6602,7 @@
      const seq = skillSequence(art);
      const act = skillExtra(id, 'act');
      const hasAct = !SKILL_MOUNTS.has(id) && UI.img[act]?.naturalWidth;
@@ -2186,7 +2189,7 @@ index 9ff6566..8d65d30 100644
      if (!UI.img[name]?.naturalWidth) return;
      const frame = hasAct ? Math.floor(age / .08) % count : Math.floor(age / .05) % Math.min(3, count);
      const altitude = clamp(z / 80, 0, 1);
-@@ -5757,9 +6633,13 @@
+@@ -5757,9 +6636,13 @@
    let cloneCanvas = null;
    function drawGhost(e, k) {
      if (e.clone && (e.key === 'sweden' || e.key === 'colombia')) {
@@ -2201,7 +2204,7 @@ index 9ff6566..8d65d30 100644
        g.clearRect(0, 0, 96, 82);
        paintTo(g, () => UI.dirBody(e.key, e.cell, 48, 75, 60, { flip: e.flip }, e.folder));
        g.save();
-@@ -5776,10 +6656,190 @@
+@@ -5776,10 +6659,190 @@
      }
      UI.dirBody(e.key, e.cell, e.x, e.y, 60, { flip: e.flip, white: true, alpha: NO_AFTER ? .5 : e.lite ? AFTER.GHOST_AL * (1 - k) : (e.clone ? .5 : .22) * (1 - k) + .05 }, e.folder);   // 스웨덴 분신은 진하게 · lite = 시전감 잔상 줄이기
    }
@@ -2270,7 +2273,7 @@ index 9ff6566..8d65d30 100644
 +      if (same) { same.n++; same.t = Math.min(same.t, .12); same.a = a; same.x = x; same.y = y; }
 +      else { L.push({ key: 'react.' + kind, col: REACT_COL[rel], x, y, a, t: 0, n: 1 }); while (L.length > EREACT.NAMES) L.shift(); }
 +    }
-+    G.hitstop = Math.max(G.hitstop || 0, EREACT.STOP);
++    feelStop(a, EREACT.STOP);   // 반응 멈칫도 맞은 장수만
 +    if (settings.shake && !reduceMotion) G.shake = Math.max(G.shake, EREACT.SHAKE);   // 화면에선 절반 = 2px
 +    if (!reduceMotion) for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2; addElemParticle(rel, x, y, Math.cos(an) * 90, Math.sin(an) * 54); }   // 디자인 입자 그림 particle-<원소>
 +    AUDIO.play('impSmash');
@@ -2393,7 +2396,7 @@ index 9ff6566..8d65d30 100644
      const main = o.main !== false;
      const owner = o.owner ?? activeSkill?.hero ?? G.hero;
      const id = o.skill && owner.country.key !== 'korea' && activeSkill?.id, effect = AFTER_EFFECT[id];
-@@ -5810,11 +6870,12 @@
+@@ -5810,11 +6873,12 @@
        Object.assign(slot, { left: DUEL.comboStun, span: DUEL.comboStun, elapsed: 0, tick: 0, artLeft: STATUS.ART_MIN, immune: 0, id: 'combo', zone: null });
        a.moveDash = null;
      }
@@ -2407,7 +2410,7 @@ index 9ff6566..8d65d30 100644
          if (settings.flash && !o.turtle && !o.link) {
            sfx('alienImpact', a.x, a.y, .11, { owner, height: (a.type === 'boss' ? 50 : 22) + fighterLift(a),
              angle: Math.atan2(ny, nx), size: o.periodic ? 7 : a.type === 'boss' ? 16 : 10 });
-@@ -6010,18 +7071,21 @@
+@@ -6010,18 +7074,21 @@
        withFighter(owner, () => withSkill(s.source, () => {
          if (s.source) s.source.last = s.last;
          if (s.skill && !s.launched) { s.launched = true; return; }   // 놓는 프레임에는 손 위치에서 그려요.
@@ -2430,7 +2433,7 @@ index 9ff6566..8d65d30 100644
              if (a.type === 'hero' && s.hits) s.hits.add(a);
              else {
                if (s.pierce <= 0) { s.life = 0; return; }
-@@ -6035,11 +7099,11 @@
+@@ -6035,11 +7102,11 @@
            if (wall) {
              const t = circleContact(s.x, s.y, dx, dy, wall, radius);
              const enemy = G.fighters.find(f => f.team !== owner.team && !f.dead && !fighterProtected(f));
@@ -2444,7 +2447,7 @@ index 9ff6566..8d65d30 100644
              }
              if (heroT >= t || s.hits || s.pierce > 0) {
                damage(wall, s.dmg, s.vx / speed, s.vy / speed, false, { owner });
-@@ -6096,10 +7160,13 @@
+@@ -6096,10 +7163,13 @@
          const gunK = (s.kind === 'beam' || s.kind === 'bullet') && FX.GUN[key] ? key : null;
          for (const a of targetsOf(owner)) {
            if (s.life <= 0) break;
@@ -2459,7 +2462,7 @@ index 9ff6566..8d65d30 100644
            shotSkillContact(s, a);
            if (s.pierce > 0) {
              s.pierce--;
-@@ -6250,6 +7317,22 @@
+@@ -6250,6 +7320,22 @@
      return best;
    }
  
@@ -2482,7 +2485,7 @@ index 9ff6566..8d65d30 100644
    function readAiCmd(ai, player) {
      if (G.dbgFreezeAi) { Object.assign(ai.cmd, { mx: 0, my: 0, melee: false, ranged: false, acts: [] }); return; }   // 시험용: AI 멈춤
      const time = G.run.activeT;
-@@ -6266,7 +7349,12 @@
+@@ -6266,7 +7352,12 @@
      const desired = rangedWeapons.has(player.country.ranged) ? meleeRange * .75 : 260;
      const currentDistance = Math.hypot(player.x - ai.x, player.y - ai.y);
      const lowHp = ai.hp / ai.maxHp < .3;
@@ -2496,7 +2499,7 @@ index 9ff6566..8d65d30 100644
      const cover = reacted && lowHp ? aiCover(ai, target) : null;
      const threat = aiThreat(ai, player);
      if (ai.invuln > 0 && ai.skillT <= 0 && (threat?.skill || lowHp)) {
-@@ -6289,6 +7377,11 @@
+@@ -6289,6 +7380,11 @@
          cmd.mx = (attack.x - ai.x) / attackDistance;
          cmd.my = (attack.y - ai.y) / attackDistance;
        }
@@ -2508,7 +2511,7 @@ index 9ff6566..8d65d30 100644
        if (cover) {
          const cx = cover.waypoint.x - ai.x, cy = cover.waypoint.y - ai.y;
          const length = Math.hypot(cx, cy);
-@@ -6326,7 +7419,7 @@
+@@ -6326,7 +7422,7 @@
        cmd.acts.push({ k: 'dash', ...direction });
        return;
      }
@@ -2517,25 +2520,33 @@ index 9ff6566..8d65d30 100644
          time - ai.lastSkill < DUEL.aiSkillGap) return;
      const ready = [1, 2].filter(n => sLeft(n, ai) > 0 && (blocking ? Math.hypot(blocking.x - ai.x, blocking.y - ai.y) : distance)
        <= skillReach(ai, n) + (blocking?.r ?? player.r));
-@@ -6427,7 +7520,8 @@
+@@ -6427,7 +7523,7 @@
      }
      const slowDt = reduceMotion ? 0 : Math.min(dt, G.koreaSlow || 0);
      G.koreaSlow = Math.max(0, (G.koreaSlow || 0) - dt);
 -    const step = dt - slowDt * .45;
 +    let step = dt - slowDt * .45;
-+    if (G.bigSlow > 0) { step *= BIG_FX.slowRate; G.bigSlow -= dt; }   // 큰 급 스킬 슬로모션 0.3초 ×0.4 (게임 1 EDDIE-58, 모든 장수 같이)
      G.t += step; G.combatT += step;
      for (const f of G.fighters) {
        if (f.ctrl !== 'ai' || f.dead) continue;
-@@ -6443,6 +7537,7 @@
-     for (const f of alive) withFighter(f, () => updateFighter(step));
+@@ -6440,9 +7536,15 @@
+     for (const f of alive) withFighter(f, () => updateFighterStatus(f, step));
+     updateEffects(step, true);
+     updateSkillTimers(step);
+-    for (const f of alive) withFighter(f, () => updateFighter(step));
++    for (const f of alive) withFighter(f, () => {   // 맞은 장수만 멈칫(feelStop) → 느려짐(feelSlow ×0.4)
++      if (f.feelStop > 0) { f.feelStop -= step; updateFighter(step, true); return; }
++      let k = 1;
++      if (f.feelSlow > 0) { k = BIG_FX.slowRate; f.feelSlow -= step; }
++      updateFighter(step * k);
++    });
      updateSharedSkills(step);
      updateShots(step);
 +    if (G.obstacles?.length) { updateObstacles(step); for (const f of alive) blockByObstacles(f); }   // 장애물 세우는 스킬 6개 (게임 1 OBST): 상대 걸음만 막아요
      for (const f of alive) clampFighter(f);
      // Apply the Game 1 Grow contact push to the opposing fighter.
      for (const h of alive) for (const other of alive) {
-@@ -6475,6 +7570,7 @@
+@@ -6475,6 +7577,7 @@
        if (ridden) { ridden.x = h.x; ridden.y = h.y; }
      }
      cleanTime += dt;
@@ -2543,7 +2554,7 @@ index 9ff6566..8d65d30 100644
      if (G.skillBodies?.length) G.skillBodies = G.skillBodies.filter(body => cleanTime < body.end);
      G.shake = Math.max(0, G.shake - dt * 20); G.hurtFlash = Math.max(0, G.hurtFlash - dt); G.skillFlash = Math.max(0, (G.skillFlash || 0) - dt);
      for (const s of G.structures) {
-@@ -6547,6 +7643,8 @@
+@@ -6547,6 +7650,8 @@
          drawHUD();
          if (G.touchUI && G.run.phase === 'fight') drawControls();
          drawMsgs();
@@ -2552,7 +2563,7 @@ index 9ff6566..8d65d30 100644
          if (G.run.phase === 'fight') {
            for (const f of G.fighters) if (!f.covered) drawInvTimer(f);
          } else drawDuelBanner();
-@@ -6574,6 +7672,7 @@
+@@ -6574,6 +7679,7 @@
    // 시작 화면 돈더미 (ui.md · 시안 코드). 동전이 수천 개라 한 번만 그려 두고 다시 써요
    const hash = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
    function coinShape(x, cx, cy, r, tilt = .45, shade = 0) {
@@ -2560,7 +2571,7 @@ index 9ff6566..8d65d30 100644
      const g = x.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
      g.addColorStop(0, shade ? '#B8862E' : '#FFE08A'); g.addColorStop(.5, shade ? '#9A6A1E' : '#E0A93A'); g.addColorStop(1, '#7A4E14');
      x.fillStyle = '#6B4410'; x.beginPath(); x.ellipse(cx, cy + r * tilt * .35, r, r * tilt, 0, 0, Math.PI * 2); x.fill();
-@@ -7026,11 +8125,19 @@
+@@ -7026,11 +8132,19 @@
        drawKoreaBurn(f, fighterLift(f));
        if (f.skillAfter) drawSkillAfter(f, f.x, f.y, fighterLift(f));
      });
@@ -2581,7 +2592,7 @@ index 9ff6566..8d65d30 100644
      const at = (x, fy, fn) => { const p = R3D.proj(x, fy); ctx.save(); ctx.translate(p.x, p.y); ctx.scale(p.s, p.s); ctx.translate(-x, -fy); fn(); ctx.restore(); };
      for (const e of G.fx) {
        const k = e.t / e.life;
-@@ -7052,6 +8159,9 @@
+@@ -7052,6 +8166,9 @@
        if (e.type === 'art' && (['front', 'orbit', 'trail'].includes(e.mode) || (e.seqDash && skillSequence(e.img)))) { const h = e.owner ?? G.hero; return at(h.x, h.y, () => drawRepresentative(e, h)); }
        if (e.type === 'aimFlash' || e.kind === 'groundRing') {
          const size = e.r ? e.r * 2 : 16 + 32 * k;
@@ -2591,7 +2602,7 @@ index 9ff6566..8d65d30 100644
          R3D.decal(zoneMark(e.r ? '#d3d3c5' : '#cbb794'), e.x, e.y, size, size,
            { alpha: .75 * (1 - k), order: 95, effect: true });
          return;
-@@ -7075,10 +8185,13 @@
+@@ -7075,10 +8192,13 @@
          else if (e.kind === 'basic') drawBasicFx(e, k);
          else if (e.kind === 'ghost') drawGhost(e, k);
          else if (e.kind === 'jumpLand') drawJumpLand(e, k);
@@ -2605,7 +2616,7 @@ index 9ff6566..8d65d30 100644
      for (const s of G.shots) {
        const lift = s.kind === 'sling' ? Math.sin(Math.min(1, s.age / (s.lob != null ? s.age + s.life : .5)) * Math.PI) * 22 : s.kind === 'quake' ? -22 : 0;   // 충격파는 바닥에
        if (s.skill) withCleanLayer(s.source?.id, 'act', () => drawSkillShot(s));
-@@ -7105,8 +8218,26 @@
+@@ -7105,8 +8225,26 @@
      R3D.clipEffectTop(ctx);
      drawElemCoats();
      ctx.restore();
@@ -2634,7 +2645,7 @@ index 9ff6566..8d65d30 100644
    }
  
    function heroGround(h = G.hero) {
-@@ -7151,8 +8282,13 @@
+@@ -7151,8 +8289,13 @@
        else if (s.t < t1) { frame = 5; lunge = -3 * (s.t / t1); }
        else if (s.t < t2) { frame = 6; const k = (s.t - t1) / SWING.strike; lunge = -3 + 9 * (1 - Math.pow(1 - k, 3)); }
        else { frame = 6; lunge = 6 * (1 - (s.t - t2) / SWING.follow); }
@@ -2649,7 +2660,7 @@ index 9ff6566..8d65d30 100644
          const squash = s.t >= t1 && s.t < t2 ? 1 : 0;
          mo.sx = 1 + .08 * squash; mo.sy = 1 - .06 * squash;
          mo.rot = (mo.flip ? -1 : 1) * (s.t < t1 ? -.1 : .14 * Math.max(0, lunge) / 6);
-@@ -7189,7 +8325,7 @@
+@@ -7189,7 +8332,7 @@
          const pose = { flip: Math.cos(skill.a) < 0, alpha: mo.alpha, white: mo.white, castOutline: mo.castOutline };
          const frame = Math.min(5, Math.floor(age / .1 + 1e-9));
          const height = 60 / .75, width = height * UI.img[name].naturalWidth / (6 * UI.img[name].naturalHeight);
@@ -2658,7 +2669,7 @@ index 9ff6566..8d65d30 100644
            const glow = elemCoatGlow(name, 6, frame, width, height, stage, false);
            const cy = 2.5 - height * (.5 - .03125);
            if (glow) {
-@@ -7213,13 +8349,17 @@
+@@ -7213,13 +8356,17 @@
        Object.assign(mo, { ox: 0, oy: 0, rot: 0, sx: 1, sy: 1 });
        frame = 0;
      }
@@ -2677,7 +2688,7 @@ index 9ff6566..8d65d30 100644
    }
  
    function drawCastOutline(mo, drawBody) {
-@@ -7337,21 +8477,29 @@
+@@ -7337,21 +8484,29 @@
    }
    const bowPt = (f, U, V) => ({ x: f.cx + f.u.x * U * f.wob + f.v.x * V, y: f.cy + f.u.y * U * f.wob + f.v.y * V });
    function drawBow(h = G.hero) {
@@ -2711,7 +2722,7 @@ index 9ff6566..8d65d30 100644
      ctx.restore();
    }
    function updateBow(h, dt) {
-@@ -7423,7 +8571,10 @@
+@@ -7423,7 +8578,10 @@
        if (!reduceMotion) m.hist.slice(-2).reverse().forEach((p, i) => drawWeapon(h, c, h.x + p.hx, h.y + p.hy, p.a, (alpha == null ? 1 : alpha) * (i ? .17 : .35)));
        m.hist.push({ hx: hx - h.x, hy: hy - h.y, a }); m.arc.push({ x: hx - h.x + Math.cos(a) * L, y: hy - h.y + Math.sin(a) * L, t: m.t });
      }
@@ -2723,7 +2734,7 @@ index 9ff6566..8d65d30 100644
        ctx.save(); ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3; ctx.lineCap = 'round';
        for (let i = 1; i < m.arc.length; i++) { const p0 = m.arc[i - 1], p1 = m.arc[i], al = .55 * (1 - (m.t - p1.t) / .1); if (al <= 0) continue; ctx.globalAlpha = al; ctx.beginPath(); ctx.moveTo(h.x + p0.x, h.y + p0.y); ctx.lineTo(h.x + p1.x, h.y + p1.y); ctx.stroke(); }
        ctx.restore();
-@@ -7489,9 +8640,19 @@
+@@ -7489,9 +8647,19 @@
      const n = h.heroSkill?.n;
      const usesLookWeapon = h.cast && (c.key === 'japan' || n === (c.key === 'luxembourg' ? 2 : c.key === 'france' ? 1 : 0));
      const dw = () => { if (usesLookWeapon) return; const s2 = h.wpop > 0 ? 1 + .15 * h.wpop / .08 : 1; if (s2 === 1) return drawWeapon(h, c, hx, hy, w.a, mo.alpha); ctx.save(); ctx.translate(hx, hy); ctx.scale(s2, s2); ctx.translate(-hx, -hy); drawWeapon(h, c, hx, hy, w.a, mo.alpha); ctx.restore(); };   // 1.15→1배 0.08초
@@ -2744,7 +2755,7 @@ index 9ff6566..8d65d30 100644
      drawCastOutline(upright, () => {
        if (body) UI.cellSprite(body.name, 12, body.cell, h.x, h.y, 60 * 128 / 112, upright);
        else {
-@@ -7505,6 +8666,8 @@
+@@ -7505,6 +8673,8 @@
  
    // 명중 코어: 흰 점 6~10px 0.025초 → 옅은 금 꼬리 0.075초 감쇠
    function drawCore(e) {
@@ -2753,7 +2764,7 @@ index 9ff6566..8d65d30 100644
      ctx.save(); ctx.globalCompositeOperation = 'lighter';
      if (e.t < .025) { UI.circ(e.x, e.y, 6, 'rgba(232,217,168,.45)'); UI.circ(e.x, e.y, 4, '#FFFFFF'); }   // 코어 지름 8px
      else { const q = (e.t - .025) / .075; ctx.globalAlpha = .45 * (1 - q); UI.circ(e.x, e.y, 5 + 4 * q, 'rgba(232,217,168,.35)'); }   // 옅은 금 꼬리 (고리 대신 번지는 빛)
-@@ -7617,11 +8780,49 @@
+@@ -7617,11 +8787,49 @@
        if (UI.img[art]?.naturalWidth) UI.draw(art, x + 12, y + 5, 44, 44);
        else UI.txt(ITEM_CARD.effects[id].icon, cx, y + 25, 22, COL.glow);
        UI.txt(String(i + 1), x + 10, y + 10, 12, COL.fg, 'center', 800);
@@ -2804,7 +2815,7 @@ index 9ff6566..8d65d30 100644
    function drawIdleWarning() {
      const left = DUEL.idleTime - G.run.idleT;
      if (left > 5) return;
-@@ -7679,6 +8880,10 @@
+@@ -7679,6 +8887,10 @@
      const lift = ride?.riderY != null ? ride.y - ride.riderY : 0;
      return { x: fb.x + p.x * fb.s, y: fb.y + (p.y - (70 * heroScale(h) + lift) * p.s) * fb.s };
    }
@@ -2815,7 +2826,7 @@ index 9ff6566..8d65d30 100644
    let shoutBox = null;
    function drawInvTimer(h = G.hero) {   // 무적 남은 초: 머리 위 16px, 0.1초 단위, 굵게 11px 흰색 + 어두운 띠 28×13 · 0.4초부터 빨강 + 두근 (style-guide C안)
      if (!h || !(h.boostT > 0) || h.dead) return;
-@@ -7756,6 +8961,7 @@
+@@ -7756,6 +8968,7 @@
            x = clamp(hd.x + back * (w / 2 + 18), w / 2 + 8, VW - w / 2 - 8);
            y = Math.max(HUD_B + top, hd.y - 26 * heroScale());
          }
@@ -3136,3 +3147,102 @@ index 334ac77..752f437 100644
  console.log(`✔ dist/preview-split/index.html ${mb.toFixed(2)}MB (작은 공통 그림 ${Object.keys(inline).length}개 · 공통 묶음 ${chunks.length}개)${mb > LIMIT_MB ? '  ⚠ 16MB 넘음' : ''}`);
 -console.log(`  a/<나라·common-N>.json ${packKeys.length}개 합 ${(total / 1048576).toFixed(1)}MB (나라별 ${Object.keys(owner).length}개)`);
 +console.log(`  a/<나라·common-N>.wasm ${packKeys.length}개 합 ${(total / 1048576).toFixed(1)}MB (나라별 ${Object.keys(owner).length}개)`);
+diff --git a/tools/build.js b/tools/build.js
+index 9b4e7ad..9867950 100644
+--- a/tools/build.js
++++ b/tools/build.js
+@@ -6,6 +6,7 @@ const fs = require('fs');
+ const path = require('path');
+ const zlib = require('zlib');
+ const { PLATFORMS, renderIndex, adapterPath, ROOT } = require('./platforms');
++const { packAssets } = require('./pack-assets');
+ const SRC = path.join(ROOT, 'src');
+ const DIST = path.join(ROOT, 'dist');
+ 
+@@ -39,14 +40,20 @@ const ids = want.length ? want : Object.keys(PLATFORMS);
+ const bad = ids.filter(i => !PLATFORMS[i]);
+ if (bad.length) { console.error(`모르는 플랫폼: ${bad.join(', ')}  (가능: ${Object.keys(PLATFORMS).join(', ')})`); process.exit(1); }
+ 
+-const shared = walk(SRC).filter(f => !path.basename(f).startsWith('.') && path.relative(SRC, f) !== 'index.html')
+-  .map(f => ({ name: path.relative(SRC, f).split(path.sep).join('/'), data: fs.readFileSync(f) }));
++// 그림·소리는 묶음(assets/pack/*.bin)으로 싣고, 코드·스타일만 낱개로 (파일 수를 사이트 한도에 맞춤, 2026-12-08)
++const packed = packAssets(SRC);
++const shared = [
++  ...walk(SRC).filter(f => { const r = path.relative(SRC, f).split(path.sep).join('/'); return !path.basename(f).startsWith('.') && r !== 'index.html' && !r.startsWith('assets/'); })
++    .map(f => ({ name: path.relative(SRC, f).split(path.sep).join('/'), data: fs.readFileSync(f) })),
++  ...packed.files,
++];
++console.log(`  그림·소리 ${packed.count}개 → 묶음 ${packed.files.length}개`);
+ fs.mkdirSync(DIST, { recursive: true });
+ 
+ for (const id of ids) {
+   const warn = PLATFORMS[id].check && PLATFORMS[id].check();
+   const entries = [
+-    { name: 'index.html', data: Buffer.from(renderIndex(id)) },
++    { name: 'index.html', data: Buffer.from(renderIndex(id).replace('<head>', '<head>' + packed.shim)) },
+     { name: 'platform.js', data: fs.readFileSync(adapterPath(id)) },
+     ...shared,
+   ];
+diff --git a/tools/pack-assets.js b/tools/pack-assets.js
+new file mode 100644
+index 0000000..ad8e8fc
+--- /dev/null
++++ b/tools/pack-assets.js
+@@ -0,0 +1,57 @@
++// 사이트 빌드용 그림·소리 묶기 (사용자 2026-12-08 "맞춰": 파일 수를 사이트 한도에 맞춰요)
++//   그림이 약 2,000개로 늘어 CrazyGames 1,500개 · itch.io 1,000개 한도를 넘어서, src/assets 를 나라별·공통 묶음(assets/pack/<이름>.bin)으로 합쳐요.
++//   게임 코드는 그대로예요: index.html 맨 앞의 작은 스크립트(shim)가 <img>.src·fetch('assets/...') 를 가로채
++//   그 파일이 든 묶음을 처음 한 번 받아 Blob URL로 바꿔 넣어요. 나라 그림은 그 나라를 고를 때만 받아요.
++const fs = require('fs');
++const path = require('path');
++
++const MIME = { '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.json': 'application/json' };
++const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
++const PACK_MAX = 12 * 1048576;   // 묶음 하나 12MB 안 (한 번에 받는 양)
++// 고르기 화면에서 모든 나라가 쓰는 그림(장수 얼굴·국기)과 여러 나라가 같이 쓰는 그림은 공통
++const SHARED = new Set(['skill/seq/korea-debris.webp', 'weapon/korea-ranged.webp', 'weapon/israel-ranged.webp', 'skill/prop/israel-1.webp']);
++
++function packAssets(SRC) {
++  const keys = [...fs.readFileSync(path.join(SRC, 'data.js'), 'utf8').matchAll(/C\('(\w+)', '\w+'/g)].map(m => m[1]);
++  if (keys.length !== 30) throw new Error('나라 30개를 못 찾았어요: ' + keys.length);
++  const ownerOf = rel => {
++    const f = rel.replace(/^assets\//, '');
++    if (/^hero\/\w+\.webp$/.test(f) || f.startsWith('flag/') || SHARED.has(f)) return null;
++    for (const k of keys) if (new RegExp(`(^|[/-])${k}([-./]|$)`).test(f)) return k;
++    return null;
++  };
++  const groups = { common: [] };
++  for (const k of keys) groups[k] = [];
++  for (const f of walk(path.join(SRC, 'assets')).sort()) {
++    const m = MIME[path.extname(f).toLowerCase()]; if (!m || path.basename(f).startsWith('.')) continue;
++    const rel = path.relative(SRC, f).split(path.sep).join('/');
++    groups[ownerOf(rel) || 'common'].push({ rel, m, buf: fs.readFileSync(f) });
++  }
++  const packs = [];   // { name, files: [{rel, m, buf}] }
++  for (const [g, files] of Object.entries(groups)) {
++    let cur = null, size = 0, n = 0;
++    for (const it of files) {
++      if (!cur || size + it.buf.length > PACK_MAX) { cur = { name: n ? `${g}~${n}` : g, files: [] }; packs.push(cur); size = 0; n++; }
++      cur.files.push(it); size += it.buf.length;
++    }
++  }
++  const owner = {}, index = {}, out = [];
++  for (const p of packs) {
++    let off = 0; index[p.name] = [];
++    for (const it of p.files) { owner[it.rel] = p.name; index[p.name].push([it.rel, off, it.buf.length, it.m]); off += it.buf.length; }
++    out.push({ name: `assets/pack/${p.name}.bin`, data: Buffer.concat(p.files.map(it => it.buf)) });
++  }
++  const shim = `<script>window.__O=${JSON.stringify(owner)};window.__I=${JSON.stringify(index)};(function(){
++var A={},P={};function pack(k){return P[k]||(P[k]=fetch('assets/pack/'+k+'.bin').then(function(r){return r.arrayBuffer()}).then(function(ab){var l=window.__I[k];for(var i=0;i<l.length;i++){var e=l[i];A[e[0]]=URL.createObjectURL(new Blob([new Uint8Array(ab,e[1],e[2])],{type:e[3]}))}}).catch(function(){}))}
++function norm(v){return String(v).replace(/^\\.\\//,'')}
++var d=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
++Object.defineProperty(HTMLImageElement.prototype,'src',{get:function(){return d.get.call(this)},set:function(v){var k=norm(v),im=this;
++ if(A[k]){d.set.call(im,A[k]);return}var c=window.__O[k];if(!c){d.set.call(im,v);return}
++ pack(c).then(function(){d.set.call(im,A[k]||v)})},configurable:true});
++var f=window.fetch;window.fetch=function(u,o){var k=typeof u==='string'?norm(u):'';var c=window.__O[k];
++ if(c&&!A[k])return pack(c).then(function(){return f(A[k]||u,o)});return f(A[k]||u,o)};
++})();</script>`;
++  return { files: out, shim, count: Object.keys(owner).length };
++}
++
++module.exports = { packAssets };
