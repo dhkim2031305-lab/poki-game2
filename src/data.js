@@ -258,6 +258,14 @@
   const DUEL_FIELD = { W: DUEL.arena.w, H: DUEL.arena.h };
   const wallX = Math.round(DUEL_FIELD.W * .07), wallY = Math.round(DUEL_FIELD.H * .07);
   DUEL_FIELD.floor = { x0: wallX, y0: wallY, x1: DUEL_FIELD.W - wallX, y1: DUEL_FIELD.H - wallY };
+  // 인원별 싸움터 크기 (GDD M-2, 사용자 2026-12-06): 1대1 1560×880 · 2대2 1950×1100 · 3대3 2340×1320
+  DUEL.arenas = { 1: [1560, 880], 2: [1950, 1100], 3: [2340, 1320] };
+  function setDuelArena(size) {
+    const [w, h] = DUEL.arenas[size] || DUEL.arenas[1];
+    const x = Math.round(w * .07), y = Math.round(h * .07);
+    Object.assign(DUEL_FIELD, { W: w, H: h });
+    Object.assign(DUEL_FIELD.floor, { x0: x, y0: y, x1: w - x, y1: h - y });
+  }
 
   // 명목 GDP 2026 (십억 달러). 원본 번호와 스킬 연결을 유지한 채 순위만 다시 부여해요.
   const RANK_2026 = [['usa', 32642.4], ['germany', 5471.3], ['japan', 4342.0], ['france', 3554.2], ['italy', 2701.7], ['canada', 2490.3],
@@ -270,5 +278,5 @@
   COUNTRIES.splice(0, COUNTRIES.length, ...RANK_2026.map(([key, gdp], i) =>
     Object.assign(countryByKey.get(key), { gdp, rank: i + 1, money: moneyByRank[i] })));
 
-  window.DATA = { COUNTRIES, SKILLS, SKILLS2, SKILL_MOD, SKILL_COL, CURRENCY_ORDER, CURRENCY_MUL, CURRENCY_SYM, BAL, TEMP, FIELD, DUEL_FIELD, DUEL };
+  window.DATA = { COUNTRIES, SKILLS, SKILLS2, SKILL_MOD, SKILL_COL, CURRENCY_ORDER, CURRENCY_MUL, CURRENCY_SYM, BAL, TEMP, FIELD, DUEL_FIELD, DUEL, setDuelArena };
 })();

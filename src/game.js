@@ -681,12 +681,28 @@
     return loadList(names).then(() => { try { R3D.warm(names.filter(name => name.startsWith('skill/'))); } catch {} });
   }
 
-  function loadMatch(player, opponent, map = player) {
+  // 경기에 나오는 장수 목록 (EDD2-15·17): { country, team: 'A'|'B', ctrl: 'local'|'ai' }. 0번 = 나
+  // 팀전·AI(GDD 1-9 사람 팀 vs AI 팀): 상대 = 같은 수의 AI, 무작위 장수(GDD 4-1).
+  //   아군 자리는 원래 온라인 사람이에요. 온라인(EDD2-18) 전까지는 임시 AI가 채워요 (G.setup.tempAllies).
+  function buildRoster(player) {
+    const s = G.setup || { mode: 'ai', size: 1 };
+    if (s.mode !== 'teamAi') return [{ country: player, team: 'A', ctrl: 'local' }, { country: pickAiOpponent(player, 0), team: 'B', ctrl: 'ai' }];
+    const any = () => COUNTRIES[Math.floor(Math.random() * COUNTRIES.length)];
+    const roster = [{ country: player, team: 'A', ctrl: 'local' }];
+    for (let i = 1; i < s.size; i++) roster.push({ country: any(), team: 'A', ctrl: 'ai', ally: true });
+    for (let i = 0; i < s.size; i++) roster.push({ country: any(), team: 'B', ctrl: 'ai' });
+    return roster;
+  }
+  const teamOf = (r, team) => r.roster.filter(e => e.team === team);
+  const isTeamMatch = () => (G.run?.size ?? 1) > 1;
+
+  function loadMatch(roster, map) {
+    const player = roster[0].country;
     G.scene = 'loading';
     G.country = player;
     G.load = 0;
     const assets = new Set();
-    for (const c of new Set([player, opponent])) {
+    for (const c of new Set(roster.map(e => e.country))) {
       countryAssets(c).forEach(name => assets.add(name));
       const voice = `assets/sound/shout/${String(c.no).padStart(2, '0')}-${c.key}-`;
       for (const n of [1, 2, 'inv']) AUDIO.load(voice + n + '.mp3');
@@ -696,17 +712,21 @@
     assets.add('map/' + map.key);
     loadList([...assets], progress => { G.load = progress; }).then(() => {
       try { R3D.warm([...assets].filter(name => name.startsWith('skill/'))); } catch {}
-      if (G.scene === 'loading') newMatch(player, opponent, map);
+      if (G.scene === 'loading') newMatch(roster, map);
     });
   }
 
-  function newFighter(country, index, previous) {
-    const st = duelStats(country), local = index === 0;
-    const spawnX = DUEL.arena.w * (155 / DUEL.view.w);
+  // 시작 자리 (GDD M-6): 1대1·교대 = 왼쪽/오른쪽 끝 가운데 · 동시 팀전 = 팀마다 위아래로 고르게
+  function spawnPoint(team, slot = 0, count = 1) {
+    const left = team === 'A', spawnX = DUEL.arena.w * (155 / DUEL.view.w), f = FIELD.floor;
+    return { x: left ? spawnX : FIELD.W - spawnX, y: count > 1 ? f.y0 + (f.y1 - f.y0) * (slot + 1) / (count + 1) : FIELD.H / 2 };
+  }
+  function newFighter(entry, spot, previous) {
+    const { country, team, ctrl } = entry, st = duelStats(country), left = team === 'A';
     return {
-      country, st, team: local ? 'A' : 'B', ctrl: local ? 'local' : 'ai', cmd: newCmd(),
+      country, st, team, ctrl, entry, ally: !!entry.ally, cmd: newCmd(),
       type: 'hero', entering: false, r: 14 * ACTOR_SCALE, hp: st.hp, max: st.hp, maxHp: st.hp,
-      x: local ? spawnX : FIELD.W - spawnX, y: FIELD.H / 2, dir: { x: local ? 1 : -1, y: 0 },
+      x: spot.x, y: spot.y, dir: { x: left ? 1 : -1, y: 0 },
       moving: false, walkT: 0, dead: false, deadT: 0, flash: 0, recoil: 0, kb: null,
       statuses: Object.create(null), inv: 0, skillT: 0, boostT: 0, dash: null, barrage: null,
       meleeCd: 0, rangedCd: 0, dashCd: 0, dashCount: 0, vx: 0, vy: 0, atkT: 0, hitT: 0,
@@ -738,8 +758,12 @@
     }
   }
 
-  function newMatch(player, opponent, map = player) {
-    G.run = { countries: [player, opponent], map, round: 1, wins: [0, 0], itemSeed: Math.floor(Math.random() * 0x100000000), activeT: 0, deciding: false };
+  function newMatch(roster, map) {
+    const setup = G.setup || { mode: 'ai', size: 1, style: 'sim' };
+    const size = setup.mode === 'teamAi' ? setup.size : 1;
+    G.run = { roster, mode: setup.mode, size, style: size > 1 ? setup.style : 'sim', saved: new Map(),
+      countries: [roster[0].country, roster.find(e => e.team === 'B').country],
+      map, round: 1, wins: [0, 0], itemSeed: Math.floor(Math.random() * 0x100000000), activeT: 0, deciding: false };
     G.fighters = [];
     G.result = null;
     G.paused = G.langOpen = G.surrenderOpen = false;
@@ -760,7 +784,18 @@
     G.shots = []; G.fx = []; G.stageFx = []; G.parts = []; G.zones = []; G.marks = [];
     G.timers = []; G.ents = []; G.skillBodies = []; G.msgs = [];
     const r = G.run;
-    G.fighters = r.countries.map((c, index) => newFighter(c, index, G.fighters[index]));
+    for (const f of G.fighters || []) r.saved?.set(f.entry, f);   // 스킬 남은 횟수는 경기 전체로 (GDD 2-6)
+    window.DATA.setDuelArena(r.size);
+    roomRenderer.setArena?.();
+    resize();
+    r.queue = { A: [], B: [] };
+    G.fighters = [];
+    for (const team of ['A', 'B']) {
+      const members = teamOf(r, team);
+      const out = r.style === 'alt' ? members.slice(0, 1) : members;
+      if (r.style === 'alt') r.queue[team] = members.slice(1);
+      out.forEach((e, i) => G.fighters.push(newFighter(e, spawnPoint(team, i, out.length), r.saved.get(e))));
+    }
     setFighterContext(G.fighters[0]);
     G.structures = DUEL.structures.layout.map(([kind, u, v]) => ({
       type: 'structure', kind, x: u * FIELD.W, y: v * FIELD.H, r: 32,
@@ -782,7 +817,7 @@
     const r = G.run;
     if (winner !== 1) r.wins[0]++;
     if (winner !== 0) r.wins[1]++;
-    if (winner !== 1) {   // 내가 이긴(또는 비긴) 라운드: 다음 상대를 바꾸고 그림을 미리 받아요 (GDD 4-10)
+    if (winner !== 1 && r.mode === 'ai') {   // 내가 이긴(또는 비긴) 라운드: 다음 상대를 바꾸고 그림을 미리 받아요 (GDD 4-10)
       const next = pickAiOpponent(r.countries[0], r.wins[0]);
       if (next !== r.countries[1]) { r.nextOpponent = next; r.nextLoad = opponentAssets(next); }
     }
@@ -813,7 +848,7 @@
       load.then(() => {
         if (G.run !== r) return;
         r.countries = [r.countries[0], next];
-        G.fighters = [G.fighters[0]];
+        r.roster = [r.roster[0], { country: next, team: 'B', ctrl: 'ai' }];   // 새 장수 = 새 스킬 횟수
         startDuelRound();
       });
       return;
@@ -834,7 +869,7 @@
     const [player] = G.run.countries;
     const map = G.run.map;
     await runAd(cb => Platform.commercialBreak(cb));
-    if (replay) loadMatch(player, pickAiOpponent(player, 0), map);   // 다시 하기 = 사다리 처음부터 (GDD 4-10)
+    if (replay) loadMatch(buildRoster(player), map);   // 다시 하기 = 사다리 처음부터 (GDD 4-10) · 팀전은 상대를 새로
     else { G.scene = 'select'; scrollToSel(); }
   }
 
@@ -1196,7 +1231,7 @@
       if (length) moveTap(input.mx / length, input.my / length, e.timeStamp / 1000);
     }
     if (e.code === 'Escape') {   // 설정 창은 ESC로만 (사용자 "세팅창 esc 누르기전까지 나오지 않게해", 2026-11-25) — P는 스킬 키 L·; 옆이라 뺐어요
-      if (['select', 'mode', 'map'].includes(G.scene)) return action('back');
+      if (['select', 'mode', 'map', 'teamSetup'].includes(G.scene)) return action('back');
     }
     const ok = e.code === 'Enter' || e.code === 'Space';
     // 한 번 누른 키가 다음 화면까지 이어서 눌리지 않게 화면마다 하나만 처리해요
@@ -1209,7 +1244,18 @@
       if (e.code === 'KeyJ') buf.melee = 0.1; if (e.code === 'KeyK') buf.ranged = 0.1;
     }
     else if (G.scene === 'title') { if (ok) action('start'); }
-    else if (G.scene === 'mode') { if (ok) action('mode:ai'); }
+    else if (G.scene === 'mode') {
+      const dir = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }[e.code];
+      if (dir) G.modeFocus = G.modeFocus === 'teamAi' ? 'ai' : 'teamAi';
+      if (ok) action('mode:' + (G.modeFocus || 'ai'));
+    }
+    else if (G.scene === 'teamSetup') {
+      const s = G.setup;
+      if ({ ArrowLeft: 1, ArrowRight: 1, KeyA: 1, KeyD: 1 }[e.code]) s.size = s.size === 2 ? 3 : 2;
+      if ({ ArrowUp: 1, ArrowDown: 1, KeyW: 1, KeyS: 1 }[e.code]) s.style = s.style === 'sim' ? 'alt' : 'sim';
+      if (ok) action('team:next');
+      if (e.code === 'Escape') action('back');
+    }
     else if (G.scene === 'map') {
       const dir = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }[e.code];
       if (dir) focusMap(G.mapFocus + dir);
@@ -1283,10 +1329,17 @@
         break;
       case 'mode':
         if (id === 'back') G.scene = 'title';
-        if (id === 'mode:ai') { G.scene = 'select'; G.sel = Math.max(0, COUNTRIES.findIndex(c => c.key === lastCountry)); scrollToSel(); }
+        if (id === 'mode:ai') { G.setup = { mode: 'ai', size: 1, style: 'sim' }; G.scene = 'select'; G.sel = Math.max(0, COUNTRIES.findIndex(c => c.key === lastCountry)); scrollToSel(); }
+        if (id === 'mode:teamAi') { G.setup = { mode: 'teamAi', size: G.setup?.size > 1 ? G.setup.size : 2, style: G.setup?.style || 'sim', tempAllies: true }; G.scene = 'teamSetup'; }
+        break;
+      case 'teamSetup':   // 팀전 설정 (GDD 2-5 "경기 설정 화면에 고르는 칸"): 인원 2대2/3대3 · 동시/교대
+        if (id === 'back') G.scene = 'mode';
+        if (id.startsWith('team:size:')) G.setup.size = +id.slice(10);
+        if (id.startsWith('team:style:')) G.setup.style = id.slice(11);
+        if (id === 'team:next') { G.scene = 'select'; G.sel = Math.max(0, COUNTRIES.findIndex(c => c.key === lastCountry)); scrollToSel(); }
         break;
       case 'select':
-        if (id === 'back') G.scene = 'mode';
+        if (id === 'back') G.scene = G.setup?.mode === 'teamAi' ? 'teamSetup' : 'mode';
         if (id.startsWith('card:')) { const i = +id.slice(5); if (i === G.sel && G.touchUI) action('confirm'); else G.sel = i; }
         if (id === 'confirm') {
           lastCountry = COUNTRIES[G.sel].key; store.set('lastCountry', lastCountry);
@@ -1299,7 +1352,7 @@
         if (id === 'back') G.scene = 'select';
         if (id.startsWith('map:')) {
           const player = COUNTRIES[G.sel], map = COUNTRIES[+id.slice(4)];
-          if (map) loadMatch(player, pickAiOpponent(player, 0), map);
+          if (map) loadMatch(buildRoster(player), map);
         }
         break;
       case 'play':
@@ -1341,7 +1394,8 @@
 
   // ---------- 전투 ----------
   function targetsOf(owner) {
-    return G.fighters.filter(f => f.team !== owner.team && !f.dead)
+    const team = isTeamMatch();   // 팀전은 같은 팀끼리도 맞아요 (GDD 2-9-2)
+    return G.fighters.filter(f => (team ? f !== owner : f.team !== owner.team) && !f.dead && !f.entering)
       .concat(G.structures.filter(s => !s.dead));
   }
 
@@ -6283,12 +6337,25 @@
 
   function checkHiddenForfeit(r) {
     if (r.hiddenAt != null && r.phase !== 'ko' && performance.now() - r.hiddenAt >= DUEL.hiddenTime * 1000) {
-      finishDuelRound(1, 'idle');
+      if (isTeamMatch()) { const me = G.fighters[0]; if (me && !me.dead) { me.hp = 0; r.hiddenAt = null; } }   // 팀전은 그 장수만 쓰러져요 (GDD 2-7)
+      else finishDuelRound(1, 'idle');
     }
   }
 
+  // 팀 남은 인원 = 싸움터에 서 있는 장수 + 교대 대기 (GDD 1-7: 상대 팀 전원 체력 0이면 라운드 승)
+  const teamLeft = (r, team) => G.fighters.filter(f => f.team === team && !f.dead).length + (r.queue?.[team]?.length || 0);
+  // 교대 전투: 팀의 싸우던 장수가 쓰러지면 다음 장수가 1대1 자리로 들어와요 (1초 무적)
+  function sendInSubstitutes(r) {
+    for (const team of ['A', 'B']) {
+      if (G.fighters.some(f => f.team === team && !f.dead) || !r.queue[team].length) continue;
+      const entry = r.queue[team].shift(), f = newFighter(entry, spawnPoint(team), r.saved.get(entry));
+      f.inv = 1;
+      G.fighters.push(f);
+      G.msgs.push({ text: t_('team.enter', { name: I18N.countryName(entry.country) }), t: 1.6 });
+    }
+  }
   function updateDuel(dt, rotated) {
-    const r = G.run, [player, ai] = G.fighters;
+    const r = G.run, player = G.fighters[0];
     if (document.hidden) { checkHiddenForfeit(r); return; }
     if (r.phase === 'wait') { updateEffects(dt, false); return; }   // 다음 상대 그림 받는 중
     if (r.phase !== 'fight') {
@@ -6310,16 +6377,41 @@
     if (!rotated && !G.paused && (playerActivity || heldInput)) r.idleT = 0;
     else if (rotated || !G.itemPick) r.idleT += dt;
     playerActivity = false;
-    const idle = r.idleT + 1e-9 >= DUEL.idleTime;
-    if (!rotated) stepDuelCombat(dt, player, ai);
+    const idle = !player.dead && r.idleT + 1e-9 >= DUEL.idleTime;
+    if (!rotated) stepDuelCombat(dt, player);
 
     // Lethal damage updates HP immediately. Mark fighters dead only after all attacks in the step.
     for (const f of G.fighters) f.dead = f.hp <= 0;
+    if (isTeamMatch()) {
+      if (idle) { player.hp = 0; player.dead = true; r.idleT = 0; }   // 팀전 조작 없음 = 그 장수만 쓰러짐
+      const a = teamLeft(r, 'A'), b = teamLeft(r, 'B');
+      if (!a || !b) finishDuelRound(!a && !b ? null : !a ? 1 : 0, 'ko');
+      else if (r.style === 'alt') sendInSubstitutes(r);
+      return;
+    }
+    const ai = G.fighters[1];
     if (player.dead || ai.dead) finishDuelRound(player.dead === ai.dead ? null : player.dead ? 1 : 0, 'ko');
     else if (idle) finishDuelRound(1, 'idle'); // Only human controllers can forfeit for inactivity.
   }
 
-  function stepDuelCombat(dt, player, ai) {
+  // AI가 노릴 상대 (GDD 4-8): 같은 팀 AI끼리 같은 상대를 덜 노리게 — 이미 노리는 AI 수 × 400 + 거리가 가장 작은 상대
+  function aiTarget(ai) {
+    const enemies = G.fighters.filter(f => f.team !== ai.team && !f.dead && !f.entering);
+    if (!enemies.length) return null;
+    const keep = ai.aiTarget && enemies.includes(ai.aiTarget) && G.run.activeT < (ai.aiRetarget ?? 0);
+    if (keep) return ai.aiTarget;
+    let best = null, score = Infinity;
+    for (const e of enemies) {
+      const taken = G.fighters.filter(f => f !== ai && f.ctrl === 'ai' && f.team === ai.team && !f.dead && f.aiTarget === e).length;
+      const v = taken * 400 + Math.hypot(e.x - ai.x, e.y - ai.y);
+      if (v < score) { score = v; best = e; }
+    }
+    if (best !== ai.aiTarget) ai.observations = [];
+    ai.aiTarget = best;
+    ai.aiRetarget = G.run.activeT + 1.5;
+    return best;
+  }
+  function stepDuelCombat(dt, player) {
     G.run.activeT += dt;
     G.run.roundT += dt;
     updateCurrency();
@@ -6336,17 +6428,24 @@
     G.koreaSlow = Math.max(0, (G.koreaSlow || 0) - dt);
     const step = dt - slowDt * .45;
     G.t += step; G.combatT += step;
-    readAiCmd(ai, player);
+    for (const f of G.fighters) {
+      if (f.ctrl !== 'ai' || f.dead) continue;
+      const target = aiTarget(f);
+      if (target) readAiCmd(f, target);
+      else Object.assign(f.cmd, { mx: 0, my: 0, melee: false, ranged: false });
+    }
     const px = player.x, py = player.y;
-    for (const f of G.fighters) withFighter(f, () => updateFighterStatus(f, step));
+    const alive = G.fighters.filter(f => !f.dead);
+    for (const f of alive) withFighter(f, () => updateFighterStatus(f, step));
     updateEffects(step, true);
     updateSkillTimers(step);
-    for (const f of G.fighters) withFighter(f, () => updateFighter(step));
+    for (const f of alive) withFighter(f, () => updateFighter(step));
     updateSharedSkills(step);
     updateShots(step);
-    for (const f of G.fighters) clampFighter(f);
+    for (const f of alive) clampFighter(f);
     // Apply the Game 1 Grow contact push to the opposing fighter.
-    for (const [h, other] of [[player, ai], [ai, player]]) {
+    for (const h of alive) for (const other of alive) {
+      if (h === other || h.team === other.team) continue;
       const grow = h.itemCards.big;
       if (!grow || h.hp <= 0 || other.hp <= 0) continue;
       const dx = other.x - h.x, dy = other.y - h.y, distance = Math.hypot(dx, dy);
@@ -6422,7 +6521,7 @@
 
   // ---------- 그리기 ----------
   const FIELD_SCENES = new Set(['play']);
-  const BACK3D = new Set(['mode', 'select', 'map', 'result']);
+  const BACK3D = new Set(['mode', 'teamSetup', 'select', 'map', 'result']);
   function draw(dt = SIM_STEP) {
     ctx.setTransform(DPR * U, 0, 0, DPR * U, 0, 0);
     UI.hits = [];
@@ -6438,6 +6537,7 @@
       case 'loading': return drawLoading();
       case 'title': return drawTitle();
       case 'mode': return drawModeSelect();
+      case 'teamSetup': return drawTeamSetup();
       case 'map': return drawMapSelect();
       case 'select': return drawSelect();
       case 'play':
@@ -6549,9 +6649,10 @@
     UI.btnSub('back', Math.max(VW * .06, safe.l + 22), Math.max(VH * .08, safe.t + 22), 44, 'back');
     UI.btnSub('sound', Math.min(VW * .93, VW - safe.r - 22), Math.max(VH * .08, safe.t + 22), 44, 'speaker', !settings.sound);
     modes.forEach((mode, i) => {
-      const enabled = i === 1, team = i >= 2, square = i % 2 === 1;
+      const enabled = i === 1 || i === 3, team = i >= 2, square = i % 2 === 1;
       const x = (VW - 4 * w - 3 * gap) / 2 + i * (w + gap), cx = x + w / 2;
-      UI.rr(x, top, w, h, 12, enabled ? COL.btn2 : '#18161A', enabled ? '#FFD166' : '#63594D', enabled ? 3 : 1);
+      const focus = enabled && mode === (G.modeFocus || 'ai');   // 키보드로 고른 카드
+      UI.rr(x, top, w, h, 12, enabled ? COL.btn2 : '#18161A', focus ? '#FFD166' : enabled ? '#8C6B32' : '#63594D', focus ? 4 : enabled ? 2 : 1);
       ctx.save();
       if (!enabled) ctx.globalAlpha = .55;
       const size = Math.min(w * .18, h * .18);
@@ -6566,9 +6667,33 @@
       }
       ctx.restore();
       UI.txt(t_('mode.' + mode), cx, top + h * .68, 20, COL.fg, 'center', 800, w - 12);
-      if (enabled) UI.hit('mode:ai', x, top, w, h);
+      if (enabled) UI.hit('mode:' + mode, x, top, w, h);
       else UI.txt(t_('mode.soon'), cx, top + h * .84, 13, '#C6B8A4', 'center', 600, w - 12);
     });
+  }
+
+  // 팀전 설정 (GDD 2-5): 인원 2대2/3대3 · 동시/교대 — 고른 칸은 금테
+  function drawTeamSetup() {
+    const s = G.setup, safe = safeArea();
+    UI.btnSub('back', Math.max(VW * .06, safe.l + 22), Math.max(VH * .08, safe.t + 22), 44, 'back');
+    UI.txt(t_('team.title'), VW / 2, VH * .13, 28, COL.fg, 'center', 800);
+    const rows = [
+      ['team.size', [['team:size:2', '2 vs 2', s.size === 2], ['team:size:3', '3 vs 3', s.size === 3]]],
+      ['team.style', [['team:style:sim', t_('team.sim'), s.style === 'sim'], ['team:style:alt', t_('team.alt'), s.style === 'alt']]],
+    ];
+    const w = Math.min(190, VW * .22), h = 52, gap = 16;
+    rows.forEach(([label, opts], r) => {
+      const y = VH * (.30 + r * .24);
+      UI.txt(t_(label), VW / 2, y, 15, '#C6B8A4', 'center', 700);
+      opts.forEach(([id, text, on], i) => {
+        const x = VW / 2 + (i === 0 ? -w - gap / 2 : gap / 2);
+        UI.rr(x, y + 14, w, h, 10, on ? COL.btn2 : '#18161A', on ? '#FFD166' : '#63594D', on ? 3 : 1);
+        UI.txt(text, x + w / 2, y + 14 + h / 2, 18, on ? COL.fg : '#C6B8A4', 'center', 800, w - 12);
+        UI.hit(id, x, y + 14, w, h);
+      });
+    });
+    UI.txt(t_('team.temp'), VW / 2, VH * .78, 12, '#C6B8A4', 'center', 600, VW * .8);
+    UI.btnWide('team:next', VW / 2, VH * .88, 220, 44, 'play', t_('team.next'), 'main');
   }
 
   const MAP_CARD_W = 150, MAP_CARD_STEP = 162;
@@ -6875,7 +7000,8 @@
     elemCoatSpots.length = 0;
     sceneFlightPrev = sceneFlightDrawn; sceneFlightDrawn = new Set();   // 주인공 판정은 그리는 순서 때문에 앞 프레임 것도 봐요
     if (!R3D.begin()) { ctx.fillStyle = COL.side; ctx.fillRect(0, 0, VW, VH); return; }
-    const player = G.fighters[0];
+    const me = G.fighters[0];
+    const player = !me.dead || !isTeamMatch() ? me : G.fighters.find(f => f.team === me.team && !f.dead) || me;   // 팀전에서 내가 쓰러지면 살아 있는 아군을 따라가요
     updateShake();
     roomRenderer.follow(inRoom(player.x), inRoom(player.y), dt, inRoom(shakeX), inRoom(shakeY));
     updateMouseGround();
@@ -7384,7 +7510,10 @@
     ctx.restore();
   }
   function drawEnemyMarker() {
-    const enemy = G.fighters[1], point = G.dbgField(enemy.x, enemy.y);
+    for (const f of G.fighters) if (f.team !== G.fighters[0].team) drawEnemyArrow(f);
+  }
+  function drawEnemyArrow(enemy) {
+    const point = G.dbgField(enemy.x, enemy.y);
     const fb = fieldBox, safe = safeArea();
     const left = fb.x, right = left + fb.s * fb.w;
     const top = fb.y, bottom = top + fb.s * viewH;
@@ -7399,12 +7528,33 @@
     ctx.restore();
   }
 
+  // 팀전 체력바 (EDD2-15 "체력바 여러 개"): 팀마다 한 칸에 장수 줄을 쌓아요 · 교대 대기는 흐리게 · 쓰러지면 빈 바
+  function drawTeamHud(r, team, x, y, width) {
+    const members = teamOf(r, team), color = team === 'A' ? '#8FDCCE' : '#FC9C8C', i = team === 'A' ? 0 : 1, row = 19;
+    UI.rr(x, y, width, 26 + members.length * row + (i === 0 ? 22 : 0), 10, 'rgba(10,11,15,.72)');
+    UI.txt(t_(team === 'A' ? 'team.myTeam' : 'team.enemy'), x + 10, y + 12, 12, color, 'left', 800, width - 80);
+    for (let n = 0; n < DUEL.wins; n++) UI.circ(x + width - 14 - 13 * (DUEL.wins - 1 - n), y + 12, 4, n < r.wins[i] ? color : COL.empty);
+    members.forEach((e, k) => {
+      const f = G.fighters.find(h => h.entry === e), yy = y + 24 + k * row;
+      const waiting = !f && r.queue?.[team]?.includes(e), hp = f ? Math.max(0, f.hp) / f.maxHp : waiting ? 1 : 0;
+      ctx.globalAlpha = waiting ? .45 : 1;
+      UI.flag(e.country.iso, x + 10, yy + 2, 16, 11);
+      const tag = e.ctrl === 'local' ? t_('duel.you') : e.ally ? t_('team.ally') : 'AI';
+      UI.txt(tag, x + 31, yy + 8, 10, e.ctrl === 'local' ? COL.gold : COL.fg, 'left', 800, 34);
+      UI.bar(x + 66, yy + 3, width - 76, 9, hp, color);
+      ctx.globalAlpha = 1;
+    });
+  }
+
   function drawHUD() {
     const r = G.run, safe = safeArea(), y = Math.max(16, safe.t + 8);
     const left = Math.max(VW * .05, safe.l + 8);
     const right = Math.max(VW * .05, safe.r + 8) + 52;
     const width = Math.min(222, (VW - left - right - 176) / 2);
-    G.fighters.forEach((h, i) => {
+    if (isTeamMatch()) {
+      drawTeamHud(r, 'A', left, y, width);
+      drawTeamHud(r, 'B', VW - right - width, y, width);
+    } else G.fighters.forEach((h, i) => {
       const x = i === 0 ? left : VW - right - width;
       const color = fighterColor(h);
       UI.rr(x, y, width, i === 0 ? 83 : 61, 10, 'rgba(10,11,15,.72)');
@@ -7417,7 +7567,7 @@
       }
       if (r.wins[i] > DUEL.wins) UI.txt(String(r.wins[i]), x + 57, y + 51, 11, color, 'left', 800);
     });
-    const sy = y + 69;
+    const sy = isTeamMatch() ? y + 26 + teamOf(r, 'A').length * 19 + 8 : y + 69;
     for (const n of [1, 2]) {
       const x = left + 12 + (n - 1) * 52, im = UI.img['skill/icon-' + skillOf(G.hero.country, n).type];
       ctx.globalAlpha = sLeft(n) > 0 ? 1 : .4;
@@ -7703,7 +7853,12 @@
     UI.panel(x - 252, VH * .06, 504, VH * .88);
     UI.txt(title, x, VH * .16, 34, COL.fg, 'center', 900);
     if (r.deciding) UI.txt(t_('duel.decidingResult'), x, VH * .24, 14, COL.gold, 'center', 800);
-    r.countries.forEach((country, i) => {
+    if (isTeamMatch()) ['A', 'B'].forEach((team, i) => {
+      const members = teamOf(r, team), cx = x + (i === 0 ? -134 : 134);
+      members.forEach((e, k) => UI.hero(e.country.key, cx + (k - (members.length - 1) / 2) * 52, VH * .60, 84, { flip: i === 1 }));
+      UI.txt(t_(team === 'A' ? 'team.myTeam' : 'team.enemy'), cx, VH * .69, 15, COL.fg, 'center', 800, 200);
+    });
+    else r.countries.forEach((country, i) => {
       const cx = x + (i === 0 ? -134 : 134);
       UI.hero(country.key, cx, VH * .61, 120, { flip: i === 1 });
       UI.flag(country.iso, cx - 68, VH * .65 - 7, 22, 15);
@@ -7711,10 +7866,10 @@
       UI.txt(t_(i === 0 ? 'duel.you' : 'duel.ai'), cx, VH * .71, 12, COL.gold, 'center', 800);
     });
     UI.txt(r.wins.join(' : '), x, VH * .47, 36, COL.gold, 'center', 900);
-    G.fighters.forEach((h, i) => {
-      const cx = x + (i === 0 ? -134 : 134);
+    ['A', 'B'].forEach((team, i) => {
+      const cx = x + (i === 0 ? -134 : 134), color = team === 'A' ? '#8FDCCE' : '#FC9C8C';
       for (let n = 0; n < DUEL.wins; n++) {
-        UI.circ(cx + (n - 1) * 15, VH * .76, 4, n < r.wins[i] ? fighterColor(h) : COL.empty);
+        UI.circ(cx + (n - 1) * 15, VH * .76, 4, n < r.wins[i] ? color : COL.empty);
       }
     });
     if (t > .6) {

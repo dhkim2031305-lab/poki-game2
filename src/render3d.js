@@ -9,9 +9,14 @@
   const { DUEL, DUEL_FIELD } = window.DATA;
   const W = FIELD.W, H = FIELD.H;
   const scale = DUEL.view.h / H;
-  const arenaW = DUEL_FIELD.W / scale, arenaH = DUEL_FIELD.H / scale;
-  const x0 = DUEL_FIELD.floor.x0 / scale, x1 = DUEL_FIELD.floor.x1 / scale;
-  const y0 = DUEL_FIELD.floor.y0 / scale, y1 = DUEL_FIELD.floor.y1 / scale;
+  // 싸움터 크기는 인원에 따라 바뀌어요 (GDD M-2, EDD2-15): R.setArena()가 DUEL_FIELD를 다시 읽고 방을 새로 지어요
+  let arenaW, arenaH, x0, x1, y0, y1;
+  const readArena = () => {
+    arenaW = DUEL_FIELD.W / scale; arenaH = DUEL_FIELD.H / scale;
+    x0 = DUEL_FIELD.floor.x0 / scale; x1 = DUEL_FIELD.floor.x1 / scale;
+    y0 = DUEL_FIELD.floor.y0 / scale; y1 = DUEL_FIELD.floor.y1 / scale;
+  };
+  readArena();
   const WALL = { h: 30, low: 9 };
   const boundsPlanes = (left, back, right, front) => [
     new T.Plane(new T.Vector3(1, 0, 0), -left),
@@ -21,6 +26,8 @@
   ];
   const floorPlanes = boundsPlanes(x0, y0, x1, y1);
   const arenaPlanes = boundsPlanes(0, 0, arenaW, arenaH);
+  const setPlanes = (planes, left, back, right, front) => { planes[0].constant = -left; planes[1].constant = right; planes[2].constant = -back; planes[3].constant = front; };
+  let room = null;   // 바닥·벽·조명 묶음 (크기가 바뀌면 통째로 새로)
   const effectTopPlane = new T.Plane();
   const effectPlanes = [...arenaPlanes, effectTopPlane];
   let effectTopY, arenaMaterials;
@@ -174,7 +181,7 @@
       } else if (face === 3) uv.setXY(i, 0, 0);
       else uv.setXY(i, (face < 2 ? Z : X) / 60, Y / WALL.h);
     }
-    const m = new T.Mesh(g, mats); m.castShadow = true; m.receiveShadow = true; scene.add(m);
+    const m = new T.Mesh(g, mats); m.castShadow = true; m.receiveShadow = true; room.add(m);
     return m;
   }
   // 나라별 맵 바닥 (디자인팀 src/assets/map/<나라>.webp, 2340×1320 · 가장자리 7% 벽 띠 포함): 싸움터 전체에 한 장으로 깔아요. 없으면 돌바닥 반복
@@ -192,9 +199,10 @@
     return true;
   };
   function build() {
-    const room = UI.img.room; if (!room || !room.naturalWidth) return false;
+    const roomImg = UI.img.room; if (!roomImg || !roomImg.naturalWidth) return false;
+    room = new T.Group(); scene.add(room);
     const floorT = repTex('3d/floor'), wallT = repTex('3d/wall'), topT = repTex('3d/wall-top');
-    const roomTex = texOf(room, 'room');
+    const roomTex = texOf(roomImg, 'room');
     // 바닥: 돌바닥 텍스처 반복(약 260단위) · 없으면 room 그림
     let floorMat;
     if (floorT) { floorT.repeat.set(arenaW / 260, arenaH / 260); floorMat = new T.MeshLambertMaterial({ map: floorT }); }
@@ -209,10 +217,10 @@
     }
     const floor = R.floorMesh = new T.Mesh(floorGeometry, floorMat);
     R.floorBase = floorMat;
-    floor.rotation.x = -Math.PI / 2; floor.position.set(arenaW / 2, 0, arenaH / 2); floor.receiveShadow = true; scene.add(floor);
+    floor.rotation.x = -Math.PI / 2; floor.position.set(arenaW / 2, 0, arenaH / 2); floor.receiveShadow = true; room.add(floor);
     // 가장자리 어둡게 (방 조명)
     const vig = new T.Mesh(new T.PlaneGeometry(arenaW, arenaH), new T.MeshBasicMaterial({ map: gradTex([[0, 'rgba(6,5,10,0)'], [.62, 'rgba(6,5,10,.05)'], [1, 'rgba(6,5,10,.55)']], 256, 256), transparent: true, depthWrite: false }));
-    vig.rotation.x = -Math.PI / 2; vig.position.set(arenaW / 2, .3, arenaH / 2); vig.renderOrder = -5; scene.add(vig);
+    vig.rotation.x = -Math.PI / 2; vig.position.set(arenaW / 2, .3, arenaH / 2); vig.renderOrder = -5; room.add(vig);
 
     const side = new T.MeshLambertMaterial(wallT ? { map: wallT } : { color: 0x5A5560 });
     const top = new T.MeshLambertMaterial(topT ? { map: topT, color: 0xB4ADBA } : { map: roomTex });
@@ -225,10 +233,10 @@
     ];
 
     // 조명: 은은한 환경광 + 왼쪽 위 앞에서 오는 따뜻한 빛 (그림자는 오른쪽 뒤로)
-    scene.add(new T.HemisphereLight(0xC9C2DC, 0x3A3346, .62));
+    room.add(new T.HemisphereLight(0xC9C2DC, 0x3A3346, .62));
     sun = new T.DirectionalLight(0xFFE6C4, .62);
     sun.position.set(arenaW * .5 - 260, 520, arenaH * .5 + 180); sun.target.position.set(arenaW / 2, 0, arenaH / 2);
-    scene.add(sun); scene.add(sun.target);
+    room.add(sun); room.add(sun.target);
     sun.castShadow = !R.low;
     const sc = sun.shadow.camera; sc.left = -arenaW * .65; sc.right = arenaW * .65; sc.top = arenaH * .85; sc.bottom = -arenaH * .85; sc.near = 100; sc.far = 1400;
     { const big = pixelCap >= 2 && !coarse; sun.shadow.mapSize.set(big ? 2048 : 1024, big ? 2048 : 1024); }   sun.shadow.bias = -0.0015; sun.shadow.normalBias = .6;   // 폰(터치)은 화질 2여도 그림자 맵 1024 유지
@@ -284,6 +292,19 @@
     camera.updateMatrixWorld();
   }
 
+  R.setArena = () => {
+    const w = DUEL_FIELD.W / scale, h = DUEL_FIELD.H / scale;
+    if (w === arenaW && h === arenaH) return;
+    readArena();
+    setPlanes(floorPlanes, x0, y0, x1, y1);
+    setPlanes(arenaPlanes, 0, 0, arenaW, arenaH);
+    if (room) {
+      scene.remove(room);
+      room.traverse(o => { o.geometry?.dispose?.(); if (o.isLight && o.shadow?.map) o.shadow.map.dispose(); });
+      room = null;
+    }
+    R.built = false; R.floorMesh = null; R.walls = [];   // 다음 R.begin()에서 새 크기로 다시 지어요
+  };
   R.setViewWidth = width => {
     if (viewportW === width) return;
     viewportW = width;

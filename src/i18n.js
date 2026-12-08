@@ -273,7 +273,11 @@
     'duel.round': 'Round {n}', 'duel.deciding': 'Deciding Round {n}', 'duel.decidingResult': 'Deciding Round Result',
     'duel.ko': 'K.O.', 'duel.doubleKo': 'Double K.O.', 'duel.idle': 'Inactivity Forfeit',
     'duel.win': 'Victory', 'duel.loss': 'Defeat', 'duel.draw': 'Draw',
-    'duel.roundWin': 'Round Won', 'duel.roundLoss': 'Round Lost', 'duel.you': 'You', 'duel.ai': 'AI'
+    'duel.roundWin': 'Round Won', 'duel.roundLoss': 'Round Lost', 'duel.you': 'You', 'duel.ai': 'AI',
+    'team.title': 'Team Battle Setup', 'team.size': 'Team Size', 'team.style': 'Battle Style',
+    'team.sim': 'All Together', 'team.alt': 'Take Turns', 'team.next': 'Choose Fighter',
+    'team.ally': 'Ally', 'team.temp': 'Teammate slots are filled by AI until online play is ready',
+    'team.myTeam': 'My Team', 'team.enemy': 'AI Team', 'team.enter': '{name} enters!'
   });
   Object.assign(T.ko, {
     'ui.08': '명목 GDP · IMF 2026 추정',
@@ -283,7 +287,11 @@
     'duel.round': '라운드 {n}', 'duel.deciding': '결승 라운드 {n}', 'duel.decidingResult': '결승 라운드 결과',
     'duel.ko': 'K.O.', 'duel.doubleKo': '동시 K.O.', 'duel.idle': '조작 없음',
     'duel.win': '승리', 'duel.loss': '패배', 'duel.draw': '무승부',
-    'duel.roundWin': '라운드 승리', 'duel.roundLoss': '라운드 패배', 'duel.you': '나', 'duel.ai': 'AI'
+    'duel.roundWin': '라운드 승리', 'duel.roundLoss': '라운드 패배', 'duel.you': '나', 'duel.ai': 'AI',
+    'team.title': '팀전 설정', 'team.size': '인원', 'team.style': '싸우는 방식',
+    'team.sim': '동시 전투', 'team.alt': '교대 전투', 'team.next': '장수 고르기',
+    'team.ally': '아군', 'team.temp': '온라인이 준비될 때까지 아군 자리는 임시 AI예요',
+    'team.myTeam': '우리 팀', 'team.enemy': 'AI 팀', 'team.enter': '{name} 등장!'
   });
 
   // The old PPP source label has no translation for the new ranking yet.
