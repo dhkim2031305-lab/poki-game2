@@ -1,0 +1,1 @@
+이미지 생성으로 금장식 활, 오른쪽 위를 향한 화살 한 발, 파란 속도선을 그렸습니다. 생성본의 여백을 조정해 1024×1024 투명 PNG로 저장했습니다. [card-ranged.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-card/card-ranged.png)
