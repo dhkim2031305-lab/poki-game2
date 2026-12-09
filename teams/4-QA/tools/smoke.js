@@ -52,7 +52,7 @@ const waitServer = async (url, ms = 10000) => {
       const SDK_NOISE = /Cross-Origin-Opener-Policy|browsingTopics|Failed to load resource/;
       const ours = u => u.startsWith(`http://localhost:${PORT}/`);
       page.on('console', m => { if (m.type() === 'error') (SDK_NOISE.test(m.text()) ? sdk : errors).push(m.text()); });
-      page.on('pageerror', e => (SDK_NOISE.test(e.message) && !(e.stack || '').includes(`localhost:${PORT}`) ? sdk : errors).push('pageerror: ' + e.message));
+      page.on('pageerror', e => (SDK_NOISE.test(e.message) && !(e.stack || '').includes(`localhost:${PORT}`) ? sdk : errors).push('pageerror: ' + e.message + ' @ ' + ((e.stack || '').split('\n').find(l => /at /.test(l)) || '').trim().replace(`http://localhost:${PORT}`, '')));
       page.on('requestfailed', r => (ours(r.url()) ? failed : sdk).push(r.url().replace(`http://localhost:${PORT}`, '') + ' ' + (r.failure() || {}).errorText));
       page.on('response', r => { if (r.status() >= 400) (ours(r.url()) ? failed : sdk).push(r.url().replace(`http://localhost:${PORT}`, '') + ' ' + r.status()); });
       const t0 = Date.now();
