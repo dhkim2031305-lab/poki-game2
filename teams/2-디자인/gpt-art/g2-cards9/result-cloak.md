@@ -1,0 +1,1 @@
+[card-cloak.png](</home/user/poki-game2/teams/2-디자인/gpt-art/g2-cards9/card-cloak.png>) 한 장을 저장했습니다. 내장 이미지 생성으로 바람에 날리는 망토의 끝자락이 흰색과 옅은 하늘색 반짝임으로 사라지는 모습을 그렸습니다. 저장한 PNG는 1024×1024이며 투명 배경을 확인했습니다.

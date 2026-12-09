@@ -1,0 +1,1 @@
+내장 이미지 생성으로 하늘색 얼음 결정 화살촉과 흰 서리 자국이 있는 화살 한 대를 그렸습니다. 여백을 조정해 1024×1024 투명 PNG로 저장했습니다. [card-ice.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-cards9/card-ice.png)
