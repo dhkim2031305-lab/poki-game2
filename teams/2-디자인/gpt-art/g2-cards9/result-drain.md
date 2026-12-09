@@ -1,0 +1,1 @@
+[card-drain.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-cards9/card-drain.png) 한 장을 이미지 생성으로 만들었습니다. 강철 칼날 끝에서 손잡이 쪽으로 흐르는 초록 회복 방울을 그렸으며, 생성본을 1024×1024로 맞추고 배경 투명도를 확인했습니다.
