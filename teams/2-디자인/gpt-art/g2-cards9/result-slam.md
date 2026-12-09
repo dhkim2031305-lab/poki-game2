@@ -1,0 +1,1 @@
+착지 충격 아이콘을 이미지 생성으로 만들고, 약 6% 여백을 둔 1024×1024 투명 PNG로 저장했습니다. [card-slam.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-cards9/card-slam.png)

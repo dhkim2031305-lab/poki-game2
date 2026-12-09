@@ -1,0 +1,1 @@
+이미지 생성으로 이단 점프 아이콘 한 장을 만들고, 투명 배경을 유지한 채 1024×1024 PNG로 저장했습니다. [card-djump.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-cards9/card-djump.png)
