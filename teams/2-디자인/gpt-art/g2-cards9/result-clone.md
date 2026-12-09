@@ -1,0 +1,1 @@
+이미지 생성으로 만든 분신 카드 아이콘 한 장을 [card-clone.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-cards9/card-clone.png)에 저장했습니다. 생성 원본을 1024×1024로 조정했고, PNG 배경이 투명한 것을 확인했습니다.
