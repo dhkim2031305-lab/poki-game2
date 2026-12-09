@@ -71,14 +71,14 @@
   let halfTex = false;
   // 큰 스킬 시트(높이 384 이상)를 반 크기 캔버스로 — GPU 메모리 1/4
   function shrink(img, key) {
-    if (!halfTex || !key.startsWith('skill/') || !(img.naturalHeight >= 384 || img.height >= 384)) return img;
+    if (!halfTex || !(key.startsWith('skill/') || key.startsWith('extra/')) || !(img.naturalHeight >= 384 || img.height >= 384)) return img;
     const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, c = document.createElement('canvas');
     c.width = Math.round(w / 2); c.height = Math.round(h / 2); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
     return c;
   }
   function texOf(img, key, mip = true) {
     if (texCache[key]) return texCache[key];
-    const t = new T.Texture(shrink(img, key)); t.needsUpdate = true;
+    const t = new T.Texture(shrink(img, key)); t.needsUpdate = true; t.userData.key = key;   // 이름표 (조준 오차 점검 EDDIE-66)
     t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     if (!mip) { t.generateMipmaps = false; t.minFilter = T.LinearFilter; }
     return (texCache[key] = t);
@@ -88,20 +88,18 @@
   const TEST_MAX = (() => { try { const m = /[?&]maxtex=(\d+)/.exec(location.search); return m ? +m[1] : 4096; } catch { return 4096; } })();   // 시험용: ?maxtex=2048
   const maxTex = () => Math.min(TEST_MAX, renderer.capabilities.maxTextureSize || 4096);
   R.cellTex = (name, variant, n, i) => {
+    if (variant === 'lit' && UI.img[name + '-lit']?.naturalWidth) return R.cellTex(name + '-lit', null, n, i);   // 디자인 빛 받은 시트 (EDDIE-60)
     const key = name + '|' + (variant || '') + '#' + i;
     if (texCache[key]) return texCache[key];
     const im = UI.img[name]; if (!im || !im.naturalWidth) return null;
-    if (im.naturalWidth > maxTex() || im.naturalHeight > maxTex()) {
-      const cw = im.naturalWidth / n, ch = im.naturalHeight, c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    // r149은 복제 텍스처마다 시트 전체를 따로 올려요(칸 6개 = 시트 6번·메모리 6배, 저사양 폰 2초 멈춤 — QA fps 회귀 EDDIE-65) → 늘 칸 하나씩 잘라 올려요
+    {
+      const cw = Math.round(im.naturalWidth / n), ch = im.naturalHeight, c = document.createElement('canvas'); c.width = cw; c.height = ch;
       const cc = c.getContext('2d'); cc.drawImage(im, i * cw, 0, cw, ch, 0, 0, cw, ch);
       let src = c;
       if (variant) { const v = document.createElement('canvas'); v.width = cw; v.height = ch; paintVariant(v.getContext('2d'), c, cw, ch, variant, ch / 48 * .8); src = v; }
       const t = texOf(src, key); t.userData.aspect = cw / ch; return t;
     }
-    const base = R.tex(name, variant); if (!base) return null;
-    const t = base.clone(); t.repeat.set(1 / n, 1); t.offset.set(i / n, 0); t.needsUpdate = true;
-    t.userData.aspect = base.image.width / n / base.image.height;
-    return (texCache[key] = t);
   };
   // 렉 줄이기 (사용자 2026-11-28 "왜 렉이 걸리죠?"): 처음 쓰는 순간 그래픽 카드에 그림을 올리느라 멈칫해요 → 판 시작 때 미리 올려 둬요
   R.warm = names => {
@@ -113,6 +111,7 @@
     }
   };
   R.tex = (name, variant) => {
+    if (variant === 'lit' && UI.img[name + '-lit']?.naturalWidth) return R.tex(name + '-lit');   // 디자인 빛 받은 시트 (EDDIE-60, litPaint 대신)
     const key = name + '|' + (variant || '');
     if (texCache[key]) return texCache[key];
     const im = UI.img[name]; if (!im || !im.naturalWidth) return null;
@@ -125,7 +124,7 @@
   };
   // 판 그림 변형: lit(림 라이트) · white(맞음 번쩍) · 색(몸 색 외곽선) — filter 없는 iOS에서도 같은 모양 (UI.blit)
   function paintVariant(x, im, w, h, variant, k) {
-    if (variant === 'lit') return litPaint(x, im, w, h);
+    if (variant === 'lit') return litPaint(x, im, w, h);   // 예비 도형: -lit 그림이 없을 때만
     if (variant === 'gray') {
       x.drawImage(im, 0, 0, w, h);
       x.globalCompositeOperation = 'source-in';
@@ -156,6 +155,7 @@
   function canvasTex(c) { const t = new T.CanvasTexture(c); t.generateMipmaps = false; t.minFilter = T.LinearFilter; return t; }
   function gradTex(stops, w = 64, h = 64, radial = true) {
     const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+    // 예비 도형 (그림이 없을 때만 — EDDIE-60): gradTex
     const g = radial ? x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2) : x.createLinearGradient(0, 0, w, 0);
     stops.forEach(([o, col]) => g.addColorStop(o, col)); x.fillStyle = g; x.fillRect(0, 0, w, h);
     return canvasTex(c);
@@ -432,8 +432,10 @@
     s.material.clippingPlanes = o.effect ? floorPlanes : null;
     s.material.blending = o.add ? T.AdditiveBlending : T.NormalBlending;
     s.material.opacity = o.alpha != null ? o.alpha : 1;
+    s.material.color.set(o.color != null ? o.color : 0xffffff);   // 흰 그림을 원소 색으로 물들이기 (충격파 고리 EDDIE-58)
     s.rotation.y = -(o.angle || 0);
-    s.position.set(x, .6 + (o.lift || 0), y); s.scale.set(w, 1, d); s.renderOrder = o.order != null ? o.order : 50;
+    s.material.side = o.flipX ? T.DoubleSide : T.FrontSide;   // 좌우 뒤집은 바닥 그림 (EDDIE-77 16방향 왼쪽) — 음수 크기면 뒷면이 보여요
+    s.position.set(x, .6 + (o.lift || 0), y); s.scale.set(o.flipX ? -w : w, 1, d); s.renderOrder = o.order != null ? o.order : 50;
   };
   // 발밑 접촉 그림자 (해 그림자와 별개로 발이 바닥에 붙어 보이게)
   let blobTex = null;

@@ -41,7 +41,7 @@
     const x = UI.x; x.beginPath(); x.arc(px, py, r, 0, Math.PI * 2);
     if (fill) { x.fillStyle = fill; x.fill(); } if (stroke) { x.strokeStyle = stroke; x.lineWidth = lw; x.stroke(); }
   };
-  UI.panel = (px, py, w, h) => UI.rr(px, py, w, h, 14, COL.panel, COL.frame, 2);
+  UI.panel = (px, py, w, h) => UI.nine('ui-panel-a', px, py, w, h, 32, 22, .94, 32, 9) || UI.rr(px, py, w, h, 14, COL.panel, COL.frame, 2);   // 디자인 금 테두리 판 (EDDIE-78 ⑦)
   // 누를 수 있는 곳 등록 (매 프레임 새로)
   UI.hit = (id, px, py, w, h) => UI.hits.push({ id, x: px, y: py, w, h });
   UI.hitAt = (px, py) => { for (let i = UI.hits.length - 1; i >= 0; i--) { const h = UI.hits[i]; if (px >= h.x && px <= h.x + h.w && py >= h.y && py <= h.y + h.h) return h.id; } return null; };
@@ -76,24 +76,36 @@
   };
 
   // 버튼
-  UI.btnMain = (id, cx, cy, r, icon) => { UI.circ(cx, cy, r, COL.gold); UI.circ(cx, cy, r - 3, null, 'rgba(255,255,255,.35)', 1.5); I[icon](cx, cy, r * 1.05, COL.icon); UI.hit(id, cx - r, cy - r, r * 2, r * 2); };
-  UI.btnSub = (id, cx, cy, s, icon, arg) => { UI.rr(cx - s / 2, cy - s / 2, s, s, 12, COL.btn2, '#4A4450', 1.5); I[icon](cx, cy, s * .62, COL.fg, arg); UI.hit(id, cx - s / 2, cy - s / 2, s, s); };
+  UI.btnMain = (id, cx, cy, r, icon) => { if (UI.cell('ui-buttons', 0, cx, cy, 2 * r * 512 / 383)) { I[icon](cx, cy, r * 1.05, COL.fg); UI.hit(id, cx - r, cy - r, r * 2, r * 2); return; }   // 디자인 둥근 버튼 (ui-buttons 1칸, 지름 = 칸 .75)
+    UI.circ(cx, cy, r, COL.gold); UI.circ(cx, cy, r - 3, null, 'rgba(255,255,255,.35)', 1.5); I[icon](cx, cy, r * 1.05, COL.icon); UI.hit(id, cx - r, cy - r, r * 2, r * 2); };
+  UI.btnSub = (id, cx, cy, s, icon, arg) => { if (UI.cell('ui-buttons', 0, cx, cy, s * 512 / 383)) { I[icon](cx, cy, s * .62, COL.fg, arg); UI.hit(id, cx - s / 2, cy - s / 2, s, s); return; }
+    UI.rr(cx - s / 2, cy - s / 2, s, s, 12, COL.btn2, '#4A4450', 1.5); I[icon](cx, cy, s * .62, COL.fg, arg); UI.hit(id, cx - s / 2, cy - s / 2, s, s); };
   // 글자 붙은 긴 버튼 (다시하기·이어하기 같은 크기)
   UI.btnWide = (id, cx, cy, w, h, icon, label, kind) => {
     const ad = kind === 'ad';
-    UI.rr(cx - w / 2, cy - h / 2, w, h, 14, ad ? COL.adBg : kind === 'main' ? COL.gold : COL.btn2, ad ? COL.gold : kind === 'main' ? null : '#4A4450', ad ? 2.5 : 1.5);
-    const ic = kind === 'main' ? COL.icon : ad ? COL.gold : COL.fg;
+    const art = UI.nine(kind === 'sub' ? 'ui-panel-b' : 'ui-panel-a', cx - w / 2, cy - h / 2, w, h, 32, 18, 1, 32, 9);   // 디자인 판 (EDDIE-78 ⑦): 다시하기·광고 = 금 테두리, 나머지 = 테두리 없음
+    if (art && kind === 'main') { UI.x.save(); UI.x.globalCompositeOperation = 'lighter'; UI.nine('ui-panel-a', cx - w / 2, cy - h / 2, w, h, 32, 18, .45, 32, 9); UI.x.restore(); }   // 다시하기는 테두리를 한 번 더 밝게
+    if (!art) UI.rr(cx - w / 2, cy - h / 2, w, h, 14, ad ? COL.adBg : kind === 'main' ? COL.gold : COL.btn2, ad ? COL.gold : kind === 'main' ? null : '#4A4450', ad ? 2.5 : 1.5);
+    const ic = kind === 'main' ? (art ? COL.glow : COL.icon) : ad ? COL.gold : COL.fg;
     I[icon](cx - w / 2 + 26, cy, 28, ic);
     // 글자가 길면 두 줄로 (아이콘과 겹치지 않게)
-    const col = kind === 'main' ? COL.icon : COL.fg, avail = w - 64;
+    const col = kind === 'main' ? (art ? COL.glow : COL.icon) : COL.fg, avail = w - 64;
     UI.x.font = `700 14px ${FONT}`;
     if (UI.x.measureText(label).width <= avail) UI.txt(label, cx + 14, cy, 14, col, 'center', 700);
     else UI.para(label, cx + 14, cy, 12, col, avail, 14, 700);
-    if (ad) { UI.rr(cx + w / 2 - 30, cy - h / 2 - 8, 30, 16, 5, COL.gold); UI.txt('AD', cx + w / 2 - 15, cy - h / 2, 10, COL.icon, 'center', 800); }
+    if (ad) { const b = UI.cell('ui-buttons', 2, cx + w / 2 - 13, cy - h / 2, 26 * 512 / 383); if (!b) UI.rr(cx + w / 2 - 30, cy - h / 2 - 8, 30, 16, 5, COL.gold); UI.txt('AD', cx + w / 2 - (b ? 13 : 15), cy - h / 2, 10, b ? '#FFFFFF' : COL.icon, 'center', 800); }   // AD 배지 = 디자인 붉은 배지
     UI.hit(id, cx - w / 2, cy - h / 2, w, h);
   };
-  UI.toggle = (id, px, py, on) => { UI.rr(px, py, 46, 24, 12, on ? COL.gold : '#3A3640'); UI.circ(px + (on ? 34 : 12), py + 12, 9, on ? COL.icon : COL.muted); UI.hit(id, px - 120, py - 8, 176, 40); };
+  UI.toggle = (id, px, py, on) => {   // 켜고 끄기: 디자인 금 테두리 판(끔 = 흐리게) + 점(켬 = 금 · 끔 = 남색) (EDDIE-78)
+    if (UI.nine('ui-panel-a', px, py, 46, 24, 32, 12, on ? 1 : .55, 32, 9) && UI.dot(on ? 'past' : 'todo', px + (on ? 34 : 12), py + 12, 8)) { UI.hit(id, px - 120, py - 8, 176, 40); return; }
+    UI.rr(px, py, 46, 24, 12, on ? COL.gold : '#3A3640'); UI.circ(px + (on ? 34 : 12), py + 12, 9, on ? COL.icon : COL.muted); UI.hit(id, px - 120, py - 8, 176, 40); };
   UI.bar = (px, py, w, h, v, col = COL.glow, prev) => {
+    const fi = UI.img['extra/bar-boss-fill'];   // 디자인 막대 (EDDIE-78 ⑨): 판 bar-hp-frame(양 끝 둥근 부분은 그대로, 가운데만 늘림) + 채움 bar-boss-fill을 막대 색으로 (명암은 그대로)
+    if (fi?.naturalWidth && UI.nine('bar-hp-frame', px, py, w, h, 90, h / 2, 1, 90, 4)) {
+      const ins = Math.max(1.5, h * .16), ih = h - 2 * ins, seg = (val, c) => UI.nine(UI.recolor(fi, c), px + ins, py + ins, Math.max(ih, (w - 2 * ins) * Math.min(1, val)), ih, 55, ih / 2, 1, 55, 4);
+      if (prev != null && prev > v) seg(prev, COL.amber); if (v > 0) seg(v, col); return;
+    }
+    // 예비 도형 (그림이 없을 때만 — EDDIE-60): 막대
     UI.rr(px, py, w, h, h / 2, COL.empty);
     if (prev != null && prev > v) UI.rr(px, py, Math.max(h, w * Math.min(1, prev)), h, h / 2, COL.amber);
     if (v > 0) UI.rr(px, py, Math.max(h, w * Math.min(1, v)), h, h / 2, col);
@@ -101,6 +113,43 @@
 
   // ---- 그림 ----
   UI.img = {};                  // 이름 → Image
+  // 디자인 UI 아이콘 (EDDIE-65 8묶음, extra/ui-icons-a~d · ui-buttons 6칸 512, 아이콘 = 칸의 70%): 코드 아이콘 대신 — 그림이 없으면 코드 예비
+  UI.cell = (name, frame, cx, cy, size, rot = 0, alpha = 1) => {
+    const im = UI.img['extra/' + name]; if (!im || !im.naturalWidth) return false;
+    const x = UI.x, cw = im.naturalWidth / 6; x.save(); x.globalAlpha *= alpha; x.translate(cx, cy); if (rot) x.rotate(rot);
+    x.drawImage(im, frame * cw, 0, cw, im.naturalHeight, -size / 2, -size / 2, size, size); x.restore(); return true;
+  };
+  // 가로 한 줄 시트에서 칸 하나 (EDDIE-78 그림: 칸 수가 6이 아닌 시트·직사각형 칸). 그림이 없으면 false → 부른 쪽이 코드 예비
+  UI.strip = (name, n, frame, cx, cy, w, h = w, rot = 0, alpha = 1, add = false) => {
+    const im = UI.img['extra/' + name]; if (!im || !im.naturalWidth) return false;
+    const x = UI.x, cw = im.naturalWidth / n, f = Math.max(0, Math.min(n - 1, frame | 0)); x.save(); x.globalAlpha *= alpha; if (add) x.globalCompositeOperation = 'lighter'; x.translate(cx, cy); if (rot) x.rotate(rot);
+    x.drawImage(im, f * cw, 0, cw, im.naturalHeight, -w / 2, -h / 2, w, h); x.restore(); return true;
+  };
+  // 9칸 자르기 판 (EDDIE-78 ui-panel-a·b 256, 모서리 32 · 보스 막대 판은 좌우만 고정): 모서리는 그대로, 가운데만 늘려요
+  UI.nine = (name, px, py, w, h, c = 32, dc = c, alpha = 1, cx = c, ins = 0) => {   // ins: 그림 둘레 투명 여백(px)은 빼고 잘라요
+    const im = typeof name === 'string' ? UI.img['extra/' + name] : name; if (!im || !(im.naturalWidth || im.width) || w <= 0 || h <= 0) return false;
+    const x = UI.x, W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, cy = c - ins, cx2 = cx - ins, dcx = dc * cx2 / cy, k = Math.min(1, w / (2 * dcx), h / (2 * dc)), dx = dcx * k, dy = dc * k;
+    const sx = [ins, cx, W - cx, W - ins], sy = [ins, c, H - c, H - ins], tx = [px, px + dx, px + w - dx, px + w], ty = [py, py + dy, py + h - dy, py + h];
+    x.save(); x.globalAlpha *= alpha;
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const sw = sx[i + 1] - sx[i], sh = sy[j + 1] - sy[j], tw = tx[i + 1] - tx[i], th = ty[j + 1] - ty[j]; if (sw > 0 && sh > 0 && tw > 0 && th > 0) x.drawImage(im, sx[i], sy[j], sw, sh, tx[i], ty[j], tw + .4, th + .4); }   // +.4: 조각 사이 실금 안 보이게
+    x.restore(); return true;
+  };  // EDDIE-78 ⑦⑧ 디자인 판·점 — 그림이 없으면 코드 예비
+  const alphaOf = f => { const m = /rgba\([^)]*,\s*([\d.]+)\)\s*$/.exec(f || ''); return m ? +m[1] : 1; };
+  UI.darkRR = (px, py, w, h, r, fill, stroke, lw) => {   // 어두운 둥근 판: 테두리 있으면 ui-panel-a(금 테두리), 없으면 ui-panel-b · 투명도는 원래 채움 색의 알파
+    if (UI.nine(stroke ? 'ui-panel-a' : 'ui-panel-b', px, py, w, h, 32, Math.max(8, r * 1.5), alphaOf(fill), 32, 9)) return;
+    UI.rr(px, py, w, h, r, fill, stroke, lw);
+  };
+  const DOT_F = { past: 0, now: 1, todo: 2, card: 3, load: 4, loadDim: 5 };   // ui-dots 6칸 64: 0 지난(금) · 1 지금(흰 고리) · 2 아직(남색) · 3 카드 점 · 4 로딩 점 · 5 흐린 로딩 점
+  UI.dot = (kind, cx, cy, r, alpha = 1) => { const f = DOT_F[kind], d = 2 * r * (f < 3 ? 64 / 40 : 64 / 30); return UI.strip('ui-dots', 6, f, cx, cy, d, d, 0, alpha); };
+  UI.disc = (cx, cy, r, alpha = 1) => UI.cell('ui-buttons', 3, cx, cy, 2 * r * 512 / 383, 0, alpha);   // 둥근 어두운 판 = ui-buttons 4칸(원판, 지름 = 칸 .75)
+
+
+  const ICON_ART = { play: ['a', 0], back: ['a', 1], heart: ['a', 2], sword: ['a', 3], arrow: ['a', 4], shield: ['a', 5], speed: ['b', 0], bolt: ['b', 1], pause: ['b', 2],
+    speaker: ['b', 3], wave: ['b', 5], star: ['c', 0], retry: ['c', 1], flag: ['c', 2], trophy: ['c', 3], video: ['c', 4], check: ['c', 5], globe: ['d', 0], alien: ['d', 1], coin: ['d', 2], phone: ['d', 3] };
+  for (const [k, [sheet, f]] of Object.entries(ICON_ART)) {
+    const code = I[k]; if (!code) continue;
+    I[k] = (cx, cy, s, c, arg) => { if (!UI.cell('ui-icons-' + sheet, k === 'speaker' && arg ? 4 : f, cx, cy, s * 1.4)) code(cx, cy, s, c, arg); };
+  }
   UI.draw = (name, px, py, w, h) => { const im = UI.img[name]; if (im && im.complete && im.naturalWidth) UI.x.drawImage(im, px, py, w, h); };
   // 장수 전신 (발이 footY)
   UI.hero = (key, cx, footY, h, mo = {}) => {
@@ -114,6 +163,14 @@
   UI.FILTER_OK = (() => { try { if (/[?&]nofilter/.test(location.search)) return false; const c = document.createElement('canvas').getContext('2d'); c.filter = 'brightness(2)'; return c.filter === 'brightness(2)'; } catch { return false; } })();
   const tintCache = new WeakMap();
   // 그림 모양 그대로 한 색으로 칠한 사본 (그림자 = 검정, 외곽선 = 몸 색) — 그림·색마다 한 번만 만들어요
+  // 명암은 그대로 두고 색만 바꿔요 (막대 채움 등) — 그림마다·색마다 한 번 만들어 둬요
+  const recolorCache = new Map();
+  UI.recolor = (im, color) => {
+    let m = recolorCache.get(im); if (!m) recolorCache.set(im, m = {}); if (m[color]) return m[color];
+    const c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height;
+    const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'color'; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height);
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0); return (m[color] = c);
+  };
   UI.tinted = (im, color) => {
     let m = tintCache.get(im); if (!m) tintCache.set(im, m = {});
     if (m[color]) return m[color];
@@ -188,9 +245,9 @@
     blit(x, im, cell * cw, 0, cw, ch, -w / 2, -h * (1 - 0.03125), w, h, mo); x.restore();
     return true;
   };
-  UI.flag = (iso, px, py, w, h) => { UI.draw('flag/' + iso, px, py, w, h); UI.x.strokeStyle = 'rgba(0,0,0,.5)'; UI.x.lineWidth = 1; UI.x.strokeRect(px, py, w, h); };
+  UI.flag = (iso, px, py, w, h) => { UI.draw('flag/' + iso, px, py, w, h); UI.x.strokeStyle = 'rgba(0,0,0,.5)'; UI.x.lineWidth = 1; UI.x.strokeRect(px, py, w, h); };   // 게임 2 국기는 테두리가 그림에 없어요 — 코드 선 그대로
   UI.money = (c, m) => c.sym + (Math.max(0, m)).toFixed(1);
-  UI.stars = t => { const x = UI.x; for (let i = 0; i < 70; i++) { const sx = (i * 137.5 + t * (6 + i % 5 * 3)) % UI.VW, sy = (i * 71.3) % UI.VH; x.globalAlpha = .25 + (i % 4) * .15; UI.circ(sx, sy, i % 7 ? 1 : 1.6, '#fff'); } x.globalAlpha = 1; };
+  UI.stars = t => { const x = UI.x; for (let i = 0; i < 70; i++) { const sx = (i * 137.5 + t * (6 + i % 5 * 3)) % UI.VW, sy = (i * 71.3) % UI.VH; x.globalAlpha = .25 + (i % 4) * .15; if (!UI.dot('card', sx, sy, i % 7 ? 1 : 1.6)) UI.circ(sx, sy, i % 7 ? 1 : 1.6, '#fff'); } x.globalAlpha = 1; };
 
   window.UI = UI;
 })();

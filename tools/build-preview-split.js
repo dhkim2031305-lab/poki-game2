@@ -26,25 +26,38 @@ const common = {}, packs = Object.fromEntries(keys.map(k => [k, {}]));
 for (const f of walk(path.join(SRC, 'assets'))) {
   const m = MIME[path.extname(f).toLowerCase()]; if (!m) continue;
   const rel = path.relative(SRC, f).split(path.sep).join('/');
-  const uri = `data:${m};base64,${fs.readFileSync(f).toString('base64')}`;
+  const buf = fs.readFileSync(f);   // 그림은 날 바이트로 묶어요 (base64는 33% 커져 아티팩트 한 판 256MB를 넘음, 2026-12-08)
   const k = ownerOf(rel);
-  (k ? packs[k] : common)[rel] = uri;
+  (k ? packs[k] : common)[rel] = { buf, m };
 }
 // 공통 그림이 16MB를 넘게 커져서(게임 1 최신 그림 동기화 2026-12-06) 작은 것만 index에 넣고, 나머지는 a/common-N.json(각 약 12MB)으로 나눠 처음 쓸 때 받아요
-const INLINE_MAX = 30 * 1024, CHUNK = 12 * 1048576, inline = {}, chunks = [];
-for (const [rel, uri] of Object.entries(common).sort((a, b) => a[0] < b[0] ? -1 : 1)) {
-  if (uri.length <= INLINE_MAX) { inline[rel] = uri; continue; }
+const INLINE_MAX = 22 * 1024, CHUNK = 12 * 1048576, inline = {}, chunks = [];
+for (const [rel, it] of Object.entries(common).sort((a, b) => a[0] < b[0] ? -1 : 1)) {
+  if (it.buf.length <= INLINE_MAX) { inline[rel] = `data:${it.m};base64,${it.buf.toString('base64')}`; continue; }
   let c = chunks[chunks.length - 1];
-  if (!c || c.size + uri.length > CHUNK) chunks.push(c = { size: 0, files: {} });
-  c.files[rel] = uri; c.size += uri.length;
+  if (!c || c.size + it.buf.length > CHUNK) chunks.push(c = { size: 0, files: {} });
+  c.files[rel] = it; c.size += it.buf.length;
 }
 chunks.forEach((c, i) => { packs['common-' + i] = c.files; });
-const packKeys = [...keys, ...chunks.map((_, i) => 'common-' + i)];
-const owner = {};   // 경로 → 묶음 이름 (나라 또는 common-N)
-for (const k of packKeys) for (const p of Object.keys(packs[k])) owner[p] = k;
+// 나라 묶음도 아티팩트 한 파일 한도(16MB)를 넘으면 <나라>~1, ~2 …로 나눠요 (게임 1 그림 합치기 2026-12-08: 멕시코 25MB)
+const PACK_MAX = 14 * 1048576, splitKeys = [];
+for (const k of keys) {
+  const all = Object.entries(packs[k]);
+  let cur = packs[k] = {}, size = 0, n = 0;
+  for (const [rel, it] of all) {
+    if (size && size + it.buf.length > PACK_MAX) { const key = k + '~' + (++n); splitKeys.push(key); cur = packs[key] = {}; size = 0; }
+    cur[rel] = it; size += it.buf.length;
+  }
+}
+const packKeys = [...keys, ...splitKeys, ...chunks.map((_, i) => 'common-' + i)];
+const owner = {}, index = {};   // 경로 → 묶음 이름 · 묶음 → [경로, 시작, 길이, 종류]
+for (const k of packKeys) {
+  let off = 0; index[k] = [];
+  for (const [p, it] of Object.entries(packs[k])) { owner[p] = k; index[k].push([p, off, it.buf.length, it.m]); off += it.buf.length; }
+}
 
-const shim = `<script>window.__A=${JSON.stringify(inline)};window.__O=${JSON.stringify(owner)};(function(){
-var P={};function pack(k){return P[k]||(P[k]=fetch('a/'+k+'.json').then(function(r){return r.json()}).then(function(j){for(var p in j)window.__A[p]=j[p]}).catch(function(){}))}
+const shim = `<script>window.__A=${JSON.stringify(inline)};window.__O=${JSON.stringify(owner)};window.__I=${JSON.stringify(index)};(function(){
+var P={};function pack(k){return P[k]||(P[k]=fetch('a/'+k+'.wasm').then(function(r){return r.arrayBuffer()}).then(function(ab){var l=window.__I[k];for(var i=0;i<l.length;i++){var e=l[i];window.__A[e[0]]=URL.createObjectURL(new Blob([new Uint8Array(ab,e[1],e[2])],{type:e[3]}))}}).catch(function(){}))}
 function norm(v){return String(v).replace(/^\\.\\//,'')}
 var d=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
 Object.defineProperty(HTMLImageElement.prototype,'src',{get:function(){return d.get.call(this)},set:function(v){var k=norm(v),im=this;
@@ -68,10 +81,10 @@ fs.mkdirSync(path.join(OUT, 'a'), { recursive: true });
 fs.writeFileSync(path.join(OUT, 'index.html'), html);
 let total = 0;
 for (const k of packKeys) {
-  const p = path.join(OUT, 'a', k + '.json');
-  fs.writeFileSync(p, JSON.stringify(packs[k]));
+  const p = path.join(OUT, 'a', k + '.wasm');   // 이름만 .wasm (아티팩트가 받는 바이너리 종류) — 내용은 그림·소리 바이트를 이어 붙인 것
+  fs.writeFileSync(p, Buffer.concat(Object.values(packs[k]).map(it => it.buf)));
   total += fs.statSync(p).size;
 }
 const mb = fs.statSync(path.join(OUT, 'index.html')).size / 1048576;
 console.log(`✔ dist/preview-split/index.html ${mb.toFixed(2)}MB (작은 공통 그림 ${Object.keys(inline).length}개 · 공통 묶음 ${chunks.length}개)${mb > LIMIT_MB ? '  ⚠ 16MB 넘음' : ''}`);
-console.log(`  a/<나라·common-N>.json ${packKeys.length}개 합 ${(total / 1048576).toFixed(1)}MB (나라별 ${Object.keys(owner).length}개)`);
+console.log(`  a/<나라·common-N>.wasm ${packKeys.length}개 합 ${(total / 1048576).toFixed(1)}MB (나라별 ${Object.keys(owner).length}개)`);

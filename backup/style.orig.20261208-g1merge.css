@@ -1,0 +1,31 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0F1116; touch-action: none; user-select: none; -webkit-user-select: none; }
+canvas { display: block; width: 100vw; height: 100vh; }
+#game { position: absolute; left: 0; top: 0; z-index: 1; }
+#game3d { position: absolute; left: 0; top: 0; z-index: 0; }
+
+#fullscreen-controls {
+  position: fixed;
+  z-index: 2;
+  top: max(calc(10vh - var(--pause-radius, 22px)), calc(env(safe-area-inset-top) + 4px));
+  right: max(calc(7vw + var(--pause-radius) + 8px), calc(env(safe-area-inset-right) + var(--pause-safe-offset) + 8px));
+  color: #f2e3c6;
+  font: 600 14px/1.4 system-ui, sans-serif;
+}
+#fullscreen-controls button {
+  color: inherit;
+  font: inherit;
+  background: #1e1c1f;
+  border: 1px solid #8b7757;
+  border-radius: 10px;
+  cursor: pointer;
+}
+#fullscreen-toggle { display: block; width: max(44px, calc(var(--pause-radius, 22px) * 2)); height: max(44px, calc(var(--pause-radius, 22px) * 2)); margin-left: auto; }   /* 소리 버튼과 같은 크기 (팀장 47b 점검) */
+#fullscreen-toggle::before { content: '⛶'; font-size: max(24px, calc(var(--pause-radius, 22px) * 1.1)); }
+#fullscreen-toggle[aria-pressed="true"]::before { content: '↙'; }
+#fullscreen-notice { position: absolute; top: calc(100% + 6px); right: 0; width: max-content; max-width: min(180px, calc(93vw - 42px)); }   /* 좁게 → 제목과 안 겹침 */
+#fullscreen-ios { margin: 0; padding: 8px 12px; border-radius: 10px; background: #1e1c1f; }
+#fullscreen-ios span[aria-hidden] { display: inline-block; padding: 0 4px; border: 1px solid; border-radius: 3px; }
+#fullscreen-newtab { min-height: 44px; padding: 6px 12px; }
+@media (orientation: portrait) {
+  #fullscreen-controls { top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 8px); }
+}

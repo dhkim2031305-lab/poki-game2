@@ -56,6 +56,8 @@
     impSlash: [0.05, () => { noise(0.016, 0.22, 0, ['bandpass', 3000]); tone('sine', 150, 70, 0.05, 0.16); }],             // 베기: 2~4kHz 날카로운 어택
     impThrust: [0.04, () => { noise(0.012, 0.2, 0, ['bandpass', 2200]); tone('square', 1800, 1200, 0.01, 0.05); }],        // 찌르기: 짧은 클릭
     impSmash: [0.1, () => { tone('sine', 120, 65, 0.09, 0.34); noise(0.045, 0.14, 0, ['bandpass', 750]); }],              // 내려찍기: 몸통음 + 바닥음
+    bigThud: [0.4, () => { tone('sine', 80, 34, 0.38, 0.5); noise(0.22, 0.16, 0, ['lowpass', 260]); }],                   // 큰 급 스킬 저음 쿵 (EDDIE-58)
+    midThud: [0.2, () => { tone('sine', 95, 50, 0.18, 0.22); noise(0.1, 0.08, 0, ['lowpass', 320]); }],                   // 중간 급 작은 쿵
     tink: [0.06, () => tone('triangle', 2600, 2200, 0.05, 0.08)],                                                        // 연속타 금속 꼬리
     swing: [0.09, () => noise(0.09, 0.1, 0, ['bandpass', 1400])],                                        // 휘두르기 "휙"
     impact: [0.12, () => { tone('sine', 170, 55, 0.12, 0.32); noise(0.06, 0.2, 0, ['lowpass', 900]); noise(0.03, 0.12); }], // 치기 맞음 "쿵"
@@ -130,8 +132,8 @@
   const BGM_DIR = 'assets/sound/bgm/';
   const BGM = {
     menu: { f: ['bgm-menu'], loop: 21.333, vol: .55 },
-    battle: { f: ['bgm-battle', 'bgm-battle-perc', 'bgm-battle-brass'], loop: 29.0909, vol: .8 },
-    boss: { f: ['bgm-boss'], loop: 12.8, vol: .6 },
+    battle: { f: ['bgm-battle', 'bgm-battle-perc', 'bgm-battle-brass'], loop: 58.1818, vol: .8 },   // EDDIE-32 2차: 132bpm 32마디
+    boss: { f: ['bgm-boss'], loop: 25.6, vol: .6 },   // EDDIE-32 2차: 150bpm 16마디
     win: { f: ['bgm-win'], vol: .7 },
     lose: { f: ['bgm-lose'], vol: .7 },
   };

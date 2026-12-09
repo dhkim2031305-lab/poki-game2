@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const { PLATFORMS, renderIndex, adapterPath, ROOT } = require('./platforms');
+const { packAssets } = require('./pack-assets');
 const SRC = path.join(ROOT, 'src');
 const DIST = path.join(ROOT, 'dist');
 
@@ -39,14 +40,20 @@ const ids = want.length ? want : Object.keys(PLATFORMS);
 const bad = ids.filter(i => !PLATFORMS[i]);
 if (bad.length) { console.error(`모르는 플랫폼: ${bad.join(', ')}  (가능: ${Object.keys(PLATFORMS).join(', ')})`); process.exit(1); }
 
-const shared = walk(SRC).filter(f => !path.basename(f).startsWith('.') && path.relative(SRC, f) !== 'index.html')
-  .map(f => ({ name: path.relative(SRC, f).split(path.sep).join('/'), data: fs.readFileSync(f) }));
+// 그림·소리는 묶음(assets/pack/*.bin)으로 싣고, 코드·스타일만 낱개로 (파일 수를 사이트 한도에 맞춤, 2026-12-08)
+const packed = packAssets(SRC);
+const shared = [
+  ...walk(SRC).filter(f => { const r = path.relative(SRC, f).split(path.sep).join('/'); return !path.basename(f).startsWith('.') && r !== 'index.html' && !r.startsWith('assets/'); })
+    .map(f => ({ name: path.relative(SRC, f).split(path.sep).join('/'), data: fs.readFileSync(f) })),
+  ...packed.files,
+];
+console.log(`  그림·소리 ${packed.count}개 → 묶음 ${packed.files.length}개`);
 fs.mkdirSync(DIST, { recursive: true });
 
 for (const id of ids) {
   const warn = PLATFORMS[id].check && PLATFORMS[id].check();
   const entries = [
-    { name: 'index.html', data: Buffer.from(renderIndex(id)) },
+    { name: 'index.html', data: Buffer.from(renderIndex(id).replace('<head>', '<head>' + packed.shim)) },
     { name: 'platform.js', data: fs.readFileSync(adapterPath(id)) },
     ...shared,
   ];

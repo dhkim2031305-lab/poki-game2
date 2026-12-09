@@ -100,7 +100,7 @@
     TOP1: { F: 2, S: 1.2 },   // 1위만 압도적으로: 체력·공격·스킬 ×2, 이동 ×1.2, 돈이 줄어도 끝까지 (사용자 "1위는 압도적으로 쌔게" → "2배", 2026-11-25)
     MELEE_CD: 0.4, RANGED_CD: 0.3,
     SKILL_TIME: 2,                // 무적 2초 (사용자 "2초로 늘리자 안되겠다", 2026-11-26 · 1.3초에서 되돌림 · 무적 중 공속 2.5배 그대로)
-    INVULN_ATK_SPEED: 2.5,        // 무적인 동안 치기·쏘기 쿨타임 ÷2.5 (피해·스킬은 그대로)
+    INVULN_ATK_SPEED: 1.5,        // 무적인 동안 치기·쏘기 쿨타임 ÷1.5 (2.5 → 1.5: Codex 상의, 사용자 "반영" 2026-12-09 — 근거리 30이 되며 무적 한 번에 교전이 끝나서)
     SKILL_PER_RUN: 5,             // 고유 스킬 한 판 5번 (사용자 "스킬은 모든 라운드에서 총 5번")
     SKILL_SHARED: false,          // false = 1번·2번 **각각** 5번 (사용자 "1. 각각 5번") · true면 합쳐서 5번
     INVULN_PER_ROUND: 2,          // 무적은 라운드마다 2번 (사용자 "무적스킬은 라운드당 2번")
@@ -173,12 +173,14 @@
   // 스킬 60개 고유 특징 — teams/1-기획/skills-unique.md (확정 2026-11-25, 사용자 "이대로 확정") · [1번, 2번]
   // k = 특징 꼬리표 (game.js SKILL_FN이 읽어요), mul·div 등 = 표의 피해 칸 그대로 (기준 피해 80 × F)
   const SKILL_MOD = {
-    luxembourg: [{ k: 'dashInv', mul: .81, inv: 1 }, { k: 'fear', mul: .5, t: 1 }],   // 기획 after-effect 889b3c7
+    luxembourg: [{ k: 'dashInv', mul: .81, inv: .5 },   // 돌진 무적 1 → 0.5초 (Codex 상의, 사용자 "반영" 2026-12-09)
+      { k: 'fear', mul: .5, t: 1 }],   // 기획 after-effect 889b3c7
     ireland: [{ k: 'pull', mul: .8 }, { k: 'zigzag', mul: .855 }],   // 기획 after-effect 889b3c7
     switzerland: [{ k: 'trap', mul: 1.2, life: 6 }, { k: 'pierce', div: 5 }],
     usa: [{ k: 'bounce', div: 4 }, { k: 'rings', div: 5 }],   // 수치 조정 2026-11-27 3차: 2번 div 4 → 5
     netherlands: [{ k: 'lastHit', mul: .2, last: .6, n: 5 }, { k: 'blink', mul: .9 }],   // 수치 조정 2026-11-27 (41ee110): 1번 div 8 → mul 0.2, last 0.4 → 0.6
-    denmark: [{ k: 'mark', mul: .8, t: 2, x: 2 }, { k: 'grow', mul1: .6, mul2: .4 }],   // 수치 조정 2026-11-27 (41ee110): 1번 mul 0.6 → 0.8 · 기획 after-effect 889b3c7   // 7차 확정 1856f3b: 맞은 뒤 보정 취소 (사용자 "추천대로" 2026-11-29)
+    denmark: [{ k: 'mark', mul: .8, t: 2, x: 1.35 },   // 표식 다음 피해 ×2 → ×1.35 (Codex 상의, 사용자 "반영" 2026-12-09)
+      { k: 'grow', mul1: .6, mul2: .4 }],   // 수치 조정 2026-11-27 (41ee110): 1번 mul 0.6 → 0.8 · 기획 after-effect 889b3c7   // 7차 확정 1856f3b: 맞은 뒤 보정 취소 (사용자 "추천대로" 2026-11-29)
     austria: [{ k: 'prints', mul: .63, div: 8 }, { k: 'twoRings', mul: .5 }],   // 기획 after-effect 889b3c7
     australia: [{ k: 'boomer', out: .2, back: .2, fan: .22 }, { k: 'cross', div: 7 }],   // 수치 조정 2026-11-27 3차: 2번 div 5 → 6   // 6차 확정 9b3fc6e (사용자 "추천대로" 2026-11-29)
     germany: [{ k: 'blast', mul: .9 }, { k: 'endSmash', mul: .5, smash: .45 }],   // 기획 after-effect 889b3c7
@@ -251,6 +253,7 @@
     idleTime: 10, hiddenTime: 5, bannerTime: 2.5, koTime: .85,
     // 근거리 3타 기절 (GDD 3절, 사용자 2026-12-06 확정): 0.62초 안 이어 친 3타째가 맞으면 기절 · 다시 맞으면 처음부터 · 무적 중엔 안 걸림
     comboStun: .6,
+    stallCoin: { quiet: 12, warn: 2, perRound: 2 },   // 교착 화폐: 12초 동안 아무도 안 다치면 2초 예고 뒤 가운데에 (라운드당 2개까지)
     // 고유 스킬 피해 = 스킬 한 번 쓸 때 상대 한 명에게 총합 30 × 순위 배율 (balance.md 1-4, 사용자 2026-12-06 "추천대로")
     //   skillScale: 여러 번 맞히는 스킬을 나눠 주는 비율 — 개발팀 실측(멈춘 상대·거리 150, 2026-12-06)에서 30×배율을 10% 넘은 스킬만
     //   그래도 넘으면 상한(30×배율)에서 멈춰요.
@@ -306,5 +309,15 @@
   COUNTRIES.splice(0, COUNTRIES.length, ...RANK_2026.map(([key, gdp], i) =>
     Object.assign(countryByKey.get(key), { gdp, rank: i + 1, money: moneyByRank[i] })));
 
-  window.DATA = { COUNTRIES, SKILLS, SKILLS2, SKILL_MOD, SKILL_COL, CURRENCY_ORDER, CURRENCY_MUL, CURRENCY_SYM, BAL, TEMP, FIELD, DUEL_FIELD, DUEL, setDuelArena };
+  // 화면 품질 (사용자 2026-12-06 "장수 확대는 빼고 버튼 줄이기·스킬 정리만 가져가기")
+  //   조작 버튼 85%·진하기 .7 = 기본 (조절 ?ui=1&uia=1)
+  //   스킬 정리(본 그림 + 맞는 그림 + 마지막 터짐) = 기본, 30개국 모두. 비교용 ?fx=full 이면 예전처럼 다 그려요
+  //   ?cam=near  시험판으로만 남김: 카메라 당기기(zoom 1.35) + 장수·외계인 크기(actor 1.35)
+  const TRIAL = (() => {
+    const q = (() => { try { return location.search; } catch { return ''; } })(), num = (k, d) => { const m = new RegExp('[?&]' + k + '=([\\d.]+)').exec(q); return m ? +m[1] : d; };
+    const near = /[?&]cam=near/.test(q);
+    return { near, zoom: near ? num('zoom', 1.35) : 1, actor: near ? num('actor', 1.35) : 1, ui: num('ui', .85), uiAlpha: num('uia', .7), fxLite: !/[?&]fx=full/.test(q),
+      aimHold: /[?&]aimhold=1/.test(q) };
+  })();
+  window.DATA = { TRIAL, COUNTRIES, SKILLS, SKILLS2, SKILL_MOD, SKILL_COL, CURRENCY_ORDER, CURRENCY_MUL, CURRENCY_SYM, BAL, TEMP, FIELD, DUEL_FIELD, DUEL, setDuelArena };
 })();

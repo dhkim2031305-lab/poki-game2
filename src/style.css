@@ -19,6 +19,7 @@ canvas { display: block; width: 100vw; height: 100vh; }
   border-radius: 10px;
   cursor: pointer;
 }
+#fullscreen-controls.sel-corner { top: max(4px, env(safe-area-inset-top)); right: max(2px, env(safe-area-inset-right)); }   /* 플레이 점검 4 (사용자 "추천대로" 2026-12-06): 나라 고르기에서는 오른쪽 위 구석 — 정보 칸을 그만큼 왼쪽으로 */
 #fullscreen-toggle { display: block; width: max(44px, calc(var(--pause-radius, 22px) * 2)); height: max(44px, calc(var(--pause-radius, 22px) * 2)); margin-left: auto; }   /* 소리 버튼과 같은 크기 (팀장 47b 점검) */
 #fullscreen-toggle::before { content: '⛶'; font-size: max(24px, calc(var(--pause-radius, 22px) * 1.1)); }
 #fullscreen-toggle[aria-pressed="true"]::before { content: '↙'; }
@@ -29,3 +30,6 @@ canvas { display: block; width: 100vw; height: 100vh; }
 @media (orientation: portrait) {
   #fullscreen-controls { top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 8px); }
 }
+/* 서브 수익 배너 칸 (EDDIE-41, 디자인 banner-spec): 광고 SDK가 그대로 그려요. 판을 따로 깔지 않아요 */
+#sub-banner { position: fixed; z-index: 3; overflow: hidden; }   /* 크기·자리는 어댑터가 정해요 */
+#sub-banner[hidden] { display: none; }

@@ -5,8 +5,16 @@
   const GLOW = '#C9CED6';   // 우리 공격 효과: 흰 + 강철 은색 #C9CED6 / 옅은 금 #E8D9A8 한 계열 (style-guide "이펙트 색 규칙")
   const PALE = 'rgba(232,217,168,';
   const ease = p => 1 - Math.pow(1 - p, 3);
+  // 디자인 그림 효과 (EDDIE-65 4묶음, src/assets/extra/fx-*.webp 6칸, 가산): 코드 도형 대신 — 그림이 없으면 아래 코드가 예비
+  function art(name, q, cx, cy, ang, size, alpha = 1, add = true) {
+    const im = UI.img['extra/' + name]; if (!im?.naturalWidth || q < 0 || q >= 1) return false;
+    const x = UI.x, cw = im.naturalWidth / 6, f = Math.min(5, Math.floor(q * 6));
+    x.save(); x.globalCompositeOperation = add ? 'lighter' : 'source-over'; x.globalAlpha *= alpha; x.translate(cx, cy); x.rotate(ang);
+    x.drawImage(im, f * cw, 0, cw, im.naturalHeight, -size / 2, -size / 2, size, size); x.restore(); return true;
+  }
   function star(x, px, py, n, outer, inner, col) {
     x.beginPath();
+    // 예비 도형 (그림이 없을 때만 — EDDIE-60): star
     for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, r = i % 2 ? inner : outer; x.lineTo(px + Math.cos(a) * r, py + Math.sin(a) * r); }
     x.closePath(); x.fillStyle = col; x.fill();
   }
@@ -15,6 +23,7 @@
   function crescent(x, cx, cy, from, to, R, w, alpha, fill) {
     const n = 18, span = to - from; if (Math.abs(span) < .01) return;
     x.beginPath();
+    // 예비 도형 (그림이 없을 때만 — EDDIE-60): crescent
     for (let i = 0; i <= n; i++) { const a = from + span * i / n; x.lineTo(cx + Math.cos(a) * (R + w * .5), cy + Math.sin(a) * (R + w * .5) * .82); }
     for (let i = n; i >= 0; i--) { const a = from + span * i / n, th = w * Math.pow(i / n, .8); x.lineTo(cx + Math.cos(a) * (R + w * .5 - th), cy + Math.sin(a) * (R + w * .5 - th) * .82); }
     x.closePath(); x.globalAlpha = alpha; x.fillStyle = fill; x.fill();
@@ -38,6 +47,7 @@
       const L = len * ease(Math.min(1, q * 1.8)), fade = q < .5 ? 1 : 1 - (q - .5) * 2, off = (k - (n - 1) / 2) * 6;
       const ex = cx + Math.cos(dir) * L - Math.sin(dir) * off, ey = cy + Math.sin(dir) * L + Math.cos(dir) * off;
       x.save(); x.globalAlpha = fade; x.strokeStyle = col; x.lineWidth = 5; x.lineCap = 'round';
+      // 예비 도형 (그림이 없을 때만 — EDDIE-60): thrust
       x.beginPath(); x.moveTo(cx + Math.cos(dir) * 10 - Math.sin(dir) * off, cy + Math.sin(dir) * 10 + Math.cos(dir) * off); x.lineTo(ex, ey); x.stroke();
       x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke(); star(x, ex, ey, 4, 9, 2.5, '#FFFFFF'); x.restore();
     }
@@ -47,6 +57,7 @@
     const q = (p - .3) / .7; if (q < 0 || q > 1) return;
     const gx = cx + Math.cos(dir) * 30, gy = cy + Math.sin(dir) * 14 + 12;
     x.save(); x.globalAlpha = 1 - q; x.strokeStyle = col; x.lineWidth = 4 * (1 - q) + 1;
+    // 예비 도형 (그림이 없을 때만 — EDDIE-60): smash
     x.beginPath(); x.ellipse(gx, gy, 10 + q * 34, 4 + q * 12, 0, 0, Math.PI * 2); x.stroke();
     for (let i = 0; i < 7; i++) { const a = -Math.PI * (i / 6), d = q * 26; UI.circ(gx + Math.cos(a) * d, gy + Math.sin(a) * d * .7 - q * 8, 2.2, '#B1A599'); }
     x.restore();
@@ -55,6 +66,7 @@
     if (p < 0 || p > 1) return;
     const fade = p < .6 ? 1 : 1 - (p - .6) / .4;
     x.save(); x.globalCompositeOperation = 'lighter'; x.lineCap = 'round';   // 다른 효과처럼 은은하게 (빛 더하기, 얇게)
+    // 예비 도형 (그림이 없을 때만 — EDDIE-60): spin
     for (let i = 0; i < 3; i++) { x.globalAlpha = fade * [.25, .45, .7][i]; x.strokeStyle = i === 2 ? '#fff' : col; x.lineWidth = [6, 3.5, 1.5][i]; x.beginPath(); x.ellipse(cx, cy + 6, R, R * .45, 0, p * Math.PI * 4 - 1.6, p * Math.PI * 4); x.stroke(); }
     x.restore();
   }
@@ -80,8 +92,13 @@
       x.strokeStyle = PALE + '.8)'; x.lineWidth = 7; x.beginPath(); x.moveTo(-34, 0); x.lineTo(8, 0); x.stroke(); x.strokeStyle = '#FFFFFF'; x.lineWidth = 3; x.stroke();
       star(x, 10, 0, 4, 11, 3, '#FFFFFF'); x.restore(); },
     // 충격파 (체코 도리깨, 사용자 확정): 땅을 따라 나가는 은빛 물결 — 바닥 높이에 납작하게 (3D 카메라 기준 납작 비율)
+    // 예비 도형 (그림이 없을 때만 — EDDIE-60): quake 땅 내려찍기 호·파편
     quake(x, px, py, dir, t, radius, life) {
       const floorRatio = .62, k = Math.min(1, t / life);
+      if (UI.img['extra/slam-ground']?.naturalWidth) {   // 디자인 땅 내려찍기 (EDDIE-78 slam-ground 6칸 192): 칸 왼쪽 가운데 = 찍은 자리, 오른쪽 = 공격 방향, 
+        const S = radius * 2 * floorRatio * 192 / 164; x.save(); x.translate(px, py); x.rotate(dir);   // 그림이 이미 바닥 모양 → 더 누르지 않고, 호 높이(칸 .85)를 예전 반타원 높이(2r×.62)에 맞춰요
+        UI.strip('slam-ground', 6, k * 6, S / 2 - S * 21 / 192, 0, S, S, 0, 1 - k * .35); x.restore(); return;
+      }
       x.save();
       x.translate(px, py);
       x.globalCompositeOperation = 'lighter';
@@ -107,6 +124,7 @@
     wave(x, px, py, dir, t) {
       const k = 1 + Math.min(.35, t * 1.2), R = 15 * k;
       x.save(); x.translate(px, py); x.rotate(dir); x.globalCompositeOperation = 'lighter';
+      // 예비 도형 (그림이 없을 때만 — EDDIE-60): moon
       const moon = (r, w, col, a) => { x.globalAlpha = a; x.fillStyle = col; x.beginPath(); x.arc(-r * .55, 0, r, -1.25, 1.25); x.arc(-r * .55 - w, 0, r * .92, 1.18, -1.18, true); x.closePath(); x.fill(); };
       moon(R * 1.18, R * .5, PALE + '.55)', .55);      // 바깥 옅은 금 빛
       moon(R, R * .38, GLOW, .85);                      // 은빛 날
@@ -118,7 +136,8 @@
     streak(x, px, py, dir) { x.save(); x.translate(px, py); x.rotate(dir); x.globalCompositeOperation = 'lighter'; x.lineCap = 'round';
       const g = x.createLinearGradient(-30, 0, 6, 0); g.addColorStop(0, PALE + '0)'); g.addColorStop(.6, PALE + '.7)'); g.addColorStop(1, 'rgba(255,255,255,.95)');
       x.strokeStyle = g; x.lineWidth = 4; x.beginPath(); x.moveTo(-30, 0); x.lineTo(6, 0); x.stroke(); x.strokeStyle = '#FFFFFF'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(-8, 0); x.lineTo(6, 0); x.stroke(); x.restore(); },
-    arrow(x, px, py, dir) { x.save(); x.translate(px, py); x.rotate(dir); x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 2; x.beginPath(); x.moveTo(-34, 0); x.lineTo(-12, 0); x.stroke(); x.strokeStyle = '#8A5A2B'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(-12, 0); x.lineTo(10, 0); x.stroke(); x.fillStyle = '#D9D2C5'; x.beginPath(); x.moveTo(14, 0); x.lineTo(8, -3.5); x.lineTo(8, 3.5); x.fill(); x.fillStyle = '#F2E3C6'; x.fillRect(-13, -3, 5, 2); x.fillRect(-13, 1, 5, 2); x.restore(); },
+    arrow(x, px, py, dir) { if (UI.strip('shot-arrow', 4, performance.now() / 60 % 4, px, py, 66, 66, dir)) return;   // 디자인 화살 (EDDIE-78, 4칸 96 · 길이 ≈ 칸 .71 = 47px)
+      x.save(); x.translate(px, py); x.rotate(dir); x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 2; x.beginPath(); x.moveTo(-34, 0); x.lineTo(-12, 0); x.stroke(); x.strokeStyle = '#8A5A2B'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(-12, 0); x.lineTo(10, 0); x.stroke(); x.fillStyle = '#D9D2C5'; x.beginPath(); x.moveTo(14, 0); x.lineTo(8, -3.5); x.lineTo(8, 3.5); x.fill(); x.fillStyle = '#F2E3C6'; x.fillRect(-13, -3, 5, 2); x.fillRect(-13, 1, 5, 2); x.restore(); },
     crossbow(x, px, py, dir) { x.save(); x.translate(px, py); x.rotate(dir); x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 2; x.beginPath(); x.moveTo(-26, 0); x.lineTo(-6, 0); x.stroke(); x.fillStyle = '#5A3429'; x.fillRect(-6, -2, 14, 4); x.fillStyle = '#C9C9C9'; x.beginPath(); x.moveTo(13, 0); x.lineTo(7, -4); x.lineTo(7, 4); x.fill(); x.restore(); },
     // 총알 (style-guide "미국 공격 고치기 + 총알 모양"): 핀란드 = 금빛 탄두 4×3 + 옅은 금 예광 18px
     bullet(x, px, py, dir) { x.save(); x.translate(px, py); x.rotate(dir); x.lineCap = 'round';
@@ -132,7 +151,9 @@
       x.globalCompositeOperation = 'source-over'; x.fillStyle = '#FFFFFF'; x.beginPath(); x.ellipse(0, 0, 3, 2, 0, 0, Math.PI * 2); x.fill(); x.restore(); },
     axe(x, px, py, dir, t) { x.save(); x.translate(px, py); x.rotate(t * 22); x.fillStyle = '#6B4A2E'; x.fillRect(-1.5, -11, 3, 22); x.fillStyle = '#C9CDD3'; x.beginPath(); x.moveTo(1, -11); x.quadraticCurveTo(13, -6, 9, 4); x.lineTo(1, -3); x.fill(); x.restore(); },
     spear(x, px, py, dir) { x.save(); x.translate(px, py); x.rotate(dir); x.strokeStyle = '#6B4A2E'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(-30, 0); x.lineTo(8, 0); x.stroke(); x.fillStyle = '#D9D2C5'; x.beginPath(); x.moveTo(18, 0); x.lineTo(7, -4); x.lineTo(7, 4); x.fill(); x.restore(); },
-    boomerang(x, px, py, dir, t) { x.save(); x.translate(px, py); x.rotate(t * 26); x.strokeStyle = '#C9A24A'; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); x.arc(0, 6, 11, -2.6, -.5); x.stroke(); x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.stroke(); x.restore(); },
+    // 예비 도형 (그림이 없을 때만 — EDDIE-60): boomerang 부메랑
+    boomerang(x, px, py, dir, t) { if (UI.strip('shot-boomerang', 4, t * 26 / (Math.PI / 2) % 4, px, py, 34, 34)) return;   // 디자인 부메랑 (EDDIE-78, 4칸 = 0·90·180·270° 돈 모습 → 도는 빠르기 그대로 칸 넘김)
+      x.save(); x.translate(px, py); x.rotate(t * 26); x.strokeStyle = '#C9A24A'; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); x.arc(0, 6, 11, -2.6, -.5); x.stroke(); x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.stroke(); x.restore(); },
     // (안 씀) 장난감 물총 — 사용자가 취소 ("물총 무시하고 코드로 그려"). 다시 쓸 수 있게 남겨 둬요
     water(x, px, py, dir, t) {
       x.save(); x.translate(px, py); x.rotate(dir);
@@ -142,7 +163,9 @@
       x.beginPath(); x.ellipse(2, 0, 6.5, 4.5, 0, 0, Math.PI * 2); x.fillStyle = '#5BC0FF'; x.fill(); x.strokeStyle = '#2C7FC4'; x.lineWidth = 1; x.stroke();
       UI.circ(3.5, -1.6, 1.8, '#FFFFFF'); x.restore();
     },
-    sling(x, px, py) { UI.circ(px, py, 4.5, '#8E8A84', '#3A3632', 1.5); },
+    // 예비 도형 (그림이 없을 때만 — EDDIE-60): sling 돌
+    sling(x, px, py, dir = 0) { if (UI.strip('shot-stone', 4, performance.now() / 70 % 4, px - Math.cos(dir) * 8, py - Math.sin(dir) * 8, 40, 40, dir)) return;   // 디자인 돌 (EDDIE-78, 4칸 96 · 돌 = 칸 오른쪽, 왼쪽은 먼지 꼬리)
+      UI.circ(px, py, 4.5, '#8E8A84', '#3A3632', 1.5); },
     // ↓ 던지는 무기 (사용자 결정: 활·총·투석기가 없는 나라는 든 무기가 날아가요). 7차 무기 그림이 오면 그 그림으로 바뀌어요
     blade(x, px, py, dir, t) { x.save(); x.translate(px, py); x.rotate(t * 20); trail(x); x.fillStyle = '#D9DDE3'; x.beginPath(); x.moveTo(-4, -2); x.lineTo(20, -1.5); x.lineTo(24, 0); x.lineTo(20, 1.5); x.lineTo(-4, 2); x.fill(); x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = .8; x.beginPath(); x.moveTo(-3, 0); x.lineTo(21, 0); x.stroke(); x.fillStyle = '#C9A24A'; x.fillRect(-6, -6, 3, 12); x.fillStyle = '#5A3429'; x.fillRect(-14, -1.8, 8, 3.6); x.restore(); },
     mace(x, px, py, dir, t) { x.save(); x.translate(px, py); x.rotate(t * 18); trail(x); x.fillStyle = '#6B4A2E'; x.fillRect(-14, -1.8, 20, 3.6); x.fillStyle = '#8E949C'; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; x.beginPath(); x.moveTo(10 + Math.cos(a) * 5, Math.sin(a) * 5); x.lineTo(10 + Math.cos(a) * 9, Math.sin(a) * 9); x.lineTo(10 + Math.cos(a + .4) * 5, Math.sin(a + .4) * 5); x.fill(); } UI.circ(10, 0, 5.5, '#B4BAC2', '#3A3632', 1); x.restore(); },
@@ -150,25 +173,35 @@
   };
   SHOT.axe = ((orig) => (x, px, py, dir, t) => { x.save(); x.translate(px, py); trail(x); x.restore(); orig(x, px, py, dir, t); })(SHOT.axe);
   // 회전하며 날아가는 무기 뒤 옅은 원 궤적
-  function trail(x) { x.save(); x.strokeStyle = PALE + '.25)'; x.lineWidth = 2; x.beginPath(); x.arc(0, 0, 16, 0, Math.PI * 1.3); x.stroke(); x.restore(); }
+  // 예비 도형 (그림이 없을 때만 — EDDIE-60): trail
+  function trail(x) { if (art('fx-trail', (performance.now() / 1000 * 8) % 1, 0, 0, 0, 44, .6)) return; x.save(); x.strokeStyle = PALE + '.25)'; x.lineWidth = 2; x.beginPath(); x.arc(0, 0, 16, 0, Math.PI * 1.3); x.stroke(); x.restore(); }
   const SPIN = { blade: 20, axe: 22, mace: 18, boomerang: 26 };
 
   // 물보라: 맞거나 사라질 때 파랑·흰 물방울이 튀어요
   function splash(x, px, py, q) {
     if (q < 0 || q > 1) return;
+    if (art('fx-splash', q, px, py - 4, 0, 46, 1, false)) return;
     x.save(); x.globalAlpha = 1 - q;
+    // 예비 도형 (그림이 없을 때만 — EDDIE-60): splash
     x.strokeStyle = 'rgba(150,215,255,.9)'; x.lineWidth = 2; x.beginPath(); x.ellipse(px, py + 4, 6 + q * 16, 2 + q * 6, 0, 0, Math.PI * 2); x.stroke();
     for (let i = 0; i < 8; i++) { const a = -Math.PI * (i / 7) - .1, d = 6 + q * 20; UI.circ(px + Math.cos(a) * d, py + Math.sin(a) * d * .8 + q * q * 14, 2.4 - q, i % 2 ? '#FFFFFF' : '#5BC0FF'); }
     x.restore();
   }
   function muzzle(x, px, py, dir, q, key, noFlash) {   // noFlash: 섬광은 그림으로 그렸어요 (핀란드 연기만)
+    if (!noFlash && UI.img['extra/fx-muzzle']?.naturalWidth) {   // 총구 섬광 그림: 총구 = 칸 왼쪽 가운데 (0.05초/칸)
+      const T = .3; if (q < 0 || q >= T) return;
+      art('fx-muzzle', q / T, px + Math.cos(dir) * 18, py + Math.sin(dir) * 18, dir, 40); return;
+    }
     if (key === 'usa') { if (noFlash) return;   // 하늘색 별 4갈래 14px + 흰 점, 0.035초
       if (q < 0 || q > .035) return; x.save(); x.translate(px, py); x.rotate(dir); x.globalCompositeOperation = 'lighter'; star(x, 0, 0, 4, 7, 1.8, '#5FB4EE'); UI.circ(0, 0, 2, '#FFFFFF'); x.restore(); return;
     }
     if (key === 'finland') {   // 옅은 금 3갈래 불꽃 10px 0.04초 + 회색 연기 한 줌 0.4초
       if (q < 0 || q > .4) return;
       if (q < .04 && !noFlash) { x.save(); x.translate(px, py); x.rotate(dir); x.globalCompositeOperation = 'lighter'; x.fillStyle = 'rgba(255,230,160,.95)';
+        // 예비 도형 (그림이 없을 때만 — EDDIE-60): muzzle
         for (const a of [-.45, 0, .45]) { x.beginPath(); x.moveTo(0, -1.4); x.lineTo(Math.cos(a) * (a ? 7 : 10), Math.sin(a) * (a ? 7 : 10)); x.lineTo(0, 1.4); x.fill(); } x.restore(); }
+      if (UI.img['extra/finland-muzzle-smoke']?.naturalWidth) {   // 디자인 총구 연기 (EDDIE-78, 6칸 64 · 칸 왼쪽 가운데 = 총구) 0.4초에 한 번
+        x.save(); x.translate(px, py); x.rotate(dir); UI.strip('finland-muzzle-smoke', 6, q / .4 * 6, 34 / 2 - 34 * 7 / 64, 0, 34, 34, 0, .9); x.restore(); return; }
       const f = 1 - q / .4; x.save(); x.globalAlpha = .45 * f; UI.circ(px + Math.cos(dir) * 4 * q / .4, py - 3 - q * 14, 3 + q * 12, 'rgba(160,160,160,.7)'); x.restore(); return;
     }
     if (q < 0 || q > .35) return;
@@ -181,6 +214,8 @@
   // 총알 맞음: 미국 = 하늘색 튀김 원(3→8px, 0.12초) + 빨강 점 3개 · 핀란드 = 금빛 튀김 + 불꽃 점 3개
   function gunHit(x, px, py, q, key, dir = 0) {
     if (q < 0 || q > 1) return; const f = 1 - q, usa = key === 'usa';
+    if (art('fx-gunhit', q, px, py, dir, 34)) return;
+    // 예비 도형 (그림이 없을 때만 — EDDIE-60): gunHit
     x.save(); x.globalAlpha = f; x.strokeStyle = usa ? '#5FB4EE' : '#FFE6A0'; x.lineWidth = 2; x.beginPath(); x.arc(px, py, 3 + 5 * q, 0, Math.PI * 2); x.stroke();
     for (let i = -1; i <= 1; i++) { const a = dir + Math.PI + i * .7, d = 4 + q * 10; UI.circ(px + Math.cos(a) * d, py + Math.sin(a) * d + q * q * 4, 1.3, usa ? '#F2452E' : '#FFB347'); }
     x.restore();
@@ -188,7 +223,9 @@
   function hit(x, px, py, q, col, dir = 0, big) {
     if (q < 0 || q > 1) return;
     const s = big ? 1.5 : 1, f = 1 - q;
+    if (art('fx-hit', q, px, py, dir, 34 * s)) return;
     x.save(); x.globalCompositeOperation = 'lighter';
+    // 예비 도형 (그림이 없을 때만 — EDDIE-60): hit
     const g = x.createRadialGradient(px, py, 0, px, py, 9 * s); g.addColorStop(0, PALE + (.4 * f) + ')'); g.addColorStop(1, PALE + '0)');
     x.fillStyle = g; x.beginPath(); x.arc(px, py, 9 * s, 0, Math.PI * 2); x.fill();
     x.globalAlpha = f; star(x, px, py, 4, (6 + q * 4) * s, 1.5, '#FFFFFF');
@@ -277,8 +314,10 @@
         const off = n > 1 ? (k - 1) * 7 : 0, ox = -Math.sin(dir) * off, oy = Math.cos(dir) * off;
         if (sheet(m[0], q, cx + Math.cos(dir) * m[2] + ox, cy + Math.sin(dir) * m[2] * .82 + oy, dir, m[1], .7)) return;
       }   // 밝기 70% (겹쳐도 하얗게 안 뭉개지게)
+      if (kind === 'spin' && cell('fx/melee-spin', 6, Math.min(5, Math.floor(p * 6)), cx, cy, 0, 90, .8)) return;   // 돌려베기 = 디자인 고리 그림
       (MELEE[kind] || MELEE.slash)[1](UI.x, cx, cy, dir, p);
     },
+    art,
     drawHitAny(px, py, q, col, dir, big, green, alpha = 1, size) { if (!sheet('hit', q, px, py, dir || 0, size || (big ? 24 : 20), .75 * alpha, green)) hit(UI.x, px, py, q, col, dir, big); },
     GUN,
     drawGun(key, px, py, ang, flipY, sc = 1) { const g = GUN[key]; if (!g) return false; const x = UI.x; x.save(); x.translate(px, py); x.rotate(ang); x.scale(sc, flipY ? -sc : sc); g(x); x.restore(); return true; },
