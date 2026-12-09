@@ -1,5 +1,5 @@
 diff --git a/src/game.js b/src/game.js
-index a248fd8..9cf4461 100644
+index a248fd8..d0765e0 100644
 --- a/src/game.js
 +++ b/src/game.js
 @@ -1054,6 +1054,7 @@
@@ -24,7 +24,7 @@ index a248fd8..9cf4461 100644
      else if (G.scene === 'mode') {
        const dir = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }[e.code];
 -      if (dir) G.modeFocus = G.modeFocus === 'teamAi' ? 'ai' : 'teamAi';
-+      if (dir) { const L = ['human', 'ai', 'teamAi'], i = Math.max(0, L.indexOf(G.modeFocus || 'ai')); G.modeFocus = L[(i + dir + L.length) % L.length]; }
++      if (dir) { const L = onlineAllowed() ? ['human', 'ai', 'teamAi'] : ['ai', 'teamAi'], i = Math.max(0, L.indexOf(G.modeFocus || 'ai')); G.modeFocus = L[(i + dir + L.length) % L.length]; }
        if (ok) action('mode:' + (G.modeFocus || 'ai'));
      }
 +    else if (G.scene === 'onlineJoin') {
@@ -40,7 +40,7 @@ index a248fd8..9cf4461 100644
          break;
        case 'mode':
          if (id === 'back') G.scene = 'title';
-+        if (id === 'mode:human') G.scene = 'online';
++        if (id === 'mode:human' && onlineAllowed()) G.scene = 'online';
          if (id === 'mode:ai') { G.setup = { mode: 'ai', size: 1, style: 'sim' }; G.scene = 'select'; G.sel = Math.max(0, COUNTRIES.findIndex(c => c.key === lastCountry)); scrollToSel(); }
          if (id === 'mode:teamAi') { G.setup = { mode: 'teamAi', size: G.setup?.size > 1 ? G.setup.size : 2, style: G.setup?.style || 'sim', tempAllies: true }; G.scene = 'teamSetup'; }
          break;
@@ -110,11 +110,11 @@ index a248fd8..9cf4461 100644
      UI.btnSub('sound', Math.min(VW * .93, VW - safe.r - 22), Math.max(VH * .08, safe.t + 22), 44, 'speaker', !settings.sound);
      modes.forEach((mode, i) => {
 -      const enabled = i === 1 || i === 3, team = i >= 2, square = i % 2 === 1;
-+      const enabled = i <= 1 || i === 3, team = i >= 2, square = i % 2 === 1;   // 1대1·사람 = 온라인 (EDD2-18)
++      const enabled = (i === 0 && onlineAllowed()) || i === 1 || i === 3, team = i >= 2, square = i % 2 === 1;   // 1대1·사람 = 온라인 (EDD2-18) — 포키 판에서만
        const x = (VW - 4 * w - 3 * gap) / 2 + i * (w + gap), cx = x + w / 2;
        const focus = enabled && mode === (G.modeFocus || 'ai');   // 키보드로 고른 카드
        UI.rr(x, top, w, h, 12, enabled ? COL.btn2 : '#18161A', focus ? '#FFD166' : enabled ? '#8C6B32' : '#63594D', focus ? 4 : enabled ? 2 : 1);
-@@ -7800,6 +7832,155 @@
+@@ -7800,6 +7832,158 @@
    }
  
    // 팀전 설정 (GDD 2-5): 인원 2대2/3대3 · 동시/교대 — 고른 칸은 금테
@@ -123,7 +123,10 @@ index a248fd8..9cf4461 100644
 +  //   친구 방 = 숫자 4자리(ui.md 4절) — Netlib 방 코드는 글자라서 방 정보(customData.pin)에 4자리를 넣고 그 숫자로 찾아요.
 +  //   빠른 대전 = 열린 빠른 대전 방이 있으면 들어가고 없으면 만들어요(joinOrCreate, GDD 2-1 실력 상관없이 먼저 기다린 사람끼리).
 +  //   채팅 없음(Poki 규칙) · 개인 정보 저장 없음: 주고받는 건 고른 장수·맵·준비 신호뿐이에요.
-+  const ONLINE = { gameId: '3f6c2a71-5d84-4e2b-9b0e-7a1c4d8e2f95', v: 1, found: .6, pingEvery: 1 };
++  // 포키 호스팅 서버를 쓰는 사이트 판 (사용자 2026-12-09): 포키 판만. 다른 사이트 판은 포키가 "써도 된다"고 답하면 여기에 더해요 (출시 사이트-문의 Poki 4번)
++  //   미리보기·개발 화면(localhost)은 시험을 위해 켜 둬요
++  const ONLINE = { gameId: '3f6c2a71-5d84-4e2b-9b0e-7a1c4d8e2f95', v: 1, found: .6, pingEvery: 1, sites: ['poki'] };
++  const onlineAllowed = () => ONLINE.sites.includes(window.Platform?.name) || window.__AW_PREVIEW__ === true || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 +  G.online = null;
 +  function onlineSend(msg) { const o = G.online; if (o?.net && o.peer) try { o.net.broadcast('reliable', JSON.stringify(msg)); } catch {} }
 +  function onlineClose(back = 'online') {
