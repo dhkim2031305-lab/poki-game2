@@ -1,0 +1,1 @@
+[card-berserk.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-cards9/card-berserk.png)를 저장했습니다. 이미지 생성 도구로 금 장식 도끼날, 붉은·주황 불꽃, 금이 간 빨간 체력 막대 조각을 그린 뒤, 투명 배경을 유지해 1024×1024 PNG로 맞췄습니다.

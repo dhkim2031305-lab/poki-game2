@@ -1,0 +1,1 @@
+[card-dashinf.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-cards9/card-dashinf.png) 한 장을 저장했습니다. 이미지 생성 도구로 앞으로 내딛는 강철 장화, 파란 바람 줄, 금빛 무한대 고리를 그렸습니다. 생성본의 크기와 여백을 조정한 뒤 1024×1024 PNG의 배경이 투명한지 확인했습니다.
