@@ -52,7 +52,30 @@
        if (e.code === 'KeyJ') buf.melee = 0.1; if (e.code === 'KeyK') buf.ranged = 0.1;
      }
      else if (G.scene === 'title') { if (ok) action('start'); }
-@@ -7007,7 +7014,14 @@
+@@ -1538,10 +1545,11 @@
+     return t <= 1 ? t : Infinity;
+   }
+ 
+-  function structureOnLine(x, y, tx, ty, padding = 0) {
++  const lowStructure = s => DUEL.jump.low.includes(s.kind);   // 점프로 넘는 낮은 장애물
++  function structureOnLine(x, y, tx, ty, padding = 0, skipLow = false) {
+     let first = null, best = Infinity;
+     for (const s of G.structures) {
+-      if (s.dead) continue;
++      if (s.dead || (skipLow && lowStructure(s))) continue;
+       const t = circleContact(x, y, tx - x, ty - y, s, padding);
+       if (t < best) { best = t; first = s; }
+     }
+@@ -1552,7 +1560,7 @@
+     let clear = true;
+     // Walk along the tangent after contact, then check it against the other structures.
+     for (let i = 0; i < (slide ? 2 : 1); i++) {
+-      const s = structureOnLine(h.x, h.y, h.x + dx, h.y + dy, h.r);
++      const s = structureOnLine(h.x, h.y, h.x + dx, h.y + dy, h.r, h.jumpT > 0);   // 점프 중엔 낮은 장애물을 넘어요
+       if (!s) { h.x += dx; h.y += dy; break; }
+       const t = circleContact(h.x, h.y, dx, dy, s, h.r);
+       h.x += dx * t; h.y += dy * t;
+@@ -7007,7 +7015,21 @@
      }
    }
    const fighterColor = f => f.team === 'A' ? '#8FDCCE' : '#FC9C8C';
@@ -63,12 +86,19 @@
 +    h.jumpT = J.time; h.jumpCd = J.time + J.cooldown;
 +    AUDIO.play('swing');
 +  }
-+  const jumpLift = f => f.jumpT > 0 ? Math.sin(Math.PI * (1 - f.jumpT / DUEL.jump.time)) * DUEL.jump.height : 0;   // 포물선
++  function landOffLow(h) {   // 낮은 장애물 위에 내려앉으면 가장 가까운 가장자리로 밀어내요
++    for (const s of G.structures) {
++      if (s.dead || !lowStructure(s)) continue;
++      const dx = h.x - s.x, dy = h.y - s.y, d = Math.hypot(dx, dy);
++      if (d < s.r + h.r) { const ux = d ? dx / d : (h.dir?.x || 1), uy = d ? dy / d : (h.dir?.y || 0); h.x = s.x + ux * (s.r + h.r + .5); h.y = s.y + uy * (s.r + h.r + .5); }
++    }
++  }
++  const jumpLift = f => { if (!(f.jumpT > 0)) return 0; const k = 1 - f.jumpT / DUEL.jump.time; return 4 * k * (1 - k) * DUEL.jump.height; };   // 포물선: 꼭대기에서 머물지 않고 바로 떨어져요
 +  const fighterLift = f => jumpLift(f) + (activeStatus(f, 'lift')?.height || 0) +
      (f.skillLiftT > 0 ? Math.sin(Math.PI * f.skillLiftT / SKILL_HIT.time) * SKILL_HIT.height : 0);
  
    function clampFighter(h) {
-@@ -7032,9 +7046,12 @@
+@@ -7032,9 +7054,12 @@
        }
        else if (a.k === 'invuln') useInvuln();
        else if (a.k === 'dash') startMoveDash(h, a.x, a.y);
@@ -76,19 +106,20 @@
      }
      if (frozen) return;
      h.dashCd = Math.max(0, h.dashCd - dt);
-+    if (h.jumpT > 0) h.jumpT = Math.max(0, h.jumpT - dt);
++    if (h.jumpT > 0) { h.jumpT = Math.max(0, h.jumpT - dt); if (!h.jumpT) landOffLow(h); }
 +    if (h.jumpCd > 0) h.jumpCd = Math.max(0, h.jumpCd - dt);
      const slow = h.statuses.slow;
      const slowPower = Math.max(activeStatus(h, 'slow')?.power ?? 0, slow?.zonePower ?? 0);
      const stopped = h.stun > 0 || activeStatus(h, 'stun') || activeStatus(h, 'lift');
 --- a/src/data.js
 +++ b/src/data.js
-@@ -254,6 +254,8 @@
+@@ -254,6 +254,9 @@
      // 근거리 3타 기절 (GDD 3절, 사용자 2026-12-06 확정): 0.62초 안 이어 친 3타째가 맞으면 기절 · 다시 맞으면 처음부터 · 무적 중엔 안 걸림
      comboStun: .6,
      rangedFromCard: true,   // 원거리 공격은 '원거리' 카드를 고른 뒤부터 그 라운드 동안만 (사용자 2026-12-09 "원거리 공격은 카드에서 나오게 하자 그전까진 못쓰게 막아")
-+    // 점프 (사용자 2026-12-09, 기획 GDD 3-1): PC Space · 폰 조이스틱 두 번 톡톡. 떠 있는 시간·쿨·피하는 것은 사용자 확인 중 → 아래는 [제안] 임시값
-+    jump: { time: .45, height: 42, cooldown: .6, tapTime: .35, tapMove: 12 },
++    // 점프 (사용자 2026-12-09, GDD 3-1): PC Space · 폰 조이스틱 두 번 톡톡 · "떠있는거 없어 뛰었으면 바로 떨어져야됨" · 점프 중 공격 가능
++    //   낮은 장애물(상자·통)은 넘고 높은 구조물은 못 넘어요. 시간 0.35초는 기획 [제안], 쿨·톡톡 간격은 사용자 확인 중 [제안]
++    jump: { time: .35, height: 40, cooldown: .6, tapTime: .35, tapMove: 12, low: ['crate', 'barrel'] },
      stallCoin: { quiet: 12, warn: 2, perRound: 2 },   // 교착 화폐: 12초 동안 아무도 안 다치면 2초 예고 뒤 가운데에 (라운드당 2개까지)
      // 고유 스킬 피해 = 스킬 한 번 쓸 때 상대 한 명에게 총합 30 × 순위 배율 (balance.md 1-4, 사용자 2026-12-06 "추천대로")
      //   skillScale: 여러 번 맞히는 스킬을 나눠 주는 비율 — 개발팀 실측(멈춘 상대·거리 150, 2026-12-06)에서 30×배율을 10% 넘은 스킬만
