@@ -1,0 +1,323 @@
+// 게임 데이터 — teams/1-기획/balance.md 를 그대로 옮긴 상수예요.
+// 수치를 바꾸려면 balance.md 를 먼저 고치고(기획팀) 여기에 맞춰요.
+(() => {
+  // 30개국 원본 표. GDP와 순위는 아래 명목 GDP 표에서 갱신해요.
+  // lang = 대표 언어, cur = 통화 코드(아이템 그림 이름), sym = 통화 기호, iso = 국기 파일
+  // melee = 치기 효과, ranged = 쏘기 (style-guide.md "나라별 치기·쏘기")
+  //   탄: arrow(활)·beam(미국 에너지 소총)·bullet(핀란드 소총)·sling(투석기) — 물총은 사용자가 취소 / 던지기: axe·mace(회전), polearm(곧게), boomerang(돌아옴)
+  //   wave = 검 나라: 칼은 손에 둔 채 휘둘러 초승달 은빛 검기를 날려요 (사용자 확정 2026-11-25, 팀장 전달 — 예전엔 칼을 던졌어요 'blade')
+  const C = (key, iso, gdp, money, lang, cur, sym, native, en, ko, melee, ranged, invShout) =>
+    ({ key, iso, gdp, money, lang, cur, sym, native, en, ko, melee, ranged, invShout });
+  const COUNTRIES = [
+    C('luxembourg', 'lu', 157809, 100.0, 'fr', 'EUR', '€', 'Luxembourg', 'Luxembourg', '룩셈부르크', 'slash', 'wave', 'Luxembourg ! Tiens bon !'),
+    C('ireland', 'ie', 140848, 89.3, 'en', 'EUR', '€', 'Ireland', 'Ireland', '아일랜드', 'smash', 'axe', 'Ireland! Hold on!'),
+    C('switzerland', 'ch', 97357, 61.7, 'de', 'CHF', 'CHF', 'Schweiz', 'Switzerland', '스위스', 'thrust', 'polearm', 'Schweiz! Halt durch!'),
+    C('usa', 'us', 86147, 54.6, 'en', 'USD', '$', 'United States', 'United States', '미국', 'thrust', 'beam', 'America! Hold on!'),
+    C('netherlands', 'nl', 84738, 53.7, 'nl', 'EUR', '€', 'Nederland', 'Netherlands', '네덜란드', 'rapid', 'wave', 'Nederland! Hou vol!'),
+    C('denmark', 'dk', 82563, 52.3, 'da', 'DKK', 'kr', 'Danmark', 'Denmark', '덴마크', 'smash', 'axe', 'Danmark! Hold ud!'),
+    C('austria', 'at', 76674, 48.6, 'de', 'EUR', '€', 'Österreich', 'Austria', '오스트리아', 'slash', 'wave', 'Österreich! Halt durch!'),
+    C('australia', 'au', 75044, 47.6, 'en', 'AUD', '$', 'Australia', 'Australia', '호주', 'spin', 'boomerang', 'Australia! Hold on!'),
+    C('germany', 'de', 74947, 47.5, 'de', 'EUR', '€', 'Deutschland', 'Germany', '독일', 'bigslash', 'wave', 'Deutschland! Halt durch!'),
+    C('sweden', 'se', 71381, 45.2, 'sv', 'SEK', 'kr', 'Sverige', 'Sweden', '스웨덴', 'slash', 'wave', 'Sverige! Håll ut!'),
+    C('canada', 'ca', 65483, 41.5, 'en', 'CAD', '$', 'Canada', 'Canada', '캐나다', 'smash', 'axe', 'Canada! Hold on!'),
+    C('finland', 'fi', 65163, 41.3, 'fi', 'EUR', '€', 'Suomi', 'Finland', '핀란드', 'thrust', 'bullet', 'Suomi! Kestä!'),
+    C('france', 'fr', 62648, 39.7, 'fr', 'EUR', '€', 'France', 'France', '프랑스', 'slash', 'wave', 'France ! Tiens bon !'),
+    C('italy', 'it', 62530, 39.6, 'it', 'EUR', '€', 'Italia', 'Italy', '이탈리아', 'thrust', 'wave', 'Italia! Resisti!'),
+    C('korea', 'kr', 61227, 38.8, 'ko', 'KRW', '₩', '한국', 'Korea', '한국', 'slash', 'arrow', '한국! 버텨!'),
+    C('spain', 'es', 58189, 36.9, 'es', 'EUR', '€', 'España', 'Spain', '스페인', 'slash', 'wave', '¡España! ¡Aguanta!'),
+    C('czechia', 'cz', 57723, 36.6, 'cs', 'CZK', 'Kč', 'Česko', 'Czechia', '체코', 'smash', 'quake', 'Česko! Vydrž!'),   // 체코: 도리깨 내려찍기 충격파 (사용자 확정 GDD 0-12)
+    C('israel', 'il', 57357, 36.3, 'he', 'ILS', '₪', 'ישראל', 'Israel', '이스라엘', 'slash', 'sling', 'ישראל! תחזיק מעמד!'),
+    C('lithuania', 'lt', 56261, 35.7, 'lt', 'EUR', '€', 'Lietuva', 'Lithuania', '리투아니아', 'thrust', 'polearm', 'Lietuva! Laikykis!'),
+    C('newzealand', 'nz', 55692, 35.3, 'en', 'NZD', '$', 'New Zealand', 'New Zealand', '뉴질랜드', 'thrust', 'polearm', 'New Zealand! Hold on!'),
+    C('japan', 'jp', 54232, 34.4, 'ja', 'JPY', '¥', '日本', 'Japan', '일본', 'slash', 'wave', '日本！踏ん張れ！'),
+    C('portugal', 'pt', 52761, 33.4, 'pt', 'EUR', '€', 'Portugal', 'Portugal', '포르투갈', 'rapid', 'wave', 'Portugal! Aguenta!'),
+    C('poland', 'pl', 50162, 31.8, 'pl', 'PLN', 'zł', 'Polska', 'Poland', '폴란드', 'thrust', 'polearm', 'Polska! Wytrzymaj!'),
+    C('hungary', 'hu', 48548, 30.8, 'hu', 'HUF', 'Ft', 'Magyarország', 'Hungary', '헝가리', 'slash', 'wave', 'Magyarország! Tarts ki!'),
+    C('slovakia', 'sk', 48190, 30.5, 'sk', 'EUR', '€', 'Slovensko', 'Slovakia', '슬로바키아', 'smash', 'axe', 'Slovensko! Vydrž!'),
+    C('greece', 'gr', 44497, 28.2, 'el', 'EUR', '€', 'Ελλάδα', 'Greece', '그리스', 'thrust', 'polearm', 'Ελλάδα! Κράτα γερά!'),
+    C('turkiye', 'tr', 43626, 27.6, 'tr', 'TRY', '₺', 'Türkiye', 'Türkiye', '튀르키예', 'slash', 'wave', 'Türkiye! Dayan!'),
+    C('chile', 'cl', 35493, 22.5, 'es', 'CLP', '$', 'Chile', 'Chile', '칠레', 'slash', 'wave', '¡Chile! ¡Aguanta!'),
+    C('mexico', 'mx', 26110, 16.5, 'es', 'MXN', '$', 'México', 'Mexico', '멕시코', 'slash', 'wave', '¡México! ¡Aguanta!'),
+    C('colombia', 'co', 23021, 14.6, 'es', 'COP', '$', 'Colombia', 'Colombia', '콜롬비아', 'slash', 'wave', '¡Colombia! ¡Aguanta!'),
+  ];
+  // GDD M-1 · approved historic locations in country roster order.
+  const MAP_NAMES = [
+    ["Bock Promontory", "보크 포대(바위 요새)"],
+    ["Dún Aonghasa", "던 앵거스 석조 요새 (아란 섬)"],
+    ["Sion Castle Courtyard", "시옹 성 안뜰"],
+    ["Fort McHenry", "포트 맥헨리 별모양 요새"],
+    ["Naarden Star Fort", "나르던 별모양 요새 도시"],
+    ["Kronborg Castle", "크론보르 성 안뜰"],
+    ["Hohensalzburg Fortress", "호엔잘츠부르크 요새 안뜰"],
+    ["The Rocks, Sydney", "시드니 '더 록스' 옛 돌길"],
+    ["Heidelberg Castle", "하이델베르크 성 안뜰"],
+    ["Visby City Wall", "비스뷔 중세 성벽"],
+    ["Citadelle of Québec", "퀘벡 성채 (별모양)"],
+    ["Suomenlinna Sea Fortress", "수오멘린나 해상 요새"],
+    ["Citadel of Carcassonne", "카르카손 성채"],
+    ["Colosseum Arena", "콜로세움 경기장"],
+    ["Suwon Hwaseong", "수원 화성"],
+    ["Walls of Ávila", "아빌라 성벽"],
+    ["Český Krumlov Castle", "체스키크룸로프 성 안뜰"],
+    ["Caesarea Ancient Harbor", "카이사레아 고대 항구·경기장"],
+    ["Trakai Island Castle", "트라카이 섬 성"],
+    ["Russell Old Harbor", "러셀(코로라레카) 옛 항구"],
+    ["Himeji Castle", "히메지 성 앞마당"],
+    ["Guimarães Castle", "기마랑이스 성"],
+    ["Kraków Main Square", "크라쿠프 중앙 시장 광장"],
+    ["Eger Castle", "에게르 성"],
+    ["Spiš Castle", "스피시 성"],
+    ["Panathenaic Stadium", "아테네 파나티나이코 경기장"],
+    ["Rumeli Fortress", "루멜리 히사르 요새"],
+    ["Valdivia Coastal Forts", "발디비아 해안 요새 (니에블라·코랄)"],
+    ["San Juan de Ulúa", "산후안 데 울루아 요새 (베라크루스)"],
+    ["San Felipe Castle, Cartagena", "카르타헤나 산펠리페 성"],
+  ];
+  COUNTRIES.forEach((c, i) => {
+    c.no = i + 1;
+    [c.mapEn, c.mapKo] = MAP_NAMES[i];
+  });
+
+  // 통화 아이템 환율 순위 (1위 ×5.00 … 20위 ×1.50) · 배율 = 5.0 − (순위−1) × 3.5/19
+  const CURRENCY_ORDER = 'GBP CHF EUR USD CAD AUD NZD ILS PLN CNY DKK SEK MXN CZK TRY JPY HUF CLP KRW COP'.split(' ');
+  const CURRENCY_MUL = {};
+  CURRENCY_ORDER.forEach((c, i) => { CURRENCY_MUL[c] = +(5.0 - i * 3.5 / 19).toFixed(2); });
+  const CURRENCY_SYM = { GBP: '£', CHF: 'CHF', EUR: '€', USD: '$', CAD: '$', AUD: '$', NZD: '$', ILS: '₪', PLN: 'zł', CNY: '¥',
+    DKK: 'kr', SEK: 'kr', MXN: '$', CZK: 'Kč', TRY: '₺', JPY: '¥', HUF: 'Ft', CLP: '$', KRW: '₩', COP: '$' };
+
+  const BAL = {
+    ROUNDS: 6,
+    D: 7.5,                       // 라운드당 감소량 (1~5라운드를 깰 때마다)
+    BANKRUPT_GIFT: 3.75,          // 파산 이어하기로 받는 돈 = D × 0.5
+    // 돈 M → 배율: F = 0.4 + 0.6·M/100 (HP·공격력), S = 0.7 + 0.3·M/100 (이동 속도)
+    arena: { w: 1560, h: 880 },
+    view: { w: 1040, h: 585 },
+    structures: {
+      hp: 150,
+      layout: [['pillar', .5, .435], ['pillar', .5, .565], ['crate', .33, .5], ['crate', .67, .5]]
+    },
+    BASE: { hp: 100, melee: 15, ranged: 8, speed: 220 },
+    TOP1: { F: 2, S: 1.2 },   // 1위만 압도적으로: 체력·공격·스킬 ×2, 이동 ×1.2, 돈이 줄어도 끝까지 (사용자 "1위는 압도적으로 쌔게" → "2배", 2026-11-25)
+    MELEE_CD: 0.4, RANGED_CD: 0.3,
+    SKILL_TIME: 2,                // 무적 2초 (사용자 "2초로 늘리자 안되겠다", 2026-11-26 · 1.3초에서 되돌림 · 무적 중 공속 2.5배 그대로)
+    INVULN_ATK_SPEED: 1.5,        // 무적인 동안 치기·쏘기 쿨타임 ÷1.5 (2.5 → 1.5: Codex 상의, 사용자 "반영" 2026-12-09 — 근거리 30이 되며 무적 한 번에 교전이 끝나서)
+    SKILL_PER_RUN: 5,             // 고유 스킬 한 판 5번 (사용자 "스킬은 모든 라운드에서 총 5번")
+    SKILL_SHARED: false,          // false = 1번·2번 **각각** 5번 (사용자 "1. 각각 5번") · true면 합쳐서 5번
+    INVULN_PER_ROUND: 2,          // 무적은 라운드마다 2번 (사용자 "무적스킬은 라운드당 2번")
+    REVIVE_INVULN: 2.0,
+    // 고유 스킬 유형별 수치. 대전 기본 피해는 DUEL.BASE.skill에서 정해요.
+    SKILL: {
+      DASH_DIST: 260, DASH_TIME: 0.35, AREA_R: 140, BARRAGE_TIME: 1.5, BARRAGE_N: 8, BARRAGE_DIV: 4,
+      ZONE_D: 180, ZONE_TIME: 3, ZONE_TICK: 0.5, ZONE_DIV: 3 },
+    ITEM_LIFE: 10, ITEMS_PER_ROUND: 2,
+    CONTACT_DMG: 10, BOSS_CONTACT_DMG: 20,
+    // 라운드별 외계인: n = 외계인 수(보스 제외), hp·speed, boss = 보스 체력
+    WAVES: [
+      { n: 8, hp: 30, speed: 80, boss: 150 },
+      { n: 11, hp: 30, speed: 90, boss: 200 },
+      { n: 14, hp: 40, speed: 100, boss: 260 },
+      { n: 17, hp: 40, speed: 110, boss: 320 },
+      { n: 20, hp: 50, speed: 120, boss: 400 },
+      { n: 24, hp: 50, speed: 130, boss: 500 },
+    ],
+  };
+
+  // 나라별 고유 스킬 — teams/1-기획/skills.md (전부 확정 2026-11-25) · 원본 번호 순서
+  // type: dash 돌진 · area 범위 · barrage 연사 · zone 설치 (방어는 GDD 0-15로 없앰) / shout: 그 나라에서 유명한 말 (번역 안 함)
+  const SK = (type, shout, mod = {}) => ({ type, shout, mod });   // mod = 나라별 특징 (기획 승인 뒤 채워요)
+  const SKILLS = [
+    SK('dash', 'Hopp Lëtzebuerg!'), SK('area', "G'wan!"), SK('zone', 'Hopp Schwiiz!'), SK('barrage', "Let's go!"), SK('barrage', "Zet 'm op!"),
+    SK('dash', 'Kom så!'), SK('dash', "Auf geht's!"), SK('barrage', 'Give it a burl!'), SK('area', "Los geht's!"), SK('dash', 'Heja!'),
+    SK('barrage', "Giv'er!"), SK('dash', 'Tsemppiä!'), SK('area', 'Allez !'), SK('zone', 'Andiamo!'), SK('dash', '파이팅!'),
+    SK('dash', '¡Vamos!'), SK('zone', 'Do toho!'), SK('barrage', 'יאללה!'), SK('dash', 'Pirmyn!'), SK('zone', 'Good on ya!'),
+    SK('dash', '頑張れ！'), SK('area', 'Vamos lá!'), SK('dash', 'Dajesz!'), SK('barrage', 'Hajrá!'), SK('area', 'Poďme!'),
+    SK('area', 'Πάμε!'), SK('area', 'Haydi!'), SK('area', '¡Dale, po!'), SK('dash', '¡Échale ganas!'), SK('area', '¡Hágale!'),
+  ];
+  COUNTRIES.forEach((c, i) => { c.skill = SKILLS[i]; });
+
+  // 두 번째 고유 스킬 — teams/1-기획/skills2.md (이름·유형 확정 2026-11-25) · 외침 = texts.md skill2.shout ("내가 돈이 없지 가오가 없나"를 그 나라 말로)
+  const SKILLS2 = [
+    SK('area', "Je suis peut-être fauché, mais j'ai ma fierté !"),
+    SK('dash', "I may be broke, but I've got my pride!"),
+    SK('barrage', 'Ich bin vielleicht pleite, aber ich hab meinen Stolz!'),
+    SK('zone', "I may be broke, but I've got my pride!"),
+    SK('dash', 'Ik ben misschien blut, maar ik heb mijn trots!'),
+    SK('area', 'Jeg er måske flad, men jeg har min stolthed!'),
+    SK('area', 'Ich bin vielleicht pleite, aber ich hab meinen Stolz!'),
+    SK('zone', "I may be broke, but I've got my pride!"),
+    SK('dash', 'Ich bin vielleicht pleite, aber ich hab meinen Stolz!'),
+    SK('zone', 'Jag må vara pank, men jag har min stolthet!'),
+    SK('zone', "I may be broke, but I've got my pride!"),
+    SK('zone', 'Rahaa ei ole, mutta ylpeyttä on!'),
+    SK('dash', "Je suis peut-être fauché, mais j'ai ma fierté !"),
+    SK('barrage', 'Sarò anche al verde, ma ho il mio orgoglio!'),
+    SK('area', '내가 돈이 없지 가오가 없나!'),
+    SK('area', '¡Estaré sin un duro, pero tengo mi orgullo!'),
+    SK('area', 'Možná nemám peníze, ale mám svou hrdost!'),
+    SK('dash', 'אולי אין לי כסף, אבל יש לי כבוד!'),
+    SK('barrage', 'Gal ir neturiu pinigų, bet turiu savigarbą!'),
+    SK('dash', "I may be broke, but I've got my pride!"),
+    SK('area', '金はなくても、プライドはある！'),
+    SK('barrage', 'Posso estar teso, mas tenho o meu orgulho!'),
+    SK('area', 'Może nie mam kasy, ale mam honor!'),
+    SK('dash', 'Lehet, hogy nincs pénzem, de büszkeségem az van!'),
+    SK('barrage', 'Možno nemám peniaze, ale hrdosť mám!'),
+    SK('dash', 'Μπορεί να μην έχω λεφτά, αλλά έχω αξιοπρέπεια!'),
+    SK('dash', 'Param olmayabilir ama gururum var!'),
+    SK('zone', '¡Estaré sin plata, pero tengo mi orgullo!'),
+    SK('area', '¡Estaré sin lana, pero tengo mi orgullo!'),
+    SK('dash', '¡Estaré sin plata, pero tengo mi orgullo!'),
+  ];
+  COUNTRIES.forEach((c, i) => { c.skill2 = SKILLS2[i]; });
+
+  // 스킬 60개 고유 특징 — teams/1-기획/skills-unique.md (확정 2026-11-25, 사용자 "이대로 확정") · [1번, 2번]
+  // k = 특징 꼬리표 (game.js SKILL_FN이 읽어요), mul·div 등 = 표의 피해 칸 그대로 (기준 피해 80 × F)
+  const SKILL_MOD = {
+    luxembourg: [{ k: 'dashInv', mul: .81, inv: .5 },   // 돌진 무적 1 → 0.5초 (Codex 상의, 사용자 "반영" 2026-12-09)
+      { k: 'fear', mul: .5, t: 1 }],   // 기획 after-effect 889b3c7
+    ireland: [{ k: 'pull', mul: .8 }, { k: 'zigzag', mul: .855 }],   // 기획 after-effect 889b3c7
+    switzerland: [{ k: 'trap', mul: 1.2, life: 6 }, { k: 'pierce', div: 5 }],
+    usa: [{ k: 'bounce', div: 4 }, { k: 'rings', div: 5 }],   // 수치 조정 2026-11-27 3차: 2번 div 4 → 5
+    netherlands: [{ k: 'lastHit', mul: .2, last: .6, n: 5 }, { k: 'blink', mul: .9 }],   // 수치 조정 2026-11-27 (41ee110): 1번 div 8 → mul 0.2, last 0.4 → 0.6
+    denmark: [{ k: 'mark', mul: .8, t: 2, x: 1.35 },   // 표식 다음 피해 ×2 → ×1.35 (Codex 상의, 사용자 "반영" 2026-12-09)
+      { k: 'grow', mul1: .6, mul2: .4 }],   // 수치 조정 2026-11-27 (41ee110): 1번 mul 0.6 → 0.8 · 기획 after-effect 889b3c7   // 7차 확정 1856f3b: 맞은 뒤 보정 취소 (사용자 "추천대로" 2026-11-29)
+    austria: [{ k: 'prints', mul: .63, div: 8 }, { k: 'twoRings', mul: .5 }],   // 기획 after-effect 889b3c7
+    australia: [{ k: 'boomer', out: .2, back: .2, fan: .22 }, { k: 'cross', div: 7 }],   // 수치 조정 2026-11-27 3차: 2번 div 5 → 6   // 6차 확정 9b3fc6e (사용자 "추천대로" 2026-11-29)
+    germany: [{ k: 'blast', mul: .9 }, { k: 'endSmash', mul: .5, smash: .45 }],   // 기획 after-effect 889b3c7
+    sweden: [{ k: 'clones', mul: .7 }, { k: 'ring6', mul: .285, inner: .57, max: 3 }],   // 수치 조정 2026-11-27 2차: 안쪽 피해 ×0.6 · 기획 after-effect 889b3c7
+    canada: [{ k: 'stick', mul: .7, div: 5 }, { k: 'gather', mul: .75, life: 1 }],   // 수치 조정 2026-11-27 (41ee110): 1번 div 8 → 5, 2번 mul 0.9 → 0.75 · QA 고침 2026-11-27   // 6차 확정 9b3fc6e (사용자 "추천대로" 2026-11-29)
+    finland: [{ k: 'seal', mul: .5 }, { k: 'slow', div: 8 }],   // 수치 조정 2026-11-27 (41ee110): 2번 div 6 → 8
+    france: [{ k: 'cone', mul: 1, back: 82 }, { k: 'wallSlam', mul: .6, slam: .4 }],   // 수치 조정 2026-11-27 2차: 꼭짓점 32 → 82px
+    italy: [{ k: 'corners', mul: 1, edge: .5, life: .7 }, { k: 'stepThrust', div: 3 }],   // 수치 조정 2026-11-27 2차: 발당 div 5 → 3
+    korea: [{ k: 'turtle', mul: .6, smoke: .4, r: 110 }, { k: 'cannon', side: .25, mid: .5 }],   // 사용자 "추천대로" 2026-11-27 · [제안 수치] · 연기 부채꼴 반지름 110은 개발 제안
+    spain: [{ k: 'focus', first: 1.5, rest: .3 }, { k: 'spinMove', mul: .8 }],   // 기획 after-effect 889b3c7
+    czechia: [{ k: 'half', div: 8 }, { k: 'widen', mul: .35 }],
+    // 수치 조정 2026-11-27 (41ee110): 착탄 원 30 → 45
+    israel: [{ k: 'lob', mul: .3, r: 45 }, { k: 'returnDash', mul: .4 }],   // 수치 조정 2026-11-27 (41ee110): 1번 div 4 → mul 0.3
+    lithuania: [{ k: 'long', mul: .63 }, { k: 'javelin3', mul: .35 }],   // 기획 after-effect 889b3c7
+    newzealand: [{ k: 'speedZone', div: 8 }, { k: 'seeds', mul: .4, seed: .3 }],   // 기획 after-effect 889b3c7   // 6차 확정 9b3fc6e (사용자 "추천대로" 2026-11-29)
+    japan: [{ k: 'iai', mul: .5, cut: .5 }, { k: 'chain3', mul: .7 }],   // 수치 조정 2026-11-27 (41ee110): 2번 mul 0.4 → 0.7
+    portugal: [{ k: 'gust', mul: .6 }, { k: 'splash', div: 6, sdiv: 12 }],
+    poland: [{ k: 'accel', from: .45, to: .9 }, { k: 'pole', mul: 1 }],   // 기획 after-effect 889b3c7   // 6차 확정 9b3fc6e (사용자 "추천대로" 2026-11-29)
+    hungary: [{ k: 'arcs8', mul: .3, n: 8, time: .8 }, { k: 'invHit', mul: .72, per: .2, max: 1 }],   // 수치 조정 2026-11-27 (41ee110): 1번 div 8 → mul 0.3 · 기획 after-effect 889b3c7
+    slovakia: [{ k: 'crack', mul: .9 }, { k: 'ricochet', mul: .9, n: 3 }],   // 수치 조정 2026-11-27 (41ee110): 2번 mul 0.3 → 0.5 · 기획 after-effect 889b3c7   // 6차 확정 9b3fc6e (사용자 "추천대로" 2026-11-29)   // 7차 확정 1856f3b: 맞은 뒤 보정 취소 (사용자 "추천대로" 2026-11-29)
+    greece: [{ k: 'phalanx', mul: .9, weak: .3, t: 3 }, { k: 'spearEnd', mul: .6, spear: .36 }],   // 수치 조정 2026-11-27 (41ee110): 1번 mul 0.7 → 0.9 · 기획 after-effect 889b3c7
+    turkiye: [{ k: 'orbit', div: 3 }, { k: 'curve', mul: .9 }],   // 수치 조정 2026-11-27 (41ee110): 1번 div 5 → 3 · 기획 after-effect 889b3c7   // 7차 확정 1856f3b: 맞은 뒤 보정 취소 (사용자 "추천대로" 2026-11-29)
+    chile: [{ k: 'lift', mul: .5 }, { k: 'vortex', div: 6 }],   // 수치 조정 2026-11-27 (41ee110): 2번 div 4 → 5   // 6차 확정 9b3fc6e (사용자 "추천대로" 2026-11-29)
+    mexico: [{ k: 'leap', mul: 1 }, { k: 'wings', mul: .6 }],   // 수치 조정 2026-11-27 (41ee110): 2번 mul 0.45 → 0.6 · 기획 after-effect 889b3c7   // 7차 확정 1856f3b: 맞은 뒤 보정 취소 (사용자 "추천대로" 2026-11-29)
+    colombia: [{ k: 'roar', mul: .3 }, { k: 'echo', mul: .5, clone: .4 }],   // 기획 after-effect 889b3c7   // 6차 확정 9b3fc6e (사용자 "추천대로" 2026-11-29)
+  };
+  // 스킬 이펙트 나라 색 [1번, 2번] = [몸 색, 바깥 빛 색] (디자인 gpt-art/round14/지시서.md · 칠레 2는 회청 테두리)
+  const SKILL_COL = {luxembourg: [["#FFC93C", "#5FB4EE"], ["#5FB4EE", "#FFC93C"]], ireland: [["#2FBF71", "#FF8A2E"], ["#FF8A2E", "#2FBF71"]], switzerland: [["#F2452E", "#DDE6F2"], ["#F2452E", "#DDE6F2"]], usa: [["#5FB4EE", "#F2452E"], ["#F2452E", "#5FB4EE"]], netherlands: [["#FF8A2E", "#3D74D9"], ["#3D74D9", "#FF8A2E"]], denmark: [["#F2452E", "#DDE6F2"], ["#F2452E", "#DDE6F2"]], austria: [["#F2452E", "#DDE6F2"], ["#F2452E", "#DDE6F2"]], australia: [["#FFC93C", "#2FBF71"], ["#2FBF71", "#FFC93C"]], germany: [["#FFC93C", "#F2452E"], ["#F2452E", "#FFC93C"]], sweden: [["#FFC93C", "#3D74D9"], ["#3D74D9", "#FFC93C"]], canada: [["#F2452E", "#DDE6F2"], ["#F2452E", "#DDE6F2"]], finland: [["#DDE6F2", "#3D74D9"], ["#3D74D9", "#DDE6F2"]], france: [["#3D74D9", "#F2452E"], ["#F2452E", "#3D74D9"]], italy: [["#2FBF71", "#F2452E"], ["#F2452E", "#2FBF71"]], korea: [["#F2452E", "#3D74D9"], ["#3D74D9", "#F2452E"]], spain: [["#FFC93C", "#F2452E"], ["#F2452E", "#FFC93C"]], czechia: [["#3D74D9", "#F2452E"], ["#F2452E", "#3D74D9"]], israel: [["#5FB4EE", "#DDE6F2"], ["#5FB4EE", "#DDE6F2"]], lithuania: [["#FFC93C", "#2FBF71"], ["#2FBF71", "#FFC93C"]], newzealand: [["#2FBF71", "#DDE6F2"], ["#2FBF71", "#DDE6F2"]], japan: [["#F2452E", "#DDE6F2"], ["#F2452E", "#DDE6F2"]], portugal: [["#2FBF71", "#F2452E"], ["#F2452E", "#2FBF71"]], poland: [["#F2452E", "#DDE6F2"], ["#F2452E", "#DDE6F2"]], hungary: [["#F2452E", "#2FBF71"], ["#2FBF71", "#F2452E"]], slovakia: [["#3D74D9", "#F2452E"], ["#F2452E", "#3D74D9"]], greece: [["#5FB4EE", "#DDE6F2"], ["#5FB4EE", "#DDE6F2"]], turkiye: [["#F2452E", "#DDE6F2"], ["#F2452E", "#DDE6F2"]], chile: [["#F2452E", "#3D74D9"], ["#8FA6C2", "#8FA6C2"]], mexico: [["#FFC93C", "#2FBF71"], ["#2FBF71", "#FFC93C"]], colombia: [["#FFC93C", "#3D74D9"], ["#3D74D9", "#FFC93C"]]};
+  COUNTRIES.forEach(c => { const m = SKILL_MOD[c.key]; if (m) { c.skill.mod = m[0]; c.skill2.mod = m[1]; } });
+
+  // ---- 기획서에 수치가 없어서 개발팀이 넣은 임시 값 [제안 · 기획팀 확인 필요] ----
+  const TEMP = {
+    HURT_INVULN: 0.7,             // 외계인에 닿은 뒤 다시 맞기까지 (없으면 닿는 순간 HP가 녹아요)
+    SPAWN_GAP: [1.3, 1.2, 1.1, 1.0, 0.9, 0.8], // 라운드별 외계인 나오는 간격(초)
+    MAX_ALIVE: 7,                 // 한 번에 전장에 있는 외계인 최대 수
+    SHOOTER_EVERY: 4,             // 4마리 중 1마리가 사격 외계인 (1라운드는 없음)
+    SHOOTER_GAP: 2.0, ENEMY_SHOT_DMG: 6, ENEMY_SHOT_SPEED: 170,
+    BOSS_SPEED_MUL: 0.55, BOSS_RING_GAP: 4.5, BOSS_RING_N: 8, BOSS_SHOT_DMG: 8,
+    MELEE_RANGE: 62, MELEE_ARC: Math.PI * 2 / 3, SHOT_SPEED: 430,
+    ITEM_TIMES: [5, 15],          // 라운드 시작 뒤 화폐가 나오는 시간(초)
+    ITEM_SPOTS: [[0.3, 0.35], [0.7, 0.65], [0.7, 0.35], [0.3, 0.65], [0.5, 0.3], [0.5, 0.7]],
+    // 라운드마다 나오는 화폐 2개 (모든 나라 같음) — 약한 것에서 강한 것으로
+    SKILL_ZONE_AHEAD: 120,   // 설치 구역을 놓는 앞 거리 (기획서에 없음)
+    // 외계인 점프 (GDD 0-11 확정: 졸개 일부 + 4라운드부터 보스 · 수치는 alien-jump.md [제안])
+    JUMP: { n: [0, 0, 2, 3, 4, 5], gap: [0, 0, 6, 5, 5, 4], crouch: 0.5, air: 0.6, r: 70, dmg: 15, lift: 46 },
+    BOSS_JUMP: { from: 4, gap: 10, crouch: 0.7, air: 0.8, r: 120, dmg: 25, lift: 90 },
+    ITEM_CURS: [['KRW', 'JPY'], ['MXN', 'SEK'], ['PLN', 'NZD'], ['CAD', 'USD'], ['EUR', 'CHF'], ['GBP', 'CNY']],
+  };
+
+  // teams/1-기획/balance.md §§1-1, 1-2, 2 · 라운드 규칙은 GDD §§2-6, 2-9.
+  const DUEL = {
+    arena: { w: 2340, h: 1320 },
+    view: { w: 1040, h: 585 },
+    structures: {
+      hp: 150,
+      layout: [['pillar', .5, .435], ['pillar', .5, .565], ['crate', .33, .5], ['crate', .67, .5]],
+      // 사용자 2026-12-08 "장애물도 더 늘려줘": 가운데 4개 + 둘레 8개(1대1) · 팀전은 더 (가운데 기준 점대칭 = 양쪽 공평)
+      //   시작 자리(왼쪽·오른쪽 끝)와 화폐 자리 6곳(ITEM_SPOTS)은 비워요. 생김새는 나머지 4종이 나올 때까지 돌기둥·나무 상자만 (디자인팀)
+      ring: [['pillar', .22, .25], ['pillar', .78, .75], ['pillar', .22, .75], ['pillar', .78, .25],
+        ['crate', .4, .18], ['crate', .6, .82], ['crate', .6, .18], ['crate', .4, .82]],
+      team: [['pillar', .38, .62], ['pillar', .62, .38]],
+      team3: [['pillar', .5, .2], ['pillar', .5, .8]],
+    },
+    BASE: { hp: 100, melee: 30, ranged: 8, skill: 30, speed: 220 },   // 근거리 15 → 30 (사용자 2026-12-08 "근거리공격하기가 너무 어렵네 … 2배")
+    POWER: { first: 1.3, second: 1.1, spread: .2 },
+    SPEED: { first: 1.03, second: 1.02, spread: .04 },
+    dash: { distance: 150, time: .15, cooldown: .8, tapTime: .25 },
+    skillUses: 5, invulnUses: 2, wins: 3,
+    reaction: .15, aiSkillGap: 5, skillReach: 300,
+    idleTime: 10, hiddenTime: 5, bannerTime: 2.5, koTime: .85,
+    // 근거리 3타 기절 (GDD 3절, 사용자 2026-12-06 확정): 0.62초 안 이어 친 3타째가 맞으면 기절 · 다시 맞으면 처음부터 · 무적 중엔 안 걸림
+    comboStun: .6,
+    stallCoin: { quiet: 12, warn: 2, perRound: 2 },   // 교착 화폐: 12초 동안 아무도 안 다치면 2초 예고 뒤 가운데에 (라운드당 2개까지)
+    // 고유 스킬 피해 = 스킬 한 번 쓸 때 상대 한 명에게 총합 30 × 순위 배율 (balance.md 1-4, 사용자 2026-12-06 "추천대로")
+    //   skillScale: 여러 번 맞히는 스킬을 나눠 주는 비율 — 개발팀 실측(멈춘 상대·거리 150, 2026-12-06)에서 30×배율을 10% 넘은 스킬만
+    //   그래도 넘으면 상한(30×배율)에서 멈춰요.
+    skillScale: { 'usa-1': .48, 'germany-1': .82, 'italy-2': .38, 'mexico-2': .66, 'australia-1': .83, 'spain-1': .67, 'netherlands-1': .72,
+      'switzerland-1': .67, 'switzerland-2': .63, 'israel-1': .41, 'ireland-1': .9, 'austria-1': .9, 'denmark-2': .77, 'czechia-2': .74,
+      'chile-2': .78, 'portugal-2': .75 },
+  };
+
+  // 전장: room.webp(1280×720)를 기준 화면 높이 390에 맞춘 좌표. 바닥은 벽 안쪽
+  const FIELD = { W: 1280 * 390 / 720, H: 390 };
+  const DUEL_FIELD = { W: DUEL.arena.w, H: DUEL.arena.h };
+  const wallX = Math.round(DUEL_FIELD.W * .07), wallY = Math.round(DUEL_FIELD.H * .07);
+  DUEL_FIELD.floor = { x0: wallX, y0: wallY, x1: DUEL_FIELD.W - wallX, y1: DUEL_FIELD.H - wallY };
+  // 인원별 싸움터 크기 (GDD M-2, 사용자 2026-12-06): 1대1 1560×880 · 2대2 1950×1100 · 3대3 2340×1320
+  // 사용자 2026-12-08 "맵을 더 넓게": 한 번 더 1.5배 → 1대1 2340×1320 (맵 그림 원래 크기) · 2대2 2730×1540 · 3대3 3120×1760
+  DUEL.arenas = { 1: [2340, 1320], 2: [2730, 1540], 3: [3120, 1760] };
+  // 맵마다 구조물 3종 (디자인 style-guide "구조물 6종을 맵마다 2~3종", 디자인팀 [제안] 재질 맞추기 2026-12-08):
+  //   [돌기둥 자리, 나무 상자 자리, 팀전 추가 자리]에 들어갈 종류 — 성채·요새 = pillar·wall·cannon · 항구·부두 = crate·barrel · 풀밭·폐허 = rock·wall
+  DUEL.structureKinds = ['pillar', 'crate', 'cannon', 'wall', 'barrel', 'rock'];
+  DUEL.mapStructs = {
+    usa: ['wall', 'barrel', 'cannon'], netherlands: ['wall', 'barrel', 'crate'], denmark: ['pillar', 'cannon', 'barrel'],
+    austria: ['pillar', 'wall', 'cannon'], australia: ['crate', 'barrel', 'rock'], germany: ['pillar', 'rock', 'wall'],
+    sweden: ['wall', 'barrel', 'pillar'], canada: ['wall', 'cannon', 'barrel'], finland: ['rock', 'cannon', 'wall'],
+    france: ['pillar', 'wall', 'barrel'], italy: ['pillar', 'crate', 'rock'], korea: ['wall', 'crate', 'pillar'],
+    spain: ['wall', 'rock', 'barrel'], czechia: ['pillar', 'barrel', 'crate'], israel: ['pillar', 'crate', 'rock'],
+    lithuania: ['wall', 'barrel', 'crate'], newzealand: ['crate', 'barrel', 'rock'], japan: ['wall', 'rock', 'crate'],
+    portugal: ['rock', 'wall', 'pillar'], poland: ['pillar', 'crate', 'barrel'], hungary: ['wall', 'cannon', 'barrel'],
+    slovakia: ['rock', 'wall', 'pillar'], greece: ['pillar', 'rock', 'crate'], turkiye: ['wall', 'cannon', 'rock'],
+    chile: ['rock', 'cannon', 'barrel'], mexico: ['wall', 'cannon', 'crate'], colombia: ['wall', 'cannon', 'rock'],
+    luxembourg: ['rock', 'wall', 'cannon'], ireland: ['wall', 'rock', 'pillar'], switzerland: ['pillar', 'barrel', 'wall'],
+  };
+  DUEL.structureLayout = (size, mapKey) => {
+    const S = DUEL.structures, [a, b, c] = DUEL.mapStructs[mapKey] || ['pillar', 'crate', 'pillar'];
+    const pick = kind => kind === 'pillar' ? a : kind === 'crate' ? b : kind;
+    return [...S.layout.map(([k, u, v]) => [pick(k), u, v]), ...S.ring.map(([k, u, v]) => [pick(k), u, v]),
+      ...(size >= 2 ? S.team.map(([, u, v]) => [c, u, v]) : []), ...(size >= 3 ? S.team3.map(([, u, v]) => [c, u, v]) : [])];
+  };
+  function setDuelArena(size) {
+    const [w, h] = DUEL.arenas[size] || DUEL.arenas[1];
+    const x = Math.round(w * .07), y = Math.round(h * .07);
+    Object.assign(DUEL_FIELD, { W: w, H: h });
+    Object.assign(DUEL_FIELD.floor, { x0: x, y0: y, x1: w - x, y1: h - y });
+  }
+
+  // 명목 GDP 2026 (십억 달러). 원본 번호와 스킬 연결을 유지한 채 순위만 다시 부여해요.
+  const RANK_2026 = [['usa', 32642.4], ['germany', 5471.3], ['japan', 4342.0], ['france', 3554.2], ['italy', 2701.7], ['canada', 2490.3],
+    ['korea', 2245.8], ['mexico', 2176.2], ['australia', 2110.7], ['spain', 2085.3], ['turkiye', 1818.0], ['netherlands', 1423.9],
+    ['switzerland', 1135.7], ['poland', 1133.1], ['israel', 747.0], ['sweden', 745.1], ['ireland', 710.0], ['austria', 616.9],
+    ['colombia', 572.7], ['denmark', 499.4], ['czechia', 428.0], ['chile', 402.2], ['portugal', 375.2], ['finland', 338.6],
+    ['greece', 304.6], ['newzealand', 273.4], ['hungary', 265.9], ['slovakia', 167.1], ['luxembourg', 108.3], ['lithuania', 104.7]];
+  const countryByKey = new Map(COUNTRIES.map(c => [c.key, c]));
+  const moneyByRank = COUNTRIES.map(c => c.money);
+  COUNTRIES.splice(0, COUNTRIES.length, ...RANK_2026.map(([key, gdp], i) =>
+    Object.assign(countryByKey.get(key), { gdp, rank: i + 1, money: moneyByRank[i] })));
+
+  // 화면 품질 (사용자 2026-12-06 "장수 확대는 빼고 버튼 줄이기·스킬 정리만 가져가기")
+  //   조작 버튼 85%·진하기 .7 = 기본 (조절 ?ui=1&uia=1)
+  //   스킬 정리(본 그림 + 맞는 그림 + 마지막 터짐) = 기본, 30개국 모두. 비교용 ?fx=full 이면 예전처럼 다 그려요
+  //   ?cam=near  시험판으로만 남김: 카메라 당기기(zoom 1.35) + 장수·외계인 크기(actor 1.35)
+  const TRIAL = (() => {
+    const q = (() => { try { return location.search; } catch { return ''; } })(), num = (k, d) => { const m = new RegExp('[?&]' + k + '=([\\d.]+)').exec(q); return m ? +m[1] : d; };
+    const near = /[?&]cam=near/.test(q);
+    return { near, zoom: near ? num('zoom', 1.35) : 1, actor: near ? num('actor', 1.35) : 1, ui: num('ui', .85), uiAlpha: num('uia', .7), fxLite: !/[?&]fx=full/.test(q),
+      aimHold: /[?&]aimhold=1/.test(q) };
+  })();
+  window.DATA = { TRIAL, COUNTRIES, SKILLS, SKILLS2, SKILL_MOD, SKILL_COL, CURRENCY_ORDER, CURRENCY_MUL, CURRENCY_SYM, BAL, TEMP, FIELD, DUEL_FIELD, DUEL, setDuelArena };
+})();

@@ -1,0 +1,115 @@
+--- a/src/game.js
++++ b/src/game.js
+@@ -638,6 +638,7 @@
+       pierce: { hits: 1, strongHits: 2, icon: '➶' },
+       split: { sides: 1, damage: .5, angle: 12 * Math.PI / 180, icon: '⑂' },
+       skill: { extra: 1, icon: '✦' },
++      ranged: { icon: '➶' },   // 원거리 공격 열기 (그 라운드 동안) — 카드 그림 item/card-ranged 는 디자인팀
+     },
+   };
+   const ITEM_RADIUS = 16;
+@@ -661,7 +662,10 @@
+       [pool[i], pool[j]] = [pool[j], pool[i]];
+     }
+     const cards = pool.filter(id => (counts[id] || 0) < ITEM_CARD.limit &&
+-      !counts[effects[id].excludes] && (id !== 'skill' || m >= ITEM_CARD.strong)).slice(0, 3);
++      !counts[effects[id].excludes] && (id !== 'skill' || m >= ITEM_CARD.strong) &&
++      (id === 'ranged' ? !rangedOpen(h) : (id !== 'pierce' && id !== 'split') || rangedOpen(h)));
++    if (cards.includes('ranged')) cards.splice(cards.indexOf('ranged'), 1), cards.unshift('ranged');   // 원거리를 아직 못 쓰면 '원거리' 카드는 꼭 후보에
++    cards.length = Math.min(cards.length, 3);
+     const choice = { m, cards, ends: G.run.roundT + ITEM_CARD.time };
+     if (h.ctrl === 'ai') applyItemCard(h, cards[Math.floor(rng() * cards.length)], m);
+     else {
+@@ -1055,6 +1059,7 @@
+   G.dbgDirArt = (name, ang) => dirArt(name, ang); G.dbgSkillAng = () => SKILL_ANG;   // 게임 1 EDDIE-77 시험용: 각도 → 방향 칸 · 시전 각도
+   G.dbgField = (x, y) => { const fb = fieldBox; if (R3D.built) { const q = R3D.proj(x, y); return { x: fb.x + q.x * fb.s, y: fb.y + q.y * fb.s }; } return { x: fb.x + x * fb.s, y: fb.y + y * fb.s }; };
+   G.dbgAction = id => action(id);   // 시험용: 버튼 누르기
++  G.dbgCard = (h, id) => applyItemCard(h, id, 1);   // 시험용: 카드 바로 주기
+   G.dbgMouse = () => mouse; G.dbgAim = () => aim; G.dbgMoveTo = () => moveTo;
+   G.dbgBtns = () => { try { return btnPos(); } catch { return null; } };   // 시험용: 터치 버튼 자리 (가상 좌표)
+   G.dbgArtMid = (name, frame) => artMid(name, frame); G.dbgMarkR = id => markR(id);   // 점검용: 그림 가운데 높이
+@@ -7076,7 +7081,8 @@
+       }
+       if (h.swing.t >= SWING.wind + SWING.strike + SWING.follow) h.swing = null;
+     }
+-    const { melee: mel, ranged: rng } = cmd;
++    const mel = cmd.melee, rng = cmd.ranged && rangedOpen(h);   // 원거리 카드 전엔 쏘기 없음
++    if (cmd.ranged && !rng && h.ctrl === 'local' && !h.rangedHint) { h.rangedHint = true; G.msgs.push({ text: t_('duel.rangedLocked'), t: 2.2 }); }   // 라운드마다 한 번 안내
+     const bat = h.skillBattery?.mount() ? h.skillBattery : null;
+     if (bat) bat.syncAim();
+     if (!normalAttackLocked() && !stopped && !sealed && !h.moveDash) {
+@@ -7392,7 +7398,7 @@
+     const dx = target.x - ai.x, dy = target.y - ai.y, distance = Math.hypot(dx, dy);
+     const x = dx / (distance || 1), y = dy / (distance || 1);
+     const meleeRange = TEMP.MELEE_RANGE + player.r;
+-    const desired = rangedWeapons.has(player.country.ranged) ? meleeRange * .75 : 260;
++    const desired = !rangedOpen(ai) || rangedWeapons.has(player.country.ranged) ? meleeRange * .75 : 260;   // 원거리 카드 전엔 붙어요
+     const currentDistance = Math.hypot(player.x - ai.x, player.y - ai.y);
+     // 숨기 2초 → 3초 다시 싸우기 (Codex 상의, 사용자 "반영" 2026-12-09): 체력 낮은 AI가 장애물 뒤에 끝없이 숨지 않게
+     const reengage = time < (ai.reengageUntil ?? -1);
+@@ -7841,6 +7847,8 @@
+   //   채팅 없음(Poki 규칙) · 개인 정보 저장 없음: 주고받는 건 고른 장수·맵·준비 신호뿐이에요.
+   // 포키 호스팅 서버를 쓰는 사이트 판 (사용자 2026-12-09): 포키 판만. 다른 사이트 판은 포키가 "써도 된다"고 답하면 여기에 더해요 (출시 사이트-문의 Poki 4번)
+   //   미리보기·개발 화면(localhost)은 시험을 위해 켜 둬요
++  // 원거리 공격 = 카드로 여는 기술 (DUEL.rangedFromCard): 카드 전엔 쏘기 입력 무시 · AI는 붙어서 싸움 · 관통·분열 카드는 원거리를 연 뒤에만
++  const rangedOpen = h => !DUEL.rangedFromCard || !!h?.itemCards?.ranged;
+   const ONLINE = { gameId: '3f6c2a71-5d84-4e2b-9b0e-7a1c4d8e2f95', v: 1, found: .6, pingEvery: 1, sites: ['poki'] };
+   const onlineAllowed = () => ONLINE.sites.includes(window.Platform?.name) || window.__AW_PREVIEW__ === true || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+   G.online = null;
+@@ -7884,7 +7892,7 @@
+         let pin = '';
+         for (let i = 0; i < 8 && !pin; i++) {   // 겹치지 않는 4자리 (지금 열린 친구 방과 다르게)
+           const p = String(1000 + Math.floor(Math.random() * 9000));
+-          if (!(await net.list({ mode: 'friend', pin: p })).length) pin = p;
++          if (!(await net.list({ mode: 'friend', pin: p })).length) pin = p;   // 숫자는 규칙과 상관없이 겹치지 않게
+         }
+         if (!pin) return onlineFail('online.serverError');
+         o.pin = pin; o.state = 'hosting';
+--- a/src/data.js
++++ b/src/data.js
+@@ -253,6 +253,7 @@
+     idleTime: 10, hiddenTime: 5, bannerTime: 2.5, koTime: .85,
+     // 근거리 3타 기절 (GDD 3절, 사용자 2026-12-06 확정): 0.62초 안 이어 친 3타째가 맞으면 기절 · 다시 맞으면 처음부터 · 무적 중엔 안 걸림
+     comboStun: .6,
++    rangedFromCard: true,   // 원거리 공격은 '원거리' 카드를 고른 뒤부터 그 라운드 동안만 (사용자 2026-12-09 "원거리 공격은 카드에서 나오게 하자 그전까진 못쓰게 막아")
+     stallCoin: { quiet: 12, warn: 2, perRound: 2 },   // 교착 화폐: 12초 동안 아무도 안 다치면 2초 예고 뒤 가운데에 (라운드당 2개까지)
+     // 고유 스킬 피해 = 스킬 한 번 쓸 때 상대 한 명에게 총합 30 × 순위 배율 (balance.md 1-4, 사용자 2026-12-06 "추천대로")
+     //   skillScale: 여러 번 맞히는 스킬을 나눠 주는 비율 — 개발팀 실측(멈춘 상대·거리 150, 2026-12-06)에서 30×배율을 10% 넘은 스킬만
+--- a/src/i18n.js
++++ b/src/i18n.js
+@@ -16,7 +16,7 @@
+       'fs.newtab': 'Open in a new tab',
+       'how.2.b': 'Pick up currency on the field to choose 1 of 3 boosts for the round. Stronger currencies give bigger boosts.',
+       'item.pick': 'Choose one',
+-      'item.card.atk': 'Attack',
++      'item.card.ranged': 'Ranged', 'item.card.atk': 'Attack',
+       'item.card.aspd': 'Attack Speed',
+       'item.card.small': 'Shrink',
+       'item.card.big': 'Grow',
+@@ -145,7 +145,7 @@
+       'fs.newtab': '새 창에서 열기',
+       'how.2.b': '전장에 떨어지는 화폐를 주우면 카드 3장 중 하나를 골라 그 라운드 동안 세져요. 비싼 화폐일수록 효과가 커요.',
+       'item.pick': '하나를 골라요',
+-      'item.card.atk': '공격력',
++      'item.card.ranged': '원거리', 'item.card.atk': '공격력',
+       'item.card.aspd': '공격 속도',
+       'item.card.small': '작아지기',
+       'item.card.big': '커지기',
+@@ -280,7 +280,7 @@
+     'team.title': 'Team Battle Setup', 'team.size': 'Team Size', 'team.style': 'Battle Style',
+     'team.sim': 'All Together', 'team.alt': 'Take Turns', 'team.next': 'Choose Fighter',
+     'team.ally': 'Ally', 'team.temp': 'Teammate slots are filled by AI until online play is ready',
+-    'duel.stallCoin': 'A coin is coming to the center!', 'online.title': 'Find an Opponent', 'online.quick': 'Quick Match', 'online.friend': 'Friend Room', 'online.create': 'Create Room', 'online.enter': 'Enter Code', 'online.go': 'Join',
++    'duel.stallCoin': 'A coin is coming to the center!', 'duel.rangedLocked': 'Pick the Ranged card to shoot!', 'online.title': 'Find an Opponent', 'online.quick': 'Quick Match', 'online.friend': 'Friend Room', 'online.create': 'Create Room', 'online.enter': 'Enter Code', 'online.go': 'Join',
+     'online.note': 'Play online with a real person. No chat, no personal data.', 'online.searching': 'Searching…', 'online.roomTitle': 'Your Room Code', 'online.shareCode': 'Tell your friend this number',
+     'online.found': 'Opponent Found!', 'online.errorTitle': 'Could not connect', 'online.back': 'Back', 'online.rival': 'Opponent', 'online.waitPick': 'Waiting for your opponent…', 'online.bothReady': 'Both Ready!',
+     'online.ping': 'Ping {n} ms', 'online.nextStep': 'Online battle sync is coming next. The connection works!',
+@@ -300,7 +300,7 @@
+     'team.title': '팀전 설정', 'team.size': '인원', 'team.style': '싸우는 방식',
+     'team.sim': '동시 전투', 'team.alt': '교대 전투', 'team.next': '장수 고르기',
+     'team.ally': '아군', 'team.temp': '온라인이 준비될 때까지 아군 자리는 임시 AI예요',
+-    'duel.stallCoin': '가운데에 화폐가 나와요!', 'online.title': '상대 찾기', 'online.quick': '빠른 대전', 'online.friend': '친구 방', 'online.create': '방 만들기', 'online.enter': '코드 넣기', 'online.go': '들어가기',
++    'duel.stallCoin': '가운데에 화폐가 나와요!', 'duel.rangedLocked': '원거리 공격은 카드를 얻으면 쓸 수 있어요!', 'online.title': '상대 찾기', 'online.quick': '빠른 대전', 'online.friend': '친구 방', 'online.create': '방 만들기', 'online.enter': '코드 넣기', 'online.go': '들어가기',
+     'online.note': '진짜 사람과 온라인으로 싸워요. 채팅과 개인 정보는 없어요.', 'online.searching': '상대를 찾는 중…', 'online.roomTitle': '방 코드', 'online.shareCode': '친구에게 이 숫자를 알려 주세요',
+     'online.found': '상대를 찾았어요!', 'online.errorTitle': '연결하지 못했어요', 'online.back': '돌아가기', 'online.rival': '상대', 'online.waitPick': '상대가 고르는 중…', 'online.bothReady': '둘 다 준비됐어요!',
+     'online.ping': '지연 {n}ms', 'online.nextStep': '온라인 전투 동기화는 다음 단계예요. 연결은 잘 됐어요!',
