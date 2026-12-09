@@ -1,5 +1,5 @@
 diff --git a/src/game.js b/src/game.js
-index a248fd8..d0765e0 100644
+index a248fd8..3a9b390 100644
 --- a/src/game.js
 +++ b/src/game.js
 @@ -1054,6 +1054,7 @@
@@ -105,16 +105,29 @@ index a248fd8..d0765e0 100644
        case 'map': return drawMapSelect();
        case 'select': return drawSelect();
        case 'play':
-@@ -7776,7 +7808,7 @@
+@@ -7768,7 +7800,9 @@
+   }
+ 
+   function drawModeSelect() {
+-    const modes = ['human', 'ai', 'teamHuman', 'teamAi'];
++    // 되는 모드 카드만 보여요 (출시팀 2026-12-09: 눌러도 안 되는 버튼은 사이트 심사 반려 위험) — 팀전·사람은 온라인 팀전이 생기면 넣어요
++    const modes = [...(onlineAllowed() ? ['human'] : []), 'ai', 'teamAi'];
++    const n = modes.length;
+     const w = Math.min(172, VW * .19), gap = Math.min(14, VW * .015);
+     const h = Math.min(236, VH * .60), top = VH * .25;
+     UI.txt(t_('mode.title'), VW / 2, VH * .13, 28, COL.fg, 'center', 800);
+@@ -7776,8 +7810,8 @@
      UI.btnSub('back', Math.max(VW * .06, safe.l + 22), Math.max(VH * .08, safe.t + 22), 44, 'back');
      UI.btnSub('sound', Math.min(VW * .93, VW - safe.r - 22), Math.max(VH * .08, safe.t + 22), 44, 'speaker', !settings.sound);
      modes.forEach((mode, i) => {
 -      const enabled = i === 1 || i === 3, team = i >= 2, square = i % 2 === 1;
-+      const enabled = (i === 0 && onlineAllowed()) || i === 1 || i === 3, team = i >= 2, square = i % 2 === 1;   // 1대1·사람 = 온라인 (EDD2-18) — 포키 판에서만
-       const x = (VW - 4 * w - 3 * gap) / 2 + i * (w + gap), cx = x + w / 2;
+-      const x = (VW - 4 * w - 3 * gap) / 2 + i * (w + gap), cx = x + w / 2;
++      const enabled = true, team = mode.startsWith('team'), square = mode === 'ai' || mode === 'teamAi';   // 1대1·사람 = 온라인 (EDD2-18) — 포키 판에서만
++      const x = (VW - n * w - (n - 1) * gap) / 2 + i * (w + gap), cx = x + w / 2;
        const focus = enabled && mode === (G.modeFocus || 'ai');   // 키보드로 고른 카드
        UI.rr(x, top, w, h, 12, enabled ? COL.btn2 : '#18161A', focus ? '#FFD166' : enabled ? '#8C6B32' : '#63594D', focus ? 4 : enabled ? 2 : 1);
-@@ -7800,6 +7832,158 @@
+       ctx.save();
+@@ -7800,6 +7834,158 @@
    }
  
    // 팀전 설정 (GDD 2-5): 인원 2대2/3대3 · 동시/교대 — 고른 칸은 금테
