@@ -1,0 +1,1 @@
+이미지 생성 도구로 무늬 없는 둥근 금빛 방패와 오른쪽 위 금색 더하기 표시를 그려 [card-shield1.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-cards9/card-shield1.png)에 저장했습니다. 여백을 조정하고 1024×1024 PNG의 배경이 투명한 것을 확인했습니다.

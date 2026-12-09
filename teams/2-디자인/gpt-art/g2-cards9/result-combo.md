@@ -1,0 +1,1 @@
+[card-combo.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-cards9/card-combo.png)를 저장했습니다. 내장 이미지 생성 도구로 참고 이미지의 그림체를 따라 금 장식 강철 건틀릿 하나와 노란 타격 별 두 개를 그렸습니다. 생성본을 1024×1024 투명 PNG로 조정했고, 좌우 여백은 약 6%, 상하 여백은 약 9%입니다.

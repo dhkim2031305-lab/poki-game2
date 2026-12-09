@@ -1,0 +1,1 @@
+[card-thorns.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-cards9/card-thorns.png)를 저장했습니다. 내장 이미지 생성으로 금 테두리의 가시 갑옷에서 화살 한 발이 튕겨 나가는 모습을 그렸고, 투명 배경을 유지한 채 1024×1024로 맞췄습니다.
