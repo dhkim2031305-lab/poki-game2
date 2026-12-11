@@ -1,0 +1,1 @@
+리버티섬 자유의 여신상 광장을 이미지 생성으로 제작해 [usa.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-v3/usa.png)로 저장했습니다. 1536×1024 가로형 PNG이며 투명 채널이 없습니다.

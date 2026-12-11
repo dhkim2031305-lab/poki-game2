@@ -11,7 +11,10 @@ hero = Image.open(os.path.join(H, '..', '..', '..', 'src', 'assets', 'dir', 'kor
 hero = hero.crop((0, 0, hero.height, hero.height)).resize((56, 56), Image.LANCZOS)
 
 
-V3 = {'korea': ('조선 궁궐 — 경복궁 근정전 앞마당', '근정전 2층 기와지붕·돌난간, 붉은 기둥 회랑, 박석')}
+V3 = {}
+for l in open(os.path.join(D, 'g2-maps-v3', '지시서.md'), encoding='utf-8'):
+    c = [x.strip() for x in l.strip().strip('|').split('|')]
+    if len(c) == 3 and c[0].endswith('.png'): V3[c[0][:-4]] = (c[1], c[2])
 
 
 def pick(k):
