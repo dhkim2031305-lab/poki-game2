@@ -1,0 +1,1 @@
+이미지 생성 도구로 시드니 오페라하우스와 항구를 배경으로 한 사암 광장 전투 맵을 그려 [australia.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-v3/australia.png)에 저장했습니다. 지붕 전체와 그 위 하늘이 보이도록 구도를 조정했고, 1536×1024 가로형 불투명 PNG임을 확인했습니다.

@@ -1,0 +1,1 @@
+이미지 생성 도구로 토레스 델 파이네의 세 봉우리와 청록색 호수를 담은 전투 맵을 제작해 [chile.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-v3/chile.png)로 저장했습니다. 1536×1024 가로형 불투명 PNG임을 확인했습니다.

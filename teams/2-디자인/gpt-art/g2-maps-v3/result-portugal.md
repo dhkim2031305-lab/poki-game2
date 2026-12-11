@@ -1,0 +1,1 @@
+내장 이미지 생성 도구로 리스본 벨렝 탑과 흑백 물결무늬 칼사다 광장을 그려 [portugal.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-v3/portugal.png)에 저장했습니다. 1536×1024 가로형 PNG이며 투명 채널이 없습니다.

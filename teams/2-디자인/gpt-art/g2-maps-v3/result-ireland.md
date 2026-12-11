@@ -1,0 +1,1 @@
+내장 이미지 생성 도구로 모허 절벽의 파도, 낮은 마른돌 담, 짧은 풀과 석회암 판이 깔린 빈 경기장을 그렸습니다. [ireland.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-v3/ireland.png)에 저장했고, 1536×1024 가로형 불투명 PNG임을 확인했습니다.

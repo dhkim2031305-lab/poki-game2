@@ -1,0 +1,1 @@
+브란덴부르크 문 광장 맵을 이미지 생성 도구로 그려 [germany.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-v3/germany.png)에 저장했습니다. 1536×1024 가로형 불투명 PNG입니다.

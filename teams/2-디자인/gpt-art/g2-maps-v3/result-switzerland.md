@@ -1,0 +1,1 @@
+마테호른과 나무 산장, 울타리로 둘러싸인 풀·흙투성이 경기장을 내장 이미지 생성 도구로 그려 [switzerland.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-v3/switzerland.png)에 저장했습니다. 1536×1024 가로형이며 투명 채널이 없는 RGB PNG입니다.

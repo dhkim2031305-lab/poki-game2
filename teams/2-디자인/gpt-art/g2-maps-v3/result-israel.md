@@ -1,0 +1,1 @@
+이미지 생성 도구로 카이사레아 옛 항구 극장 맵을 만들어 [israel.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-v3/israel.png)에 저장했습니다. 1536×1024 가로형 PNG이며 투명 채널이 없습니다.

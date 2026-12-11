@@ -1,0 +1,1 @@
+내장 이미지 생성 도구로 콜로세움 경기장 맵을 만들고, 이 폴더에 1536×1024 가로형 RGB PNG로 저장했습니다. 관중석 벽의 상단 윤곽과 양끝이 모두 화면 안에 들어오도록 구도를 조정했습니다. [italy.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-v3/italy.png)

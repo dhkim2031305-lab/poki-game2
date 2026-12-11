@@ -1,0 +1,1 @@
+나이아가라 폭포 전망 광장을 내장 이미지 생성 도구로 제작해 [canada.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-v3/canada.png)에 저장했습니다. 1536×1024 가로형 PNG이며 투명 채널이 없습니다.

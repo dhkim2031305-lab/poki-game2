@@ -1,0 +1,1 @@
+풍차 세 대와 초록 목조 주택, 운하로 둘러싸인 붉은 벽돌 경기장을 이미지 생성으로 그렸습니다. 투명도 없는 1536×1024 PNG로 저장했습니다. [netherlands.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-v3/netherlands.png)

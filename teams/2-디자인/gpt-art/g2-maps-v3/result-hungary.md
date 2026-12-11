@@ -1,0 +1,1 @@
+내장 이미지 생성으로 부다페스트 국회의사당과 다뉴브강, 돌 난간으로 둘러싸인 어두운 판석 경기장을 그려 [hungary.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-v3/hungary.png)로 저장했습니다. 1536×1024 가로형 RGB PNG입니다. 돔 첨탑 전체가 들어왔으며, 첨탑 위 하늘 여백은 좁습니다.

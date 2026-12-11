@@ -1,0 +1,1 @@
+과나후아토 언덕 마을 광장 맵을 이미지 생성으로 제작해 [mexico.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-v3/mexico.png)에 저장했습니다. 1536×1024 가로형 RGB PNG로 확인했습니다.

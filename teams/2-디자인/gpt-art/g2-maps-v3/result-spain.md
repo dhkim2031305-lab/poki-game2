@@ -1,0 +1,1 @@
+세비야 스페인 광장 맵을 생성해 [spain.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-v3/spain.png)로 저장했습니다. 1536×1024 가로형 PNG이며 투명 채널이 없습니다.

@@ -1,0 +1,1 @@
+이미지 생성 도구로 에펠탑 아래 광장을 그려 [france.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-v3/france.png)에 저장했습니다. 1536×1024 가로형 PNG이며 투명 채널은 없습니다.
