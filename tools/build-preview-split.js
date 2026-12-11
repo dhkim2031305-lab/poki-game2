@@ -23,12 +23,19 @@ const ownerOf = rel => {
 };
 
 const skip = require('./release-skip').releaseSkip(SRC);
+// 미리보기에만 덮어쓸 그림 (디자인 시안, 사용자 최종 승인 전 — src/assets 원본은 그대로): PREVIEW_EXTRA=<폴더> 안 assets/... 가 같은 경로를 덮어써요
+//   기본 폴더: teams/3-개발/미리보기-덮어쓰기 (사용자가 승인해 디자인팀이 src/assets에 넣으면 여기서 지워요)
+const EXTRA_DEF = path.join(ROOT, 'teams', '3-개발', '미리보기-덮어쓰기');
+const EXTRA = process.env.PREVIEW_EXTRA ? path.resolve(process.env.PREVIEW_EXTRA) : fs.existsSync(EXTRA_DEF) ? EXTRA_DEF : null;
+const extraOf = f => { if (!EXTRA) return null; const e = path.join(EXTRA, path.relative(SRC, f)); return fs.existsSync(e) ? e : null; };
+const extraNew = EXTRA && fs.existsSync(path.join(EXTRA, 'assets')) ? walk(path.join(EXTRA, 'assets')).filter(e => !fs.existsSync(path.join(SRC, path.relative(EXTRA, e)))) : [];
 const common = {}, packs = Object.fromEntries(keys.map(k => [k, {}]));
-for (const f of walk(path.join(SRC, 'assets'))) {
+for (const f0 of [...walk(path.join(SRC, 'assets')), ...extraNew.map(e => path.join(SRC, path.relative(EXTRA, e)))]) {
+  const f = f0;
   const m = MIME[path.extname(f).toLowerCase()]; if (!m) continue;
   const rel = path.relative(SRC, f).split(path.sep).join('/');
   if (skip(rel.replace(/^assets\//, ''))) continue;   // 게임이 안 부르는 그림은 빼요 (tools/release-skip.js, EDD2-19)
-  const buf = fs.readFileSync(f);   // 그림은 날 바이트로 묶어요 (base64는 33% 커져 아티팩트 한 판 256MB를 넘음, 2026-12-08)
+  const buf = fs.readFileSync(extraOf(f) || f);   // 그림은 날 바이트로 묶어요 (base64는 33% 커져 아티팩트 한 판 256MB를 넘음, 2026-12-08)
   const k = ownerOf(rel);
   (k ? packs[k] : common)[rel] = { buf, m };
 }
