@@ -1,0 +1,182 @@
+{
+ "korea": {
+  "top": 0.39,
+  "bottom": 0.11,
+  "left": 0.06,
+  "right": 0.06
+ },
+ "usa": {
+  "top": 0.42,
+  "bottom": 0.12,
+  "left": 0.08,
+  "right": 0.07
+ },
+ "japan": {
+  "top": 0.39,
+  "bottom": 0.17,
+  "left": 0.07,
+  "right": 0.07
+ },
+ "france": {
+  "top": 0.4,
+  "bottom": 0.1,
+  "left": 0.07,
+  "right": 0.07
+ },
+ "italy": {
+  "top": 0.44,
+  "bottom": 0.12,
+  "left": 0.09,
+  "right": 0.08
+ },
+ "germany": {
+  "top": 0.47,
+  "bottom": 0.09,
+  "left": 0.04,
+  "right": 0.04
+ },
+ "netherlands": {
+  "top": 0.38,
+  "bottom": 0.13,
+  "left": 0.07,
+  "right": 0.07
+ },
+ "denmark": {
+  "top": 0.3,
+  "bottom": 0.12,
+  "left": 0.07,
+  "right": 0.07
+ },
+ "switzerland": {
+  "top": 0.37,
+  "bottom": 0.11,
+  "left": 0.05,
+  "right": 0.04
+ },
+ "austria": {
+  "top": 0.36,
+  "bottom": 0.09,
+  "left": 0.05,
+  "right": 0.05
+ },
+ "australia": {
+  "top": 0.41,
+  "bottom": 0.13,
+  "left": 0.06,
+  "right": 0.06
+ },
+ "sweden": {
+  "top": 0.42,
+  "bottom": 0.08,
+  "left": 0.04,
+  "right": 0.04
+ },
+ "canada": {
+  "top": 0.35,
+  "bottom": 0.1,
+  "left": 0.07,
+  "right": 0.07
+ },
+ "finland": {
+  "top": 0.28,
+  "bottom": 0.11,
+  "left": 0.04,
+  "right": 0.04
+ },
+ "spain": {
+  "top": 0.33,
+  "bottom": 0.12,
+  "left": 0.06,
+  "right": 0.06
+ },
+ "czechia": {
+  "top": 0.35,
+  "bottom": 0.09,
+  "left": 0.07,
+  "right": 0.06
+ },
+ "israel": {
+  "top": 0.31,
+  "bottom": 0.09,
+  "left": 0.08,
+  "right": 0.09
+ },
+ "lithuania": {
+  "top": 0.42,
+  "bottom": 0.16,
+  "left": 0.08,
+  "right": 0.08
+ },
+ "newzealand": {
+  "top": 0.32,
+  "bottom": 0.13,
+  "left": 0.08,
+  "right": 0.08
+ },
+ "portugal": {
+  "top": 0.35,
+  "bottom": 0.11,
+  "left": 0.05,
+  "right": 0.05
+ },
+ "poland": {
+  "top": 0.42,
+  "bottom": 0.11,
+  "left": 0.07,
+  "right": 0.07
+ },
+ "hungary": {
+  "top": 0.41,
+  "bottom": 0.14,
+  "left": 0.07,
+  "right": 0.07
+ },
+ "slovakia": {
+  "top": 0.3,
+  "bottom": 0.1,
+  "left": 0.05,
+  "right": 0.06
+ },
+ "greece": {
+  "top": 0.33,
+  "bottom": 0.1,
+  "left": 0.07,
+  "right": 0.06
+ },
+ "turkiye": {
+  "top": 0.32,
+  "bottom": 0.09,
+  "left": 0.05,
+  "right": 0.05
+ },
+ "chile": {
+  "top": 0.36,
+  "bottom": 0.12,
+  "left": 0.08,
+  "right": 0.07
+ },
+ "mexico": {
+  "top": 0.33,
+  "bottom": 0.1,
+  "left": 0.05,
+  "right": 0.05
+ },
+ "colombia": {
+  "top": 0.36,
+  "bottom": 0.13,
+  "left": 0.07,
+  "right": 0.06
+ },
+ "luxembourg": {
+  "top": 0.4,
+  "bottom": 0.11,
+  "left": 0.06,
+  "right": 0.06
+ },
+ "ireland": {
+  "top": 0.32,
+  "bottom": 0.09,
+  "left": 0.04,
+  "right": 0.04
+ }
+}
