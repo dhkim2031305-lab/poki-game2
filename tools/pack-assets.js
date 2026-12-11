@@ -22,9 +22,11 @@ function packAssets(SRC) {
   };
   const groups = { common: [] };
   for (const k of keys) groups[k] = [];
+  const skip = require('./release-skip').releaseSkip(SRC); let skipped = 0;
   for (const f of walk(path.join(SRC, 'assets')).sort()) {
     const m = MIME[path.extname(f).toLowerCase()]; if (!m || path.basename(f).startsWith('.')) continue;
     const rel = path.relative(SRC, f).split(path.sep).join('/');
+    if (skip(rel.replace(/^assets\//, ''))) { skipped++; continue; }   // 게임이 안 부르는 그림 (tools/release-skip.js, EDD2-19)
     groups[ownerOf(rel) || 'common'].push({ rel, m, buf: fs.readFileSync(f) });
   }
   const packs = [];   // { name, files: [{rel, m, buf}] }

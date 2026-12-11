@@ -22,10 +22,12 @@ const ownerOf = rel => {
   return null;
 };
 
+const skip = require('./release-skip').releaseSkip(SRC);
 const common = {}, packs = Object.fromEntries(keys.map(k => [k, {}]));
 for (const f of walk(path.join(SRC, 'assets'))) {
   const m = MIME[path.extname(f).toLowerCase()]; if (!m) continue;
   const rel = path.relative(SRC, f).split(path.sep).join('/');
+  if (skip(rel.replace(/^assets\//, ''))) continue;   // 게임이 안 부르는 그림은 빼요 (tools/release-skip.js, EDD2-19)
   const buf = fs.readFileSync(f);   // 그림은 날 바이트로 묶어요 (base64는 33% 커져 아티팩트 한 판 256MB를 넘음, 2026-12-08)
   const k = ownerOf(rel);
   (k ? packs[k] : common)[rel] = { buf, m };
@@ -75,6 +77,8 @@ html = html.replace(/<script src="([^"]+)"><\/script>/g, (m, src) => {
   return `<script>${fs.readFileSync(file, 'utf8').replace(/<\/script/gi, '<\\/script')}</script>`;
 });
 html = html.replace('<head>', '<head>' + shim + '<script>window.__AW_PREVIEW__=true;</script>');
+const NOTE = path.join(ROOT, 'teams', '3-개발', '미리보기-현황.html');   // 맨 위 "들어간 것 / 아직" 표 (미리보기에만)
+if (fs.existsSync(NOTE)) html = html.replace('</body>', fs.readFileSync(NOTE, 'utf8') + '</body>');
 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'a'), { recursive: true });
