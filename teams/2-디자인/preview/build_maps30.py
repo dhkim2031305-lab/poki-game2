@@ -11,7 +11,12 @@ hero = Image.open(os.path.join(H, '..', '..', '..', 'src', 'assets', 'dir', 'kor
 hero = hero.crop((0, 0, hero.height, hero.height)).resize((56, 56), Image.LANCZOS)
 
 
+V3 = {'korea': ('조선 궁궐 — 경복궁 근정전 앞마당', '근정전 2층 기와지붕·돌난간, 붉은 기둥 회랑, 박석')}
+
+
 def pick(k):
+    p3 = os.path.join(D, 'g2-maps-v3', k + '-2340.png')
+    if os.path.exists(p3): return p3, 'v3 유명 장소 시안'
     for sub, tag in (('g2-maps30/v2', '다시 그림'), ('out/dark', '바닥 어둡게'), ('g2-maps30', '1차')):
         p = os.path.join(D, sub, k + '.png')
         if os.path.exists(p): return p, tag
@@ -20,6 +25,7 @@ def pick(k):
 cards = []; done = 0
 for i, (k, place, desc) in enumerate(rows):
     p, tag = pick(k)
+    if k in V3 and 'v3' in tag: place, desc = V3[k]
     im = Image.open(p).convert('RGBA').resize((768, 432), Image.LANCZOS); im.alpha_composite(hero, (356, 168))
     b = io.BytesIO(); im.convert('RGB').save(b, 'WEBP', quality=74)
     cards.append(f'<figure><img src="data:image/webp;base64,{base64.b64encode(b.getvalue()).decode()}" alt="{names[i]} {place}" loading="lazy"><figcaption><b>{i+1}. {names[i]}</b> · {place} <em>{tag}</em><span>{desc}</span></figcaption></figure>')
