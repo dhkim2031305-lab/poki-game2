@@ -1,1 +1,1 @@
-이미지 생성 한도에 도달해 [result-shield1.md](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-cards9/result-shield1.md)에 `실패`라고만 기록했습니다.
+[card-shield1.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-cards9/card-shield1.png) 한 장을 저장했습니다. 참고 이미지의 화풍에 맞춰 금 테두리의 강철 방패, 중앙의 흰 반짝임, 오른쪽 위의 금색 `+`를 이미지 생성 도구로 그렸습니다. 생성본을 1024×1024로 조정하고 PNG의 배경 투명도를 확인했습니다.
