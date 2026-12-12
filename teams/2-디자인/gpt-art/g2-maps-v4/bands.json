@@ -62,7 +62,7 @@
    0.67
   ],
   "stairs": [],
-  "climb": false,
+  "climb": true,
   "shape": [
    [
     0.327,
