@@ -35,7 +35,8 @@
   const cameraBounds = { left: 0, right: 0, back: 0, front: 0 };
   const viewProjection = new T.Matrix4();
   let following = false;
-  const PITCH = 56;                 // 카메라가 내려다보는 각도(도) — 90이면 위에서 똑바로
+  const PITCH = 48;                 // 카메라가 내려다보는 각도(도) — 90이면 위에서 똑바로 · 56 → 48 (GDD 3-3 D, GPT 검토 [제안])
+  R.PITCH = PITCH;
   let renderer, scene, camera, gl, sun, impactLight;
   const camUp = new T.Vector3(), v1 = new T.Vector3(), v2 = new T.Vector3();
   let viewportW = W;
@@ -61,7 +62,7 @@
     // 저사양 기기(DPR 1 또는 메모리 2GB 이하)는 스킬 그림을 반 크기로 올려요 (출시 용량-기준 4c1fa4a)
     try { halfTex = (window.devicePixelRatio || 1) <= 1 || (navigator.deviceMemory && navigator.deviceMemory <= 2) || /[?&]halftex=1/.test(location.search); } catch {}
     scene = new T.Scene();
-    camera = new T.PerspectiveCamera(30, W / H, 20, 4000);
+    camera = new T.PerspectiveCamera(34, W / H, 20, 4000);   // 화각 30 → 34 (GDD 3-3 D)
     R.ok = true;
     return true;
   };
@@ -201,6 +202,34 @@
   // 진짜 3D 단 (사용자 2026-12-12 "입체로 만들어 주라고"): 맵 가운데 상징물 자리에 높이 있는 상자를 세워요.
   //   윗면 = 맵 그림의 그 자리(잘라 붙임 — 디자인 윗면 그림이 오면 바꿔요) · 옆면 = 돌벽 반복 · 그림자를 드리우고 받아요
   R.setPlatform = p => { R.wantPlat = p; if (room) placePlatform(); };
+  // 층 가장자리 색 띠 (사용자 2026-12-12 "층별로 다 구분 두라니까"): 윗면 둘레에 그 층 색 얇은 띠
+  function edgeStrip(pts, h, col) {
+    const wdt = Math.max(2, arenaW * .004), pos = [];
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length], dx = b.x - a.x, dz = b.y - a.y, l = Math.hypot(dx, dz) || 1, nx = -dz / l * wdt / 2, nz = dx / l * wdt / 2;
+      const q = [[a.x - nx, a.y - nz], [b.x - nx, b.y - nz], [b.x + nx, b.y + nz], [a.x + nx, a.y + nz]].map(([x, z]) => [x, h + .8, z]);
+      pos.push(...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]);
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: new T.Color(col), side: T.DoubleSide, transparent: true, opacity: .9 })); m.renderOrder = 40; return m;
+  }
+  // 경사 지붕 (GDD 3-3 E): 아래 네모 b(넓음, 높이 h0) → 위 네모 t(높이 h1). 옆면 4장(무리 0) + 윗면(무리 1)
+  function frustumGeo(b, t, h0, h1) {
+    const P = [], UV = [], idx = [], add = (x, y, z, u, v) => { P.push(x, y, z); UV.push(u, v); return P.length / 3 - 1; };
+    const bc = [[b.x0, b.y1], [b.x1, b.y1], [b.x1, b.y0], [b.x0, b.y0]], tc = [[t.x0, t.y1], [t.x1, t.y1], [t.x1, t.y0], [t.x0, t.y0]];
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) % 4, L = Math.hypot(bc[j][0] - bc[i][0], bc[j][1] - bc[i][1]), ur = Math.max(1, Math.round(L / ((h1 - h0) * 6)));
+      const a = add(bc[i][0], h0, bc[i][1], 0, 0), c = add(bc[j][0], h0, bc[j][1], ur, 0), d = add(tc[j][0], h1, tc[j][1], ur, 1), e = add(tc[i][0], h1, tc[i][1], 0, 1);
+      idx.push(a, c, d, a, d, e);
+    }
+    const s0 = idx.length;
+    const a = add(t.x0, h1, t.y1, 0, 0), c = add(t.x1, h1, t.y1, 1, 0), d = add(t.x1, h1, t.y0, 1, 1), e = add(t.x0, h1, t.y0, 0, 1);
+    idx.push(a, c, d, a, d, e);
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(UV, 2)); g.setIndex(idx);
+    g.addGroup(0, s0, 0); g.addGroup(s0, idx.length - s0, 1); g.computeVertexNormals(); return g;
+  }
+  R.platTops = [];
+  R.lightLevel = k => { R.platTops.forEach((mat, i) => { if (mat?.emissive) mat.emissive.setScalar(i === k ? .12 : 0); }); };   // 장수가 선 층 윗면 살짝 밝게
   function placePlatform() {
     if (R.platMesh) { room.remove(R.platMesh); R.platMesh.geometry.dispose(); R.platMesh = null; }
     const p = R.wantPlat; if (!p || !room) return;
@@ -231,10 +260,35 @@
     m.castShadow = true; m.receiveShadow = true;
     if (!R.low) for (const mat of [topMat, sideMat]) Object.assign(mat, { stencilWrite: true, stencilRef: 1, stencilZPass: T.ReplaceStencilOp });
     room.add(m);
+    sideMat.color.multiplyScalar(.62);   // 옆면은 어둡게 — 높이가 읽히게
+    R.platTops = [null, topMat];
+    if (p.edge) m.add(edgeStrip(p.shape || [{ x: p.x0, y: p.y0 }, { x: p.x1, y: p.y0 }, { x: p.x1, y: p.y1 }, { x: p.x0, y: p.y1 }], p.h, p.edge));
     for (const b of p.ups || []) {   // 2층부터(건물 몸채·한국 위 월대 등): 아래층 위에 한 단씩 — 건물 그림이 서는 층부터는 보이지 않는 높이만, 아니면 돌 상자
-      const hh = Math.max(1, b.h1 - b.h0), bg = new T.BoxGeometry(b.x1 - b.x0, hh, b.y1 - b.y0); bg.translate((b.x0 + b.x1) / 2, b.h0 + hh / 2, (b.y0 + b.y1) / 2);
-      const bm = new T.Mesh(bg, new T.MeshLambertMaterial({ color: 0xA89A88, transparent: !b.show, opacity: b.show ? 1 : 0, depthWrite: b.show }));
+      const hh = Math.max(1, b.h1 - b.h0), bw = b.x1 - b.x0, bd = b.y1 - b.y0, bg = new T.BoxGeometry(bw, hh, bd); bg.translate((b.x0 + b.x1) / 2, b.h0 + hh / 2, (b.y0 + b.y1) / 2);
+      const faceMat = (name, top) => {   // 층 상자 면 그림 (디자인 2026-12-12): 윗면 = 네모 한 장(crop이면 그 부분만) · 옆면 = 가로로 반복
+        const im = name && UI.img[name]; if (!im?.naturalWidth) return null;
+        const t = texOf(im, name).clone(); t.needsUpdate = true;
+        if (top) { const c = b.crop; if (c) { t.repeat.set(c[2] - c[0], c[3] - c[1]); t.offset.set(c[0], 1 - c[3]); } }
+        else { t.wrapS = T.RepeatWrapping; t.repeat.set(Math.max(1, Math.round(Math.max(bw, bd) / (hh * 4))), 1); }
+        return new T.MeshLambertMaterial({ map: t });
+      };
+      const plain = new T.MeshLambertMaterial({ color: 0xA89A88, transparent: !b.show, opacity: b.show ? 1 : 0, depthWrite: b.show });
+      const tm = faceMat(b.top, true), sm = faceMat(b.side, false);
+      if (sm) sm.color.setScalar(.62);
+      let bm;
+      if (b.base) { bg.dispose(); bm = new T.Mesh(frustumGeo(b.base, b, b.h0, b.h1), [sm || plain, tm || plain]); if (sm) { sm.side = T.DoubleSide; sm.color.setScalar(.9); if (sm.map) sm.map.repeat.set(1, 1); } }   // 경사 지붕 (UV가 변 길이만큼 이미 반복)
+      else bm = new T.Mesh(bg, tm || sm ? [sm || plain, sm || plain, tm || plain, plain, sm || plain, sm || plain] : plain);
+      const em = faceMat(b.eave, false);
+      if (em) {   // 처마 띠: 윗면 둘레에 바깥으로 조금 내민 얇은 띠 (지붕은 아래 가장자리, 상자는 위 가장자리)
+        const R0 = b.base || b, y = b.base ? b.h0 : b.h1, th = Math.max(4, (b.h1 - b.h0) * .45), o = Math.max(3, arenaW * .006);
+        em.color.setScalar(.85); if (em.map) em.map.repeat.set(Math.max(1, Math.round((R0.x1 - R0.x0) / (th * 3))), 1);
+        for (const [x0, z0, x1, z1] of [[R0.x0 - o, R0.y1, R0.x1 + o, R0.y1 + o], [R0.x0 - o, R0.y0 - o, R0.x1 + o, R0.y0], [R0.x0 - o, R0.y0, R0.x0, R0.y1], [R0.x1, R0.y0, R0.x1 + o, R0.y1]]) {
+          const eg = new T.BoxGeometry(x1 - x0, th, z1 - z0); eg.translate((x0 + x1) / 2, y - th / 2, (z0 + z1) / 2); m.add(new T.Mesh(eg, em));
+        }
+      }
       bm.castShadow = b.show; bm.receiveShadow = true; m.add(bm);
+      R.platTops.push(tm || (b.show ? plain : null));
+      if (b.edge && (b.show || tm)) m.add(edgeStrip([{ x: b.x0, y: b.y0 }, { x: b.x1, y: b.y0 }, { x: b.x1, y: b.y1 }, { x: b.x0, y: b.y1 }], b.h1, b.edge));
     }
   }
   function build() {
@@ -306,7 +360,7 @@
     for (let D = 400; D < 4000; D += 4) {
       for (let i = 0; i < 25; i++) { place(D); const e = ext(); zc -= (e.y0 + e.y1) / 2 * 60; }
       place(D); const e = ext();
-      if (e.y1 - e.y0 <= 1.97 && e.xm <= 1.02) { const z = window.DATA?.DUEL?.VIEW?.zoom || 1; if (z !== 1) place(D * z); break; }   // 줌아웃: 같은 가운데에서 카메라만 더 멀리 (GDD M-8)
+      if (e.y1 - e.y0 <= 1.97 && e.xm <= 1.02) { const z = window.DATA?.DUEL?.VIEW?.zoom || 1; if (z !== 1) place(D * z); R.camDir = dir.clone(); R.camDist = D * z; break; }   // 줌아웃: 같은 가운데에서 카메라만 더 멀리 (GDD M-8)
     }
     camUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
   }
@@ -354,7 +408,8 @@
   R.resetFollow = () => { following = false; };
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   // up = 높은 층에 선 장수의 높이를 바닥 거리로 바꾼 값 (2026-12-12): 그만큼 카메라가 뒤로 따라가요 (맵 끝 제한도 그만큼 풀어요)
-  R.follow = (x, y, dt, shakeX = 0, shakeY = 0, up = 0) => {
+  let zoomNow = 1;
+  R.follow = (x, y, dt, shakeX = 0, shakeY = 0, up = 0, zoom = 1) => {   // zoom > 1: 카메라가 보는 쪽으로 다가가요 (1대1 두 장수 가까우면·명중 순간)
     const tx = clamp(x - groundCenter.x, cameraBounds.left, cameraBounds.right);
     const ty = clamp(y - up - groundCenter.y, cameraBounds.back - up, cameraBounds.front);
     const weight = following ? 1 - Math.exp(-12 * dt) : 1;
@@ -364,6 +419,8 @@
     camera.position.copy(baseCamera);
     camera.position.x += clamp(follow.x + shakeX, cameraBounds.left, cameraBounds.right);
     camera.position.z += clamp(follow.y + shakeY, cameraBounds.back - up, cameraBounds.front);
+    zoomNow += ((zoom || 1) - zoomNow) * (following ? 1 - Math.exp(-6 * dt) : 1);
+    if (R.camDir && zoomNow !== 1) camera.position.addScaledVector(R.camDir, R.camDist * (1 - 1 / zoomNow));
     camera.updateMatrixWorld();
 
     const topNdc = v1.set(camera.position.x, WALL.h, 0).project(camera).y;
@@ -420,7 +477,7 @@
     if (m.geometry !== g) m.geometry = g;
     grp.visible = true;
     grp.position.set(x, (o.lift || 0) + (o.bob || 0), y);
-    grp.rotation.set(MODEL_TILT, 0, 0);   // 카메라 쪽으로 조금 눕혀 세워요 (위에서 내려다보면 키가 줄어 보여서 — 2D 판은 카메라를 똑바로 봐요)
+    grp.rotation.set(MODEL_TILT, 0, o.tilt || 0);   // tilt = 화면에서 옆으로 기울기 (맞는 동작)   // 카메라 쪽으로 조금 눕혀 세워요 (위에서 내려다보면 키가 줄어 보여서 — 2D 판은 카메라를 똑바로 봐요)
     m.rotation.set(o.lean || 0, o.yaw || 0, o.roll || 0);
     m.scale.setScalar(hgt);
     const a = o.alpha ?? 1; m.material.transparent = true; m.material.opacity = a;   // 늘 투명 판 순서로 그려 구조물·건물 그림(먼저 그림) 위에 보여요 (2026-12-12)
