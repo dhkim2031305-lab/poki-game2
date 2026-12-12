@@ -1,12 +1,12 @@
 diff --git a/src/data.js b/src/data.js
-index a3307bc..5072e3c 100644
+index a3307bc..7f605fc 100644
 --- a/src/data.js
 +++ b/src/data.js
 @@ -243,10 +243,11 @@
        team: [['pillar', .38, .62], ['pillar', .62, .38]],
        team3: [['pillar', .5, .2], ['pillar', .5, .8]],
      },
-+    HP_MUL: 2,   // 체력 배수 (사용자 2026-12-12 "장수 너무 빨리 죽어, 피통 좀 늘려봐", balance 1-7 [제안]): 1.5·3으로 바로 바꿔요 — 1위 260 · 30위 180
++    HP_MUL: 3,   // 체력 배수 (사용자 2026-12-12 "장수 너무 빨리 죽어, 피통 좀 늘려봐" → "일단 지금 장수들 체력 더 올려", balance 1-7): 1위 390 · 30위 270
      BASE: { hp: 100, melee: 30, ranged: 8, skill: 30, speed: 220 },   // 근거리 15 → 30 (사용자 2026-12-08 "근거리공격하기가 너무 어렵네 … 2배")
      POWER: { first: 1.3, second: 1.1, spread: .2 },
      SPEED: { first: 1.03, second: 1.02, spread: .04 },
