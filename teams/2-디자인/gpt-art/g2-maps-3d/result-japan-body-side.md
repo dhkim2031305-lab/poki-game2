@@ -1,0 +1,1 @@
+[japan-body-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/japan-body-side.png)를 1536×512 PNG로 저장했습니다. 내장 이미지 생성으로 히메지 성의 흰 회벽, 좁은 창, 아래로 갈수록 어두워지는 돌기단을 정면 벽 띠로 그렸습니다. 생성본의 위쪽 여백을 잘라낸 뒤 지정 크기로 맞췄습니다.

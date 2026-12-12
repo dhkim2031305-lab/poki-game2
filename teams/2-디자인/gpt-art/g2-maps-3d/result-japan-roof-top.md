@@ -1,0 +1,1 @@
+내장 이미지 생성 도구로 히메지성의 회색 기와지붕을 바로 위에서 내려다본 평면도 한 장을 그렸습니다. [japan-roof-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/japan-roof-top.png)로 저장했고, PNG 크기는 1536×1024입니다.
