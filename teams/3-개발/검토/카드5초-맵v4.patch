@@ -1,5 +1,5 @@
 diff --git a/src/data.js b/src/data.js
-index a3307bc..e90a666 100644
+index a3307bc..6bb0089 100644
 --- a/src/data.js
 +++ b/src/data.js
 @@ -310,17 +310,40 @@
@@ -37,7 +37,7 @@ index a3307bc..e90a666 100644
 -  DUEL.place = (u, v) => { const f = DUEL_FIELD.floor; return { x: f.x0 + (u - .07) / .86 * (f.x1 - f.x0), y: f.y0 + (v - .07) / .86 * (f.y1 - f.y0) }; };
 +  DUEL.place = (u, v, pad = 60) => {
 +    const f = DUEL_FIELD.floor, p = { x: f.x0 + (u - .07) / .86 * (f.x1 - f.x0), y: f.y0 + (v - .07) / .86 * (f.y1 - f.y0) }, L = DUEL.landmark;
-+    if (L && p.x > L.x0 - pad && p.x < L.x1 + pad && p.y > L.y0 - pad && p.y < L.y1 + pad) {   // 상징물과 겹치면 가장 가까운 바깥으로 (위·아래·양옆 중 남는 바닥이 있는 쪽)
++    if (L && !L.climb && p.x > L.x0 - pad && p.x < L.x1 + pad && p.y > L.y0 - pad && p.y < L.y1 + pad) {   // (올라갈 수 있는 단이면 단 위에 그대로 둬요) 못 올라가는 상징물과 겹치면 가장 가까운 바깥으로 (위·아래·양옆 중 남는 바닥이 있는 쪽)
 +      const opts = [[p.x, L.y0 - pad, f.y0 + 40 <= L.y0 - pad], [p.x, L.y1 + pad, L.y1 + pad <= f.y1 - 20], [L.x0 - pad, p.y, f.x0 + 30 <= L.x0 - pad], [L.x1 + pad, p.y, L.x1 + pad <= f.x1 - 30]]
 +        .filter(o => o[2]).sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.y) - Math.hypot(b[0] - p.x, b[1] - p.y));
 +      if (opts.length) { p.x = opts[0][0]; p.y = opts[0][1]; }
@@ -48,7 +48,7 @@ index a3307bc..e90a666 100644
    // 명목 GDP 2026 (십억 달러). 원본 번호와 스킬 연결을 유지한 채 순위만 다시 부여해요.
    const RANK_2026 = [['usa', 32642.4], ['germany', 5471.3], ['japan', 4342.0], ['france', 3554.2], ['italy', 2701.7], ['canada', 2490.3],
 diff --git a/src/game.js b/src/game.js
-index 8ecae97..5b8ff7f 100644
+index 8ecae97..1f72c76 100644
 --- a/src/game.js
 +++ b/src/game.js
 @@ -37,12 +37,13 @@
@@ -94,7 +94,17 @@ index 8ecae97..5b8ff7f 100644
      }
    }
  
-@@ -875,6 +876,7 @@
+@@ -817,7 +818,8 @@
+     G.items = G.items.filter(item => {
+       let nearest = null, best = Infinity;
+       for (const h of G.fighters) {
+-        if (h.hp <= 0 || h.clone || (h.ctrl === 'local' && G.itemPick)) continue;   // 분신은 화폐를 안 먹어요
++        if (h.hp <= 0 || h.clone || (h.ctrl === 'local' && G.itemPick)) continue;
++        if (DUEL.landmark?.climb && !!h.high !== (groundAt(item.x, item.y) > 0)) continue;   // 단 위 화폐는 단 위에서만, 아래 화폐는 아래에서만   // 분신은 화폐를 안 먹어요
+         const distance = Math.hypot(h.x - item.x, h.y - item.y);
+         if (distance <= h.r + ITEM_RADIUS && distance < best) {
+           nearest = h;
+@@ -875,6 +877,7 @@
      AUDIO.preload('battle');
      for (const type of DUEL.mapStructs[map.key] || DUEL.structureKinds) assets.add('struct/' + type);   // 이 맵 구조물만
      assets.add('map/' + map.key);
@@ -102,7 +112,19 @@ index 8ecae97..5b8ff7f 100644
      loadList([...assets], progress => { G.load = progress; }).then(() => {
        try { R3D.warm([...assets].filter(name => name.startsWith('skill/'))); } catch {}
        if (G.scene === 'loading') newMatch(roster, map);
-@@ -969,6 +971,7 @@
+@@ -887,6 +890,11 @@
+     return { x: left ? spawnX : FIELD.W - spawnX, y: count > 1 ? f.y0 + (f.y1 - f.y0) * (slot + 1) / (count + 1) : (f.y0 + f.y1) / 2 };
+   }
+   function newFighter(entry, spot, previous) {
++    const f = newFighterBase(entry, spot, previous);
++    if (DUEL.landmark?.climb && inLandmark(f.x, f.y)) { f.high = true; f.platLift = PLAT_H; }   // 단 위에서 시작하면 처음부터 위에
++    return f;
++  }
++  function newFighterBase(entry, spot, previous) {
+     const { country, team, ctrl } = entry, st = duelStats(country), left = team === 'A';
+     return {
+       country, st, team, ctrl, entry, ally: !!entry.ally, cmd: newCmd(),
+@@ -969,6 +977,7 @@
      }));
      roomRenderer.resetFollow();
      try { roomRenderer.setFloorMap?.('map/' + r.map.key); } catch {}
@@ -110,7 +132,7 @@ index 8ecae97..5b8ff7f 100644
      r.roundT = 0;
      r.coin = { spawn: DUEL.coins.first, ordinal: 0 };
      r.lastHurtT = 0; r.stall = 0; r.stallAt = null;
-@@ -1666,7 +1669,7 @@
+@@ -1666,7 +1675,7 @@
      }
      return bestA;
    }
@@ -119,7 +141,7 @@ index 8ecae97..5b8ff7f 100644
    const berserkOn = h => !!h && cardN(h, 'berserk') > 0 && h.hp > 0 && h.hp <= h.maxHp * ITEM_CARD.effects.berserk.hp;   // 광폭화 카드
    const atkSpd = () => (G.hero.boostT > 0 ? BAL.INVULN_ATK_SPEED : 1) / (G.run.itemMods?.cooldown ?? 1);   // 무적 중 공격 속도 2.5배
    function melee() {
-@@ -1810,7 +1813,7 @@
+@@ -1810,7 +1819,7 @@
      for (const a of targetsOf(G.hero)) {
        const dx = a.x - x, dy = a.y - y, d = Math.hypot(dx, dy);
        if (a.dead || d > meleeRange() + a.r ||
@@ -128,7 +150,7 @@ index 8ecae97..5b8ff7f 100644
        let da = Math.abs(Math.atan2(dy, dx) - ang0); if (da > Math.PI) da = Math.PI * 2 - da;
        if (d < a.r + 10 || da <= TEMP.MELEE_ARC / 2) hits.push({ a, d, nx: dx / (d || 1), ny: dy / (d || 1) });
      }
-@@ -1849,6 +1852,7 @@
+@@ -1849,6 +1858,7 @@
      const card = ITEM_CARD.effects.split;
      const angle = Math.atan2(shot.vy, shot.vx), speed = Math.hypot(shot.vx, shot.vy);
      shot.owner = h;
@@ -136,7 +158,7 @@ index 8ecae97..5b8ff7f 100644
      if (split) shot.dmg *= card.damage;
      for (let side = -split; side <= split; side++) {
        const a = angle + side * card.angle;
-@@ -7160,14 +7164,78 @@
+@@ -7160,14 +7170,79 @@
      }
    }
    const jumpLift = f => { if (!(f.jumpT > 0)) return 0; const k = 1 - f.jumpT / DUEL.jump.time; return 4 * k * (1 - k) * DUEL.jump.height + (f.jumpBase || 0) * (1 - k); };   // 포물선: 꼭대기에서 머물지 않고 바로 떨어져요
@@ -213,11 +235,12 @@ index 8ecae97..5b8ff7f 100644
 +  function nearestOnPoly(P, x, y) { let best = null, bd = Infinity; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[j], b = P[i], vx = b.x - a.x, vy = b.y - a.y, t = clamp(((x - a.x) * vx + (y - a.y) * vy) / (vx * vx + vy * vy || 1), 0, 1), px = a.x + vx * t, py = a.y + vy * t, d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = { x: px, y: py, d }; } } return best; }
 +  function segCross(ax, ay, bx, by, cx, cy, dx, dy) { const d = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx); if (!d) return false; const t = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / d, u = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / d; return t >= 0 && t <= 1 && u >= 0 && u <= 1; }
 +  const inLandmark = (x, y) => { const L = DUEL.landmark; if (!L) return false; if (L.shape) return inPoly(L.shape, x, y); return x > L.x0 && x < L.x1 && y > L.y0 && y < L.y1; };
++  const groundAt = (x, y) => DUEL.landmark?.climb && inLandmark(x, y) ? PLAT_H : 0;   // 그 자리 바닥 높이 (단 위 = PLAT_H) — 장애물·화폐를 단 위에도 놓아요
 +  const inBody = (x, y) => { const B = DUEL.landmark?.body; return !!B && x > B.x0 && x < B.x1 && y > B.y0 && y < B.y1; };
  
    function updateFighter(dt, frozen = false) {
      const h = G.hero;
-@@ -7189,8 +7257,13 @@
+@@ -7189,8 +7264,13 @@
      }
      if (frozen) return;
      h.dashCd = Math.max(0, h.dashCd - dt);
@@ -232,7 +255,7 @@ index 8ecae97..5b8ff7f 100644
      if (h.cloakT > 0) h.cloakT -= dt;
      if (h.revealT > 0) h.revealT -= dt;
      const slow = h.statuses.slow;
-@@ -7283,6 +7356,7 @@
+@@ -7283,6 +7363,7 @@
          if (s.seekMark) seekMarked(s, dt);   // 포르투갈2: 표식 붙은 상대 쪽으로 살짝 휘어요 (게임 1 SEEK)
          const step = s.lob != null ? Math.min(dt, s.life) : dt;
          const dx = s.vx * step, dy = s.vy * step;
@@ -240,12 +263,12 @@ index 8ecae97..5b8ff7f 100644
          if (!s.skill && !s.noHit && s.life > 0 && s.pierced) {
            const radius = s.hits ? s.radius ?? (s.kind === 'quake' ? QUAKE.radius : 8) : 6;
            const targets = targetsOf(owner)
-@@ -7613,6 +7687,28 @@
+@@ -7613,6 +7694,28 @@
        }
      }
  
-+    if (reacted && DUEL.landmark?.climb && !ai.high && player.high) {   // 상대가 단 위면: 가까운 가장자리로 가서 점프해 올라가요
-+      const L = DUEL.landmark, ex = clamp(target.x, L.x0 + 10, L.x1 - 10), ey = clamp(target.y, L.y0 + 10, L.y1 - 10);
++    if (reacted && DUEL.landmark?.climb && !ai.high && (player.high || landmarkOnLine(ai.x, ai.y, target.x, target.y))) {   // 상대가 단 위거나 단 너머면: 곧장 가다 가장자리에서 점프해 올라가요 (돌아가지 않아요)
++      const L = DUEL.landmark, ex = player.high ? clamp(target.x, L.x0 + 10, L.x1 - 10) : target.x, ey = player.high ? clamp(target.y, L.y0 + 10, L.y1 - 10) : target.y;
 +      const tx = clamp(ai.x, L.x0, L.x1), ty = clamp(ai.y, L.y0, L.y1), edgeD = Math.hypot(ai.x - tx, ai.y - ty);
 +      const vx = ex - ai.x, vy = ey - ai.y, l = Math.hypot(vx, vy) || 1;
 +      cmd.mx = vx / l; cmd.my = vy / l; cmd.melee = cmd.ranged = false;
@@ -269,7 +292,28 @@ index 8ecae97..5b8ff7f 100644
      if (reacted && !threat && !lowHp && currentDistance > 190) {
        let nearby = null, best = 230;
        for (const item of G.items) {
-@@ -8441,13 +8537,14 @@
+@@ -8380,8 +8483,9 @@
+     const tex = R3D.cellTex(name, flash ? 'white' : null, 4, s.stage) ??
+       placeholderStructure(s.kind, s.stage);
+     const alpha = s.dead ? s.collapse / .4 : 1;
+-    R3D.blob(s.x, s.y, 44, .65 * alpha);
+-    R3D.sprite(tex, s.x, s.y, STRUCTURE_HEIGHT, { alpha }, { depth: true });
++    const gz = groundAt(s.x, s.y);
++    R3D.blob(s.x, s.y, 44, .65 * alpha, false, gz);
++    R3D.sprite(tex, s.x, s.y, STRUCTURE_HEIGHT, { alpha }, { depth: true, lift: gz });
+     if (flash && !UI.img[name]?.naturalWidth) {
+       const canvas = tex.image, key = s.kind + '-white-' + s.stage;
+       let white = structureTextures.get(key);
+@@ -8392,7 +8496,7 @@
+         white = R3D.canvasTex(mask);
+         structureTextures.set(key, white);
+       }
+-      R3D.sprite(white, s.x, s.y, STRUCTURE_HEIGHT, { alpha }, { orderOffset: .01, shadow: false, depth: true });
++      R3D.sprite(white, s.x, s.y, STRUCTURE_HEIGHT, { alpha }, { orderOffset: .01, shadow: false, depth: true, lift: gz });
+     }
+   }
+ 
+@@ -8441,13 +8545,14 @@
      paintBox(groundCv, GB.k, GB.w / 2, GB.h / 2, h.x, h.y, () => heroGround(h));
      groundTex.needsUpdate = true;
      const ghostA = fighterAlpha(h), unseen = unseenBy(h);
@@ -286,7 +330,7 @@ index 8ecae97..5b8ff7f 100644
      if (turtle) withCleanLayer('korea-1', 'body', () => drawTurtleArt(turtle));
      withCleanLayer(h.heroSkill?.source?.id, 'auraBack', () => drawSkillAura(h, false, ride));
      if (mount) {
-@@ -8471,6 +8568,7 @@
+@@ -8471,6 +8576,7 @@
          ox: hitMotion.x + (recoil?.x || 0) * push,
          oy: bodyRide ? bodyRide.riderY - bodyRide.y : -(hop ?? heroWaveLift(h)) - fighterLift(h) - hitMotion.lift
        }, {
@@ -294,7 +338,18 @@ index 8ecae97..5b8ff7f 100644
            aspect: HERO_BOX.w / HERO_BOX.h, below: (HERO_BOX.h - HERO_BOX.t) * size,
            shadow: !hidden && !ride && !unseen && !(h.dead && G.scene !== 'ending'), orderOffset: ride ? .01 : 0,
            top: hidden,
-@@ -8516,6 +8614,7 @@
+@@ -8502,8 +8608,8 @@
+     drawCoinSpots();
+     for (const item of G.items) {
+       const texture = R3D.tex('item/' + item.cur);
+-      R3D.blob(item.x, item.y, ITEM_RADIUS, .42);
+-      R3D.sprite(texture, item.x, item.y, 25, {}, { lift: 4, depth: true });
++      R3D.blob(item.x, item.y, ITEM_RADIUS, .42, false, groundAt(item.x, item.y));
++      R3D.sprite(texture, item.x, item.y, 25, {}, { lift: 4 + groundAt(item.x, item.y), depth: true });
+     }
+     let slot = 0;
+     for (const f of G.fighters) withFighter(f, () => {
+@@ -8516,6 +8622,7 @@
        if (f.skillAfter) drawSkillAfter(f, f.x, f.y, fighterLift(f));
      });
      for (const f of G.fighters) if (f.sand && !f.covered && !f.dead) drawSand(f, f.x, f.y, 60 * heroScale(f), null);   // 이스라엘 모래 (게임 1 SAND)
@@ -302,7 +357,25 @@ index 8ecae97..5b8ff7f 100644
      drawMelee3();   // 장수별 3타 효과 (게임 1 HIT_FX)
      drawReactsGround();   // 원소 반응 표식 (게임 1)
      drawBigFxFloor(); drawBigWeather3D();   // 큰 급 스킬 바닥 균열·빛기둥·날씨 (게임 1 BIG_FX)
-@@ -9338,7 +9437,7 @@
+@@ -8628,14 +8735,14 @@
+       const lit = soon && soon.c.x === s.x && soon.c.y === s.y ? 1 - soon.left / DUEL.coins.warn : -1;
+       const size = lit < 0 ? 52 : 52 + 14 * lit;
+       const alpha = lit < 0 ? .26 : .7 + .3 * (.5 + .5 * Math.sin(G.t * 12));
+-      R3D.decal(zoneMark(COIN_SPOT_COL), s.x, s.y, size, size, { alpha, order: 90 });
+-      if (lit >= 0) R3D.decal(zoneMark(COIN_SPOT_COL), s.x, s.y, size * .62, size * .62, { alpha: alpha * .8, order: 90 });   // 곧 나올 자리: 안쪽 고리 하나 더
++      R3D.decal(zoneMark(COIN_SPOT_COL), s.x, s.y, size, size, { alpha, order: 90, lift: groundAt(s.x, s.y) });
++      if (lit >= 0) R3D.decal(zoneMark(COIN_SPOT_COL), s.x, s.y, size * .62, size * .62, { alpha: alpha * .8, order: 90, lift: groundAt(s.x, s.y) });   // 곧 나올 자리: 안쪽 고리 하나 더
+     }
+   }
+   // 3·2·1 숫자 (원 위) · 화면 밖이면 가장자리에 화살표 + 숫자
+   function drawCoinCountdown(zx, zy, k) {
+     const soon = coinSoon(); if (!soon) return;
+-    const fb = fieldBox, p = R3D.proj(soon.c.x, soon.c.y, 26), sx = zx + p.x * k, sy = zy + p.y * k, n = Math.ceil(soon.left);
++    const fb = fieldBox, p = R3D.proj(soon.c.x, soon.c.y, 26 + groundAt(soon.c.x, soon.c.y)), sx = zx + p.x * k, sy = zy + p.y * k, n = Math.ceil(soon.left);
+     const x0 = fb.x + 26, x1 = fb.x + fb.w * fb.s - 26, y0 = fb.y + 46, y1 = fb.y + viewH * fb.s - 26;
+     const off = sx < x0 || sx > x1 || sy < y0 || sy > y1;
+     const cx = clamp(sx, x0, x1), cy = clamp(sy, y0, y1), pop = 1 + .25 * (1 - (soon.left % 1 || 1));
+@@ -9338,7 +9445,7 @@
      const turtle = turtlePose(h);
      const ride = turtle?.riding ? turtle : h.skillBattery?.mount() || heroBodyRide(h);
      const p = R3D.proj(ride?.riderX ?? h.x, ride?.y ?? h.y);
