@@ -1,12 +1,12 @@
 {
-  "date": "2026-12-12T05:00:02.653Z",
+  "date": "2026-12-12T16:42:32.791Z",
   "site": "crazygames",
   "url": "/crazygames/",
   "views": [
     {
       "view": "P-phone-portrait",
       "size": "390x700",
-      "loadMs": 163,
+      "loadMs": 232,
       "consoleErrors": [],
       "failedRequests": [],
       "sdkNoise": 0,
@@ -16,7 +16,7 @@
     {
       "view": "L-phone-landscape",
       "size": "700x390",
-      "loadMs": 242,
+      "loadMs": 240,
       "consoleErrors": [],
       "failedRequests": [],
       "sdkNoise": 0,
@@ -26,7 +26,7 @@
     {
       "view": "L2-design-844",
       "size": "844x390",
-      "loadMs": 129,
+      "loadMs": 112,
       "consoleErrors": [],
       "failedRequests": [],
       "sdkNoise": 0,
@@ -36,7 +36,7 @@
     {
       "view": "D-pc",
       "size": "1280x720",
-      "loadMs": 108,
+      "loadMs": 111,
       "consoleErrors": [],
       "failedRequests": [],
       "sdkNoise": 0,
