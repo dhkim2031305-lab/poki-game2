@@ -1,0 +1,1 @@
+이미지 생성 도구로 [austria-ground.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/austria-ground.png) 한 장을 만들고 1536×864 PNG로 크기를 맞춰 저장했습니다. 쇤브룬 정원의 낮은 생울타리가 네 변을 둘러싸고, 중앙은 채도를 낮춘 고운 자갈 바닥으로 비워 두었습니다.

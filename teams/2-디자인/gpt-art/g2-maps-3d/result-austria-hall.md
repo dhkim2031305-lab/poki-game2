@@ -1,0 +1,1 @@
+[austria-hall.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/austria-hall.png)를 저장했습니다. 이미지 생성으로 쇤브룬 궁전의 노란 정면과 낮은 지붕, 얇은 석재 기단을 그린 1536×1024 투명 배경 PNG 한 장입니다.

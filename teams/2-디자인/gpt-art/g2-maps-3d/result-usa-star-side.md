@@ -1,0 +1,1 @@
+[usa-star-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/usa-star-side.png)를 저장했습니다. 첨부 이미지의 그림체와 석재 색감을 참고해 좌우로 이어지는 4단 화강암 계단을 정면에서 보이도록 생성했고, 표 규격인 **1536×512**로 축소했습니다.

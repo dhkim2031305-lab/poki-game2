@@ -1,0 +1,1 @@
+이미지 생성 도구로 밝은 갓돌 한 줄을 얹고 아래로 갈수록 어두워지는 화강암 월대 옆면을 그렸습니다. 생성본을 **1536×512**로 조정해 [korea-wd-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/korea-wd-side.png)에 저장했습니다.

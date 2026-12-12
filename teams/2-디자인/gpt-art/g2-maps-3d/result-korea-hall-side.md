@@ -1,0 +1,1 @@
+이미지 생성 도구로 근정전 몸채 옆면을 그린 뒤, 표에 지정된 **1536×512**로 축소해 [korea-hall-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/korea-hall-side.png)에 저장했습니다.
