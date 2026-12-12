@@ -1,0 +1,1 @@
+이미지 생성으로 만든 칠레 2층 암벽 측면 텍스처 한 장을 지시서 규격인 1536×512로 맞춰 저장했습니다. [chile-body-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/chile-body-side.png)

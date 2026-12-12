@@ -1,0 +1,1 @@
+[mexico-body-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/mexico-body-side.png) 한 장을 생성해 저장했습니다. 생성 이미지의 위아래 검은 여백을 잘라내고 지시서 규격인 1536×512로 맞췄습니다.

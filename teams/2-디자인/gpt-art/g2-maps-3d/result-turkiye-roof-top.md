@@ -1,0 +1,1 @@
+[turkiye-roof-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/turkiye-roof-top.png) 한 장을 이미지 생성으로 만들어 저장했습니다. 카파도키아 버섯바위의 황토빛 사암 꼭대기를 바로 위에서 본 1536×1024 PNG입니다.

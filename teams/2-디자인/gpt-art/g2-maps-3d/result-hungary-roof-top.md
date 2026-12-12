@@ -1,0 +1,1 @@
+헝가리 국회의사당 지붕을 수직으로 내려다본 2층 윗면 텍스처 한 장을 생성해 [hungary-roof-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/hungary-roof-top.png)에 저장했습니다. 1536×1024 PNG입니다.

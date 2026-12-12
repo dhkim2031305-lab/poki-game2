@@ -1,0 +1,1 @@
+토레스 델 파이네의 화강암 정상을 수직으로 내려다본 평면 텍스처 한 장을 이미지 생성 도구로 만들었습니다. [chile-roof-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/chile-roof-top.png)에 저장했고, 1536×1024 PNG임을 확인했습니다.

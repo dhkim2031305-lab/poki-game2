@@ -1,0 +1,1 @@
+[slovakia-roof-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/slovakia-roof-top.png) 한 장을 이미지 생성으로 만들어 저장했습니다. 1536×1024 PNG이며, 스피슈성의 밝은 석회암과 이끼를 참고해 걸을 수 있는 평평한 2층 윗면을 수직 탑뷰로 그렸습니다.

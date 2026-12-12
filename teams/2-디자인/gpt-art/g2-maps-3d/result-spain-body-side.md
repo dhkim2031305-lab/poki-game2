@@ -1,0 +1,1 @@
+이미지 생성 도구로 세비야 스페인 광장의 붉은 벽돌 아치, 석재 기둥, 청금색 타일을 담은 정면 벽면 띠 한 장을 만들었습니다. 생성본을 1536×512로 조정해 [spain-body-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/spain-body-side.png)에 저장했습니다.

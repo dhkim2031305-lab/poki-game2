@@ -1,0 +1,1 @@
+카파도키아 바위 몸체의 정면 벽 띠를 이미지 생성으로 만들고, 지시서 규격인 1536×512로 크기를 맞춰 [turkiye-body-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/turkiye-body-side.png) 한 장을 저장했습니다.

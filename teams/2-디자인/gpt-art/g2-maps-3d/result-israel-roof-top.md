@@ -1,0 +1,1 @@
+이미지 생성으로 카이사레아 극장의 모래빛 석회암과 반원형 석재 패턴을 살린 2층 평면도 한 장을 만들었습니다. [israel-roof-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/israel-roof-top.png)에 저장했으며, 1536×1024 PNG로 확인했습니다.

@@ -1,0 +1,1 @@
+[spain-roof-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/spain-roof-top.png) 한 장을 이미지 생성 도구로 만들어 저장했습니다. 세비야 회랑의 붉은 기와와 청금색 장식을 반영한 1536×1024 지붕 평면 텍스처입니다.

@@ -1,0 +1,1 @@
+벨렝 탑의 밝은 석회암과 아치형 창을 참고해 정면 벽면 띠 한 장을 이미지 생성 도구로 만들었습니다. 생성본을 1536×512로 축소해 [portugal-body-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/portugal-body-side.png)로 저장했습니다.

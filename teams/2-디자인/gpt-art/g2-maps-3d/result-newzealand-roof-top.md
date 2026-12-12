@@ -1,0 +1,1 @@
+imagegen으로 1536×1024 PNG 한 장을 생성해 [newzealand-roof-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/newzealand-roof-top.png)에 저장했습니다. 밀포드 사운드의 회색 암반과 이끼를 살리고, 좁은 청록색 물길 위로 넓은 돌판을 놓은 수직 평면도로 그렸습니다.

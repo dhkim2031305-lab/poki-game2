@@ -1,0 +1,1 @@
+[greece-roof-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/greece-roof-top.png) 한 장을 이미지 생성으로 만들어 저장했습니다. 1536×1024 PNG이며, 산토리니의 흰 회벽 평지붕과 석회암 테두리를 바로 위에서 내려다본 모습입니다.

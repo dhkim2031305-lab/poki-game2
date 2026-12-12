@@ -1,0 +1,1 @@
+이미지 생성 도구로 산토리니의 흰 회벽과 파란 문·덧창이 좌우로 이어지는 정면 벽 텍스처 한 장을 만들었습니다. 지시서 규격인 1536×512로 축소해 [greece-body-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/greece-body-side.png)에 저장했습니다.

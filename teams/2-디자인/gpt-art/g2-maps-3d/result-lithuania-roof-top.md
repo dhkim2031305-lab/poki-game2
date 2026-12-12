@@ -1,0 +1,1 @@
+내장 이미지 생성 도구로 1536×1024 PNG 한 장을 만들어 [lithuania-roof-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/lithuania-roof-top.png)에 저장했습니다. 트라카이 섬 성의 붉은 기와, 용마루, 둥근 탑 지붕을 수직으로 내려다본 평면으로 그렸습니다.

@@ -1,0 +1,1 @@
+내장 이미지 생성으로 트라카이 섬 성의 붉은 벽돌, 좁은 아치 창, 돌기단을 반영한 2층 옆면 벽 띠를 만들었습니다. 생성본을 1536×512로 맞춰 [lithuania-body-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/lithuania-body-side.png)에 저장했습니다.

@@ -1,0 +1,1 @@
+룩셈부르크 보크 포대의 2층 벽면 텍스처 한 장을 이미지 생성으로 만들고, 1536×512 크기로 맞춰 [luxembourg-body-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/luxembourg-body-side.png)에 저장했습니다.

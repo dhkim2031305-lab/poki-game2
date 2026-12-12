@@ -1,0 +1,1 @@
+[colombia-body-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/colombia-body-side.png) 한 장을 저장했습니다. 이미지 생성으로 카르타헤나의 정면 벽 띠를 그린 뒤, 위아래 여백을 잘라 1536×512 PNG로 맞췄습니다.

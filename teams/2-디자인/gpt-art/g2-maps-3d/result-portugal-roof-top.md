@@ -1,0 +1,1 @@
+벨렝 탑의 석회암 판석과 성벽 테두리를 반영한 2층 윗면을 이미지 생성으로 그려, 이 폴더에 [portugal-roof-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/portugal-roof-top.png) 한 장을 저장했습니다. 1536×1024 PNG입니다.

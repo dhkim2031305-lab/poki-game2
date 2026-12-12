@@ -1,0 +1,1 @@
+밀포드 사운드의 이끼 낀 절벽과 가는 폭포를 정면 벽 띠로 생성했습니다. 생성 원본을 지시서 규격인 1536×512로 축소해 [newzealand-body-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/newzealand-body-side.png)로 저장했습니다.

@@ -1,0 +1,1 @@
+체코 고딕 탑의 벽면 텍스처 한 장을 생성해, 지시서 규격인 1536×512로 맞춰 [czechia-body-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/czechia-body-side.png)에 저장했습니다.

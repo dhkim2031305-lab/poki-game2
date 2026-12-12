@@ -1,0 +1,1 @@
+카르타헤나의 붉은 테라코타 기와지붕 다섯 칸을 바로 위에서 내려다본 2층 텍스처를 생성했습니다. [colombia-roof-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/colombia-roof-top.png)로 저장했고, 1536×1024 PNG임을 확인했습니다.

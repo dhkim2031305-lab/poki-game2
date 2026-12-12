@@ -1,0 +1,1 @@
+카이사레아 극장의 모래빛 석재와 반복 아치를 반영한 벽면 텍스처 한 장을 이미지 생성으로 만들고, 1536×512로 조정해 [israel-body-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/israel-body-side.png)에 저장했습니다.

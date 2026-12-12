@@ -1,0 +1,1 @@
+[poland-body-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/poland-body-side.png) 한 장을 생성해 1536×512 PNG로 저장했습니다. 첨부 정면을 참고해 크라쿠프 직물회관의 아치와 벽돌 몸체를 좌우로 이어지는 정면 벽 띠로 그렸습니다.

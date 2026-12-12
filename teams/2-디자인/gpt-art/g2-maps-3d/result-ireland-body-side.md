@@ -1,0 +1,1 @@
+모허 절벽의 2층 측면 텍스처 한 장을 생성하고, 지시서 규격인 1536×512로 축소해 저장했습니다. [ireland-body-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/ireland-body-side.png)

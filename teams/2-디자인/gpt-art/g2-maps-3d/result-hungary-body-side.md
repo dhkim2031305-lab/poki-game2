@@ -1,0 +1,1 @@
+헝가리 국회의사당의 고딕 창과 석조 기둥이 좌우로 이어지는 벽면 이미지 한 장을 생성해 [hungary-body-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/hungary-body-side.png)에 저장했습니다. 생성본을 지시서 규격인 1536×512로 조정하고 PNG 파일을 확인했습니다.

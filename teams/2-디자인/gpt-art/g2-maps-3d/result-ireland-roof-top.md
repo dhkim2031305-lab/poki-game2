@@ -1,0 +1,1 @@
+이미지 생성 도구로 모허 절벽의 잔디와 석회암 정상부를 수직으로 내려다본 평면도 한 장을 만들었습니다. 네 변에 석회암 테두리를 두고, 1536×1024 PNG로 저장했습니다. [ireland-roof-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/ireland-roof-top.png)
