@@ -4,6 +4,7 @@
 //   그 파일이 든 묶음을 처음 한 번 받아 Blob URL로 바꿔 넣어요. 나라 그림은 그 나라를 고를 때만 받아요.
 const fs = require('fs');
 const path = require('path');
+const { webBuf } = require('./web-resize');
 
 const MIME = { '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.json': 'application/json', '.glb': 'model/gltf-binary' };
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
@@ -27,7 +28,7 @@ function packAssets(SRC) {
     const m = MIME[path.extname(f).toLowerCase()]; if (!m || path.basename(f).startsWith('.')) continue;
     const rel = path.relative(SRC, f).split(path.sep).join('/');
     if (skip(rel.replace(/^assets\//, ''))) { skipped++; continue; }   // 게임이 안 부르는 그림 (tools/release-skip.js, EDD2-19)
-    groups[ownerOf(rel) || 'common'].push({ rel, m, buf: fs.readFileSync(f) });
+    groups[ownerOf(rel) || 'common'].push({ rel, m, buf: webBuf(rel, fs.readFileSync(f)) });   // 2배 그림은 원래 크기로 (tools/web-resize.js)
   }
   const packs = [];   // { name, files: [{rel, m, buf}] }
   for (const [g, files] of Object.entries(groups)) {

@@ -5,6 +5,7 @@
 //       <img>.src·fetch('assets/...') 가 그 나라 파일을 처음 찾을 때 a/<나라>.json 을 받아 채운 뒤 넣어요.
 const fs = require('fs');
 const path = require('path');
+const { webBuf } = require('./web-resize');
 const { renderIndex, adapterPath, ROOT } = require('./platforms');
 const SRC = path.join(ROOT, 'src'), OUT = path.join(ROOT, 'dist', 'preview-split');
 const LIMIT_MB = 16;
@@ -35,7 +36,7 @@ for (const f0 of [...walk(path.join(SRC, 'assets')), ...extraNew.map(e => path.j
   const m = MIME[path.extname(f).toLowerCase()]; if (!m) continue;
   const rel = path.relative(SRC, f).split(path.sep).join('/');
   if (skip(rel.replace(/^assets\//, ''))) continue;   // 게임이 안 부르는 그림은 빼요 (tools/release-skip.js, EDD2-19)
-  const buf = fs.readFileSync(extraOf(f) || f);   // 그림은 날 바이트로 묶어요 (base64는 33% 커져 아티팩트 한 판 256MB를 넘음, 2026-12-08)
+  const buf = webBuf(rel, fs.readFileSync(extraOf(f) || f));   // 2배 그림은 원래 크기로 (tools/web-resize.js)   // 그림은 날 바이트로 묶어요 (base64는 33% 커져 아티팩트 한 판 256MB를 넘음, 2026-12-08)
   const k = ownerOf(rel);
   (k ? packs[k] : common)[rel] = { buf, m };
 }
