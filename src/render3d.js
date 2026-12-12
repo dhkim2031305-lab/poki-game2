@@ -198,6 +198,45 @@
     R.floorMesh.material = m;
     return true;
   };
+  // 진짜 3D 단 (사용자 2026-12-12 "입체로 만들어 주라고"): 맵 가운데 상징물 자리에 높이 있는 상자를 세워요.
+  //   윗면 = 맵 그림의 그 자리(잘라 붙임 — 디자인 윗면 그림이 오면 바꿔요) · 옆면 = 돌벽 반복 · 그림자를 드리우고 받아요
+  R.setPlatform = p => { R.wantPlat = p; if (room) placePlatform(); };
+  function placePlatform() {
+    if (R.platMesh) { room.remove(R.platMesh); R.platMesh.geometry.dispose(); R.platMesh = null; }
+    const p = R.wantPlat; if (!p || !room) return;
+    const w = p.x1 - p.x0, d = p.y1 - p.y0, g = new T.BoxGeometry(w, p.h, d);
+    g.translate((p.x0 + p.x1) / 2, p.h / 2, (p.y0 + p.y1) / 2);
+    const im = p.top && UI.img[p.top];
+    let topMat;
+    if (im?.naturalWidth) {   // 맵 그림에서 단 자리만 잘라 윗면에 (v는 그림 위쪽 = 1)
+      const t = texOf(im, p.top).clone(); t.needsUpdate = true;
+      if (p.topFull) { t.repeat.set(1, 1); t.offset.set(0, 0); }   // 디자인 윗면 그림(단 크기 한 장)
+      else { t.repeat.set(w / arenaW, d / arenaH); t.offset.set(p.x0 / arenaW, 1 - p.y1 / arenaH); }   // 임시: 맵 그림에서 단 자리 잘라 붙임
+      topMat = new T.MeshLambertMaterial({ map: t, color: 0xF2EEE8 });
+    } else topMat = new T.MeshLambertMaterial({ color: 0x9A9086 });
+    const sideImg = p.side && UI.img[p.side];
+    let sideMat;
+    if (sideImg?.naturalWidth) { const t = texOf(sideImg, p.side).clone(); t.wrapS = T.RepeatWrapping; t.needsUpdate = true; sideMat = new T.MeshLambertMaterial({ map: t }); sideMat.userData.rep = t; }   // 디자인 옆면 띠 (가로로 이어짐)
+    else sideMat = new T.MeshLambertMaterial({ color: 0xB8A994 });   // 임시: 밝은 돌색
+    let m;
+    if (p.shape) {   // 다각형 단 (미국 별 받침): 모양 그대로 밀어 올려요 — 윗면 UV = 맵 그림 좌표, 옆면 = 돌벽
+      const sh = new T.Shape(p.shape.map(q => new T.Vector2(q.x, -q.y)));
+      const eg = new T.ExtrudeGeometry(sh, { depth: p.h, bevelEnabled: false });
+      eg.rotateX(-Math.PI / 2);
+      g.dispose();
+      if (topMat.map) { if (p.topFull) { topMat.map.repeat.set(1 / w, 1 / d); topMat.map.offset.set(-p.x0 / w, 1 + p.y0 / d - 0); } else { topMat.map.repeat.set(1 / arenaW, 1 / arenaH); topMat.map.offset.set(0, 1); } }
+      if (sideMat.userData.rep) sideMat.userData.rep.repeat.set(1 / (p.h * 4), 1 / p.h);
+      m = R.platMesh = new T.Mesh(eg, [topMat, sideMat]);
+    } else { if (sideMat.userData.rep) sideMat.userData.rep.repeat.set(Math.max(w, d) / (p.h * 4), 1); m = R.platMesh = new T.Mesh(g, [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]); }
+    m.castShadow = true; m.receiveShadow = true;
+    if (!R.low) for (const mat of [topMat, sideMat]) Object.assign(mat, { stencilWrite: true, stencilRef: 1, stencilZPass: T.ReplaceStencilOp });
+    room.add(m);
+    for (const b of p.ups || []) {   // 2층부터(건물 몸채·한국 위 월대 등): 아래층 위에 한 단씩 — 건물 그림이 서는 층부터는 보이지 않는 높이만, 아니면 돌 상자
+      const hh = Math.max(1, b.h1 - b.h0), bg = new T.BoxGeometry(b.x1 - b.x0, hh, b.y1 - b.y0); bg.translate((b.x0 + b.x1) / 2, b.h0 + hh / 2, (b.y0 + b.y1) / 2);
+      const bm = new T.Mesh(bg, new T.MeshLambertMaterial({ color: 0xA89A88, transparent: !b.show, opacity: b.show ? 1 : 0, depthWrite: b.show }));
+      bm.castShadow = b.show; bm.receiveShadow = true; m.add(bm);
+    }
+  }
   function build() {
     const roomImg = UI.img.room; if (!roomImg || !roomImg.naturalWidth) return false;
     room = new T.Group(); scene.add(room);
@@ -233,8 +272,8 @@
     ];
 
     // 조명: 은은한 환경광 + 왼쪽 위 앞에서 오는 따뜻한 빛 (그림자는 오른쪽 뒤로)
-    room.add(new T.HemisphereLight(0xC9C2DC, 0x3A3346, .62));
-    sun = new T.DirectionalLight(0xFFE6C4, .62);
+    room.add(new T.HemisphereLight(0xC9C2DC, 0x3A3346, .55));   // 입체감: 해를 조금 세게, 환경광은 조금 약하게 → 그림자가 또렷 (2026-12-12)
+    sun = new T.DirectionalLight(0xFFE6C4, .74);
     sun.position.set(arenaW * .5 - 260, 520, arenaH * .5 + 180); sun.target.position.set(arenaW / 2, 0, arenaH / 2);
     room.add(sun); room.add(sun.target);
     sun.castShadow = !R.low;
@@ -252,6 +291,7 @@
     R.follow(arenaW / 2, arenaH / 2, 0);
     R.built = true;
     if (R.wantFloor) R.setFloorMap(R.wantFloor);
+    placePlatform();
     return true;
   }
 
@@ -303,7 +343,7 @@
       room.traverse(o => { o.geometry?.dispose?.(); if (o.isLight && o.shadow?.map) o.shadow.map.dispose(); });
       room = null;
     }
-    R.built = false; R.floorMesh = null; R.walls = [];   // 다음 R.begin()에서 새 크기로 다시 지어요
+    R.built = false; R.floorMesh = null; R.walls = []; R.platMesh = null;   // 다음 R.begin()에서 새 크기로 다시 지어요
   };
   R.setViewWidth = width => {
     if (viewportW === width) return;
@@ -313,16 +353,17 @@
 
   R.resetFollow = () => { following = false; };
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-  R.follow = (x, y, dt, shakeX = 0, shakeY = 0) => {
+  // up = 높은 층에 선 장수의 높이를 바닥 거리로 바꾼 값 (2026-12-12): 그만큼 카메라가 뒤로 따라가요 (맵 끝 제한도 그만큼 풀어요)
+  R.follow = (x, y, dt, shakeX = 0, shakeY = 0, up = 0) => {
     const tx = clamp(x - groundCenter.x, cameraBounds.left, cameraBounds.right);
-    const ty = clamp(y - groundCenter.y, cameraBounds.back, cameraBounds.front);
+    const ty = clamp(y - up - groundCenter.y, cameraBounds.back - up, cameraBounds.front);
     const weight = following ? 1 - Math.exp(-12 * dt) : 1;
     follow.x += (tx - follow.x) * weight;
     follow.y += (ty - follow.y) * weight;
     following = true;
     camera.position.copy(baseCamera);
     camera.position.x += clamp(follow.x + shakeX, cameraBounds.left, cameraBounds.right);
-    camera.position.z += clamp(follow.y + shakeY, cameraBounds.back, cameraBounds.front);
+    camera.position.z += clamp(follow.y + shakeY, cameraBounds.back - up, cameraBounds.front);
     camera.updateMatrixWorld();
 
     const topNdc = v1.set(camera.position.x, WALL.h, 0).project(camera).y;
@@ -345,7 +386,48 @@
   // ---------- 판(빌보드)·바닥 무늬 풀 ----------
   const geoUp = new T.PlaneGeometry(1, 1); geoUp.translate(0, .5, 0);     // 아래 가운데가 발
   const geoFlat = new T.PlaneGeometry(1, 1); geoFlat.rotateX(-Math.PI / 2);
-  const pool = { s: [], d: [], b: [] }, used = { s: 0, d: 0, b: 0 };
+  const pool = { s: [], d: [], b: [], m: [] }, used = { s: 0, d: 0, b: 0, m: 0 };
+  // 3D 장수 모델 (사용자 2026-12-12 "장수도 입체로", 디자인 TripoSR 시범): 작은 GLB 읽기 — 위치·꼭짓점 색·면 번호만 (뼈대·텍스처 없음, 위쪽 +z)
+  const models = {}, modelMat = new T.MeshLambertMaterial({ vertexColors: true, color: 0xffffff });
+  modelMat.color.setScalar(1.7);   // 꼭짓점 색이 조명에서 어둡게 나와서 밝게 (시범)
+  R.loadModel = (name, url) => {
+    if (models[name] !== undefined) return;
+    models[name] = null;
+    fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(ab => {
+      const dv = new DataView(ab), jl = dv.getUint32(12, true), j = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 20, jl))), bin = 20 + jl + 8;
+      const prim = j.meshes[0].primitives[0], acc = i => j.accessors[i], view = a => j.bufferViews[a.bufferView];
+      const slice = (a, Type, n) => { const off = bin + (view(a).byteOffset || 0) + (a.byteOffset || 0); return new Type(ab.slice(off, off + a.count * n * Type.BYTES_PER_ELEMENT)); };
+      const g = new T.BufferGeometry(), pa = acc(prim.attributes.POSITION);
+      g.setAttribute('position', new T.BufferAttribute(slice(pa, Float32Array, 3), 3));
+      const ca = prim.attributes.COLOR_0 != null && acc(prim.attributes.COLOR_0);
+      if (ca) { const n = ca.type === 'VEC4' ? 4 : 3, T8 = ca.componentType === 5121 ? Uint8Array : ca.componentType === 5123 ? Uint16Array : Float32Array; g.setAttribute('color', new T.BufferAttribute(slice(ca, T8, n), n, ca.componentType !== 5126)); }
+      if (prim.indices != null) { const ia = acc(prim.indices); g.setIndex(new T.BufferAttribute(slice(ia, ia.componentType === 5125 ? Uint32Array : Uint16Array, 1), 1)); }
+      g.computeBoundingBox(); const b0 = g.boundingBox;
+      if (b0.max.z - b0.min.z > (b0.max.y - b0.min.y) * 1.3) g.rotateX(-Math.PI / 2);   // 예전 시범(위쪽 +z): +z → +y, 정면 -y → +z(카메라 쪽) · glTF 표준(위쪽 +y, 정면 +z, 디자인 v2 고침 2026-12-12)은 그대로
+      g.computeBoundingBox(); const bb = g.boundingBox; g.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); g.scale(1 / (bb.max.y - bb.min.y), 1 / (bb.max.y - bb.min.y), 1 / (bb.max.y - bb.min.y));
+      g.computeVertexNormals();
+      models[name] = g;
+    }).catch(() => { models[name] = false; });
+  };
+  R.hasModel = name => !!models[name];
+  const MODEL_TILT = 0;   // 카메라 쪽 기울이기 (.42로 해 봤더니 시범 모델이 어두운 덩어리로 보여서 0)
+  // 모델을 발(x, y)에 세워요: hgt = 키, o = { yaw(보는 방향 라디안, 0 = 카메라 쪽), lean(앞으로 기울기), roll, bob, lift, alpha }
+  R.model = (name, x, y, hgt, o = {}) => {
+    const g = models[name]; if (!g || !R.built) return false;
+    let grp = pool.m[used.m++];
+    if (!grp) { grp = new T.Group(); const mm = new T.Mesh(g, modelMat.clone()); mm.castShadow = true; mm.rotation.order = 'YXZ'; grp.add(mm); grp.userData.m = mm; scene.add(grp); pool.m.push(grp); }
+    const m = grp.userData.m;
+    if (m.geometry !== g) m.geometry = g;
+    grp.visible = true;
+    grp.position.set(x, (o.lift || 0) + (o.bob || 0), y);
+    grp.rotation.set(MODEL_TILT, 0, 0);   // 카메라 쪽으로 조금 눕혀 세워요 (위에서 내려다보면 키가 줄어 보여서 — 2D 판은 카메라를 똑바로 봐요)
+    m.rotation.set(o.lean || 0, o.yaw || 0, o.roll || 0);
+    m.scale.setScalar(hgt);
+    const a = o.alpha ?? 1; m.material.transparent = true; m.material.opacity = a;   // 늘 투명 판 순서로 그려 구조물·건물 그림(먼저 그림) 위에 보여요 (2026-12-12)
+    m.material.emissive?.setScalar(o.flash || 0);
+    m.renderOrder = 100 + y;
+    return true;
+  };
   const alienSprites = [], additiveSkillSprites = [];
   const spriteCorner = new T.Vector3();
   function spriteBounds(m) {
@@ -416,8 +498,10 @@
       m.material.needsUpdate = true;
     }
     // 효과와 벽 뒤 캐릭터는 깊이를 검사하고, 캐릭터와 효과는 발 위치 순서로 겹쳐요.
-    m.material.depthTest = o.top ? false : (!!o.effect || !!o.depth || y < y0 + 4);   // top: 항상 맨 앞 (거북선 접촉 불꽃 — QA M20)
-    m.renderOrder = o.renderOrder ?? (100 + y + (o.orderOffset || 0));
+    // 장수·스킬 효과·탄·화폐는 언제나 구조물·건물 그림 위에 (사용자 신고 2026-12-12 "캐릭터 안 보여"·"스킬이 구조물에 가려져서", GDD 3-2):
+    //   구조물·건물(under)은 다른 모든 판보다 먼저 그리고, 효과는 단·건물 상자에 가려지지 않게 깊이 검사를 안 해요 (맨 위 벽 뒤만 검사)
+    m.material.depthTest = o.top ? false : (!!o.depth || y < y0 + 4);   // top: 항상 맨 앞 (거북선 접촉 불꽃 — QA M20)
+    m.renderOrder = o.under ? 49 + y * .0001 + (o.orderOffset || 0) * .01 : o.renderOrder ?? (100 + y + (o.orderOffset || 0));
     m.castShadow = o.shadow !== false;
     if (o.alien) alienSprites.push(m);
     if (o.behindAliens) additiveSkillSprites.push(m);
@@ -432,17 +516,18 @@
     s.material.clippingPlanes = o.effect ? floorPlanes : null;
     s.material.blending = o.add ? T.AdditiveBlending : T.NormalBlending;
     s.material.opacity = o.alpha != null ? o.alpha : 1;
-    s.material.color.set(o.color != null ? o.color : 0xffffff);   // 흰 그림을 원소 색으로 물들이기 (충격파 고리 EDDIE-58)
+    s.material.color.set(o.color != null ? o.color : 0xffffff);
+    s.material.depthTest = !o.top && !o.effect;   // 스킬 효과 바닥 그림은 단·건물 상자에 가려지지 않게 (2026-12-12) · top: 장수 그림보다 앞에 (맵 덮개 — 여신상 윗부분)   // 흰 그림을 원소 색으로 물들이기 (충격파 고리 EDDIE-58)
     s.rotation.y = -(o.angle || 0);
     s.material.side = o.flipX ? T.DoubleSide : T.FrontSide;   // 좌우 뒤집은 바닥 그림 (EDDIE-77 16방향 왼쪽) — 음수 크기면 뒷면이 보여요
     s.position.set(x, .6 + (o.lift || 0), y); s.scale.set(o.flipX ? -w : w, 1, d); s.renderOrder = o.order != null ? o.order : 50;
   };
   // 발밑 접촉 그림자 (해 그림자와 별개로 발이 바닥에 붙어 보이게)
   let blobTex = null;
-  R.blob = (x, y, r, a, effect = false) => {
+  R.blob = (x, y, r, a, effect = false, lift = 0) => {
     if (!R.built || R.low) return;
     if (!blobTex) blobTex = gradTex([[0, 'rgba(0,0,0,1)'], [.55, 'rgba(0,0,0,.5)'], [1, 'rgba(0,0,0,0)']]);
-    R.decal(blobTex, x, y, r * 2, r * 1.2, { alpha: a, order: 40, effect });
+    R.decal(blobTex, x, y, r * 2, r * 1.2, { alpha: a, order: 40, effect, lift });
   };
   R.impactLight = (x, y, intensity) => {
     if (!impactLight) {

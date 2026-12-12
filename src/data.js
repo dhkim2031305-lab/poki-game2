@@ -243,10 +243,11 @@
       team: [['pillar', .38, .62], ['pillar', .62, .38]],
       team3: [['pillar', .5, .2], ['pillar', .5, .8]],
     },
+    HP_MUL: 3,   // 체력 배수 (사용자 2026-12-12 "장수 너무 빨리 죽어, 피통 좀 늘려봐" → "일단 지금 장수들 체력 더 올려", balance 1-7): 1위 390 · 30위 270
     BASE: { hp: 100, melee: 30, ranged: 8, skill: 30, speed: 220 },   // 근거리 15 → 30 (사용자 2026-12-08 "근거리공격하기가 너무 어렵네 … 2배")
     POWER: { first: 1.3, second: 1.1, spread: .2 },
     SPEED: { first: 1.03, second: 1.02, spread: .04 },
-    dash: { distance: 150, time: .15, cooldown: .3, tapTime: .25 },   // 쿨 0.8 → 0.3초 (사용자 2026-12-09)
+    dash: { distance: 150, time: .15, cooldown: .3, tapTime: .25, jump: 250, jumpGrace: .15 },   // jump = 대시 점프 거리 (사용자 2026-12-12 "대시하면서 점프하면 더 먼 거리로", 기획 [제안] 250) · jumpGrace = 대시 끝난 뒤에도 이만큼은 대시 점프   // 쿨 0.8 → 0.3초 (사용자 2026-12-09)
     skillUses: 5, invulnUses: 2, wins: 3,
     reaction: .15, aiSkillGap: 5, skillReach: 300,
     idleTime: 10, hiddenTime: 5, bannerTime: 2.5, koTime: .85,
@@ -257,7 +258,8 @@
     rangedFromCard: true,   // 원거리 공격은 '원거리' 카드를 고른 뒤부터 그 라운드 동안만 (사용자 2026-12-09 "원거리 공격은 카드에서 나오게 하자 그전까진 못쓰게 막아")
     // 점프 (사용자 2026-12-09, GDD 3-1): PC Space · 폰 조이스틱 두 번 톡톡 · "떠있는거 없어 뛰었으면 바로 떨어져야됨" · 점프 중 공격 가능
     //   낮은 장애물(상자·통)은 넘고 높은 구조물은 못 넘어요. 시간 0.35초는 기획 [제안], 쿨·톡톡 간격은 사용자 확인 중 [제안]
-    coins: { first: 5, every: 10, max: 2, warn: 3 },   // 화폐: 5초에 첫 개, 그 뒤 10초마다 · 바닥에 최대 2개 · 3초 전 예고 (GDD 2-11, 사용자 2026-12-09)
+    coins: { first: 5, every: 10, max: 2, warn: 3 },
+    hiddenCoins: 3,   // 장애물을 부수면 화폐: 라운드마다 무작위 3개 (GDD 2-13)   // 화폐: 5초에 첫 개, 그 뒤 10초마다 · 바닥에 최대 2개 · 3초 전 예고 (GDD 2-11, 사용자 2026-12-09)
     jump: { time: .35, height: 40, cooldown: 0, tapTime: .35, tapMove: 12, low: ['crate', 'barrel', 'rock'] },
     stallCoin: { quiet: 12, warn: 2, perRound: 2 },   // 교착 화폐: 12초 동안 아무도 안 다치면 2초 예고 뒤 가운데에 (라운드당 2개까지)
     // 고유 스킬 피해 = 스킬 한 번 쓸 때 상대 한 명에게 총합 30 × 순위 배율 (balance.md 1-4, 사용자 2026-12-06 "추천대로")
@@ -310,17 +312,44 @@
     return [...tallSpots.map(([u, v]) => [tall, u, v]), ...spots.map(([u, v], i) => [low[Math.floor(i / 2) % 2], u, v])];   // 점대칭 짝(이웃 둘)은 같은 모양
   };
   // 맵 v3(나라별 유명 장소, 디자인 시안 2026-12-11): 위쪽 상징 건물·아래·양옆 벽 띠 비율 [위, 아래, 왼쪽, 오른쪽] (디자인 g2-maps-v3/bands.json)
-  //   새 맵 그림이 들어간 판(미리보기 시안은 window.__AW_MAPV3__)에서만 써요. 예전 맵은 모두 0.07
+  //   (v3은 사용자 결정으로 v4로 바뀜 — 표만 남겨요)
   DUEL.mapBandsV3 = { korea: [0.39, 0.11, 0.06, 0.06], usa: [0.42, 0.12, 0.08, 0.07], japan: [0.39, 0.17, 0.07, 0.07], france: [0.4, 0.1, 0.07, 0.07], italy: [0.44, 0.12, 0.09, 0.08], germany: [0.47, 0.09, 0.04, 0.04], netherlands: [0.38, 0.13, 0.07, 0.07], denmark: [0.3, 0.12, 0.07, 0.07], switzerland: [0.37, 0.11, 0.05, 0.04], austria: [0.36, 0.09, 0.05, 0.05], australia: [0.41, 0.13, 0.06, 0.06], sweden: [0.42, 0.08, 0.04, 0.04], canada: [0.35, 0.1, 0.07, 0.07], finland: [0.28, 0.11, 0.04, 0.04], spain: [0.33, 0.12, 0.06, 0.06], czechia: [0.35, 0.09, 0.07, 0.06], israel: [0.31, 0.09, 0.08, 0.09], lithuania: [0.42, 0.16, 0.08, 0.08], newzealand: [0.32, 0.13, 0.08, 0.08], portugal: [0.35, 0.11, 0.05, 0.05], poland: [0.42, 0.11, 0.07, 0.07], hungary: [0.41, 0.14, 0.07, 0.07], slovakia: [0.3, 0.1, 0.05, 0.06], greece: [0.33, 0.1, 0.07, 0.06], turkiye: [0.32, 0.09, 0.05, 0.05], chile: [0.36, 0.12, 0.08, 0.07], mexico: [0.33, 0.1, 0.05, 0.05], colombia: [0.36, 0.13, 0.07, 0.06], luxembourg: [0.4, 0.11, 0.06, 0.06], ireland: [0.32, 0.09, 0.04, 0.04] };
-  DUEL.mapV3 = () => { try { return window.__AW_MAPV3__ === true; } catch { return false; } };
+  // 맵 v4 (사용자 2026-12-12 "맵 안에 집어 넣으면 어때?" → "제안대로"): 테두리는 얇게, 상징물은 맵 가운데 낮고 넓게.
+  //   가운데 상징물 [x0, y0, x1, y1](맵 비율)은 몸·탄을 막아요 (입체 맵에서는 높은 단). 디자인 g2-maps-v4/bands.json
+  DUEL.mapBandsV4 = { korea: [0.14, 0.08, 0.06, 0.06], usa: [0.07, 0.07, 0.045, 0.045] };
+  DUEL.highRange = [1, 1.2, 1.4];   // 높은 단 위에서 쏘면 사거리 1층 +20% · 2층 +40% (기획 GDD 3-2)
+  //   center = 상징물 전체 · body = 못 올라가는 건물 몸채 · stairs = 계단 자리 · climb = 올라갈 수 있는 단인지 (평면 맵 15곳은 false = 전체를 막아요)
+  //   shape = 막는 모양 다각형(있으면 네모 대신, 시계 방향) · cover = 장수보다 앞에 그리는 덮개 그림(맵과 같은 크기)
+  DUEL.mapCenterV4 = { korea: { center: [0.18, 0.14, 0.82, 0.9], body: [0.23, 0.18, 0.77, 0.80], stairs: [], climb: true, levels: [[0.21, 0.16, 0.79, 0.84, 1.0], [0.23, 0.18, 0.77, 0.80, 1.6], [0.30, 0.24, 0.70, 0.62, 2.3]], artLevel: 3, roof: [[0.45, 0.58], [0.86, 0.97]] }, usa: { center: [0.18, 0.14, 0.82, 0.9], body: [0.385, 0.40, 0.615, 0.80],   /* 여신상 받침 그림 폭에 맞춤 (그림이 세로로 길어 맵 높이 80%로 줄인 크기, 2026-12-12) */ stairs: [], climb: true, shape: [[0.288, 0.212], [0.404, 0.246], [0.5, 0.14], [0.595, 0.242], [0.718, 0.212], [0.685, 0.344], [0.82, 0.45], [0.725, 0.556], [0.75, 0.757], [0.627, 0.685], [0.502, 0.9], [0.382, 0.68], [0.258, 0.76], [0.284, 0.561], [0.18, 0.455], [0.317, 0.344]] } };   // 한국 근정전 크게 (사용자 2026-12-12 "너무 작아", 디자인 bands-v4 body)
+  //   v4 그림이 들어간 맵(한국·미국, 디자인 src/assets/map/bands-v4.json과 같은 값)은 기본으로 켜요 (사용자 2026-12-12 "직접 플레이할 수 있게 적용해 줘").
+  //   표에 없는 맵은 예전 띠 0.07 · 가운데 상징물 없음. 시험용으로 window.__AW_MAPVER__ = 'v3'를 주면 v3 표를 써요
+  // 3단 기본 (바닥 · 받침 = 1층 · 가운데 건물 = 2층): 디자인 3D 맵 재료가 아직 없는 나라에 써요 (한국·미국 bands-v4와 같은 크기)
+  DUEL.map3Default = { center: [0.18, 0.14, 0.82, 0.90], body: [0.23, 0.18, 0.77, 0.80], stairs: [], climb: true };   // 가운데 건물 크게 (사용자 2026-12-12 "29곳 가운데 건물도 같은 비율로", 디자인 bands-v4)
+  DUEL.mapVer = () => { try { if (/[?&]flat=1/.test(location.search)) return null; return window.__AW_MAPVER__ || 'v4'; } catch { return 'v4'; } };   // ?flat=1: 평평한 맵 (시험용 — 3단 없음)
   function setDuelArena(size, mapKey) {
     const [w, h] = DUEL.arenas[size] || DUEL.arenas[1];
-    const b = (DUEL.mapV3() && DUEL.mapBandsV3[mapKey]) || [.07, .07, .07, .07];
+    const ver = DUEL.mapVer(), b = (ver === 'v4' ? DUEL.mapBandsV4[mapKey] : ver === 'v3' ? DUEL.mapBandsV3[mapKey] : null) || [.07, .07, .07, .07];
+    const m = ver === 'v4' ? DUEL.mapCenterV4[mapKey] || DUEL.map3Default : null, c = m?.center;   // 모든 맵 3단 (사용자 2026-12-12 "게임 맵은 항상 3단으로") — 맵 재료가 없는 나라는 기본 크기
     Object.assign(DUEL_FIELD, { W: w, H: h });
     Object.assign(DUEL_FIELD.floor, { x0: Math.round(w * b[2]), y0: Math.round(h * b[0]), x1: w - Math.round(w * b[3]), y1: h - Math.round(h * b[1]) });
+    const box = r => ({ x0: w * r[0], y0: h * r[1], x1: w * r[2], y1: h * r[3] });
+    // 사용자 2026-12-12 "구조물 전체에 올라갈 수 있어야": 모든 상징물은 어느 가장자리로든 걸어 올라가요 (건물 몸채만 못 들어가요)
+    //   사용자 2026-12-12 "지붕에 올라가게 해주세요" → 건물 몸채(근정전·여신상 대좌) = 2층: 단 위에서 한 번 더 점프하면 올라가요
+    //   층 (사용자 2026-12-12 "한국은 층이 5개"): up = 2층부터 [맵 비율 네모 + hh(장수 키 배수 높이)] · 1층(받침) 높이 = 장수 키 0.5 · 없으면 2층 = 건물 몸채(장수 키 1.0)
+    const up = m?.levels ? m.levels.map(r => ({ ...box(r), hh: r[4] })) : m?.body ? [{ ...box(m.body), hh: 1 }] : [];
+    DUEL.landmark = c ? { ...box(c), climb: true, body: up[0] || null, up, artLevel: m.artLevel || 2, roof: m.roof || null, stairs: m.stairs.map(box),
+      shape: m.shape ? m.shape.map(([u, v]) => ({ x: w * u, y: h * v })) : null, cover: m.cover || null } : null;   // 가운데 상징물 (전장 좌표)
   }
   // 예전 맵(띠 0.07) 기준 비율 자리 → 지금 바닥 안 같은 비율 자리 (장애물·화폐 자리 6곳이 남은 바닥 안에 점대칭 그대로)
-  DUEL.place = (u, v) => { const f = DUEL_FIELD.floor; return { x: f.x0 + (u - .07) / .86 * (f.x1 - f.x0), y: f.y0 + (v - .07) / .86 * (f.y1 - f.y0) }; };
+  DUEL.place = (u, v, pad = 60) => {
+    const f = DUEL_FIELD.floor, p = { x: f.x0 + (u - .07) / .86 * (f.x1 - f.x0), y: f.y0 + (v - .07) / .86 * (f.y1 - f.y0) }, L = DUEL.landmark;
+    if (L && !L.climb && p.x > L.x0 - pad && p.x < L.x1 + pad && p.y > L.y0 - pad && p.y < L.y1 + pad) {   // (올라갈 수 있는 단이면 단 위에 그대로 둬요) 못 올라가는 상징물과 겹치면 가장 가까운 바깥으로 (위·아래·양옆 중 남는 바닥이 있는 쪽)
+      const opts = [[p.x, L.y0 - pad, f.y0 + 40 <= L.y0 - pad], [p.x, L.y1 + pad, L.y1 + pad <= f.y1 - 20], [L.x0 - pad, p.y, f.x0 + 30 <= L.x0 - pad], [L.x1 + pad, p.y, L.x1 + pad <= f.x1 - 30]]
+        .filter(o => o[2]).sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.y) - Math.hypot(b[0] - p.x, b[1] - p.y));
+      if (opts.length) { p.x = opts[0][0]; p.y = opts[0][1]; }
+    }
+    return p;
+  };
 
   // 명목 GDP 2026 (십억 달러). 원본 번호와 스킬 연결을 유지한 채 순위만 다시 부여해요.
   const RANK_2026 = [['usa', 32642.4], ['germany', 5471.3], ['japan', 4342.0], ['france', 3554.2], ['italy', 2701.7], ['canada', 2490.3],
