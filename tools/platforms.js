@@ -33,7 +33,7 @@ function imagePaths(dir, prefix = '') {
     if (entry.name.startsWith('.')) return [];
     const name = prefix + entry.name;
     if (entry.isDirectory()) return imagePaths(path.join(dir, entry.name), name + '/');
-    return entry.isFile() && /\.(webp|svg)$/.test(name) ? [name] : [];
+    return entry.isFile() && /\.(webp|svg|glb)$/.test(name) ? [name] : [];   // glb = 3D 장수 모델 (있는 나라만 불러와요)
   });
 }
 

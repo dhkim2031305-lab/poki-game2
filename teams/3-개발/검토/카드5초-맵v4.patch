@@ -1,5 +1,5 @@
 diff --git a/src/data.js b/src/data.js
-index a3307bc..1a8d884 100644
+index a3307bc..7ec4a8d 100644
 --- a/src/data.js
 +++ b/src/data.js
 @@ -257,7 +257,8 @@
@@ -12,7 +12,7 @@ index a3307bc..1a8d884 100644
      jump: { time: .35, height: 40, cooldown: 0, tapTime: .35, tapMove: 12, low: ['crate', 'barrel', 'rock'] },
      stallCoin: { quiet: 12, warn: 2, perRound: 2 },   // 교착 화폐: 12초 동안 아무도 안 다치면 2초 예고 뒤 가운데에 (라운드당 2개까지)
      // 고유 스킬 피해 = 스킬 한 번 쓸 때 상대 한 명에게 총합 30 × 순위 배율 (balance.md 1-4, 사용자 2026-12-06 "추천대로")
-@@ -310,17 +311,40 @@
+@@ -310,17 +311,42 @@
      return [...tallSpots.map(([u, v]) => [tall, u, v]), ...spots.map(([u, v], i) => [low[Math.floor(i / 2) % 2], u, v])];   // 점대칭 짝(이웃 둘)은 같은 모양
    };
    // 맵 v3(나라별 유명 장소, 디자인 시안 2026-12-11): 위쪽 상징 건물·아래·양옆 벽 띠 비율 [위, 아래, 왼쪽, 오른쪽] (디자인 g2-maps-v3/bands.json)
@@ -29,12 +29,14 @@ index a3307bc..1a8d884 100644
 +  DUEL.mapCenterV4 = { korea: { center: [0.18, 0.14, 0.82, 0.9], body: [0.4, 0.36, 0.6, 0.62], stairs: [], climb: true }, usa: { center: [0.18, 0.14, 0.82, 0.9], body: [0.45, 0.4, 0.55, 0.62], stairs: [], climb: true, shape: [[0.288, 0.212], [0.404, 0.246], [0.5, 0.14], [0.595, 0.242], [0.718, 0.212], [0.685, 0.344], [0.82, 0.45], [0.725, 0.556], [0.75, 0.757], [0.627, 0.685], [0.502, 0.9], [0.382, 0.68], [0.258, 0.76], [0.284, 0.561], [0.18, 0.455], [0.317, 0.344]] } };
 +  //   v4 그림이 들어간 맵(한국·미국, 디자인 src/assets/map/bands-v4.json과 같은 값)은 기본으로 켜요 (사용자 2026-12-12 "직접 플레이할 수 있게 적용해 줘").
 +  //   표에 없는 맵은 예전 띠 0.07 · 가운데 상징물 없음. 시험용으로 window.__AW_MAPVER__ = 'v3'를 주면 v3 표를 써요
++  // 3단 기본 (바닥 · 받침 = 1층 · 가운데 건물 = 2층): 디자인 3D 맵 재료가 아직 없는 나라에 써요 (한국·미국 bands-v4와 같은 크기)
++  DUEL.map3Default = { center: [0.18, 0.14, 0.82, 0.90], body: [0.40, 0.36, 0.60, 0.62], stairs: [], climb: true };
 +  DUEL.mapVer = () => { try { return window.__AW_MAPVER__ || 'v4'; } catch { return 'v4'; } };
    function setDuelArena(size, mapKey) {
      const [w, h] = DUEL.arenas[size] || DUEL.arenas[1];
 -    const b = (DUEL.mapV3() && DUEL.mapBandsV3[mapKey]) || [.07, .07, .07, .07];
 +    const ver = DUEL.mapVer(), b = (ver === 'v4' ? DUEL.mapBandsV4[mapKey] : ver === 'v3' ? DUEL.mapBandsV3[mapKey] : null) || [.07, .07, .07, .07];
-+    const m = ver === 'v4' ? DUEL.mapCenterV4[mapKey] : null, c = m?.center;
++    const m = ver === 'v4' ? DUEL.mapCenterV4[mapKey] || DUEL.map3Default : null, c = m?.center;   // 모든 맵 3단 (사용자 2026-12-12 "게임 맵은 항상 3단으로") — 맵 재료가 없는 나라는 기본 크기
      Object.assign(DUEL_FIELD, { W: w, H: h });
      Object.assign(DUEL_FIELD.floor, { x0: Math.round(w * b[2]), y0: Math.round(h * b[0]), x1: w - Math.round(w * b[3]), y1: h - Math.round(h * b[1]) });
 +    const box = r => ({ x0: w * r[0], y0: h * r[1], x1: w * r[2], y1: h * r[3] });
@@ -58,7 +60,7 @@ index a3307bc..1a8d884 100644
    // 명목 GDP 2026 (십억 달러). 원본 번호와 스킬 연결을 유지한 채 순위만 다시 부여해요.
    const RANK_2026 = [['usa', 32642.4], ['germany', 5471.3], ['japan', 4342.0], ['france', 3554.2], ['italy', 2701.7], ['canada', 2490.3],
 diff --git a/src/game.js b/src/game.js
-index 8ecae97..b64bff5 100644
+index 8ecae97..7a2923b 100644
 --- a/src/game.js
 +++ b/src/game.js
 @@ -37,12 +37,16 @@
@@ -132,7 +134,7 @@ index 8ecae97..b64bff5 100644
      assets.add('map/' + map.key);
 +    const cover = DUEL.mapCenterV4[map.key]?.cover; if (cover) assets.add(cover);   // 맵 덮개 그림
 +    for (const part of MAP3D_PARTS) assets.add('map3d/' + map.key + '-' + part);
-+    for (const c of new Set(roster.map(e => e.country))) roomRenderer.loadModel?.(c.key, 'assets/model/' + c.key + '.glb');   // 3D 장수 모델 (없으면 그림 그대로)   // 3D 맵 재료 (디자인 src/assets/map3d — 없으면 걸러져요)
++    for (const c of new Set(roster.map(e => e.country))) if (!window.ASSET_PATHS || window.ASSET_PATHS.has('model/' + c.key + '.glb')) roomRenderer.loadModel?.(c.key, 'assets/model/' + c.key + '.glb');   // 3D 장수 모델 (파일 목록에 있는 나라만 — 없는 파일 404 안 나게)   // 3D 맵 재료 (디자인 src/assets/map3d — 없으면 걸러져요)
      loadList([...assets], progress => { G.load = progress; }).then(() => {
        try { R3D.warm([...assets].filter(name => name.startsWith('skill/'))); } catch {}
        if (G.scene === 'loading') newMatch(roster, map);
@@ -208,7 +210,7 @@ index 8ecae97..b64bff5 100644
        structureParticles(s, color, 14, .4, 0, Math.PI);
        AUDIO.play('impact');
      } else AUDIO.play('hit');
-@@ -7160,14 +7184,92 @@
+@@ -7160,14 +7184,93 @@
      }
    }
    const jumpLift = f => { if (!(f.jumpT > 0)) return 0; const k = 1 - f.jumpT / DUEL.jump.time; return 4 * k * (1 - k) * DUEL.jump.height + (f.jumpBase || 0) * (1 - k); };   // 포물선: 꼭대기에서 머물지 않고 바로 떨어져요
@@ -230,6 +232,7 @@ index 8ecae97..b64bff5 100644
 +    // 맵 v4 가운데 상징물 = 높은 단 (사용자 2026-12-12 "제안대로"): 네 방향 가운데 계단으로 걸어 오르거나 점프로 올라요.
 +    //   위에서는 어디로든 걸어 내려가요. 아래에서 계단 말고 다른 곳으로 들어가려 하면 가장 가까운 가장자리로 밀어내요
 +    const L = DUEL.landmark;
++    if (h.r == null) return;   // 조준점 같은 점(몸 반지름 없음)은 바닥 안쪽으로만 — 단 밀어내기에서 NaN이 생기던 것 (AI 스킬 조준, 2026-12-12)
 +    if (!L) { h.high = false; return; }
 +    const inside = inLandmark(h.x, h.y);
 +    if (L.climb) {   // 진짜 3D 단 (사용자 2026-12-12 "점프해서 올라갈 수 있게"): 점프로 올라가요(계단이 있으면 걸어서도). 위에서 가장자리 밖으로 걸어 나가면 떨어져요
@@ -303,7 +306,7 @@ index 8ecae97..b64bff5 100644
  
    function updateFighter(dt, frozen = false) {
      const h = G.hero;
-@@ -7189,8 +7291,13 @@
+@@ -7189,8 +7292,13 @@
      }
      if (frozen) return;
      h.dashCd = Math.max(0, h.dashCd - dt);
@@ -318,7 +321,7 @@ index 8ecae97..b64bff5 100644
      if (h.cloakT > 0) h.cloakT -= dt;
      if (h.revealT > 0) h.revealT -= dt;
      const slow = h.statuses.slow;
-@@ -7283,6 +7390,7 @@
+@@ -7283,6 +7391,7 @@
          if (s.seekMark) seekMarked(s, dt);   // 포르투갈2: 표식 붙은 상대 쪽으로 살짝 휘어요 (게임 1 SEEK)
          const step = s.lob != null ? Math.min(dt, s.life) : dt;
          const dx = s.vx * step, dy = s.vy * step;
@@ -326,7 +329,7 @@ index 8ecae97..b64bff5 100644
          if (!s.skill && !s.noHit && s.life > 0 && s.pierced) {
            const radius = s.hits ? s.radius ?? (s.kind === 'quake' ? QUAKE.radius : 8) : 6;
            const targets = targetsOf(owner)
-@@ -7613,6 +7721,29 @@
+@@ -7613,6 +7722,30 @@
        }
      }
  
@@ -334,7 +337,8 @@ index 8ecae97..b64bff5 100644
 +      const L0 = DUEL.landmark, L = lvl(ai) === 1 && L0.body ? L0.body : L0, up = lvl(ai) < lvl(player);
 +      const ex = up ? clamp(target.x, L.x0 + 10, L.x1 - 10) : target.x, ey = up ? clamp(target.y, L.y0 + 10, L.y1 - 10) : target.y;
 +      const tx = clamp(ai.x, L.x0, L.x1), ty = clamp(ai.y, L.y0, L.y1), edgeD = Math.hypot(ai.x - tx, ai.y - ty);
-+      const vx = ex - ai.x, vy = ey - ai.y, l = Math.hypot(vx, vy) || 1;
++      const wall = structureOnLine(ai.x, ai.y, ex, ey, ai.r, true), way = wall ? aiFlank(ai, wall, { x: ex, y: ey }) : null;   // 가는 길에 높은 장애물이 있으면 옆으로 돌아가요 (예전엔 기둥에 막혀 멈춤)
++      const gx = way ? way.x : ex, gy = way ? way.y : ey, vx = gx - ai.x, vy = gy - ai.y, l = Math.hypot(vx, vy) || 1;
 +      cmd.mx = vx / l; cmd.my = vy / l; cmd.melee = cmd.ranged = false;
 +      if (edgeD < ai.r + 40 && !(ai.jumpT > 0)) cmd.acts.push({ k: 'jump' });
 +    }
@@ -356,7 +360,7 @@ index 8ecae97..b64bff5 100644
      if (reacted && !threat && !lowHp && currentDistance > 190) {
        let nearby = null, best = 230;
        for (const item of G.items) {
-@@ -8380,8 +8511,9 @@
+@@ -8380,8 +8513,9 @@
      const tex = R3D.cellTex(name, flash ? 'white' : null, 4, s.stage) ??
        placeholderStructure(s.kind, s.stage);
      const alpha = s.dead ? s.collapse / .4 : 1;
@@ -368,7 +372,7 @@ index 8ecae97..b64bff5 100644
      if (flash && !UI.img[name]?.naturalWidth) {
        const canvas = tex.image, key = s.kind + '-white-' + s.stage;
        let white = structureTextures.get(key);
-@@ -8392,7 +8524,7 @@
+@@ -8392,7 +8526,7 @@
          white = R3D.canvasTex(mask);
          structureTextures.set(key, white);
        }
@@ -377,7 +381,7 @@ index 8ecae97..b64bff5 100644
      }
    }
  
-@@ -8441,13 +8573,14 @@
+@@ -8441,13 +8575,14 @@
      paintBox(groundCv, GB.k, GB.w / 2, GB.h / 2, h.x, h.y, () => heroGround(h));
      groundTex.needsUpdate = true;
      const ghostA = fighterAlpha(h), unseen = unseenBy(h);
@@ -394,7 +398,7 @@ index 8ecae97..b64bff5 100644
      if (turtle) withCleanLayer('korea-1', 'body', () => drawTurtleArt(turtle));
      withCleanLayer(h.heroSkill?.source?.id, 'auraBack', () => drawSkillAura(h, false, ride));
      if (mount) {
-@@ -8466,11 +8599,16 @@
+@@ -8466,11 +8601,16 @@
        const recoil = h.skillRecoil;
        const age = recoil ? skillImpactDt(0, G.combatT - recoil.start, recoil.beat) / .22 : 1;
        const push = age < 1 && !reduceMotion ? Math.sin(Math.PI * age) : 0;
@@ -411,7 +415,7 @@ index 8ecae97..b64bff5 100644
            aspect: HERO_BOX.w / HERO_BOX.h, below: (HERO_BOX.h - HERO_BOX.t) * size,
            shadow: !hidden && !ride && !unseen && !(h.dead && G.scene !== 'ending'), orderOffset: ride ? .01 : 0,
            top: hidden,
-@@ -8499,11 +8637,12 @@
+@@ -8499,11 +8639,12 @@
        if (aim.drag) aim.t = aimPoint(aim);
      }
      for (const s of G.structures) drawStructure(s);
@@ -426,7 +430,7 @@ index 8ecae97..b64bff5 100644
      }
      let slot = 0;
      for (const f of G.fighters) withFighter(f, () => {
-@@ -8516,6 +8655,7 @@
+@@ -8516,6 +8657,7 @@
        if (f.skillAfter) drawSkillAfter(f, f.x, f.y, fighterLift(f));
      });
      for (const f of G.fighters) if (f.sand && !f.covered && !f.dead) drawSand(f, f.x, f.y, 60 * heroScale(f), null);   // 이스라엘 모래 (게임 1 SAND)
@@ -434,7 +438,7 @@ index 8ecae97..b64bff5 100644
      drawMelee3();   // 장수별 3타 효과 (게임 1 HIT_FX)
      drawReactsGround();   // 원소 반응 표식 (게임 1)
      drawBigFxFloor(); drawBigWeather3D();   // 큰 급 스킬 바닥 균열·빛기둥·날씨 (게임 1 BIG_FX)
-@@ -8617,6 +8757,14 @@
+@@ -8617,6 +8759,14 @@
      } else if (G.hurtFlash > 0 && settings.flash) { ctx.strokeStyle = `rgba(255,90,95,${G.hurtFlash / .15 * .8})`; ctx.lineWidth = 10; ctx.strokeRect(fb.x + 5, fb.y + 5, fb.w * fb.s - 10, viewH * fb.s - 10); }
    }
  
@@ -449,7 +453,7 @@ index 8ecae97..b64bff5 100644
    // 화폐 나오는 자리 (GDD 2-11): 6곳 모두 바닥에 늘 옅은 금빛 원, 나오기 3초 전부터 그 원이 밝아지며 깜빡여요
    const COIN_SPOT_COL = '#d9b45a';
    const coinSoon = () => { const r = G.run, c = r?.coin; if (!c || c.x == null || r.phase !== 'fight') return null; const left = c.spawn - r.roundT; return left > 0 && left <= DUEL.coins.warn ? { c, left } : null; };
-@@ -8628,14 +8776,14 @@
+@@ -8628,14 +8778,14 @@
        const lit = soon && soon.c.x === s.x && soon.c.y === s.y ? 1 - soon.left / DUEL.coins.warn : -1;
        const size = lit < 0 ? 52 : 52 + 14 * lit;
        const alpha = lit < 0 ? .26 : .7 + .3 * (.5 + .5 * Math.sin(G.t * 12));
@@ -467,7 +471,7 @@ index 8ecae97..b64bff5 100644
      const x0 = fb.x + 26, x1 = fb.x + fb.w * fb.s - 26, y0 = fb.y + 46, y1 = fb.y + viewH * fb.s - 26;
      const off = sx < x0 || sx > x1 || sy < y0 || sy > y1;
      const cx = clamp(sx, x0, x1), cy = clamp(sy, y0, y1), pop = 1 + .25 * (1 - (soon.left % 1 || 1));
-@@ -9338,7 +9486,7 @@
+@@ -9338,7 +9488,7 @@
      const turtle = turtlePose(h);
      const ride = turtle?.riding ? turtle : h.skillBattery?.mount() || heroBodyRide(h);
      const p = R3D.proj(ride?.riderX ?? h.x, ride?.y ?? h.y);

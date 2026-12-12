@@ -84,6 +84,7 @@ html = html.replace(/<script src="([^"]+)"><\/script>/g, (m, src) => {
   return `<script>${fs.readFileSync(file, 'utf8').replace(/<\/script/gi, '<\\/script')}</script>`;
 });
 const MAPVER = !!EXTRA && fs.existsSync(path.join(EXTRA, 'assets', 'map')) ? (process.env.PREVIEW_MAPVER || 'v4') : null;   // 맵 시안을 덮어쓰면 그 판의 바닥 띠·가운데 상징물도 켜요 (DUEL.mapVer)
+html = html.replace('</body>', `<script>if(window.ASSET_PATHS)for(const p of ${JSON.stringify(extraNew.map(e => path.relative(path.join(EXTRA, 'assets'), e).split(path.sep).join('/')))})ASSET_PATHS.add(p)</script></body>`);   // 미리보기에만 덮어쓴 새 파일(3D 모델 등)도 목록에
 html = html.replace('<head>', '<head>' + shim + '<script>window.__AW_PREVIEW__=true;' + (MAPVER ? `window.__AW_MAPVER__='${MAPVER}';` : '') + '</script>');
 const NOTE = path.join(ROOT, 'teams', '3-개발', '미리보기-현황.html');   // 맨 위 "들어간 것 / 아직" 표 (미리보기에만)
 if (fs.existsSync(NOTE)) html = html.replace('</body>', fs.readFileSync(NOTE, 'utf8') + '</body>');
