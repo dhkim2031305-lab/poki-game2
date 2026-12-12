@@ -1,8 +1,8 @@
 diff --git a/src/data.js b/src/data.js
-index a3307bc..8486f1f 100644
+index a3307bc..4edf4f7 100644
 --- a/src/data.js
 +++ b/src/data.js
-@@ -310,17 +310,35 @@
+@@ -310,17 +310,36 @@
      return [...tallSpots.map(([u, v]) => [tall, u, v]), ...spots.map(([u, v], i) => [low[Math.floor(i / 2) % 2], u, v])];   // 점대칭 짝(이웃 둘)은 같은 모양
    };
    // 맵 v3(나라별 유명 장소, 디자인 시안 2026-12-11): 위쪽 상징 건물·아래·양옆 벽 띠 비율 [위, 아래, 왼쪽, 오른쪽] (디자인 g2-maps-v3/bands.json)
@@ -16,8 +16,9 @@ index a3307bc..8486f1f 100644
 +  DUEL.highRange = 1.2;   // 높은 단 위에서 쏘면 사거리 +20% (기획 GDD 3-2)
 +  //   center = 상징물 전체 · body = 못 올라가는 건물 몸채 · stairs = 계단 자리 · climb = 올라갈 수 있는 단인지 (평면 맵 15곳은 false = 전체를 막아요)
 +  DUEL.mapCenterV4 = { korea: { center: [0.27, 0.3, 0.73, 0.71], body: [0.335, 0.31, 0.665, 0.585], stairs: [[0.46, 0.61, 0.535, 0.7], [0.46, 0.295, 0.53, 0.33], [0.27, 0.45, 0.3, 0.52], [0.695, 0.45, 0.725, 0.52]], climb: true }, usa: { center: [0.24, 0.27, 0.75, 0.89], body: [0.43, 0.42, 0.57, 0.67], stairs: [], climb: false } };
-+  //   새 맵 그림이 들어간 판에서만 켜요 (미리보기 시안: window.__AW_MAPVER__ = 'v3' | 'v4'). 예전 맵은 띠 0.07 · 가운데 상징물 없음
-+  DUEL.mapVer = () => { try { return window.__AW_MAPVER__ || null; } catch { return null; } };
++  //   v4 그림이 들어간 맵(한국·미국, 디자인 src/assets/map/bands-v4.json과 같은 값)은 기본으로 켜요 (사용자 2026-12-12 "직접 플레이할 수 있게 적용해 줘").
++  //   표에 없는 맵은 예전 띠 0.07 · 가운데 상징물 없음. 시험용으로 window.__AW_MAPVER__ = 'v3'를 주면 v3 표를 써요
++  DUEL.mapVer = () => { try { return window.__AW_MAPVER__ || 'v4'; } catch { return 'v4'; } };
    function setDuelArena(size, mapKey) {
      const [w, h] = DUEL.arenas[size] || DUEL.arenas[1];
 -    const b = (DUEL.mapV3() && DUEL.mapBandsV3[mapKey]) || [.07, .07, .07, .07];
