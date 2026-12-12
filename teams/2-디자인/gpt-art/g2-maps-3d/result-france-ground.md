@@ -1,0 +1,1 @@
+[france-ground.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/france-ground.png) 한 장을 저장했습니다. 이미지 생성으로 네 변의 목재·철제 난간과 어두운 황토색 판석·자갈 바닥을 그렸고, 가운데는 비워 두었습니다. 생성본을 지시서 규격인 1536×864로 맞췄습니다.
