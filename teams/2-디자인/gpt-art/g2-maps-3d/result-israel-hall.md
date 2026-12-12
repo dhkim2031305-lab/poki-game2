@@ -1,0 +1,1 @@
+카이사레아 옛 항구 극장을 이미지 생성으로 그려 [israel-hall.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/israel-hall.png) 한 장을 저장했습니다. 1536×1024 PNG이며, 배경의 알파값이 0인 것을 확인했습니다.

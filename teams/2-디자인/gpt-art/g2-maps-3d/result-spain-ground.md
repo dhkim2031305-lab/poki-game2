@@ -1,0 +1,1 @@
+[spain-ground.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/spain-ground.png) 한 장을 내장 이미지 생성 도구로 만들고 1536×864 PNG로 저장했습니다. 세비야 스페인 광장의 타일 난간과 좁은 운하를 네 변에 두고, 중앙은 어두운 붉은 벽돌과 판석 바닥으로 비워 두었습니다.

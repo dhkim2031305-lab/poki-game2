@@ -1,0 +1,1 @@
+세비야 스페인 광장의 반원형 붉은 벽돌 회랑과 양쪽 탑을 정면에서 살짝 내려다본 모습으로 생성했습니다. 1536×1024 투명 PNG 한 장을 저장했습니다. [spain-hall.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/spain-hall.png)

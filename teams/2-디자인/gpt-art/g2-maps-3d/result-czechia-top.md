@@ -1,0 +1,1 @@
+내장 이미지 생성 도구로 [czechia-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/czechia-top.png) 한 장을 생성해 저장했습니다. 프라하 카를교의 판석을 수직으로 내려다본 1층 받침 윗면이며, 기존 바닥보다 조금 밝게 그렸습니다. 1536×1024 PNG로 확인했습니다.

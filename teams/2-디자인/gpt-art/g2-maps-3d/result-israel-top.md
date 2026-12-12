@@ -1,0 +1,1 @@
+이미지 생성으로 카이사레아 옛 항구 극장의 모래빛 판석을 수직으로 내려다본 받침 윗면을 만들었습니다. [israel-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/israel-top.png) 한 장을 저장했고, 1536×1024 PNG임을 확인했습니다.

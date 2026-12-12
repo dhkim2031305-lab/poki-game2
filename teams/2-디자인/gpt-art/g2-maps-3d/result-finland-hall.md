@@ -1,0 +1,1 @@
+이미지 생성 도구로 눈 덮인 라플란드 통나무집을 그려 [finland-hall.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/finland-hall.png)에 저장했습니다. 1536×1024 PNG이며 투명 알파 채널을 확인했습니다.

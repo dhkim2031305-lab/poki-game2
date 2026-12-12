@@ -1,0 +1,1 @@
+[czechia-ground.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/czechia-ground.png) 한 장을 내장 이미지 생성 도구로 만들고, 지시서에 맞춰 1536×864 PNG로 저장했습니다. 카를교의 낮은 돌 난간을 네 변에 두르고, 중앙은 어둡고 채도가 낮은 판석 바닥으로 비워 두었습니다.

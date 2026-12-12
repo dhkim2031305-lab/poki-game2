@@ -1,0 +1,1 @@
+[israel-ground.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/israel-ground.png) 한 장을 저장했습니다. 내장 이미지 생성 도구로 카이사레아 옛 항구의 빈 모래빛 판석 바닥과 사방의 낮은 돌담을 그린 뒤, 지시서 규격인 1536×864 PNG로 맞췄습니다.

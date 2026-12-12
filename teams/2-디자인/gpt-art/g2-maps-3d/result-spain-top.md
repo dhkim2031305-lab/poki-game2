@@ -1,0 +1,1 @@
+세비야 스페인 광장의 붉은 벽돌과 판석을 바로 위에서 내려다본 받침 윗면 이미지 한 장을 생성했습니다. [spain-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/spain-top.png)로 저장했고, 1536×1024 PNG임을 확인했습니다.
