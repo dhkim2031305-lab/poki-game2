@@ -1,0 +1,1 @@
+내장 이미지 생성으로 자유의 여신상 석재 대좌를 참고한 정면 벽 띠 한 장을 만들어 [usa-body-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/usa-body-side.png)에 저장했습니다. 1536×512 PNG로 확인했습니다.
