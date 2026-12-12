@@ -48,10 +48,26 @@ index a3307bc..e90a666 100644
    // 명목 GDP 2026 (십억 달러). 원본 번호와 스킬 연결을 유지한 채 순위만 다시 부여해요.
    const RANK_2026 = [['usa', 32642.4], ['germany', 5471.3], ['japan', 4342.0], ['france', 3554.2], ['italy', 2701.7], ['canada', 2490.3],
 diff --git a/src/game.js b/src/game.js
-index 8ecae97..8148038 100644
+index 8ecae97..5b8ff7f 100644
 --- a/src/game.js
 +++ b/src/game.js
-@@ -629,7 +629,7 @@
+@@ -37,12 +37,13 @@
+       roomRenderer.decal(tex, inRoom(x), inRoom(y), inRoom(width), inRoom(depth),
+         { ...options, lift: inRoom(options.lift || 0) });
+     },
+-    blob(x, y, radius, alpha, effect) {
+-      roomRenderer.blob(inRoom(x), inRoom(y), inRoom(radius), alpha, effect);
++    blob(x, y, radius, alpha, effect, lift = 0) {
++      roomRenderer.blob(inRoom(x), inRoom(y), inRoom(radius), alpha, effect, inRoom(lift));
+     },
+     impactLight(x, y, intensity) {
+       roomRenderer.impactLight(inRoom(x), inRoom(y), intensity);
+     },
++    setPlatform(p) { roomRenderer.setPlatform?.(p && { ...p, x0: inRoom(p.x0), y0: inRoom(p.y0), x1: inRoom(p.x1), y1: inRoom(p.y1), h: inRoom(p.h), shape: p.shape?.map(q => ({ x: inRoom(q.x), y: inRoom(q.y) })) }); },
+     clipArena(context) { clipRoom(context, roomRenderer.clipArena); },
+     clipEffectTop(context) { clipRoom(context, roomRenderer.clipEffectTop); }
+   });
+@@ -629,7 +630,7 @@
    const ITEM_CARD = {
      limit: 2,
      strong: 3,
@@ -60,7 +76,7 @@ index 8ecae97..8148038 100644
      effects: {
        atk: { rate: .08, cap: .15, icon: '⚔' },   // 화폐 등급 배율(최대 ×5) 때문에 한 장 +12~40%였어요 → 한 장 최대 +15%
        aspd: { rate: .06, icon: '◷' },
-@@ -667,7 +667,7 @@
+@@ -667,7 +668,7 @@
      const e = ITEM_CARD.effects[id];
      if ((counts[id] || 0) >= (e.once ? 1 : ITEM_CARD.limit) || counts[e.excludes]) return false;
      if (id === 'skill' && m < ITEM_CARD.strong) return false;
@@ -69,7 +85,7 @@ index 8ecae97..8148038 100644
      if (id === 'ranged') return !rangedOpen(h);
      if (id === 'pierce' || id === 'split' || id === 'ice') return rangedOpen(h);
      return true;
-@@ -809,7 +809,7 @@
+@@ -809,7 +810,7 @@
      }
      const pick = G.itemPick;
      if (pick && r.roundT + 1e-9 >= pick.ends) {
@@ -78,7 +94,7 @@ index 8ecae97..8148038 100644
      }
    }
  
-@@ -875,6 +875,7 @@
+@@ -875,6 +876,7 @@
      AUDIO.preload('battle');
      for (const type of DUEL.mapStructs[map.key] || DUEL.structureKinds) assets.add('struct/' + type);   // 이 맵 구조물만
      assets.add('map/' + map.key);
@@ -86,7 +102,15 @@ index 8ecae97..8148038 100644
      loadList([...assets], progress => { G.load = progress; }).then(() => {
        try { R3D.warm([...assets].filter(name => name.startsWith('skill/'))); } catch {}
        if (G.scene === 'loading') newMatch(roster, map);
-@@ -1666,7 +1667,7 @@
+@@ -969,6 +971,7 @@
+     }));
+     roomRenderer.resetFollow();
+     try { roomRenderer.setFloorMap?.('map/' + r.map.key); } catch {}
++    try { const L = DUEL.landmark; R3D.setPlatform(L?.climb ? { x0: L.x0, y0: L.y0, x1: L.x1, y1: L.y1, h: PLAT_H, top: 'map/' + r.map.key, shape: L.shape } : null); } catch {}   // 진짜 3D 단
+     r.roundT = 0;
+     r.coin = { spawn: DUEL.coins.first, ordinal: 0 };
+     r.lastHurtT = 0; r.stall = 0; r.stallAt = null;
+@@ -1666,7 +1669,7 @@
      }
      return bestA;
    }
@@ -95,7 +119,7 @@ index 8ecae97..8148038 100644
    const berserkOn = h => !!h && cardN(h, 'berserk') > 0 && h.hp > 0 && h.hp <= h.maxHp * ITEM_CARD.effects.berserk.hp;   // 광폭화 카드
    const atkSpd = () => (G.hero.boostT > 0 ? BAL.INVULN_ATK_SPEED : 1) / (G.run.itemMods?.cooldown ?? 1);   // 무적 중 공격 속도 2.5배
    function melee() {
-@@ -1810,7 +1811,7 @@
+@@ -1810,7 +1813,7 @@
      for (const a of targetsOf(G.hero)) {
        const dx = a.x - x, dy = a.y - y, d = Math.hypot(dx, dy);
        if (a.dead || d > meleeRange() + a.r ||
@@ -104,7 +128,7 @@ index 8ecae97..8148038 100644
        let da = Math.abs(Math.atan2(dy, dx) - ang0); if (da > Math.PI) da = Math.PI * 2 - da;
        if (d < a.r + 10 || da <= TEMP.MELEE_ARC / 2) hits.push({ a, d, nx: dx / (d || 1), ny: dy / (d || 1) });
      }
-@@ -1849,6 +1850,7 @@
+@@ -1849,6 +1852,7 @@
      const card = ITEM_CARD.effects.split;
      const angle = Math.atan2(shot.vy, shot.vx), speed = Math.hypot(shot.vx, shot.vy);
      shot.owner = h;
@@ -112,11 +136,12 @@ index 8ecae97..8148038 100644
      if (split) shot.dmg *= card.damage;
      for (let side = -split; side <= split; side++) {
        const a = angle + side * card.angle;
-@@ -7160,14 +7162,74 @@
+@@ -7160,14 +7164,78 @@
      }
    }
    const jumpLift = f => { if (!(f.jumpT > 0)) return 0; const k = 1 - f.jumpT / DUEL.jump.time; return 4 * k * (1 - k) * DUEL.jump.height + (f.jumpBase || 0) * (1 - k); };   // 포물선: 꼭대기에서 머물지 않고 바로 떨어져요
 -  const fighterLift = f => jumpLift(f) + (activeStatus(f, 'lift')?.height || 0) +
++  const PLAT_H = 44;   // 진짜 3D 단 높이 (게임 단위, 장수 키의 약 2/3) — 사용자 2026-12-12 "입체로"
 +  const LANDMARK_LIFT = 0;   // 맵이 비스듬히 그린 그림이라 월대 윗면 자리에 그대로 그려요 (띄우면 지붕 위에 뜬 것처럼 보임 — 입체 맵에서 다시)
 +  const fighterLift = f => jumpLift(f) + (f.high ? LANDMARK_LIFT : 0) + (activeStatus(f, 'lift')?.height || 0) +
      (f.skillLiftT > 0 ? Math.sin(Math.PI * f.skillLiftT / SKILL_HIT.time) * SKILL_HIT.height : 0);
@@ -131,10 +156,13 @@ index 8ecae97..8148038 100644
 +    const L = DUEL.landmark;
 +    if (!L) { h.high = false; return; }
 +    const inside = inLandmark(h.x, h.y);
-+    if (L.climb) {   // 어느 가장자리로든 걸어 올라가요: 안에 들어서면 위(high), 나가면 아래 · 건물 몸채만 막아요
-+      h.high = inside;
-+      const B = L.body;
-+      if (B && h.x > B.x0 - h.r && h.x < B.x1 + h.r && h.y > B.y0 - h.r && h.y < B.y1 + h.r) pushOutOf(h, B);
++    if (L.climb) {   // 진짜 3D 단 (사용자 2026-12-12 "점프해서 올라갈 수 있게"): 점프로 올라가요(계단이 있으면 걸어서도). 위에서 가장자리 밖으로 걸어 나가면 떨어져요
++      if (h.high) { if (!inside) h.high = false; return; }
++      const near = L.shape ? (inPoly(L.shape, h.x, h.y) || nearestOnPoly(L.shape, h.x, h.y).d < h.r) : (h.x > L.x0 - h.r && h.x < L.x1 + h.r && h.y > L.y0 - h.r && h.y < L.y1 + h.r);
++      if (!near) return;
++      if (h.jumpT > 0 || (L.stairs.length && onStairs(h))) { if (inside) h.high = true; return; }
++      if (L.shape) { const inP = inPoly(L.shape, h.x, h.y), q = nearestOnPoly(L.shape, h.x, h.y), k = inP ? -1 : 1; h.x = q.x + (h.x - q.x) / (q.d || 1) * k * (h.r + .5); h.y = q.y + (h.y - q.y) / (q.d || 1) * k * (h.r + .5); }
++      else pushOutOf(h, L);
 +      return;
 +    }
 +    if (h.high) {   // 위에서는 걸어 내려가도 되지만 건물 몸채(지붕·처마)에는 못 들어가요
@@ -189,7 +217,22 @@ index 8ecae97..8148038 100644
  
    function updateFighter(dt, frozen = false) {
      const h = G.hero;
-@@ -7283,6 +7345,7 @@
+@@ -7189,8 +7257,13 @@
+     }
+     if (frozen) return;
+     h.dashCd = Math.max(0, h.dashCd - dt);
+-    if (h.jumpT > 0) { h.jumpT = Math.max(0, h.jumpT - dt); if (!h.jumpT) { landOffLow(h); h.djumped = false; h.jumpBase = 0; if (cardN(h, 'slam')) landSlam(h); } }
++    if (h.jumpT > 0) { h.jumpT = Math.max(0, h.jumpT - dt); if (!h.jumpT) { G.fx.push({ kind: 'groundRing', x: h.x, y: h.y, t: 0, life: .16 }); landOffLow(h); h.djumped = false; h.jumpBase = 0; if (cardN(h, 'slam')) landSlam(h); } }
+     if (h.jumpCd > 0) h.jumpCd = Math.max(0, h.jumpCd - dt);
++    {   // 단 위 높이: 올라설 땐 빠르게, 떨어질 땐 중력처럼 (그림은 R3D 실제 높이로)
++      const want = h.high ? PLAT_H : 0, cur = h.platLift || 0;
++      if (cur < want) h.platLift = Math.min(want, cur + PLAT_H / .1 * dt);
++      else if (cur > want) { h.fallV = (h.fallV || 0) + 1400 * dt; h.platLift = Math.max(want, cur - h.fallV * dt); if (h.platLift === want) { h.fallV = 0; G.fx.push({ kind: 'groundRing', x: h.x, y: h.y, t: 0, life: .2 }); } }
++    }
+     if (h.cloakT > 0) h.cloakT -= dt;
+     if (h.revealT > 0) h.revealT -= dt;
+     const slow = h.statuses.slow;
+@@ -7283,6 +7356,7 @@
          if (s.seekMark) seekMarked(s, dt);   // 포르투갈2: 표식 붙은 상대 쪽으로 살짝 휘어요 (게임 1 SEEK)
          const step = s.lob != null ? Math.min(dt, s.life) : dt;
          const dx = s.vx * step, dy = s.vy * step;
@@ -197,11 +240,18 @@ index 8ecae97..8148038 100644
          if (!s.skill && !s.noHit && s.life > 0 && s.pierced) {
            const radius = s.hits ? s.radius ?? (s.kind === 'quake' ? QUAKE.radius : 8) : 6;
            const targets = targetsOf(owner)
-@@ -7613,6 +7676,21 @@
+@@ -7613,6 +7687,28 @@
        }
      }
  
-+    if (reacted && DUEL.landmark && !DUEL.landmark.climb && !ai.high && (player.high || landmarkOnLine(ai.x, ai.y, target.x, target.y))) {   // 올라갈 수 있는 상징물은 그냥 걸어 올라가요   // 맵 v4 높은 단: 상대가 위에 있으면 계단으로, 단이 가리면 모서리를 돌아가요
++    if (reacted && DUEL.landmark?.climb && !ai.high && player.high) {   // 상대가 단 위면: 가까운 가장자리로 가서 점프해 올라가요
++      const L = DUEL.landmark, ex = clamp(target.x, L.x0 + 10, L.x1 - 10), ey = clamp(target.y, L.y0 + 10, L.y1 - 10);
++      const tx = clamp(ai.x, L.x0, L.x1), ty = clamp(ai.y, L.y0, L.y1), edgeD = Math.hypot(ai.x - tx, ai.y - ty);
++      const vx = ex - ai.x, vy = ey - ai.y, l = Math.hypot(vx, vy) || 1;
++      cmd.mx = vx / l; cmd.my = vy / l; cmd.melee = cmd.ranged = false;
++      if (edgeD < ai.r + 40 && !(ai.jumpT > 0)) cmd.acts.push({ k: 'jump' });
++    }
++    else if (reacted && DUEL.landmark && !ai.high && (player.high || landmarkOnLine(ai.x, ai.y, target.x, target.y))) {   // 올라갈 수 있는 상징물은 그냥 걸어 올라가요   // 맵 v4 높은 단: 상대가 위에 있으면 계단으로, 단이 가리면 모서리를 돌아가요
 +      const L = DUEL.landmark, pad = ai.r + 30;
 +      let goal = target;
 +      if (player.high && L.stairs.length) {   // 가장 가까운 계단 (바깥 → 안쪽)
@@ -219,19 +269,117 @@ index 8ecae97..8148038 100644
      if (reacted && !threat && !lowHp && currentDistance > 190) {
        let nearby = null, best = 230;
        for (const item of G.items) {
-@@ -8516,6 +8594,7 @@
+@@ -8441,13 +8537,14 @@
+     paintBox(groundCv, GB.k, GB.w / 2, GB.h / 2, h.x, h.y, () => heroGround(h));
+     groundTex.needsUpdate = true;
+     const ghostA = fighterAlpha(h), unseen = unseenBy(h);
+-    if (!hidden && !unseen) R3D.decal(groundTex, h.x, h.y, GB.w, GB.h * GB.stretch, { order: 45, alpha: ghostA });
++    if (!hidden && !unseen) R3D.decal(groundTex, h.x, h.y, GB.w, GB.h * GB.stretch, { order: 45, alpha: ghostA, lift: h.platLift || 0 });
+     const turtle = turtlePose(h), cannon = h.dead ? null : h.skillBattery?.mount();
+     const eagle = eagleRidePose(h);
+     const dashRide = dashRidePose(h);
+     const mount = eagle || (dashRide?.name ? dashRide : null);
+     const ride = mount || (turtle?.riding ? turtle : cannon || heroBodyRide(h));
+-    if (!hidden && !ride && !unseen) R3D.blob(h.x, h.y, 17 * heroScale(), .6 * ghostA);
++    if (!hidden && !ride && !unseen) { const air = Math.min(1, jumpLift(h) / 50);   // 발밑 그림자: 뛰면 작고 옅게 (입체감)
++      R3D.blob(h.x, h.y, 17 * heroScale() * (1 - .35 * air), (.7 - .35 * air) * ghostA, false, h.platLift || 0); }
+     if (turtle) withCleanLayer('korea-1', 'body', () => drawTurtleArt(turtle));
+     withCleanLayer(h.heroSkill?.source?.id, 'auraBack', () => drawSkillAura(h, false, ride));
+     if (mount) {
+@@ -8471,6 +8568,7 @@
+         ox: hitMotion.x + (recoil?.x || 0) * push,
+         oy: bodyRide ? bodyRide.riderY - bodyRide.y : -(hop ?? heroWaveLift(h)) - fighterLift(h) - hitMotion.lift
+       }, {
++          lift: h.platLift || 0, depth: !!DUEL.landmark?.climb,   // 진짜 3D 단: 실제 높이에 세우고 단 뒤로 가면 가려져요
+           aspect: HERO_BOX.w / HERO_BOX.h, below: (HERO_BOX.h - HERO_BOX.t) * size,
+           shadow: !hidden && !ride && !unseen && !(h.dead && G.scene !== 'ending'), orderOffset: ride ? .01 : 0,
+           top: hidden,
+@@ -8516,6 +8614,7 @@
        if (f.skillAfter) drawSkillAfter(f, f.x, f.y, fighterLift(f));
      });
      for (const f of G.fighters) if (f.sand && !f.covered && !f.dead) drawSand(f, f.x, f.y, 60 * heroScale(f), null);   // 이스라엘 모래 (게임 1 SAND)
-+    if (DUEL.landmark?.cover) { const tex = R3D.tex(DUEL.landmark.cover); if (tex) R3D.decal(tex, FIELD.W / 2, FIELD.H / 2, FIELD.W, FIELD.H, { order: 100 + FIELD.H + 2, top: true, lift: .2 }); }   // 맵 덮개 (여신상 윗부분): 장수보다 앞에
++    if (DUEL.landmark?.cover && !DUEL.landmark.climb) { const tex = R3D.tex(DUEL.landmark.cover); if (tex) R3D.decal(tex, FIELD.W / 2, FIELD.H / 2, FIELD.W, FIELD.H, { order: 100 + FIELD.H + 2, top: true, lift: .2 }); }   // 맵 덮개 (여신상 윗부분): 장수보다 앞에
      drawMelee3();   // 장수별 3타 효과 (게임 1 HIT_FX)
      drawReactsGround();   // 원소 반응 표식 (게임 1)
      drawBigFxFloor(); drawBigWeather3D();   // 큰 급 스킬 바닥 균열·빛기둥·날씨 (게임 1 BIG_FX)
+@@ -9338,7 +9437,7 @@
+     const turtle = turtlePose(h);
+     const ride = turtle?.riding ? turtle : h.skillBattery?.mount() || heroBodyRide(h);
+     const p = R3D.proj(ride?.riderX ?? h.x, ride?.y ?? h.y);
+-    const lift = ride?.riderY != null ? ride.y - ride.riderY : 0;
++    const lift = (ride?.riderY != null ? ride.y - ride.riderY : 0) + (h.platLift || 0);
+     return { x: fb.x + p.x * fb.s, y: fb.y + (p.y - (70 * heroScale(h) + lift) * p.s) * fb.s };
+   }
+   function headAt(x, y) {   // 바닥 점 위 장수 머리 높이 (돌진 중 말풍선이 출발 자리에 남게, EDDIE-53)
 diff --git a/src/render3d.js b/src/render3d.js
-index e0ddc27..8126cac 100644
+index e0ddc27..a0f5e57 100644
 --- a/src/render3d.js
 +++ b/src/render3d.js
-@@ -432,7 +432,8 @@
+@@ -198,6 +198,35 @@
+     R.floorMesh.material = m;
+     return true;
+   };
++  // 진짜 3D 단 (사용자 2026-12-12 "입체로 만들어 주라고"): 맵 가운데 상징물 자리에 높이 있는 상자를 세워요.
++  //   윗면 = 맵 그림의 그 자리(잘라 붙임 — 디자인 윗면 그림이 오면 바꿔요) · 옆면 = 돌벽 반복 · 그림자를 드리우고 받아요
++  R.setPlatform = p => { R.wantPlat = p; if (room) placePlatform(); };
++  function placePlatform() {
++    if (R.platMesh) { room.remove(R.platMesh); R.platMesh.geometry.dispose(); R.platMesh = null; }
++    const p = R.wantPlat; if (!p || !room) return;
++    const w = p.x1 - p.x0, d = p.y1 - p.y0, g = new T.BoxGeometry(w, p.h, d);
++    g.translate((p.x0 + p.x1) / 2, p.h / 2, (p.y0 + p.y1) / 2);
++    const im = p.top && UI.img[p.top];
++    let topMat;
++    if (im?.naturalWidth) {   // 맵 그림에서 단 자리만 잘라 윗면에 (v는 그림 위쪽 = 1)
++      const t = texOf(im, p.top).clone(); t.needsUpdate = true;
++      t.repeat.set(w / arenaW, d / arenaH); t.offset.set(p.x0 / arenaW, 1 - p.y1 / arenaH);
++      topMat = new T.MeshLambertMaterial({ map: t, color: 0xF2EEE8 });
++    } else topMat = new T.MeshLambertMaterial({ color: 0x9A9086 });
++    const sideMat = new T.MeshLambertMaterial({ color: p.side ?? 0xB8A994 });   // 옆면: 밝은 돌색 (디자인 옆면 그림이 오면 바꿔요) — 돌벽 반복 그림은 까맣게 나와서 뺌
++    let m;
++    if (p.shape) {   // 다각형 단 (미국 별 받침): 모양 그대로 밀어 올려요 — 윗면 UV = 맵 그림 좌표, 옆면 = 돌벽
++      const sh = new T.Shape(p.shape.map(q => new T.Vector2(q.x, -q.y)));
++      const eg = new T.ExtrudeGeometry(sh, { depth: p.h, bevelEnabled: false });
++      eg.rotateX(-Math.PI / 2);
++      g.dispose();
++      topMat.map && (topMat.map.repeat.set(1 / arenaW, 1 / arenaH), topMat.map.offset.set(0, 1));
++      m = R.platMesh = new T.Mesh(eg, [topMat, sideMat]);
++    } else m = R.platMesh = new T.Mesh(g, [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]);
++    m.castShadow = true; m.receiveShadow = true;
++    if (!R.low) for (const mat of [topMat, sideMat]) Object.assign(mat, { stencilWrite: true, stencilRef: 1, stencilZPass: T.ReplaceStencilOp });
++    room.add(m);
++  }
+   function build() {
+     const roomImg = UI.img.room; if (!roomImg || !roomImg.naturalWidth) return false;
+     room = new T.Group(); scene.add(room);
+@@ -233,8 +262,8 @@
+     ];
+ 
+     // 조명: 은은한 환경광 + 왼쪽 위 앞에서 오는 따뜻한 빛 (그림자는 오른쪽 뒤로)
+-    room.add(new T.HemisphereLight(0xC9C2DC, 0x3A3346, .62));
+-    sun = new T.DirectionalLight(0xFFE6C4, .62);
++    room.add(new T.HemisphereLight(0xC9C2DC, 0x3A3346, .55));   // 입체감: 해를 조금 세게, 환경광은 조금 약하게 → 그림자가 또렷 (2026-12-12)
++    sun = new T.DirectionalLight(0xFFE6C4, .74);
+     sun.position.set(arenaW * .5 - 260, 520, arenaH * .5 + 180); sun.target.position.set(arenaW / 2, 0, arenaH / 2);
+     room.add(sun); room.add(sun.target);
+     sun.castShadow = !R.low;
+@@ -252,6 +281,7 @@
+     R.follow(arenaW / 2, arenaH / 2, 0);
+     R.built = true;
+     if (R.wantFloor) R.setFloorMap(R.wantFloor);
++    placePlatform();
+     return true;
+   }
+ 
+@@ -303,7 +333,7 @@
+       room.traverse(o => { o.geometry?.dispose?.(); if (o.isLight && o.shadow?.map) o.shadow.map.dispose(); });
+       room = null;
+     }
+-    R.built = false; R.floorMesh = null; R.walls = [];   // 다음 R.begin()에서 새 크기로 다시 지어요
++    R.built = false; R.floorMesh = null; R.walls = []; R.platMesh = null;   // 다음 R.begin()에서 새 크기로 다시 지어요
+   };
+   R.setViewWidth = width => {
+     if (viewportW === width) return;
+@@ -432,17 +462,18 @@
      s.material.clippingPlanes = o.effect ? floorPlanes : null;
      s.material.blending = o.add ? T.AdditiveBlending : T.NormalBlending;
      s.material.opacity = o.alpha != null ? o.alpha : 1;
@@ -241,3 +389,15 @@ index e0ddc27..8126cac 100644
      s.rotation.y = -(o.angle || 0);
      s.material.side = o.flipX ? T.DoubleSide : T.FrontSide;   // 좌우 뒤집은 바닥 그림 (EDDIE-77 16방향 왼쪽) — 음수 크기면 뒷면이 보여요
      s.position.set(x, .6 + (o.lift || 0), y); s.scale.set(o.flipX ? -w : w, 1, d); s.renderOrder = o.order != null ? o.order : 50;
+   };
+   // 발밑 접촉 그림자 (해 그림자와 별개로 발이 바닥에 붙어 보이게)
+   let blobTex = null;
+-  R.blob = (x, y, r, a, effect = false) => {
++  R.blob = (x, y, r, a, effect = false, lift = 0) => {
+     if (!R.built || R.low) return;
+     if (!blobTex) blobTex = gradTex([[0, 'rgba(0,0,0,1)'], [.55, 'rgba(0,0,0,.5)'], [1, 'rgba(0,0,0,0)']]);
+-    R.decal(blobTex, x, y, r * 2, r * 1.2, { alpha: a, order: 40, effect });
++    R.decal(blobTex, x, y, r * 2, r * 1.2, { alpha: a, order: 40, effect, lift });
+   };
+   R.impactLight = (x, y, intensity) => {
+     if (!impactLight) {
