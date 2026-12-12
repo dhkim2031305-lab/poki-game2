@@ -14,7 +14,7 @@ const { chromium } = require('/opt/node22/lib/node_modules/playwright');
     for (let i = 0; i < 10 && !(await p.evaluate(() => G.scene === 'select')); i++) { await p.keyboard.press('Enter'); await p.waitForTimeout(400); }
     await p.evaluate(k => { G.sel = DATA.COUNTRIES.findIndex(c => c.key === k); }, key); await p.keyboard.press('Enter');
     for (let i = 0; i < 150; i++) { if (await p.evaluate(() => G.scene === 'play' && G.run.phase === 'fight')) break; if (await p.evaluate(() => G.scene === 'map')) await p.keyboard.press('Enter'); await p.waitForTimeout(200); }
-    await p.evaluate(() => { G.dbgFreezeAi = true; G.run.lastHurtT = 1e9; const h = G.hero, ai = G.fighters[1]; h.x = 1200; h.y = 700; h.dir = { x: 1, y: 0 }; ai.x = h.x + 45; ai.y = h.y; for (const f of G.fighters) { f.hp = f.maxHp = 1000; } });
+    await p.evaluate(() => { G.dbgFreezeAi = true; G.run.lastHurtT = 1e9; const h = G.hero, ai = G.fighters[1]; h.x = 1200; h.y = 700; h.dir = { x: 1, y: 0 }; ai.x = h.x + 45; ai.y = h.y; for (const f of G.fighters) { f.hp = f.maxHp = 1000; f.dashJump = null; f.moveDash = null; f.jumpT = 0; } });   // 대시 점프 중이던 AI가 순간이동 뒤에도 날아가지 않게 (2026-12-12)
     await p.waitForTimeout(300);
     return p;
   };
