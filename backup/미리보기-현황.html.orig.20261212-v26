@@ -1,0 +1,38 @@
+<!-- 미리보기에만 붙는 "들어간 것 / 아직" 표 (tools/build-preview-split.js가 넣어요). 바뀔 때마다 이 파일을 고치고 다시 올려요 -->
+<div id="pv-note" style="position:fixed;left:8px;top:8px;z-index:99999;font:12px/1.45 system-ui,sans-serif;color:#eee">
+<button id="pv-btn" style="background:#18161a;color:#e8d9a8;border:1px solid #8c6b32;border-radius:6px;padding:4px 9px;font:700 12px system-ui;cursor:pointer">미리보기 v25 · 들어간 것 / 아직 ▾</button>
+<div id="pv-box" style="display:none;margin-top:6px;max-width:min(560px,92vw);max-height:70vh;overflow:auto;background:rgba(16,15,18,.96);border:1px solid #8c6b32;border-radius:8px;padding:10px 12px">
+<b style="color:#e8d9a8">v25 · 2026-12-12</b> (원본 main 4a2331e + 카드 5초)
+<table style="border-collapse:collapse;margin-top:6px;width:100%">
+<tr><th style="text-align:left;color:#e8d9a8;padding:2px 6px">들어간 것</th></tr>
+<tr><td style="padding:2px 6px">점프: Space · 폰 조이스틱 두 번 톡톡, 쿨 없음, 낮은 장애물 넘기, 공중에선 바닥 스킬(장판·충격파) 안 맞음, AI도 예고 보면 점프</td></tr>
+<tr><td style="padding:2px 6px">대시 쿨 0.3초 · 폰 대시 버튼(←·↓ 사이, 쿨 고리)</td></tr>
+<tr><td style="padding:2px 6px">화폐: 5초 첫 개 → 10초마다, 최대 2개 · 자리 6곳 옅은 원 + 3·2·1 + 화면 밖 화살표</td></tr>
+<tr><td style="padding:2px 6px">원거리는 카드로 열기 · 새 카드 12종 · 다시 뽑기(⟳ / R, 5초)</td></tr>
+<tr><td style="padding:2px 6px">높은 구조물 맵마다 2개 · 나머지(상자·통·바위)는 점프로 넘기</td></tr>
+<tr><td style="padding:2px 6px">3타·스킬 기절 표시(금별 + "기절!" + 노란 테두리)</td></tr>
+<tr><td style="padding:2px 6px">짧은 스킬 7개 범위 220 · 팀전 AI 아군 정식</td></tr>
+<tr><td style="padding:2px 6px">v25 새로: 여신상이 받침 2층 자리에 서요(한국·미국 3D 맵 재료 다 모임) · AI가 스킬 돌진 중 멈추던 버그 고침 · AI가 단으로 가다 기둥에 막히면 돌아가요</td></tr>
+<tr><td style="padding:2px 6px">v24: 미국 별 받침 윗면 판석 · 한국 근정전이 단 위에 서요(2층 = 근정전 자리).</td></tr>
+<tr><td style="padding:2px 6px">v23: 장수 3D 시범 — 한국 장수만 3D 모델(디자인 TripoSR 시범, 뼈대 없음: 보는 방향으로 돌고 걸을 때 통통·칠 때 기울어요, 무기·공격 동작은 아직). 주소 끝에 ?model3d=0 을 붙이면 예전 그림</td></tr>
+<tr><td style="padding:2px 6px">v22: 받침이 맵의 2/3 이상으로 커졌어요(한국·미국) · 디자인 3D 맵 재료 1차(바닥·한국 윗면·옆면) · 가운데 건물 자리 = 2층(단 위에서 한 번 더 점프), AI도 2층까지 올라와요. (아직: 근정전·여신상 그림, 미국 윗면 — 지금은 돌 상자·예전 맵 조각)</td></tr>
+<tr><td style="padding:2px 6px">v21: 장애물을 부수면 화폐 — 라운드마다 무작위 3개에 숨어 있어요(표시 없음), 부수면 그 자리에 화폐가 떨어져요(주기 화폐 최대 2개와 따로)</td></tr>
+<tr><td style="padding:2px 6px">v20: AI가 스킬 돌진 중 위치가 망가져 사라지던 버그 고침 · 디자인 3D 맵 재료(바닥·윗면·옆면·근정전·여신상)가 오면 바로 쓰이게 연결</td></tr>
+<tr><td style="padding:2px 6px">v19: 받침이 커질 준비 — 장애물·화폐 자리를 받침 위에도 둬요(단 높이에 그려요, 단 위 화폐는 단 위에서만 주워요) · 받침 위에서 시작할 수 있어요 · AI는 받침을 돌아가지 않고 점프로 넘어가요</td></tr>
+<tr><td style="padding:2px 6px">v18: 진짜 3D 단(한국 월대·미국 별 받침이 실제로 솟아요) · 점프로 올라가요(한국은 계단으로도) · 가장자리 밖으로 나가면 떨어져요 · 단 위 장수는 실제 높이에 서고 그림자도 단 위에 · 뛸 때 발밑 그림자가 작아지고 착지 먼지 · 해 그림자 또렷하게. (임시: 단 옆면은 돌색, 미국은 그림 속 벽이 한 번 더 보여요 — 디자인 그림 대기)</td></tr>
+<tr><td style="padding:2px 6px">v17: 근정전 지붕·여신상 대좌 위까지 상징물 전체를 걸어 다녀요</td></tr>
+<tr><td style="padding:2px 6px">v16: 한국 월대·미국 별 받침 모두 어느 가장자리로든 걸어 올라가요(건물 몸채·여신상 대좌만 막힘) · 미국 받침은 별 모양대로 · 여신상 윗부분이 장수 앞에 그려져요</td></tr>
+<tr><td style="padding:2px 6px">v15: 한국·미국 맵 v4가 원본 그림으로 들어가 기본으로 켜져요(한국 월대 오르기 포함). 나머지 28개 나라는 예전 맵</td></tr>
+<tr><td style="padding:2px 6px">v14: 미국 맵 v4 다시 그림(여신상 크게) — 별 받침은 지금 네모로 막아요(별 모양대로는 디자인 값 오면)</td></tr>
+<tr><td style="padding:2px 6px">v13: 한국 근정전 건물(지붕·처마)은 못 들어가요, 계단은 실제 그림 자리 4곳. 미국 별 받침은 평면 맵이라 올라가지 않고 막혀요</td></tr>
+<tr><td style="padding:2px 6px">v12: 한국·미국 가운데 월대에 올라가요 — 네 방향 가운데 계단 또는 점프. 위에서 쏘면 사거리 +20%, 아래에서 쏜 탄은 단 벽에 막혀요. AI도 계단으로 올라와요. 고지대 사수 카드도 나와요.</td></tr>
+<tr><td style="padding:2px 6px">v11: 맵 v4 시안(한국·미국만) — 가운데 상징물(근정전 월대·별모양 받침)이 몸·탄을 막아요, AI는 돌아가요. 나머지 나라는 예전 맵</td></tr>
+<tr><td style="padding:2px 6px">v10: 카드 고르기 처음 3장도 5초 (다시 뽑기도 5초) · 5초 안에 안 고르면 무작위(온라인에서도 같은 결과)</td></tr>
+<tr><td style="padding:2px 6px">(v9의 맵 v3는 v4로 바뀌어 뺐어요) 맵 v3 30장(나라별 유명 장소, 디자인 시안·사용자 승인 전) — 위쪽 건물·벽 띠는 못 가요, 바닥이 예전보다 좁아요(약 60%)</td></tr>
+<tr><td style="padding:2px 6px">v8: 근거리 3타 궤적을 '살아있는 스킬' 그림으로(검·창·도끼) + 3타 마무리 빛 + 맞은 발밑 원소 문양 · 새 카드 12장 그림</td></tr>
+<tr><td style="padding:2px 6px">온라인 1단계(포키 서버: 빠른 대전·친구 방) · 게임 1 최신 스킬 그림 349</td></tr>
+<tr><th style="text-align:left;color:#e8d9a8;padding:8px 6px 2px">아직</th></tr>
+<tr><td style="padding:2px 6px">재대전(온라인 전투 동기화 뒤) · 온라인 1대1 전투 동기화</td></tr>
+<tr><td style="padding:2px 6px">게임 1 최신 스킬 연출 코드 맞추기 · 입체 맵(한국 새 맵 대기) · 고지대 사수 카드</td></tr>
+</table></div></div>
+<script>document.getElementById('pv-btn').onclick=function(e){e.stopPropagation();var b=document.getElementById('pv-box');b.style.display=b.style.display==='none'?'block':'none'};</script>
