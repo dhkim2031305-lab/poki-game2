@@ -21,18 +21,18 @@ ZIP_LIMIT_MB = 250   # 사이트 한도 (사용자 2026-12-03 "한도에 맞춰�
 FILE_LIMIT = 1500
 
 # 폴더: (칸 높이, 가로 칸 수 또는 None, 고정 크기 또는 None)
-SPECS = {
-    'dir': (384, 5, None),
-    'walk': (384, 10, None),
-    'pose': (384, 12, None),
-    'weapon': (None, None, (288, 240)),
+SPECS = {  # 2026-12-12 장수·맵 AI 2배 (스팀 품질, 원본 고해상도)
+    'dir': (768, 5, None),
+    'walk': (768, 10, None),
+    'pose': (768, 12, None),
+    'weapon': (None, None, (576, 480)),
     'skill/u': (None, None, (256, 256)),
     'skill/prop': (192, None, None),
-    'attack': (512, 6, None),      # 기본 공격 몸 6칸 × 옆·아래·위 (게임 1 EDDIE-73, 2026-12-06 동기화)
+    'attack': (1024, 6, None),      # 기본 공격 몸 6칸 × 옆·아래·위 (게임 1 EDDIE-73, 2026-12-06 동기화)
     'skill/prep': (256, 6, None),  # 준비 그림 (기 모으기·바닥 예고)
     'fx/melee': (256, 6, None),    # 근거리 연타 궤적
     'struct': (256, 4, None),      # 구조물 4단계 (EDD2-31)
-    'map': (None, None, (2340, 1320)),  # 나라별 맵 바닥 (EDD2-28, 3대3 크기)
+    'map': (None, None, (4680, 2640)),  # 나라별 맵 바닥 (EDD2-28, 3대3 크기)
 }
 
 

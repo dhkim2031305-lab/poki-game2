@@ -1,0 +1,1 @@
+[japan-ground.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/japan-ground.png) 한 장을 내장 이미지 생성 도구로 그려 1536×864 PNG로 저장했습니다. 첨부 그림을 참고해 히메지성의 기와·회벽·돌담을 네 변에 두르고, 중앙은 잔자갈이 섞인 어두운 다진 흙으로 비워 두었습니다.

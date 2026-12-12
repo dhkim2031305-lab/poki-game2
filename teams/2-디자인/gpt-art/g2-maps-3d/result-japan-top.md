@@ -1,0 +1,1 @@
+[japan-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/japan-top.png) 한 장을 내장 이미지 생성 도구로 만들어 저장했습니다. 히메지 성의 받침 윗면을 수직으로 내려다본 회갈색 판석 이미지로, 1536×1024 PNG입니다.
