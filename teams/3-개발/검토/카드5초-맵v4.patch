@@ -1,5 +1,5 @@
 diff --git a/src/data.js b/src/data.js
-index a3307bc..637f930 100644
+index a3307bc..8486f1f 100644
 --- a/src/data.js
 +++ b/src/data.js
 @@ -310,17 +310,35 @@
@@ -12,10 +12,10 @@ index a3307bc..637f930 100644
 -  DUEL.mapV3 = () => { try { return window.__AW_MAPV3__ === true; } catch { return false; } };
 +  // 맵 v4 (사용자 2026-12-12 "맵 안에 집어 넣으면 어때?" → "제안대로"): 테두리는 얇게, 상징물은 맵 가운데 낮고 넓게.
 +  //   가운데 상징물 [x0, y0, x1, y1](맵 비율)은 몸·탄을 막아요 (입체 맵에서는 높은 단). 디자인 g2-maps-v4/bands.json
-+  DUEL.mapBandsV4 = { korea: [0.14, 0.08, 0.06, 0.06], usa: [0.12, 0.1, 0.07, 0.07] };
++  DUEL.mapBandsV4 = { korea: [0.14, 0.08, 0.06, 0.06], usa: [0.07, 0.07, 0.045, 0.045] };
 +  DUEL.highRange = 1.2;   // 높은 단 위에서 쏘면 사거리 +20% (기획 GDD 3-2)
 +  //   center = 상징물 전체 · body = 못 올라가는 건물 몸채 · stairs = 계단 자리 · climb = 올라갈 수 있는 단인지 (평면 맵 15곳은 false = 전체를 막아요)
-+  DUEL.mapCenterV4 = { korea: { center: [0.27, 0.3, 0.73, 0.71], body: [0.335, 0.31, 0.665, 0.585], stairs: [[0.46, 0.61, 0.535, 0.7], [0.46, 0.295, 0.53, 0.33], [0.27, 0.45, 0.3, 0.52], [0.695, 0.45, 0.725, 0.52]], climb: true }, usa: { center: [0.39, 0.33, 0.61, 0.65], body: [0.477, 0.39, 0.526, 0.545], stairs: [], climb: false } };
++  DUEL.mapCenterV4 = { korea: { center: [0.27, 0.3, 0.73, 0.71], body: [0.335, 0.31, 0.665, 0.585], stairs: [[0.46, 0.61, 0.535, 0.7], [0.46, 0.295, 0.53, 0.33], [0.27, 0.45, 0.3, 0.52], [0.695, 0.45, 0.725, 0.52]], climb: true }, usa: { center: [0.24, 0.27, 0.75, 0.89], body: [0.43, 0.42, 0.57, 0.67], stairs: [], climb: false } };
 +  //   새 맵 그림이 들어간 판에서만 켜요 (미리보기 시안: window.__AW_MAPVER__ = 'v3' | 'v4'). 예전 맵은 띠 0.07 · 가운데 상징물 없음
 +  DUEL.mapVer = () => { try { return window.__AW_MAPVER__ || null; } catch { return null; } };
    function setDuelArena(size, mapKey) {
