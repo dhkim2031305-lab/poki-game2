@@ -1,0 +1,1 @@
+내장 이미지 생성으로 핀란드 통나무집의 정면 벽면 띠를 그렸습니다. 눈 덮인 창틀, 중앙 나무문, 하단 석재 기단을 반영한 생성본을 1536×512로 조정해 [finland-body-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/finland-body-side.png)로 저장했습니다.

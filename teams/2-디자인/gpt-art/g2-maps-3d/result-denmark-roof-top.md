@@ -1,0 +1,1 @@
+이미지 생성으로 덴마크 항구의 적갈색 기와지붕을 위에서 본 2층 텍스처 한 장을 만들고, [denmark-roof-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/denmark-roof-top.png)로 저장했습니다. 1536×1024 PNG입니다.

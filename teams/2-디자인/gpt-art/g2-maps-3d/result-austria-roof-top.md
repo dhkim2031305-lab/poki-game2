@@ -1,0 +1,1 @@
+쇤브룬 궁전의 붉은 기와, 용마루, 지붕창을 수직으로 내려다본 윗면 이미지 한 장을 생성해 [austria-roof-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/austria-roof-top.png)로 저장했습니다. 크기는 1536×1024입니다.

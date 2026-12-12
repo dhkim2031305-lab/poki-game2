@@ -1,0 +1,1 @@
+이미지 생성으로 눈 덮인 핀란드 통나무집 지붕의 윗면을 그려 [finland-roof-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/finland-roof-top.png)에 저장했습니다. 1536×1024 PNG 한 장입니다.

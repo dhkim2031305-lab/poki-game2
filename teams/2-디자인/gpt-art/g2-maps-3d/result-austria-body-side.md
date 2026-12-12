@@ -1,0 +1,1 @@
+[austria-body-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/austria-body-side.png) 한 장을 이미지 생성으로 만든 뒤 1536×512 PNG로 저장했습니다. 쇤브룬 궁전의 노란 벽과 밝은 돌기둥, 짙은 청록색 창이 반복되는 정면 벽면입니다.

@@ -1,0 +1,1 @@
+시드니 오페라하우스의 남색 창과 사암 기단을 반영한 정면 벽 띠 한 장을 이미지 생성으로 만들었습니다. 지시서 규격인 1536×512로 맞춰 [australia-body-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/australia-body-side.png)에 저장했습니다.

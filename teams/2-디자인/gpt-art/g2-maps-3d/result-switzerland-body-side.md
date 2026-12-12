@@ -1,0 +1,1 @@
+이미지 생성 도구로 스위스 샬레의 목조 벽, 창문, 꽃상자, 석조 하단이 좌우로 이어지는 정면 벽 띠를 만들었습니다. 생성본을 지시서 규격인 1536×512로 조정해 [switzerland-body-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/switzerland-body-side.png) 한 장으로 저장했습니다.

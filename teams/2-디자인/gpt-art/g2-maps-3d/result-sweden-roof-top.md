@@ -1,0 +1,1 @@
+이미지 생성으로 [sweden-roof-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/sweden-roof-top.png) 한 장을 만들어 요청하신 폴더에 저장했습니다. 1536×1024 PNG이며, 스톡홀름 구시가지의 슬레이트 지붕을 바로 위에서 내려다본 2층 윗면 텍스처입니다.

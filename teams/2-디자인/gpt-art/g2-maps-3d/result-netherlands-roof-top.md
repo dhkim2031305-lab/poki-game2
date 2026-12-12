@@ -1,0 +1,1 @@
+내장 이미지 생성으로 1536×1024 PNG 한 장을 만들어 [netherlands-roof-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/netherlands-roof-top.png)에 저장했습니다. 풍차 세 채와 초록 목조 주택 두 채를 주황색 기와와 목재 테두리로 이어, 위에서 내려다본 2층 지붕 면으로 구성했습니다.

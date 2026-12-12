@@ -1,0 +1,1 @@
+이미지 생성으로 스톡홀름 구시가지 건물의 정면 벽 띠 한 장을 만들고, 1536×512로 조정해 [sweden-body-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/sweden-body-side.png)에 저장했습니다.

@@ -1,0 +1,1 @@
+[denmark-body-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/denmark-body-side.png) 한 장을 저장했습니다. 내장 이미지 생성 도구로 덴마크 항구 건물의 색과 재질을 살린 정면 벽 띠를 만들고, 규격에 맞춰 1536×512 PNG로 저장했습니다.

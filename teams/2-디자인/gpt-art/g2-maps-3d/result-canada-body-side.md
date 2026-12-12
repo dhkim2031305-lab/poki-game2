@@ -1,0 +1,1 @@
+[canada-body-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/canada-body-side.png) 한 장을 저장했습니다. ImageGen으로 나이아가라 폭포의 청록색 물줄기와 하단 석재가 좌우로 이어지는 정면 띠를 생성하고, 지시서 규격인 1536×512로 맞췄습니다.

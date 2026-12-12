@@ -1,0 +1,1 @@
+[netherlands-body-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/netherlands-body-side.png) 한 장을 저장했습니다. 이미지 생성 도구로 짙은 초록 목조 벽, 풍차의 목재 버팀대, 붉은 벽돌 기단이 이어지는 정면 띠를 그린 뒤, 지시서 규격인 1536×512로 맞췄습니다.

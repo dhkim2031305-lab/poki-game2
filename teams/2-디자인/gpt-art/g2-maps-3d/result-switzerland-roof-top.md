@@ -1,0 +1,1 @@
+스위스 산장의 회갈색 돌기와와 가로 용마루를 수직 하향 시점으로 그려 달라고 요청해, 내장 이미지 생성 도구로 만든 1536×1024 PNG 한 장을 이 폴더에 저장했습니다. [switzerland-roof-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/switzerland-roof-top.png)
