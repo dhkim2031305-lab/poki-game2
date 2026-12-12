@@ -36,7 +36,7 @@ index 532adb1..5a2a1aa 100644
    }
    // 예전 맵(띠 0.07) 기준 비율 자리 → 지금 바닥 안 같은 비율 자리 (장애물·화폐 자리 6곳이 남은 바닥 안에 점대칭 그대로)
 diff --git a/src/game.js b/src/game.js
-index 9ef293e..da62688 100644
+index 9ef293e..53c7cd8 100644
 --- a/src/game.js
 +++ b/src/game.js
 @@ -46,7 +46,7 @@
@@ -53,7 +53,7 @@ index 9ef293e..da62688 100644
      },
    };
 +  // 맞는 동작 (GDD 3-3 F, 사용자 "[제안]대로 맞는 동작 반영"): 그림만 — 자세 이름별로 나눠 둬요(나중에 디자인 그림으로 바꾸기 쉽게)
-+  const HIT_POSE = { recoil: { dur: .25, lean: .38 }, down: { dur: .95, fly: .25, lie: .45, lean: 1.35 }, float: { dur: .4, up: 26 } };
++  const HIT_POSE = { recoil: { dur: .25, lean: .55 }, down: { dur: .95, fly: .25, lie: .45, lean: 1.35 }, float: { dur: .4, up: 26 } };
 +  // 기본공격 막기 (GDD 3-3 G, 사용자 "공격하는 방향 반대 키를 누르면 막기"): 상대 80 안 · 상대 반대쪽 ±60° 입력 = 뒷걸음 50% + 막기
 +  const GUARD = { range: 80, cone: Math.cos(Math.PI / 3), back: .5, push: 10, attackerStun: .2, breakAt: 3, breakT: .5, reset: 1.5, fx: .28 };
 +  // 초록 크로마키 빼기 (extra/hurt-shield가 초록 바탕 — 디자인 알림 2026-12-12): 처음 쓸 때 한 번, 초록 바탕을 투명으로 바꾼 그림으로 갈아 끼워요
@@ -88,6 +88,15 @@ index 9ef293e..da62688 100644
    const ACTOR_SCALE = 0.8;   // 장수·일반 외계인 크기를 조정하려면 이 값을 바꾸세요.
    const SKILL_SIZE = { 'chile-1': .75, 'chile-2': .75 };   // 스킬 그림·판정 크기 비율 — 사용자가 조정
    const actorScale = a => a.type === 'boss' ? 1 : ACTOR_SCALE;
+@@ -882,7 +915,7 @@
+     assets.add('map/' + map.key);
+     const cover = DUEL.mapCenterV4[map.key]?.cover; if (cover) assets.add(cover);   // 맵 덮개 그림
+     for (const part of MAP3D_PARTS) assets.add('map3d/' + map.key + '-' + part);
+-    for (const c of new Set(roster.map(e => e.country))) if (!window.ASSET_PATHS || window.ASSET_PATHS.has('model/' + c.key + '.glb')) roomRenderer.loadModel?.(c.key, 'assets/model/' + c.key + '.glb');   // 3D 장수 모델 (파일 목록에 있는 나라만 — 없는 파일 404 안 나게)   // 3D 맵 재료 (디자인 src/assets/map3d — 없으면 걸러져요)
++    if (!MODEL3D_OFF) for (const c of new Set(roster.map(e => e.country))) if (!window.ASSET_PATHS || window.ASSET_PATHS.has('model/' + c.key + '.glb')) roomRenderer.loadModel?.(c.key, 'assets/model/' + c.key + '.glb');   // 3D 장수 모델 (파일 목록에 있는 나라만 — 없는 파일 404 안 나게)   // 3D 맵 재료 (디자인 src/assets/map3d — 없으면 걸러져요)
+     loadList([...assets], progress => { G.load = progress; }).then(() => {
+       try { R3D.warm([...assets].filter(name => name.startsWith('skill/'))); } catch {}
+       if (G.scene === 'loading') newMatch(roster, map);
 @@ -891,12 +924,12 @@
  
    // 시작 자리 (GDD M-6): 1대1·교대 = 왼쪽/오른쪽 끝 가운데 · 동시 팀전 = 팀마다 위아래로 고르게
@@ -185,7 +194,7 @@ index 9ef293e..da62688 100644
      if (o.skill && !o.prep && activeSkill) activeSkill.firstHitAt ??= cleanTime;   // 첫 피해 시각 (조준 표시 남기는 끝 · 미국2 범위 원 사라짐)
      if (o.skill && !o.prep && activeSkill && G.stageFx) { const sf = G.stageFx.find(e => e.source === activeSkill && e.hit == null); if (sf) sf.hit = cleanTime; }   // 첫 피해 = fx2 시작 (EDD2-20)
      if (o.skill && !o.status && activeSkill?.id && STAGED[activeSkill.id]) {   // 스킬 전용 파편 그림(체코1 r35)이 있으면 맞은 상대마다 한 번 (게임 1 EDDIE-47)
-@@ -7198,7 +7261,8 @@
+@@ -7198,9 +7261,10 @@
    }
    const jumpLift = f => { if (!(f.jumpT > 0)) return 0; const k = 1 - f.jumpT / DUEL.jump.time; return 4 * k * (1 - k) * DUEL.jump.height + (f.jumpBase || 0) * (1 - k); };   // 포물선: 꼭대기에서 머물지 않고 바로 떨어져요
    const PLAT_H = 44;
@@ -193,8 +202,11 @@ index 9ef293e..da62688 100644
 +  const MAP3D_PARTS = ['ground', 'top', 'side', 'hall', 'statue', 'wd-top', 'wd-side', 'roof-top', 'hall-side', 'star-side', 'wd2-top', 'roof4-top', 'eave-side', 'roof-slope'];   // 층 상자 면 그림 (디자인 2026-12-12)
 +  const faceImg = (k, i) => { const n = DUEL.landmark?.faces?.[k]?.[i], key = G.run?.map?.key; if (!n || !key) return null; const base = n.split('@')[0], name = 'map3d/' + key + '-' + base; return UI.img[name]?.naturalWidth ? { name, crop: n.includes('@') ? +n.split('@')[1] : null } : null; };
    // 3D 장수 모델 시범 (디자인 assets/model/<나라>.glb, TripoSR): 파일이 있으면 그 장수를 3D로 · ?model3d=0 이면 예전 그림
-   const MODEL3D_OFF = /[?&]model3d=0/.test(location.search);
+-  const MODEL3D_OFF = /[?&]model3d=0/.test(location.search);
++  const MODEL3D_OFF = !/[?&]model3d=1/.test(location.search);   // 장수는 2D 그림 (사용자 2026-12-12 "장수는 3D로 안 해요", GDD 3-3 A) — 3D 모델 코드·파일은 두고 꺼 둬요 (?model3d=1이면 켜짐)
    const useModel = h => !MODEL3D_OFF && R3D.hasModel(h.country.key);   // 디자인 3D 맵 재료 (g2-maps-3d 지시서)   // 진짜 3D 단 높이 (게임 단위, 장수 키의 약 2/3) — 사용자 2026-12-12 "입체로"
+   const LANDMARK_LIFT = 0;   // 맵이 비스듬히 그린 그림이라 월대 윗면 자리에 그대로 그려요 (띄우면 지붕 위에 뜬 것처럼 보임 — 입체 맵에서 다시)
+   const fighterLift = f => jumpLift(f) + (f.high ? LANDMARK_LIFT : 0) + (activeStatus(f, 'lift')?.height || 0) +
 @@ -7291,14 +7355,14 @@
    function segCross(ax, ay, bx, by, cx, cy, dx, dy) { const d = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx); if (!d) return false; const t = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / d, u = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / d; return t >= 0 && t <= 1 && u >= 0 && u <= 1; }
    const inLandmark = (x, y) => { const L = DUEL.landmark; if (!L) return false; if (L.shape) return inPoly(L.shape, x, y); return x > L.x0 && x < L.x1 && y > L.y0 && y < L.y1; };
