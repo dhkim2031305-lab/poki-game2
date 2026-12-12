@@ -220,7 +220,6 @@
     SHOOTER_GAP: 2.0, ENEMY_SHOT_DMG: 6, ENEMY_SHOT_SPEED: 170,
     BOSS_SPEED_MUL: 0.55, BOSS_RING_GAP: 4.5, BOSS_RING_N: 8, BOSS_SHOT_DMG: 8,
     MELEE_RANGE: 62, MELEE_ARC: Math.PI * 2 / 3, SHOT_SPEED: 430,
-    ITEM_TIMES: [5, 15],          // 라운드 시작 뒤 화폐가 나오는 시간(초)
     ITEM_SPOTS: [[0.3, 0.35], [0.7, 0.65], [0.7, 0.35], [0.3, 0.65], [0.5, 0.3], [0.5, 0.7]],
     // 라운드마다 나오는 화폐 2개 (모든 나라 같음) — 약한 것에서 강한 것으로
     SKILL_ZONE_AHEAD: 120,   // 설치 구역을 놓는 앞 거리 (기획서에 없음)
@@ -247,19 +246,27 @@
     BASE: { hp: 100, melee: 30, ranged: 8, skill: 30, speed: 220 },   // 근거리 15 → 30 (사용자 2026-12-08 "근거리공격하기가 너무 어렵네 … 2배")
     POWER: { first: 1.3, second: 1.1, spread: .2 },
     SPEED: { first: 1.03, second: 1.02, spread: .04 },
-    dash: { distance: 150, time: .15, cooldown: .8, tapTime: .25 },
+    dash: { distance: 150, time: .15, cooldown: .3, tapTime: .25 },   // 쿨 0.8 → 0.3초 (사용자 2026-12-09)
     skillUses: 5, invulnUses: 2, wins: 3,
     reaction: .15, aiSkillGap: 5, skillReach: 300,
     idleTime: 10, hiddenTime: 5, bannerTime: 2.5, koTime: .85,
     // 근거리 3타 기절 (GDD 3절, 사용자 2026-12-06 확정): 0.62초 안 이어 친 3타째가 맞으면 기절 · 다시 맞으면 처음부터 · 무적 중엔 안 걸림
     comboStun: .6,
+    // 짧은 스킬 7개 범위 150 → 220 (사용자 2026-12-09, balance 1-6, EDD2-33): 판정 반지름을 ×220/150
+    shortReach: { ids: ['czechia-1', 'hungary-1', 'portugal-1', 'turkiye-1', 'lithuania-2', 'newzealand-2', 'luxembourg-2'], mul: 220 / 150, reach: 220 },
+    rangedFromCard: true,   // 원거리 공격은 '원거리' 카드를 고른 뒤부터 그 라운드 동안만 (사용자 2026-12-09 "원거리 공격은 카드에서 나오게 하자 그전까진 못쓰게 막아")
+    // 점프 (사용자 2026-12-09, GDD 3-1): PC Space · 폰 조이스틱 두 번 톡톡 · "떠있는거 없어 뛰었으면 바로 떨어져야됨" · 점프 중 공격 가능
+    //   낮은 장애물(상자·통)은 넘고 높은 구조물은 못 넘어요. 시간 0.35초는 기획 [제안], 쿨·톡톡 간격은 사용자 확인 중 [제안]
+    coins: { first: 5, every: 10, max: 2, warn: 3 },   // 화폐: 5초에 첫 개, 그 뒤 10초마다 · 바닥에 최대 2개 · 3초 전 예고 (GDD 2-11, 사용자 2026-12-09)
+    jump: { time: .35, height: 40, cooldown: 0, tapTime: .35, tapMove: 12, low: ['crate', 'barrel', 'rock'] },
     stallCoin: { quiet: 12, warn: 2, perRound: 2 },   // 교착 화폐: 12초 동안 아무도 안 다치면 2초 예고 뒤 가운데에 (라운드당 2개까지)
     // 고유 스킬 피해 = 스킬 한 번 쓸 때 상대 한 명에게 총합 30 × 순위 배율 (balance.md 1-4, 사용자 2026-12-06 "추천대로")
     //   skillScale: 여러 번 맞히는 스킬을 나눠 주는 비율 — 개발팀 실측(멈춘 상대·거리 150, 2026-12-06)에서 30×배율을 10% 넘은 스킬만
     //   그래도 넘으면 상한(30×배율)에서 멈춰요.
     skillScale: { 'usa-1': .48, 'germany-1': .82, 'italy-2': .38, 'mexico-2': .66, 'australia-1': .83, 'spain-1': .67, 'netherlands-1': .72,
       'switzerland-1': .67, 'switzerland-2': .63, 'israel-1': .41, 'ireland-1': .9, 'austria-1': .9, 'denmark-2': .77, 'czechia-2': .74,
-      'chile-2': .78, 'portugal-2': .75 },
+      'chile-2': .78, 'portugal-2': .75,
+      'hungary-1': 4 },   // 헝가리1: 8갈래 중 하나만 맞아도 한 번 총 30×배율 (사용자 2026-12-09, balance 1-6) — 상한이 30×배율에서 막아요
   };
 
   // 전장: room.webp(1280×720)를 기준 화면 높이 390에 맞춘 좌표. 바닥은 벽 안쪽
@@ -285,18 +292,35 @@
     chile: ['rock', 'cannon', 'barrel'], mexico: ['wall', 'cannon', 'crate'], colombia: ['wall', 'cannon', 'rock'],
     luxembourg: ['rock', 'wall', 'cannon'], ireland: ['wall', 'rock', 'pillar'], switzerland: ['pillar', 'barrel', 'wall'],
   };
-  DUEL.structureLayout = (size, mapKey) => {
-    const S = DUEL.structures, [a, b, c] = DUEL.mapStructs[mapKey] || ['pillar', 'crate', 'pillar'];
-    const pick = kind => kind === 'pillar' ? a : kind === 'crate' ? b : kind;
-    return [...S.layout.map(([k, u, v]) => [pick(k), u, v]), ...S.ring.map(([k, u, v]) => [pick(k), u, v]),
-      ...(size >= 2 ? S.team.map(([, u, v]) => [c, u, v]) : []), ...(size >= 3 ? S.team3.map(([, u, v]) => [c, u, v]) : [])];
+  // 점프로 못 넘는 높은 구조물은 맵마다 2~3개만 (사용자 2026-12-09, GDD M-3 · 디자인 style-guide):
+  //   높은 것(돌기둥·돌 성가퀴·대포) 1종을 가운데 양옆 (34%, 50%)·(66%, 50%)에 2개.
+  //   나머지는 모두 낮은 것(나무 상자·통·바위) 2종을 번갈아 — 점프로 넘어요. 맵 표의 3종에서 높은 것 1 + 낮은 것 2를 골라요
+  const TALL = ['pillar', 'wall', 'cannon'], LOW = ['crate', 'barrel', 'rock'];
+  DUEL.mapKinds = mapKey => {
+    const list = DUEL.mapStructs[mapKey] || ['pillar', 'crate', 'barrel'];
+    const tall = list.find(k => TALL.includes(k)) || 'pillar';
+    const low = [...list.filter(k => LOW.includes(k)), ...LOW.filter(k => !list.includes(k))].slice(0, 2);
+    return { tall, low };
   };
-  function setDuelArena(size) {
+  DUEL.structureLayout = (size, mapKey) => {
+    const S = DUEL.structures, { tall, low } = DUEL.mapKinds(mapKey);
+    const spots = [...S.layout, ...S.ring, ...(size >= 2 ? S.team : []), ...(size >= 3 ? S.team3 : [])]
+      .map(([, u, v]) => [u, v]).filter(([u, v]) => !(Math.abs(v - .5) < .01 && (Math.abs(u - .33) < .02 || Math.abs(u - .67) < .02)));
+    const tallSpots = [[.34, .5], [.66, .5]];   // 개수(1대1 12·2대2 14·3대3 16)를 지키려고 가운데 1개는 안 더해요
+    return [...tallSpots.map(([u, v]) => [tall, u, v]), ...spots.map(([u, v], i) => [low[Math.floor(i / 2) % 2], u, v])];   // 점대칭 짝(이웃 둘)은 같은 모양
+  };
+  // 맵 v3(나라별 유명 장소, 디자인 시안 2026-12-11): 위쪽 상징 건물·아래·양옆 벽 띠 비율 [위, 아래, 왼쪽, 오른쪽] (디자인 g2-maps-v3/bands.json)
+  //   새 맵 그림이 들어간 판(미리보기 시안은 window.__AW_MAPV3__)에서만 써요. 예전 맵은 모두 0.07
+  DUEL.mapBandsV3 = { korea: [0.39, 0.11, 0.06, 0.06], usa: [0.42, 0.12, 0.08, 0.07], japan: [0.39, 0.17, 0.07, 0.07], france: [0.4, 0.1, 0.07, 0.07], italy: [0.44, 0.12, 0.09, 0.08], germany: [0.47, 0.09, 0.04, 0.04], netherlands: [0.38, 0.13, 0.07, 0.07], denmark: [0.3, 0.12, 0.07, 0.07], switzerland: [0.37, 0.11, 0.05, 0.04], austria: [0.36, 0.09, 0.05, 0.05], australia: [0.41, 0.13, 0.06, 0.06], sweden: [0.42, 0.08, 0.04, 0.04], canada: [0.35, 0.1, 0.07, 0.07], finland: [0.28, 0.11, 0.04, 0.04], spain: [0.33, 0.12, 0.06, 0.06], czechia: [0.35, 0.09, 0.07, 0.06], israel: [0.31, 0.09, 0.08, 0.09], lithuania: [0.42, 0.16, 0.08, 0.08], newzealand: [0.32, 0.13, 0.08, 0.08], portugal: [0.35, 0.11, 0.05, 0.05], poland: [0.42, 0.11, 0.07, 0.07], hungary: [0.41, 0.14, 0.07, 0.07], slovakia: [0.3, 0.1, 0.05, 0.06], greece: [0.33, 0.1, 0.07, 0.06], turkiye: [0.32, 0.09, 0.05, 0.05], chile: [0.36, 0.12, 0.08, 0.07], mexico: [0.33, 0.1, 0.05, 0.05], colombia: [0.36, 0.13, 0.07, 0.06], luxembourg: [0.4, 0.11, 0.06, 0.06], ireland: [0.32, 0.09, 0.04, 0.04] };
+  DUEL.mapV3 = () => { try { return window.__AW_MAPV3__ === true; } catch { return false; } };
+  function setDuelArena(size, mapKey) {
     const [w, h] = DUEL.arenas[size] || DUEL.arenas[1];
-    const x = Math.round(w * .07), y = Math.round(h * .07);
+    const b = (DUEL.mapV3() && DUEL.mapBandsV3[mapKey]) || [.07, .07, .07, .07];
     Object.assign(DUEL_FIELD, { W: w, H: h });
-    Object.assign(DUEL_FIELD.floor, { x0: x, y0: y, x1: w - x, y1: h - y });
+    Object.assign(DUEL_FIELD.floor, { x0: Math.round(w * b[2]), y0: Math.round(h * b[0]), x1: w - Math.round(w * b[3]), y1: h - Math.round(h * b[1]) });
   }
+  // 예전 맵(띠 0.07) 기준 비율 자리 → 지금 바닥 안 같은 비율 자리 (장애물·화폐 자리 6곳이 남은 바닥 안에 점대칭 그대로)
+  DUEL.place = (u, v) => { const f = DUEL_FIELD.floor; return { x: f.x0 + (u - .07) / .86 * (f.x1 - f.x0), y: f.y0 + (v - .07) / .86 * (f.y1 - f.y0) }; };
 
   // 명목 GDP 2026 (십억 달러). 원본 번호와 스킬 연결을 유지한 채 순위만 다시 부여해요.
   const RANK_2026 = [['usa', 32642.4], ['germany', 5471.3], ['japan', 4342.0], ['france', 3554.2], ['italy', 2701.7], ['canada', 2490.3],
