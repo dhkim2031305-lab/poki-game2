@@ -1,0 +1,1 @@
+내장 이미지 생성 도구로 근정전 월대의 화강암 판석 윗면과 한 줄 돌 테두리를 수직 탑뷰로 그렸습니다. [korea-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/korea-top.png)로 저장했고, 1536×1024 PNG임을 확인했습니다.
