@@ -1,0 +1,38 @@
+diff --git a/src/data.js b/src/data.js
+index 7f605fc..532adb1 100644
+--- a/src/data.js
++++ b/src/data.js
+@@ -243,6 +243,7 @@
+       team: [['pillar', .38, .62], ['pillar', .62, .38]],
+       team3: [['pillar', .5, .2], ['pillar', .5, .8]],
+     },
++    VIEW: { zoom: 1.5, actor: 1.3 },   // 화면 줌아웃 (사용자 2026-12-12 "맵 크게" = 한 번에 더 넓게, GDD M-8 [제안]): zoom = 카메라 거리 배수(1이면 예전) · actor = 장수 그림 배수(판정은 그대로)
+     HP_MUL: 3,   // 체력 배수 (사용자 2026-12-12 "장수 너무 빨리 죽어, 피통 좀 늘려봐" → "일단 지금 장수들 체력 더 올려", balance 1-7): 1위 390 · 30위 270
+     BASE: { hp: 100, melee: 30, ranged: 8, skill: 30, speed: 220 },   // 근거리 15 → 30 (사용자 2026-12-08 "근거리공격하기가 너무 어렵네 … 2배")
+     POWER: { first: 1.3, second: 1.1, spread: .2 },
+diff --git a/src/game.js b/src/game.js
+index 19aff17..9ef293e 100644
+--- a/src/game.js
++++ b/src/game.js
+@@ -6481,7 +6481,7 @@
+     return !h.dead && h.boostT > 0 && (h.boostT > .5 || Math.ceil(h.boostT / .1) % 2 === 1);
+   }
+ 
+-  const heroScale = (h = G.hero) => ACTOR_SCALE * (h?.itemMods?.size ?? 1);
++  const heroScale = (h = G.hero) => ACTOR_SCALE * (h?.itemMods?.size ?? 1) * (DUEL.VIEW?.actor || 1);   // 줌아웃해도 장수·장수 크기 따라가는 효과가 너무 작지 않게 (그림만, 판정 그대로)
+ 
+   function drawInvulnShield(h, ride) {
+     if (!invulnVisible(h)) return;
+diff --git a/src/render3d.js b/src/render3d.js
+index f249ea5..4e29266 100644
+--- a/src/render3d.js
++++ b/src/render3d.js
+@@ -306,7 +306,7 @@
+     for (let D = 400; D < 4000; D += 4) {
+       for (let i = 0; i < 25; i++) { place(D); const e = ext(); zc -= (e.y0 + e.y1) / 2 * 60; }
+       place(D); const e = ext();
+-      if (e.y1 - e.y0 <= 1.97 && e.xm <= 1.02) break;
++      if (e.y1 - e.y0 <= 1.97 && e.xm <= 1.02) { const z = window.DATA?.DUEL?.VIEW?.zoom || 1; if (z !== 1) place(D * z); break; }   // 줌아웃: 같은 가운데에서 카메라만 더 멀리 (GDD M-8)
+     }
+     camUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+   }
