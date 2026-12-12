@@ -1,8 +1,8 @@
 diff --git a/src/data.js b/src/data.js
-index a3307bc..2c17b83 100644
+index a3307bc..e90a666 100644
 --- a/src/data.js
 +++ b/src/data.js
-@@ -310,17 +310,39 @@
+@@ -310,17 +310,40 @@
      return [...tallSpots.map(([u, v]) => [tall, u, v]), ...spots.map(([u, v], i) => [low[Math.floor(i / 2) % 2], u, v])];   // 점대칭 짝(이웃 둘)은 같은 모양
    };
    // 맵 v3(나라별 유명 장소, 디자인 시안 2026-12-11): 위쪽 상징 건물·아래·양옆 벽 띠 비율 [위, 아래, 왼쪽, 오른쪽] (디자인 g2-maps-v3/bands.json)
@@ -29,7 +29,8 @@ index a3307bc..2c17b83 100644
      Object.assign(DUEL_FIELD.floor, { x0: Math.round(w * b[2]), y0: Math.round(h * b[0]), x1: w - Math.round(w * b[3]), y1: h - Math.round(h * b[1]) });
 +    const box = r => ({ x0: w * r[0], y0: h * r[1], x1: w * r[2], y1: h * r[3] });
 +    // 사용자 2026-12-12 "구조물 전체에 올라갈 수 있어야": 모든 상징물은 어느 가장자리로든 걸어 올라가요 (건물 몸채만 못 들어가요)
-+    DUEL.landmark = c ? { ...box(c), climb: true, body: m.body ? box(m.body) : null, stairs: m.stairs.map(box),
++    //   사용자 2026-12-12 "지붕에 올라가게 해주세요": 건물 몸채(지붕·대좌)도 막지 않아요 — 상징물 전체가 올라가는 곳
++    DUEL.landmark = c ? { ...box(c), climb: true, body: null, stairs: m.stairs.map(box),
 +      shape: m.shape ? m.shape.map(([u, v]) => ({ x: w * u, y: h * v })) : null, cover: m.cover || null } : null;   // 가운데 상징물 (전장 좌표)
    }
    // 예전 맵(띠 0.07) 기준 비율 자리 → 지금 바닥 안 같은 비율 자리 (장애물·화폐 자리 6곳이 남은 바닥 안에 점대칭 그대로)
