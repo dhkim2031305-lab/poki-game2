@@ -1,5 +1,5 @@
 diff --git a/src/data.js b/src/data.js
-index 5a2a1aa..4e64471 100644
+index 5a2a1aa..6e32870 100644
 --- a/src/data.js
 +++ b/src/data.js
 @@ -322,11 +322,11 @@
@@ -7,7 +7,7 @@ index 5a2a1aa..4e64471 100644
    //   shape = 막는 모양 다각형(있으면 네모 대신, 시계 방향) · cover = 장수보다 앞에 그리는 덮개 그림(맵과 같은 크기)
    DUEL.mapCenterV4 = { korea: { center: [0.18, 0.12, 0.82, 0.88], body: [0.24, 0.19, 0.76, 0.81], stairs: [], climb: true, h1: 0.35, levels: [[0.21, 0.15, 0.79, 0.85, 0.7], [0.24, 0.19, 0.76, 0.81, 1.05], [0.31, 0.28, 0.69, 0.72, 1.4]],   /* 모든 층 가운데 = 맵 정중앙 (사용자 2026-12-12 "궁궐 중앙으로 옮겨", 디자인 bands-v4) */ artLevel: 3, roof: [[0.5, 0.6], [0.9, 1.0]],   /* 층 높이 낮춤 0.35·0.7·1.05·1.4 (디자인 제안 2026-12-12, 꼭대기 장수 커 보임) */
 -    faces: { 1: ['wd-top', 'wd-side'], 2: ['wd2-top', 'wd-side'], 3: ['roof-top', 'hall-side', 'eave-side'], 4: ['roof4-top', 'roof-slope', 'eave-side', 'roof'] } }   /* [윗면, 옆면, 처마 띠, 'roof' = 아래가 넓은 경사 지붕] (GDD 3-3 E) */   /* 층 상자 윗면·옆면 그림 (디자인 2026-12-12: 세운 근정전 그림 대신) — 그림이 오면 korea-hall 안 써요 */, usa: { faces: { 1: [null, 'star-side'] }, center: [0.18, 0.12, 0.82, 0.88], body: [0.385, 0.30, 0.615, 0.70],   /* 여신상 받침 그림 폭에 맞춤 (그림이 세로로 길어 맵 높이 80%로 줄인 크기, 2026-12-12) */ stairs: [], climb: true, shape: [[0.288, 0.192], [0.404, 0.226], [0.5, 0.12], [0.595, 0.222], [0.718, 0.192], [0.685, 0.324], [0.82, 0.43], [0.725, 0.536], [0.75, 0.737], [0.627, 0.665], [0.502, 0.88], [0.382, 0.66], [0.258, 0.74], [0.284, 0.541], [0.18, 0.435], [0.317, 0.324]] } };   // 한국 근정전 크게 (사용자 2026-12-12 "너무 작아", 디자인 bands-v4 body)
-+    faces: { 1: ['wd-top', 'wd-side'], 2: ['wd2-top', 'wd-side'], 3: ['roof-top', 'hall-side', 'eave-side'], 4: ['roof4-top', 'roof-slope', 'eave-side', 'roof'] } }   /* [윗면, 옆면, 처마 띠, 'roof' = 아래가 넓은 경사 지붕] (GDD 3-3 E) */   /* 층 상자 윗면·옆면 그림 (디자인 2026-12-12: 세운 근정전 그림 대신) — 그림이 오면 korea-hall 안 써요 */, usa: { artMode: 'roof', faces: { 1: [null, 'star-side'], 2: ['roof-top', 'body-side'] }, center: [0.18, 0.12, 0.82, 0.88], body: [0.385, 0.30, 0.615, 0.70],   /* 여신상 받침 그림 폭에 맞춤 (그림이 세로로 길어 맵 높이 80%로 줄인 크기, 2026-12-12) */ stairs: [], climb: true, shape: [[0.288, 0.192], [0.404, 0.226], [0.5, 0.12], [0.595, 0.222], [0.718, 0.192], [0.685, 0.324], [0.82, 0.43], [0.725, 0.536], [0.75, 0.737], [0.627, 0.665], [0.502, 0.88], [0.382, 0.66], [0.258, 0.74], [0.284, 0.541], [0.18, 0.435], [0.317, 0.324]] } };   // 한국 근정전 크게 (사용자 2026-12-12 "너무 작아", 디자인 bands-v4 body)
++    faces: { 1: ['wd-top', 'wd-side'], 2: ['wd2-top', 'wd-side'], 3: ['roof-top', 'hall-side', 'eave-side'], 4: ['roof4-top', 'roof-slope', 'eave-side', 'roof'] } }   /* [윗면, 옆면, 처마 띠, 'roof' = 아래가 넓은 경사 지붕] (GDD 3-3 E) */   /* 층 상자 윗면·옆면 그림 (디자인 2026-12-12: 세운 근정전 그림 대신) — 그림이 오면 korea-hall 안 써요 */, usa: { artMode: 'deco', keepArt: true, faces: { 1: [null, 'star-side'], 2: ['roof-top', 'body-side'] }, center: [0.18, 0.12, 0.82, 0.88], body: [0.24, 0.19, 0.76, 0.81],   /* 2층 = 대좌 상자(디자인 usa-roof-top·body-side, 공통 크기) 위에 여신상을 세워요 (디자인 2026-12-12) */ stairs: [], climb: true, shape: [[0.288, 0.192], [0.404, 0.226], [0.5, 0.12], [0.595, 0.222], [0.718, 0.192], [0.685, 0.324], [0.82, 0.43], [0.725, 0.536], [0.75, 0.737], [0.627, 0.665], [0.502, 0.88], [0.382, 0.66], [0.258, 0.74], [0.284, 0.541], [0.18, 0.435], [0.317, 0.324]] } };   // 한국 근정전 크게 (사용자 2026-12-12 "너무 작아", 디자인 bands-v4 body)
    //   v4 그림이 들어간 맵(한국·미국, 디자인 src/assets/map/bands-v4.json과 같은 값)은 기본으로 켜요 (사용자 2026-12-12 "직접 플레이할 수 있게 적용해 줘").
    //   표에 없는 맵은 예전 띠 0.07 · 가운데 상징물 없음. 시험용으로 window.__AW_MAPVER__ = 'v3'를 주면 v3 표를 써요
    // 3단 기본 (바닥 · 받침 = 1층 · 가운데 건물 = 2층): 디자인 3D 맵 재료가 아직 없는 나라에 써요 (한국·미국 bands-v4와 같은 크기)
@@ -21,12 +21,12 @@ index 5a2a1aa..4e64471 100644
      //   층 (사용자 2026-12-12 "한국은 층이 5개"): up = 2층부터 [맵 비율 네모 + hh(장수 키 배수 높이)] · 1층(받침) 높이 = 장수 키 0.5 · 없으면 2층 = 건물 몸채(장수 키 1.0)
      const up = m?.levels ? m.levels.map(r => ({ ...box(r), hh: r[4] })) : m?.body ? [{ ...box(m.body), hh: 1 }] : [];
 -    DUEL.landmark = c ? { ...box(c), climb: true, body: up[0] || null, up, h1: m.h1 ?? .5, faces: m.faces || null, artLevel: m.artLevel || 2, roof: m.roof || null, stairs: m.stairs.map(box),
-+    DUEL.landmark = c ? { ...box(c), climb: true, body: up[0] || null, up, h1: m.h1 ?? .5, faces: m.faces || null, artMode: m.artMode || 'deco', artLevel: m.artLevel || 2, roof: m.roof || null, stairs: m.stairs.map(box),
++    DUEL.landmark = c ? { ...box(c), climb: true, body: up[0] || null, up, h1: m.h1 ?? .5, faces: m.faces || null, keepArt: !!m.keepArt, artMode: m.artMode || 'deco', artLevel: m.artLevel || 2, roof: m.roof || null, stairs: m.stairs.map(box),
        shape: m.shape ? m.shape.map(([u, v]) => ({ x: w * u, y: h * v })) : null, cover: m.cover || null } : null;   // 가운데 상징물 (전장 좌표)
    }
    // 예전 맵(띠 0.07) 기준 비율 자리 → 지금 바닥 안 같은 비율 자리 (장애물·화폐 자리 6곳이 남은 바닥 안에 점대칭 그대로)
 diff --git a/src/game.js b/src/game.js
-index 53c7cd8..b56a38d 100644
+index 53c7cd8..e794f44 100644
 --- a/src/game.js
 +++ b/src/game.js
 @@ -1025,8 +1025,8 @@
@@ -58,8 +58,12 @@ index 53c7cd8..b56a38d 100644
      if (G.camPulse > 0) { zoom *= 1 + .08 * Math.sin(Math.PI * (1 - G.camPulse / .3)); G.camPulse = Math.max(0, G.camPulse - dt); }
      roomRenderer.follow(inRoom(fx), inRoom(fy), dt, inRoom(shakeX), inRoom(shakeY), inRoom(Number.isFinite(camUp) ? camUp : 0), zoom);
      updateMouseGround();
-@@ -8911,10 +8911,11 @@
-     if (faceImg(L.artLevel || 2, 0)) return null;   // 층 상자 윗면 그림이 있으면 세운 건물 그림은 안 써요
+@@ -8908,13 +8908,14 @@
+   const TAN_PITCH = Math.tan((roomRenderer.PITCH || 56) * Math.PI / 180);   // 카메라 내려다보는 각 (render3d PITCH)
+   function landmarkArt() {
+     const L = DUEL.landmark, key = G.run?.map?.key; if (!L?.climb || !key) return null;
+-    if (faceImg(L.artLevel || 2, 0)) return null;   // 층 상자 윗면 그림이 있으면 세운 건물 그림은 안 써요
++    if (faceImg(L.artLevel || 2, 0) && !L.keepArt) return null;   // 층 상자 윗면 그림이 있으면 세운 건물 그림은 안 써요 (keepArt: 상자 위에 그대로 세움 — 미국 여신상, 디자인 2026-12-12)
      const part = ['hall', 'statue'].find(p => UI.img['map3d/' + key + '-' + p]?.naturalWidth); if (!part) return null;
      const k = L.artLevel || 2, name = 'map3d/' + key + '-' + part, B = rectOf(k) || L, im = UI.img[name];
 -    let w = (B.x1 - B.x0) * 1.15, hgt = w * im.naturalHeight / im.naturalWidth;
