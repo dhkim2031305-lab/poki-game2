@@ -1,0 +1,1 @@
+이미지 생성으로 코펜하겐 운하의 돌 부두와 어두운 자갈 바닥을 그렸습니다. 생성본을 1536×864로 조정해 [denmark-ground.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/denmark-ground.png) 한 장으로 저장했습니다.

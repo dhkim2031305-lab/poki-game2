@@ -1,0 +1,1 @@
+[switzerland-ground.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/switzerland-ground.png) 한 장을 이미지 생성 도구로 만들고, 1536×864 PNG로 저장했습니다. 사방에 나무 울타리와 바위를 두르고, 중앙은 어두운 풀과 흙이 드러난 빈 바닥으로 그렸습니다.

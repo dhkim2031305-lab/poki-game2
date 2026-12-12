@@ -1,0 +1,1 @@
+[germany-ground.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/germany-ground.png) 한 장을 저장했습니다. 첨부 그림을 참고해 네 변의 낮은 돌 난간과 고풍스러운 가로등, 중앙이 비어 있는 어두운 판석 광장을 내장 이미지 생성으로 그렸습니다. 생성본을 1536×864로 조정하고 PNG 파일을 확인했습니다.

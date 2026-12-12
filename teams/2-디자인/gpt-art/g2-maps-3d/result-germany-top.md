@@ -1,0 +1,1 @@
+내장 이미지 생성으로 [germany-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/germany-top.png) 한 장을 만들고, 1536×1024 PNG로 저장했습니다. 브란덴부르크 문 광장의 회갈색 판석을 정수직으로 내려다본 구도로, 기존 바닥보다 조금 밝게 그려 화면 전체를 채웠습니다.
