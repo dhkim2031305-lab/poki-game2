@@ -19,7 +19,7 @@ const { chromium } = require('/opt/node22/lib/node_modules/playwright');
     return p;
   };
   const aimAi = async p => { await p.waitForTimeout(120); const scr = await p.evaluate(() => { const ai = G.fighters[1], v = G.dbgField(ai.x, ai.y), U = Math.min(innerWidth / 844, innerHeight / 390), bb = document.querySelector('canvas').getBoundingClientRect(); return { x: bb.left + v.x * U, y: bb.top + v.y * U }; }); await p.mouse.move(scr.x, scr.y); await p.waitForTimeout(80); };
-  const melee = async p => { await aimAi(p); await p.keyboard.press('KeyJ'); await p.waitForTimeout(500); };   // PC 치기는 마우스 커서 쪽으로
+  const melee = async p => { await aimAi(p); await p.keyboard.press('KeyJ'); await p.waitForTimeout(300); };   // 이어치기 0.5초 안 (2026-12-12)   // PC 치기는 마우스 커서 쪽으로
   let p = await start();
   // 이단 점프
   await p.evaluate(() => G.dbgCard(G.fighters[0], 'djump'));
@@ -32,7 +32,7 @@ const { chromium } = require('/opt/node22/lib/node_modules/playwright');
   check('slam', slam >= 9 && slam <= 11, { dmg: slam });
   // 빠른 연타: 2타째 기절
   await p.evaluate(() => { G.dbgCard(G.fighters[0], 'combo'); G.hero.combo = 0; const ai = G.fighters[1]; ai.hp = 1000; ai.x = G.hero.x + 40; ai.y = G.hero.y; });
-  await melee(p); const s1 = await p.evaluate(() => !!G.fighters[1].statuses?.stun?.left); await melee(p);
+  await melee(p); const s1 = await p.evaluate(() => !!G.fighters[1].statuses?.stun?.left); await p.keyboard.press('KeyJ'); await p.waitForTimeout(300);   // 이어치기 0.5초 안 (2026-12-12)
   const s2 = await p.evaluate(() => G.fighters[1].statuses?.stun?.id === 'combo');
   check('combo', !s1 && s2, { after1: s1, after2: s2 });
   // 흡혈 칼날

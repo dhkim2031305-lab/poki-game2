@@ -17,16 +17,19 @@ const CASES = (process.argv[2] || 'netherlands:shot,germany:floor,israel:sky').s
     await p.evaluate(() => { G.dbgFreezeAi = true; }); await p.waitForTimeout(2500);
     const r = {};
     for (const dir of ['same', 'down', 'up']) {
-      const scr = await p.evaluate(dir => {
+      await p.evaluate(dir => {
         const L = DATA.DUEL.landmark, h = G.hero, ai = G.fighters[1], y = (L.y0 + L.y1) / 2, inX = L.x0 + 70, outX = L.x0 - 90;
         const top = dir === 'down' ? h : ai, low = dir === 'down' ? ai : h;
         top.x = inX; top.y = y; top.high = true; top.level = 1; top.platLift = 44;
         if (dir === 'same') { top.x = outX - 160; top.high = false; top.level = 0; top.platLift = 0; }   // 대조: 같은 층(바닥)에서는 맞아야 해요
         low.x = outX; low.y = y; low.high = false; low.level = 0; low.platLift = 0;
         ai.hp = ai.maxHp = 1e6; G.__hp0 = ai.hp; h.skillCd = 0; h.cd1 = 0;
+      }, dir);
+      await p.waitForTimeout(900);   // 카메라가 다시 자리 잡은 뒤 조준 (1대1 카메라가 두 장수를 담아 움직여요, 2026-12-12)
+      const scr = await p.evaluate(() => { const ai = G.fighters[1];
         const v = G.dbgField(ai.x, ai.y), U = Math.min(innerWidth / 844, innerHeight / 390), bb = document.querySelector('canvas').getBoundingClientRect();
         return { x: bb.left + v.x * U, y: bb.top + v.y * U };
-      }, dir);
+      });
       await p.mouse.move(scr.x, scr.y); await p.waitForTimeout(100);
       await p.keyboard.press('KeyL'); await p.waitForTimeout(5000);
       r[dir] = await p.evaluate(() => ({ dmg: Math.round(G.__hp0 - G.fighters[1].hp), hl: G.hero.level || 0, al: G.fighters[1].level || 0 }));
