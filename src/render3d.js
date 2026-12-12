@@ -306,7 +306,7 @@
     for (let D = 400; D < 4000; D += 4) {
       for (let i = 0; i < 25; i++) { place(D); const e = ext(); zc -= (e.y0 + e.y1) / 2 * 60; }
       place(D); const e = ext();
-      if (e.y1 - e.y0 <= 1.97 && e.xm <= 1.02) break;
+      if (e.y1 - e.y0 <= 1.97 && e.xm <= 1.02) { const z = window.DATA?.DUEL?.VIEW?.zoom || 1; if (z !== 1) place(D * z); break; }   // 줌아웃: 같은 가운데에서 카메라만 더 멀리 (GDD M-8)
     }
     camUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
   }

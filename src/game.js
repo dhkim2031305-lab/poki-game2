@@ -6481,7 +6481,7 @@
     return !h.dead && h.boostT > 0 && (h.boostT > .5 || Math.ceil(h.boostT / .1) % 2 === 1);
   }
 
-  const heroScale = (h = G.hero) => ACTOR_SCALE * (h?.itemMods?.size ?? 1);
+  const heroScale = (h = G.hero) => ACTOR_SCALE * (h?.itemMods?.size ?? 1) * (DUEL.VIEW?.actor || 1);   // 줌아웃해도 장수·장수 크기 따라가는 효과가 너무 작지 않게 (그림만, 판정 그대로)
 
   function drawInvulnShield(h, ride) {
     if (!invulnVisible(h)) return;
