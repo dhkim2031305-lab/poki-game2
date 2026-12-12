@@ -1,0 +1,1 @@
+[korea.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-v5/korea.png)를 저장했습니다. 이미지 생성 도구로 근정전과 사방에 낮은 계단을 두른 넓은 화강암 월대를 그린 뒤, 요청하신 1536×864 크기의 불투명 PNG로 조정했습니다.
