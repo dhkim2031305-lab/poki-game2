@@ -1,0 +1,1 @@
+내장 이미지 생성 도구로 트라카이 섬 성의 받침 윗면 한 장을 그려 [lithuania-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/lithuania-top.png)로 저장했습니다. 1536×1024 PNG이며, 참고 이미지의 붉은 벽돌과 줄눈 사이의 풀을 수직 탑뷰로 담았습니다.
