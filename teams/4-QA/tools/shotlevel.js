@@ -15,7 +15,9 @@ const key = process.argv[2] || 'korea';
   const out = {};
   for (const dir of (process.env.ORDER || 'same,same,down,up').split(',')) {
     const scr = await p.evaluate(dir => {
-      const L = DATA.DUEL.landmark, h = G.hero, ai = G.fighters[1], y = (L.y0 + L.y1) / 2, inX = L.x0 + 70, outX = L.x0 - 90;
+      const L = DATA.DUEL.landmark, h = G.hero, ai = G.fighters[1], y = (L.y0 + L.y1) / 2, outX = L.x0 - 90;
+      const inPoly = (P, x, yy) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a.y > yy) !== (b.y > yy) && x < (b.x - a.x) * (yy - a.y) / (b.y - a.y) + a.x) c = !c; } return c; };
+      let inX = L.x0 + 70; if (L.shape) { for (let x = L.x0; x < (L.x0 + L.x1) / 2; x += 5) if (inPoly(L.shape, x, y) && inPoly(L.shape, x + 40, y)) { inX = x + 40; break; } }   // 별 모양 받침(미국)은 안쪽에
       const top = dir === 'down' ? h : ai, low = dir === 'down' ? ai : h;
       top.x = inX; top.y = y; top.high = true; top.level = 1; top.platLift = 44;
       if (dir === 'same') { top.x = outX - 160; top.high = false; top.level = 0; top.platLift = 0; }
@@ -25,9 +27,10 @@ const key = process.argv[2] || 'korea';
       return { x: bb.left + v.x * U, y: bb.top + v.y * U };
     }, dir);
     await p.mouse.move(scr.x, scr.y); await p.waitForTimeout(400);
+    const lv = await p.evaluate(() => [G.hero.level || 0, G.fighters[1].level || 0]);
     for (let i = 0; i < 5; i++) { await p.keyboard.down('KeyK'); await p.waitForTimeout(60); await p.keyboard.up('KeyK'); await p.waitForTimeout(350); }
     await p.waitForTimeout(1500);
-    out[dir + (out[dir] !== undefined ? '2' : '')] = await p.evaluate(() => Math.round(G.__hp0 - G.fighters[1].hp));
+    const k2 = dir + (out[dir] !== undefined ? '2' : ''); out[k2] = await p.evaluate(() => Math.round(G.__hp0 - G.fighters[1].hp)); (out.levels = out.levels || {})[k2] = lv.join('/');
   }
   const same = out.same2 ?? out.same, ok = same > 0 && out.down > 0 && out.up === 0 && !errs.length;
   console.log(JSON.stringify({ key, dmg: out, errs })); console.log(ok ? 'PASS' : 'FAIL');
