@@ -1,0 +1,1 @@
+[france-hall.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/france-hall.png)를 저장했습니다. 내장 이미지 생성 도구로 황갈색 철골 에펠탑과 얇은 석재 기단을 그렸으며, 1536×1024 PNG의 배경과 아치 안쪽이 투명한 것을 확인했습니다.

@@ -1,0 +1,1 @@
+[italy-ground.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/italy-ground.png) 한 장을 저장했습니다. 내장 이미지 생성 도구로 참고 이미지의 낮은 돌벽과 어두운 모래 바닥을 재현하고, 빈 경기장 중앙을 유지했습니다. 생성본을 1536×864로 축소한 뒤 PNG 형식과 크기를 확인했습니다.
