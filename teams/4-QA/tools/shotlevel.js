@@ -28,9 +28,11 @@ const key = process.argv[2] || 'korea';
     }, dir);
     await p.mouse.move(scr.x, scr.y); await p.waitForTimeout(400);
     const lv = await p.evaluate(() => [G.hero.level || 0, G.fighters[1].level || 0]);
-    for (let i = 0; i < 5; i++) { await p.keyboard.down('KeyK'); await p.waitForTimeout(60); await p.keyboard.up('KeyK'); await p.waitForTimeout(350); }
+    let maxShots = 0;
+    for (let i = 0; i < 5; i++) { await p.keyboard.down('KeyK'); await p.waitForTimeout(60); await p.keyboard.up('KeyK'); for (let j = 0; j < 5; j++) { await p.waitForTimeout(70); maxShots = Math.max(maxShots, await p.evaluate(() => G.shots.length)); } }
+    const pos = await p.evaluate(() => { const h = G.hero, a = G.fighters[1]; return [Math.round(h.x), Math.round(h.y), Math.round(a.x), Math.round(a.y)].join(','); });
     await p.waitForTimeout(1500);
-    const k2 = dir + (out[dir] !== undefined ? '2' : ''); out[k2] = await p.evaluate(() => Math.round(G.__hp0 - G.fighters[1].hp)); (out.levels = out.levels || {})[k2] = lv.join('/');
+    const k2 = dir + (out[dir] !== undefined ? '2' : ''); out[k2] = await p.evaluate(() => Math.round(G.__hp0 - G.fighters[1].hp)); (out.levels = out.levels || {})[k2] = lv.join('/'); (out.shots = out.shots || {})[k2] = maxShots + ' @' + pos;
   }
   const same = out.same2 ?? out.same, ok = same > 0 && out.down > 0 && out.up === 0 && !errs.length;
   console.log(JSON.stringify({ key, dmg: out, errs })); console.log(ok ? 'PASS' : 'FAIL');
