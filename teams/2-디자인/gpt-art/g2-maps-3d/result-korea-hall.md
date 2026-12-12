@@ -1,0 +1,1 @@
+[korea-hall.png](</home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/korea-hall.png>)을 이미지 생성 도구로 만들고 1536×1024 투명 배경 PNG로 저장했습니다. 생성된 알파 채널을 그대로 유지해 배경 일부에 미세한 반투명 픽셀이 남아 있습니다.
