@@ -1,5 +1,5 @@
 diff --git a/src/data.js b/src/data.js
-index a3307bc..e36d1d9 100644
+index a3307bc..5072e3c 100644
 --- a/src/data.js
 +++ b/src/data.js
 @@ -243,10 +243,11 @@
@@ -25,7 +25,7 @@ index a3307bc..e36d1d9 100644
      jump: { time: .35, height: 40, cooldown: 0, tapTime: .35, tapMove: 12, low: ['crate', 'barrel', 'rock'] },
      stallCoin: { quiet: 12, warn: 2, perRound: 2 },   // 교착 화폐: 12초 동안 아무도 안 다치면 2초 예고 뒤 가운데에 (라운드당 2개까지)
      // 고유 스킬 피해 = 스킬 한 번 쓸 때 상대 한 명에게 총합 30 × 순위 배율 (balance.md 1-4, 사용자 2026-12-06 "추천대로")
-@@ -310,17 +312,42 @@
+@@ -310,17 +312,44 @@
      return [...tallSpots.map(([u, v]) => [tall, u, v]), ...spots.map(([u, v], i) => [low[Math.floor(i / 2) % 2], u, v])];   // 점대칭 짝(이웃 둘)은 같은 모양
    };
    // 맵 v3(나라별 유명 장소, 디자인 시안 2026-12-11): 위쪽 상징 건물·아래·양옆 벽 띠 비율 [위, 아래, 왼쪽, 오른쪽] (디자인 g2-maps-v3/bands.json)
@@ -39,11 +39,11 @@ index a3307bc..e36d1d9 100644
 +  DUEL.highRange = [1, 1.2, 1.4];   // 높은 단 위에서 쏘면 사거리 1층 +20% · 2층 +40% (기획 GDD 3-2)
 +  //   center = 상징물 전체 · body = 못 올라가는 건물 몸채 · stairs = 계단 자리 · climb = 올라갈 수 있는 단인지 (평면 맵 15곳은 false = 전체를 막아요)
 +  //   shape = 막는 모양 다각형(있으면 네모 대신, 시계 방향) · cover = 장수보다 앞에 그리는 덮개 그림(맵과 같은 크기)
-+  DUEL.mapCenterV4 = { korea: { center: [0.18, 0.14, 0.82, 0.9], body: [0.3, 0.24, 0.7, 0.66], stairs: [], climb: true }, usa: { center: [0.18, 0.14, 0.82, 0.9], body: [0.45, 0.4, 0.55, 0.62], stairs: [], climb: true, shape: [[0.288, 0.212], [0.404, 0.246], [0.5, 0.14], [0.595, 0.242], [0.718, 0.212], [0.685, 0.344], [0.82, 0.45], [0.725, 0.556], [0.75, 0.757], [0.627, 0.685], [0.502, 0.9], [0.382, 0.68], [0.258, 0.76], [0.284, 0.561], [0.18, 0.455], [0.317, 0.344]] } };   // 한국 근정전 크게 (사용자 2026-12-12 "너무 작아", 디자인 bands-v4 body)
++  DUEL.mapCenterV4 = { korea: { center: [0.18, 0.14, 0.82, 0.9], body: [0.23, 0.18, 0.77, 0.80], stairs: [], climb: true, levels: [[0.21, 0.16, 0.79, 0.84, 1.0], [0.23, 0.18, 0.77, 0.80, 1.6], [0.30, 0.24, 0.70, 0.62, 2.3]], artLevel: 3, roof: [[0.45, 0.58], [0.86, 0.97]] }, usa: { center: [0.18, 0.14, 0.82, 0.9], body: [0.385, 0.40, 0.615, 0.80],   /* 여신상 받침 그림 폭에 맞춤 (그림이 세로로 길어 맵 높이 80%로 줄인 크기, 2026-12-12) */ stairs: [], climb: true, shape: [[0.288, 0.212], [0.404, 0.246], [0.5, 0.14], [0.595, 0.242], [0.718, 0.212], [0.685, 0.344], [0.82, 0.45], [0.725, 0.556], [0.75, 0.757], [0.627, 0.685], [0.502, 0.9], [0.382, 0.68], [0.258, 0.76], [0.284, 0.561], [0.18, 0.455], [0.317, 0.344]] } };   // 한국 근정전 크게 (사용자 2026-12-12 "너무 작아", 디자인 bands-v4 body)
 +  //   v4 그림이 들어간 맵(한국·미국, 디자인 src/assets/map/bands-v4.json과 같은 값)은 기본으로 켜요 (사용자 2026-12-12 "직접 플레이할 수 있게 적용해 줘").
 +  //   표에 없는 맵은 예전 띠 0.07 · 가운데 상징물 없음. 시험용으로 window.__AW_MAPVER__ = 'v3'를 주면 v3 표를 써요
 +  // 3단 기본 (바닥 · 받침 = 1층 · 가운데 건물 = 2층): 디자인 3D 맵 재료가 아직 없는 나라에 써요 (한국·미국 bands-v4와 같은 크기)
-+  DUEL.map3Default = { center: [0.18, 0.14, 0.82, 0.90], body: [0.40, 0.36, 0.60, 0.62], stairs: [], climb: true };
++  DUEL.map3Default = { center: [0.18, 0.14, 0.82, 0.90], body: [0.23, 0.18, 0.77, 0.80], stairs: [], climb: true };   // 가운데 건물 크게 (사용자 2026-12-12 "29곳 가운데 건물도 같은 비율로", 디자인 bands-v4)
 +  DUEL.mapVer = () => { try { if (/[?&]flat=1/.test(location.search)) return null; return window.__AW_MAPVER__ || 'v4'; } catch { return 'v4'; } };   // ?flat=1: 평평한 맵 (시험용 — 3단 없음)
    function setDuelArena(size, mapKey) {
      const [w, h] = DUEL.arenas[size] || DUEL.arenas[1];
@@ -55,7 +55,9 @@ index a3307bc..e36d1d9 100644
 +    const box = r => ({ x0: w * r[0], y0: h * r[1], x1: w * r[2], y1: h * r[3] });
 +    // 사용자 2026-12-12 "구조물 전체에 올라갈 수 있어야": 모든 상징물은 어느 가장자리로든 걸어 올라가요 (건물 몸채만 못 들어가요)
 +    //   사용자 2026-12-12 "지붕에 올라가게 해주세요" → 건물 몸채(근정전·여신상 대좌) = 2층: 단 위에서 한 번 더 점프하면 올라가요
-+    DUEL.landmark = c ? { ...box(c), climb: true, body: m.body ? box(m.body) : null, stairs: m.stairs.map(box),
++    //   층 (사용자 2026-12-12 "한국은 층이 5개"): up = 2층부터 [맵 비율 네모 + hh(장수 키 배수 높이)] · 1층(받침) 높이 = 장수 키 0.5 · 없으면 2층 = 건물 몸채(장수 키 1.0)
++    const up = m?.levels ? m.levels.map(r => ({ ...box(r), hh: r[4] })) : m?.body ? [{ ...box(m.body), hh: 1 }] : [];
++    DUEL.landmark = c ? { ...box(c), climb: true, body: up[0] || null, up, artLevel: m.artLevel || 2, roof: m.roof || null, stairs: m.stairs.map(box),
 +      shape: m.shape ? m.shape.map(([u, v]) => ({ x: w * u, y: h * v })) : null, cover: m.cover || null } : null;   // 가운데 상징물 (전장 좌표)
    }
    // 예전 맵(띠 0.07) 기준 비율 자리 → 지금 바닥 안 같은 비율 자리 (장애물·화폐 자리 6곳이 남은 바닥 안에 점대칭 그대로)
@@ -73,7 +75,7 @@ index a3307bc..e36d1d9 100644
    // 명목 GDP 2026 (십억 달러). 원본 번호와 스킬 연결을 유지한 채 순위만 다시 부여해요.
    const RANK_2026 = [['usa', 32642.4], ['germany', 5471.3], ['japan', 4342.0], ['france', 3554.2], ['italy', 2701.7], ['canada', 2490.3],
 diff --git a/src/game.js b/src/game.js
-index 8ecae97..b6e77f6 100644
+index 8ecae97..19aff17 100644
 --- a/src/game.js
 +++ b/src/game.js
 @@ -37,12 +37,16 @@
@@ -91,7 +93,7 @@ index 8ecae97..b6e77f6 100644
 +    model(name, x, y, height, o = {}) { return roomRenderer.model(name, inRoom(x), inRoom(y), inRoom(height), { ...o, bob: inRoom(o.bob || 0), lift: inRoom(o.lift || 0) }); },
 +    hasModel: name => roomRenderer.hasModel?.(name),
 +    setPlatform(p) { roomRenderer.setPlatform?.(p && { ...p, x0: inRoom(p.x0), y0: inRoom(p.y0), x1: inRoom(p.x1), y1: inRoom(p.y1), h: inRoom(p.h), shape: p.shape?.map(q => ({ x: inRoom(q.x), y: inRoom(q.y) })),
-+      body: p.body && { ...p.body, x0: inRoom(p.body.x0), y0: inRoom(p.body.y0), x1: inRoom(p.body.x1), y1: inRoom(p.body.y1) } }); },
++      ups: p.ups?.map(u => ({ ...u, x0: inRoom(u.x0), y0: inRoom(u.y0), x1: inRoom(u.x1), y1: inRoom(u.y1), h0: inRoom(u.h0), h1: inRoom(u.h1) })) }); },
      clipArena(context) { clipRoom(context, roomRenderer.clipArena); },
      clipEffectTop(context) { clipRoom(context, roomRenderer.clipEffectTop); }
    });
@@ -186,7 +188,7 @@ index 8ecae97..b6e77f6 100644
 +    const m3 = part => { const n = 'map3d/' + r.map.key + '-' + part; return UI.img[n]?.naturalWidth ? n : null; };   // 3D 맵 재료가 있으면 그걸로
 +    try { roomRenderer.setFloorMap?.(m3('ground') || 'map/' + r.map.key); } catch {}   // 단을 뺀 바닥 맵 (없으면 예전 맵 한 장)
 +    try { const L = DUEL.landmark; R3D.setPlatform(L?.climb ? { x0: L.x0, y0: L.y0, x1: L.x1, y1: L.y1, h: PLAT_H, shape: L.shape,
-+      top: m3('top') || 'map/' + r.map.key, topFull: !!m3('top'), side: m3('side'), body: L.body && { ...L.body, show: !m3('hall') && !m3('statue') } } : null); } catch {}   // 진짜 3D 단: 윗면·옆면 그림이 있으면 그걸로
++      top: m3('top') || 'map/' + r.map.key, topFull: !!m3('top'), side: m3('side'), ups: (L.up || []).map((u, i) => ({ x0: u.x0, y0: u.y0, x1: u.x1, y1: u.y1, h0: levelLift(i + 1), h1: levelLift(i + 2), show: !(m3('hall') || m3('statue')) || i + 2 < (L.artLevel || 2) })) } : null); } catch {}   // 2층부터 돌 상자 (건물 그림이 서는 층부터는 안 보이는 높이만)   // 진짜 3D 단: 윗면·옆면 그림이 있으면 그걸로
      r.roundT = 0;
      r.coin = { spawn: DUEL.coins.first, ordinal: 0 };
      r.lastHurtT = 0; r.stall = 0; r.stallAt = null;
@@ -297,7 +299,7 @@ index 8ecae97..b6e77f6 100644
      AUDIO.play('swing');
    }
    function landSlam(h) {   // 착지 충격 카드: 땅에 닿을 때 둘레 80에 피해 10 (장수만, 장수 몸 끝까지)
-@@ -7160,14 +7197,98 @@
+@@ -7160,14 +7197,109 @@
      }
    }
    const jumpLift = f => { if (!(f.jumpT > 0)) return 0; const k = 1 - f.jumpT / DUEL.jump.time; return 4 * k * (1 - k) * DUEL.jump.height + (f.jumpBase || 0) * (1 - k); };   // 포물선: 꼭대기에서 머물지 않고 바로 떨어져요
@@ -323,17 +325,21 @@ index 8ecae97..b6e77f6 100644
 +    if (!L) { h.high = false; return; }
 +    const inside = inLandmark(h.x, h.y);
 +    if (L.climb && h.dash) {   // 돌진 스킬 (사용자 2026-12-12 "돌진스킬 같은거 쓰면 건물 바로 올라갈 수 있게"): 단 벽에 막히지 않고, 지나는 자리 높이를 따라가요 — 끝난 자리 층에 착지
-+      const B = L.body, inB = !!B && h.x > B.x0 && h.x < B.x1 && h.y > B.y0 && h.y < B.y1;
-+      h.level = inB ? 2 : inside ? 1 : 0; h.high = h.level > 0;
++      h.level = topLevelAt(h.x, h.y); h.high = h.level > 0;
 +      return;
 +    }
 +    if (L.climb) {   // 진짜 3D 단 (사용자 2026-12-12 "점프해서 올라갈 수 있게"): 점프로 올라가요(계단이 있으면 걸어서도). 위에서 가장자리 밖으로 걸어 나가면 떨어져요
-+      const B = L.body, inB = !!B && h.x > B.x0 && h.x < B.x1 && h.y > B.y0 && h.y < B.y1;
-+      if (h.level === 2) { if (!inB) { h.level = inside ? 1 : 0; h.high = h.level > 0; } return; }   // 2층(건물 위)에서 걸어 나가면 1층(단)으로
-+      if (h.high) {
-+        if (!inside) { h.high = false; h.level = 0; return; }
-+        if (B && h.x > B.x0 - h.r && h.x < B.x1 + h.r && h.y > B.y0 - h.r && h.y < B.y1 + h.r) {   // 건물(2층): 단 위에서 점프로만 올라가요
-+          if (h.jumpT > 0 && (h.jumpFrom >= 1 || h.djumped)) { if (inB) h.level = 2; } else pushOutOf(h, B);   // 한 번 점프에 한 층씩 · 이단 점프 카드면 바닥에서 2층까지 한 번에 (GDD 3-2)
++      const k = lvl(h);
++      if (k >= 1) {   // 위층: 그 층 가장자리 밖으로 걸어 나가면 아래층으로 떨어져요 · 한 층 위는 점프로만 (한 번 점프에 한 층씩, 이단 점프 카드면 두 층)
++        const R = rectOf(k);
++        const Nx = rectOf(k + 1), intoNext = !!Nx && h.x > Nx.x0 && h.x < Nx.x1 && h.y > Nx.y0 - h.r;   // 바로 뒤가 다음 층이면 그쪽은 다음 층 벽 판정(점프로 올라감)
++        if (L.artFit && k >= (L.artLevel || 2) && R && !intoNext && h.y < R.y0 && h.x > R.x0 && h.x < R.x1) h.y = R.y0 + .5;   // 지붕(건물 그림 위 층)은 뒤쪽이 막혀 있어요 — 옆이나 앞으로만 내려가요
++        const N = rectOf(k + 1), from = h.jumpFrom ?? 0, canUp = h.jumpT > 0 && (from >= k || (h.djumped && from >= k - 1));
++        if (N && canUp && inLevel(k + 1, h.x, h.y)) { h.level = k + 1; h.high = true; return; }   // 점프로 다음 층 안에 들어서면 (지금 층 밖이어도) 한 층 위
++        if (!inLevel(k, h.x, h.y)) { h.level = Math.min(k - 1, topLevelAt(h.x, h.y)); h.high = h.level > 0; return; }
++        h.level = k; h.high = true;
++        if (N && h.x > N.x0 - h.r && h.x < N.x1 + h.r && h.y > N.y0 - h.r && h.y < N.y1 + h.r) {
++          if (h.jumpT > 0 && (from >= k || (h.djumped && from >= k - 1))) { if (inLevel(k + 1, h.x, h.y)) h.level = k + 1; } else pushOutOf(h, N);
 +        }
 +        return;
 +      }
@@ -395,10 +401,17 @@ index 8ecae97..b6e77f6 100644
 +  const lvl = f => f.level || (f.high ? 1 : 0);   // 0 = 바닥 · 1 = 단 · 2 = 건물 위
 +  const groundAt = (x, y) => DUEL.landmark?.climb && inLandmark(x, y) ? PLAT_H : 0;   // 그 자리 바닥 높이 (단 위 = PLAT_H) — 장애물·화폐를 단 위에도 놓아요
 +  const inBody = (x, y) => { const B = DUEL.landmark?.body; return !!B && x > B.x0 && x < B.x1 && y > B.y0 && y < B.y1; };
++  // 여러 층 (사용자 2026-12-12 "한국은 층이 5개"): 1층 = 받침(DUEL.landmark, 별 모양 포함) · 2층부터 = landmark.up[k - 2] 네모 — 안쪽으로 겹겹이
++  const maxLvl = () => { const L = DUEL.landmark; return L?.climb ? 1 + (L.up?.length || 0) : 0; };
++  const rectOf = k => { const L = DUEL.landmark; return !L ? null : k === 1 ? L : L.up?.[k - 2] || null; };
++  const inLevel = (k, x, y) => { if (k <= 0) return true; if (k === 1) return inLandmark(x, y); const R = rectOf(k); return !!R && x > R.x0 && x < R.x1 && y > R.y0 && y < R.y1; };
++  const topLevelAt = (x, y) => { for (let k = maxLvl(); k >= 1; k--) if (inLevel(k, x, y)) return k; return 0; };
++  const levelLift = k => k <= 0 ? 0 : k === 1 ? PLAT_H : (rectOf(k)?.hh ?? k * .5) * 2 * PLAT_H;   // 층 높이 = 장수 키 배수 × 88 (1층 0.5 = 44)
++  const shotBlocked = (sl, x, y) => sl < maxLvl() && inLevel(sl + 1, x, y);   // 탄은 한 층 위 단 벽에 막혀요
  
    function updateFighter(dt, frozen = false) {
      const h = G.hero;
-@@ -7189,8 +7310,14 @@
+@@ -7189,8 +7321,14 @@
      }
      if (frozen) return;
      h.dashCd = Math.max(0, h.dashCd - dt);
@@ -406,15 +419,15 @@ index 8ecae97..b6e77f6 100644
 +    if (h.jumpT > 0) { h.jumpT = Math.max(0, h.jumpT - dt); if (!h.jumpT) { G.fx.push({ kind: 'groundRing', x: h.x, y: h.y, t: 0, life: .16 }); landOffLow(h); h.djumped = false; h.jumpBase = 0; if (cardN(h, 'slam')) landSlam(h); } }
      if (h.jumpCd > 0) h.jumpCd = Math.max(0, h.jumpCd - dt);
 +    {   // 단 위 높이: 올라설 땐 빠르게, 떨어질 땐 중력처럼 (그림은 R3D 실제 높이로)
-+      const want = h.level === 2 ? level2Lift(h) : PLAT_H * (h.level || (h.high ? 1 : 0)), cur = h.platLift || 0;
-+      if (h.level === 2 && cur > PLAT_H * 1.5 && Math.abs(cur - want) < 80) h.platLift = want;   // 지붕 위에서 걸으면 지붕 높이를 그대로 따라가요 (떨어짐·착지 고리 없이)
++      const want = liftFor(h), cur = h.platLift || 0;
++      if (lvl(h) >= 2 && cur > PLAT_H * 1.5 && Math.abs(cur - want) < 80) h.platLift = want;   // 지붕 위에서 걸으면 지붕 높이를 그대로 따라가요 (떨어짐·착지 고리 없이)
 +      else if (cur < want) h.platLift = Math.min(want, cur + PLAT_H / .1 * dt);
 +      else if (cur > want) { h.fallV = (h.fallV || 0) + 1400 * dt; h.platLift = Math.max(want, cur - h.fallV * dt); if (h.platLift === want) { h.fallV = 0; G.fx.push({ kind: 'groundRing', x: h.x, y: h.y, t: 0, life: .2 }); } }
 +    }
      if (h.cloakT > 0) h.cloakT -= dt;
      if (h.revealT > 0) h.revealT -= dt;
      const slow = h.statuses.slow;
-@@ -7201,7 +7328,11 @@
+@@ -7201,7 +7339,11 @@
      const fear = activeStatus(h, 'fear');
      const sealed = activeStatus(h, 'seal');
      h.moving = !!(cmd.mx || cmd.my);
@@ -427,15 +440,15 @@ index 8ecae97..b6e77f6 100644
        const dash = h.moveDash, step = Math.min(dt, dash.left);
        const clear = moveFighter(h, dash.x * step, dash.y * step);
        h.walkT += step;
-@@ -7283,6 +7414,7 @@
+@@ -7283,6 +7425,7 @@
          if (s.seekMark) seekMarked(s, dt);   // 포르투갈2: 표식 붙은 상대 쪽으로 살짝 휘어요 (게임 1 SEEK)
          const step = s.lob != null ? Math.min(dt, s.life) : dt;
          const dx = s.vx * step, dy = s.vy * step;
-+        if (s.lob == null && s.life > 0 && ((s.lvl ?? lvl(owner)) === 0 ? inLandmark(s.x + dx, s.y + dy) : (s.lvl ?? lvl(owner)) === 1 && inBody(s.x + dx, s.y + dy))) { s.life = 0; return; }   // 위에서 쏜 탄도 건물 몸채에는 막혀요   // 맵 v4 높은 단: 아래에서 쏜 탄은 단 벽에 막혀요 (위에서 쏜 탄·던져 올리는 탄은 넘어가요)
++        if (s.lob == null && s.life > 0 && DUEL.landmark?.climb && shotBlocked(s.lvl ?? lvl(owner), s.x + dx, s.y + dy)) { s.life = 0; return; }   // 위에서 쏜 탄도 건물 몸채에는 막혀요   // 맵 v4 높은 단: 아래에서 쏜 탄은 단 벽에 막혀요 (위에서 쏜 탄·던져 올리는 탄은 넘어가요)
          if (!s.skill && !s.noHit && s.life > 0 && s.pierced) {
            const radius = s.hits ? s.radius ?? (s.kind === 'quake' ? QUAKE.radius : 8) : 6;
            const targets = targetsOf(owner)
-@@ -7400,6 +7532,7 @@
+@@ -7400,6 +7543,7 @@
      if (h.dashCd > 0 || h.moveDash || !Math.hypot(x, y) || skillCasting(h) || h.stun > 0 || activeStatus(h, 'stun') || activeStatus(h, 'root')) return;
      const speed = DUEL.dash.distance / DUEL.dash.time;
      h.moveDash = { x: x * speed, y: y * speed, left: DUEL.dash.time };
@@ -443,12 +456,12 @@ index 8ecae97..b6e77f6 100644
      h.dashCd = cardN(h, 'dashinf') ? 0 : DUEL.dash.cooldown;   // 무한 대시 카드
      h.dashCount++;
    }
-@@ -7613,6 +7746,34 @@
+@@ -7613,6 +7757,34 @@
        }
      }
  
 +    if (reacted && DUEL.landmark?.climb && (lvl(ai) < lvl(player) || (!ai.high && landmarkOnLine(ai.x, ai.y, target.x, target.y)))) {   // 상대가 더 높은 층이거나 단 너머면: 곧장 가다 가장자리에서 점프해 올라가요 (돌아가지 않아요)
-+      const L0 = DUEL.landmark, L = lvl(ai) === 1 && L0.body ? L0.body : L0, up = lvl(ai) < lvl(player);
++      const L0 = DUEL.landmark, L = lvl(ai) >= 1 ? rectOf(lvl(ai) + 1) || L0 : L0, up = lvl(ai) < lvl(player);
 +      const ex = up ? clamp(target.x, L.x0 + 10, L.x1 - 10) : target.x, ey = up ? clamp(target.y, L.y0 + 10, L.y1 - 10) : target.y;
 +      const tx = clamp(ai.x, L.x0, L.x1), ty = clamp(ai.y, L.y0, L.y1), edgeD = Math.hypot(ai.x - tx, ai.y - ty);
 +      const wall = structureOnLine(ai.x, ai.y, ex, ey, ai.r, true), way = wall ? aiFlank(ai, wall, { x: ex, y: ey }) : null;   // 가는 길에 높은 장애물이 있으면 옆으로 돌아가요 (예전엔 기둥에 막혀 멈춤)
@@ -478,7 +491,7 @@ index 8ecae97..b6e77f6 100644
      if (reacted && !threat && !lowHp && currentDistance > 190) {
        let nearby = null, best = 230;
        for (const item of G.items) {
-@@ -7639,11 +7800,12 @@
+@@ -7639,11 +7811,12 @@
        const dy = dashToCover ? cover.waypoint.y - ai.y : (player.y - ai.y) * sign;
        const direction = aiDashDirection(ai, threat?.x ?? dx, threat?.y ?? dy, !!threat);
        cmd.acts.push({ k: 'dash', ...direction });
@@ -492,7 +505,7 @@ index 8ecae97..b6e77f6 100644
        <= skillReach(ai, n) + (blocking?.r ?? player.r));
      if (ready.length) {
        const n = ready[Math.floor(Math.random() * ready.length)];
-@@ -8380,8 +8542,9 @@
+@@ -8380,8 +8553,9 @@
      const tex = R3D.cellTex(name, flash ? 'white' : null, 4, s.stage) ??
        placeholderStructure(s.kind, s.stage);
      const alpha = s.dead ? s.collapse / .4 : 1;
@@ -504,7 +517,7 @@ index 8ecae97..b6e77f6 100644
      if (flash && !UI.img[name]?.naturalWidth) {
        const canvas = tex.image, key = s.kind + '-white-' + s.stage;
        let white = structureTextures.get(key);
-@@ -8392,7 +8555,7 @@
+@@ -8392,7 +8566,7 @@
          white = R3D.canvasTex(mask);
          structureTextures.set(key, white);
        }
@@ -513,7 +526,7 @@ index 8ecae97..b6e77f6 100644
      }
    }
  
-@@ -8441,13 +8604,14 @@
+@@ -8441,13 +8615,14 @@
      paintBox(groundCv, GB.k, GB.w / 2, GB.h / 2, h.x, h.y, () => heroGround(h));
      groundTex.needsUpdate = true;
      const ghostA = fighterAlpha(h), unseen = unseenBy(h);
@@ -530,7 +543,12 @@ index 8ecae97..b6e77f6 100644
      if (turtle) withCleanLayer('korea-1', 'body', () => drawTurtleArt(turtle));
      withCleanLayer(h.heroSkill?.source?.id, 'auraBack', () => drawSkillAura(h, false, ride));
      if (mount) {
-@@ -8466,16 +8630,21 @@
+@@ -8462,15 +8637,20 @@
+       const bodyRide = mount ? null : ride;
+       paintBox(heroCv, HERO_BOX.k, HERO_BOX.l, HERO_BOX.t, bodyRide?.riderX ?? h.x, bodyRide?.riderY ?? h.y, () => heroBody(bodyRide, hop != null, h));
+       heroTex.needsUpdate = true;
+-      const size = heroScale(), hitMotion = fighterMotionOffset(h);
++      const size = heroScale() * (1 + .05 * (DUEL.landmark?.climb ? lvl(h) : 0)), hitMotion = fighterMotionOffset(h);   // 높은 층일수록 5%씩 크게 (사용자 2026-12-12, 디자인 층 구분)
        const recoil = h.skillRecoil;
        const age = recoil ? skillImpactDt(0, G.combatT - recoil.start, recoil.beat) / .22 : 1;
        const push = age < 1 && !reduceMotion ? Math.sin(Math.PI * age) : 0;
@@ -547,13 +565,17 @@ index 8ecae97..b6e77f6 100644
            aspect: HERO_BOX.w / HERO_BOX.h, below: (HERO_BOX.h - HERO_BOX.t) * size,
            shadow: !hidden && !ride && !unseen && !(h.dead && G.scene !== 'ending'), orderOffset: ride ? .01 : 0,
            top: hidden,
-           renderOrder: hidden ? 100 + FIELD.H + 1 : h.heroSkill?.source && cleanTime - h.heroSkill.source.sceneStart < SCENE_SKILL.auraEnd + SCENE_SKILL.auraFade
--            ? SCENE_ORDER.hero : undefined,
-+            ? SCENE_ORDER.hero : onRoof(h) ? 100 + DUEL.landmark.body.y1 + 2 + (h.y - DUEL.landmark.body.y0) * .001 : undefined,
-         });
-     }
-     if (turtle) withCleanLayer('korea-1', 'auraFront', () => drawTurtleArt(turtle, true));
-@@ -8499,11 +8668,12 @@
+@@ -8492,18 +8672,21 @@
+     const me = G.fighters[0];
+     const player = !me.dead || !isTeamMatch() ? me : G.fighters.find(f => f.team === me.team && !f.dead) || me;   // 팀전에서 내가 쓰러지면 살아 있는 아군을 따라가요
+     updateShake();
+-    roomRenderer.follow(inRoom(player.x), inRoom(player.y), dt, inRoom(shakeX), inRoom(shakeY));
++    let camUp = 0;   // 높은 층(지붕)에 서면 카메라도 위로 따라가요 — 장수가 화면 위로 나가지 않게 (2026-12-12)
++    if ((player.platLift || 0) > PLAT_H * 2 + 1) camUp = (player.platLift - PLAT_H) / TAN_PITCH;   // 높이만큼 화면에서 올라간 거리 = 바닥에서 뒤로 간 거리 × tan(내려다보는 각)
++    roomRenderer.follow(inRoom(player.x), inRoom(player.y), dt, inRoom(shakeX), inRoom(shakeY), inRoom(Number.isFinite(camUp) ? camUp : 0));
+     updateMouseGround();
+     if (aim) {
+       if (performance.now() / 1000 - aim.t0 >= AIM_HOLD) aim.drag = true;
        if (aim.drag) aim.t = aimPoint(aim);
      }
      for (const s of G.structures) drawStructure(s);
@@ -568,7 +590,7 @@ index 8ecae97..b6e77f6 100644
      }
      let slot = 0;
      for (const f of G.fighters) withFighter(f, () => {
-@@ -8516,6 +8686,7 @@
+@@ -8516,6 +8699,7 @@
        if (f.skillAfter) drawSkillAfter(f, f.x, f.y, fighterLift(f));
      });
      for (const f of G.fighters) if (f.sand && !f.covered && !f.dead) drawSand(f, f.x, f.y, 60 * heroScale(f), null);   // 이스라엘 모래 (게임 1 SAND)
@@ -576,38 +598,47 @@ index 8ecae97..b6e77f6 100644
      drawMelee3();   // 장수별 3타 효과 (게임 1 HIT_FX)
      drawReactsGround();   // 원소 반응 표식 (게임 1)
      drawBigFxFloor(); drawBigWeather3D();   // 큰 급 스킬 바닥 균열·빛기둥·날씨 (게임 1 BIG_FX)
-@@ -8617,6 +8788,30 @@
+@@ -8617,6 +8801,39 @@
      } else if (G.hurtFlash > 0 && settings.flash) { ctx.strokeStyle = `rgba(255,90,95,${G.hurtFlash / .15 * .8})`; ctx.lineWidth = 10; ctx.strokeRect(fb.x + 5, fb.y + 5, fb.w * fb.s - 10, viewH * fb.s - 10); }
    }
  
 +  // 단 위 상징물 (근정전·여신상, 디자인 map3d/<나라>-hall·statue 투명 그림): 단 가운데 뒤쪽에 세워요 — 장수가 앞뒤로 지나가요
++  const TAN_PITCH = Math.tan(56 * Math.PI / 180);   // 카메라 내려다보는 각 (render3d PITCH 56°)
 +  function landmarkArt() {
 +    const L = DUEL.landmark, key = G.run?.map?.key; if (!L?.climb || !key) return null;
 +    const part = ['hall', 'statue'].find(p => UI.img['map3d/' + key + '-' + p]?.naturalWidth); if (!part) return null;
-+    const name = 'map3d/' + key + '-' + part, B = L.body || L, im = UI.img[name], w = (B.x1 - B.x0) * 1.15;
-+    return { name, part, B, hgt: w * im.naturalHeight / im.naturalWidth };
++    const k = L.artLevel || 2, name = 'map3d/' + key + '-' + part, B = rectOf(k) || L, im = UI.img[name];
++    let w = (B.x1 - B.x0) * 1.15, hgt = w * im.naturalHeight / im.naturalWidth;
++    const cap = FIELD.H * .8; if (hgt > cap) { w *= cap / hgt; hgt = cap; }   // 세로로 긴 그림(여신상)은 맵 높이의 80%까지만
++    const a = { name, part, B, y1: B.y1, k, base: levelLift(k - 1), hgt, w };
++    if (L.artFit !== name + hgt) {   // 그림 위 층(지붕) 네모의 앞뒤 깊이를 그림 속 지붕 띠 두께에 맞춰요 — 뒤쪽으로 너무 깊으면 장수가 지붕 위 하늘에 떠 보여요
++      L.artFit = name + hgt; let y1 = B.y1;
++      for (let j = k; j <= maxLvl(); j++) { const f = (L.roof || ROOF_FRAC[part])[j - k], R = rectOf(j); if (!f || !R) break; R.y1 = y1; R.y0 = y1 - Math.max(80, (f[1] - f[0]) * hgt / TAN_PITCH); y1 = R.y0; }
++    }
++    return a;
 +  }
 +  function drawLandmarkObject() {
 +    const a = landmarkArt(); if (!a) return;
-+    R3D.sprite(R3D.tex(a.name), (a.B.x0 + a.B.x1) / 2, a.B.y1, a.hgt, {}, { lift: PLAT_H, under: true });   // 건물 몸채 앞쪽에 발을 두고 세워요
++    R3D.sprite(R3D.tex(a.name), (a.B.x0 + a.B.x1) / 2, a.B.y1, a.hgt, {}, { lift: a.base, under: true });   // 그 층 네모 앞쪽에 발을 두고 세워요 (구조물처럼 장수·효과보다 먼저)
 +  }
-+  // 2층 = 건물 지붕 위 (사용자 신고 2026-12-12 "지붕 위에 안 올라가진다"): 건물 그림이 세워진 판이라 2층 장수가 그림 뒤에 가려졌어요.
-+  //   2층 장수는 그림 속 지붕 높이에 서게 높이를 맞추고(앞쪽 = 처마 · 뒤쪽 = 용마루), 건물 그림보다 앞에 그려요.
-+  //   그림 속 높이 비율 [앞, 뒤]: 근정전 지붕 · 여신상 받침 윗면
-+  const ROOF_FRAC = { hall: [.5, .86], statue: [.25, .29] };
-+  function level2Lift(h) {
-+    const a = landmarkArt(); if (!a) return PLAT_H * 2;   // 그림 없는 나라: 돌 상자 높이(2층 = 2 × 단)
-+    const B = a.B, f = ROOF_FRAC[a.part], k = clamp((B.y1 - h.y) / ((B.y1 - B.y0) || 1), 0, 1);
-+    const target = R3D.proj(h.x, B.y1, PLAT_H + a.hgt * (f[0] + (f[1] - f[0]) * k)).y, s0 = R3D.proj(h.x, h.y, 0).y, s1 = R3D.proj(h.x, h.y, 100).y;
-+    const lift = Math.abs(s1 - s0) > 1e-6 ? 100 * (target - s0) / (s1 - s0) : PLAT_H * 2;
-+    return Number.isFinite(lift) ? Math.max(PLAT_H * 2, lift) : PLAT_H * 2;
++  // 건물 그림 위 층 (사용자 신고 2026-12-12 "지붕 위에 안 올라가진다"): 건물 그림이 세워진 판이라, 그 층 장수는 그림 속 지붕 높이에 서게 맞춰요(앞쪽 = 처마 · 뒤쪽 = 용마루)
++  //   그림 속 높이 비율 [앞, 뒤]: 층마다 하나 (한국 5층: 아래 지붕 · 위 지붕 꼭대기)
++  const ROOF_FRAC = { hall: [[.5, .86]], statue: [[.22, .30]] };
++  function liftFor(h) {
++    const k = lvl(h); if (k <= 0) return 0;
++    const a = landmarkArt(), plain = levelLift(k);
++    if (!a || k < a.k) return plain;
++    const f = (DUEL.landmark.roof || ROOF_FRAC[a.part])[k - a.k]; if (!f) return plain;
++    const R = rectOf(k) || a.B, t = clamp((R.y1 - h.y) / ((R.y1 - R.y0) || 1), 0, 1);
++    const lift = a.base + a.hgt * (f[0] + (f[1] - f[0]) * t) - (a.y1 - h.y) * TAN_PITCH;   // 그림 판(앞쪽 y1)에서 뒤로 간 만큼 화면에서 올라가 보이니 그만큼 빼요 (카메라와 상관없이 같은 값)
++    return Number.isFinite(lift) ? Math.max(levelLift(k - 1) + 10, lift) : plain;
 +  }
-+  const onRoof = h => h.level === 2 && !!landmarkArt();
++
 +
    // 화폐 나오는 자리 (GDD 2-11): 6곳 모두 바닥에 늘 옅은 금빛 원, 나오기 3초 전부터 그 원이 밝아지며 깜빡여요
    const COIN_SPOT_COL = '#d9b45a';
    const coinSoon = () => { const r = G.run, c = r?.coin; if (!c || c.x == null || r.phase !== 'fight') return null; const left = c.spawn - r.roundT; return left > 0 && left <= DUEL.coins.warn ? { c, left } : null; };
-@@ -8628,14 +8823,14 @@
+@@ -8628,14 +8845,14 @@
        const lit = soon && soon.c.x === s.x && soon.c.y === s.y ? 1 - soon.left / DUEL.coins.warn : -1;
        const size = lit < 0 ? 52 : 52 + 14 * lit;
        const alpha = lit < 0 ? .26 : .7 + .3 * (.5 + .5 * Math.sin(G.t * 12));
@@ -625,7 +656,18 @@ index 8ecae97..b6e77f6 100644
      const x0 = fb.x + 26, x1 = fb.x + fb.w * fb.s - 26, y0 = fb.y + 46, y1 = fb.y + viewH * fb.s - 26;
      const off = sx < x0 || sx > x1 || sy < y0 || sy > y1;
      const cx = clamp(sx, x0, x1), cy = clamp(sy, y0, y1), pop = 1 + .25 * (1 - (soon.left % 1 || 1));
-@@ -9338,7 +9533,7 @@
+@@ -8686,6 +8903,10 @@
+       ctx.save(); ctx.translate(h.x, h.y); ctx.scale(1, .32); ctx.globalCompositeOperation = 'lighter';
+       const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 30); g.addColorStop(0, `rgba(${rgb},${ga * .75})`); g.addColorStop(.55, `rgba(${rgb},${ga * .35})`); g.addColorStop(1, `rgba(${rgb},0)`);
+       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
++    if (DUEL.landmark?.climb) {   // 층 구분 발밑 원 (사용자 2026-12-12, 디자인 levels-mock): 바닥 흰 · 1층 하늘 · 2층 초록 · 3층 주황 · 4층 금 (3단 맵은 2층 = 금)
++      const k = lvl(h), cols = maxLvl() > 2 ? ['#FFFFFF', '#7EC8F0', '#6FD08A', '#FF9F43', '#FFC93C'] : ['#FFFFFF', '#7EC8F0', '#FFC93C'];
++      ctx.save(); ctx.globalAlpha = .85; ctx.strokeStyle = cols[Math.min(k, cols.length - 1)]; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(h.x, h.y, 20, 7, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
++    }
+     const da = Math.atan2(h.dir.y, h.dir.x);
+     ctx.strokeStyle = `rgba(${rgb},.65)`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(h.x, h.y, 26, 9, 0, da - .35, da + .35); ctx.stroke();   // 보는 방향 호: 옅게·짧게 (디자인팀)
+   }
+@@ -9338,7 +9559,7 @@
      const turtle = turtlePose(h);
      const ride = turtle?.riding ? turtle : h.skillBattery?.mount() || heroBodyRide(h);
      const p = R3D.proj(ride?.riderX ?? h.x, ride?.y ?? h.y);
@@ -635,7 +677,7 @@ index 8ecae97..b6e77f6 100644
    }
    function headAt(x, y) {   // 바닥 점 위 장수 머리 높이 (돌진 중 말풍선이 출발 자리에 남게, EDDIE-53)
 diff --git a/src/render3d.js b/src/render3d.js
-index e0ddc27..cd60863 100644
+index e0ddc27..f249ea5 100644
 --- a/src/render3d.js
 +++ b/src/render3d.js
 @@ -198,6 +198,45 @@
@@ -675,8 +717,8 @@ index e0ddc27..cd60863 100644
 +    m.castShadow = true; m.receiveShadow = true;
 +    if (!R.low) for (const mat of [topMat, sideMat]) Object.assign(mat, { stencilWrite: true, stencilRef: 1, stencilZPass: T.ReplaceStencilOp });
 +    room.add(m);
-+    if (p.body) {   // 2층(건물 몸채): 단 위에 한 단 더 — 건물 그림이 있으면 보이지 않는 높이만, 없으면 돌 상자
-+      const b = p.body, bg = new T.BoxGeometry(b.x1 - b.x0, p.h, b.y1 - b.y0); bg.translate((b.x0 + b.x1) / 2, p.h * 1.5, (b.y0 + b.y1) / 2);
++    for (const b of p.ups || []) {   // 2층부터(건물 몸채·한국 위 월대 등): 아래층 위에 한 단씩 — 건물 그림이 서는 층부터는 보이지 않는 높이만, 아니면 돌 상자
++      const hh = Math.max(1, b.h1 - b.h0), bg = new T.BoxGeometry(b.x1 - b.x0, hh, b.y1 - b.y0); bg.translate((b.x0 + b.x1) / 2, b.h0 + hh / 2, (b.y0 + b.y1) / 2);
 +      const bm = new T.Mesh(bg, new T.MeshLambertMaterial({ color: 0xA89A88, transparent: !b.show, opacity: b.show ? 1 : 0, depthWrite: b.show }));
 +      bm.castShadow = b.show; bm.receiveShadow = true; m.add(bm);
 +    }
@@ -712,7 +754,28 @@ index e0ddc27..cd60863 100644
    };
    R.setViewWidth = width => {
      if (viewportW === width) return;
-@@ -345,7 +385,48 @@
+@@ -313,16 +353,17 @@
+ 
+   R.resetFollow = () => { following = false; };
+   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+-  R.follow = (x, y, dt, shakeX = 0, shakeY = 0) => {
++  // up = 높은 층에 선 장수의 높이를 바닥 거리로 바꾼 값 (2026-12-12): 그만큼 카메라가 뒤로 따라가요 (맵 끝 제한도 그만큼 풀어요)
++  R.follow = (x, y, dt, shakeX = 0, shakeY = 0, up = 0) => {
+     const tx = clamp(x - groundCenter.x, cameraBounds.left, cameraBounds.right);
+-    const ty = clamp(y - groundCenter.y, cameraBounds.back, cameraBounds.front);
++    const ty = clamp(y - up - groundCenter.y, cameraBounds.back - up, cameraBounds.front);
+     const weight = following ? 1 - Math.exp(-12 * dt) : 1;
+     follow.x += (tx - follow.x) * weight;
+     follow.y += (ty - follow.y) * weight;
+     following = true;
+     camera.position.copy(baseCamera);
+     camera.position.x += clamp(follow.x + shakeX, cameraBounds.left, cameraBounds.right);
+-    camera.position.z += clamp(follow.y + shakeY, cameraBounds.back, cameraBounds.front);
++    camera.position.z += clamp(follow.y + shakeY, cameraBounds.back - up, cameraBounds.front);
+     camera.updateMatrixWorld();
+ 
+     const topNdc = v1.set(camera.position.x, WALL.h, 0).project(camera).y;
+@@ -345,7 +386,48 @@
    // ---------- 판(빌보드)·바닥 무늬 풀 ----------
    const geoUp = new T.PlaneGeometry(1, 1); geoUp.translate(0, .5, 0);     // 아래 가운데가 발
    const geoFlat = new T.PlaneGeometry(1, 1); geoFlat.rotateX(-Math.PI / 2);
@@ -762,7 +825,7 @@ index e0ddc27..cd60863 100644
    const alienSprites = [], additiveSkillSprites = [];
    const spriteCorner = new T.Vector3();
    function spriteBounds(m) {
-@@ -416,8 +497,10 @@
+@@ -416,8 +498,10 @@
        m.material.needsUpdate = true;
      }
      // 효과와 벽 뒤 캐릭터는 깊이를 검사하고, 캐릭터와 효과는 발 위치 순서로 겹쳐요.
@@ -775,7 +838,7 @@ index e0ddc27..cd60863 100644
      m.castShadow = o.shadow !== false;
      if (o.alien) alienSprites.push(m);
      if (o.behindAliens) additiveSkillSprites.push(m);
-@@ -432,17 +515,18 @@
+@@ -432,17 +516,18 @@
      s.material.clippingPlanes = o.effect ? floorPlanes : null;
      s.material.blending = o.add ? T.AdditiveBlending : T.NormalBlending;
      s.material.opacity = o.alpha != null ? o.alpha : 1;
