@@ -1,0 +1,1 @@
+이미지 생성 도구로 밝은 회색 판석과 군데군데 이끼가 있는 윗면 텍스처를 그려 [usa-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/usa-top.png)로 저장했습니다. 1536×1024 크기의 불투명 PNG임을 확인했습니다.
