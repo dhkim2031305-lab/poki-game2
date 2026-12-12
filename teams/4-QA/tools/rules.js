@@ -8,7 +8,7 @@ const check = (name, ok, v) => { out[name] = { ok, ...v }; if (!ok) fail.push(na
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto('http://localhost:8080/web/');
+  await p.goto(`http://localhost:${process.env.PORT || 8080}/web/`);
   for (let i = 0; i < 150; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }
   await p.evaluate(() => { G.scene = 'select'; }); await p.keyboard.press('Enter');
   for (let i = 0; i < 200; i++) { if (await p.evaluate(() => G.scene === 'play' && G.run.phase === 'fight')) break; if (await p.evaluate(() => G.scene === 'map')) await p.keyboard.press('Enter'); await p.waitForTimeout(200); }

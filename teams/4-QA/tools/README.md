@@ -20,6 +20,10 @@ NODE_PATH=$(npm root -g) node teams/4-QA/tools/smoke.js [사이트=web|all] [대
 ## download.js — 받는 양 (EDD2-19)
 `npm run dev` 켠 채 `NODE_PATH=$(npm root -g) node teams/4-QA/tools/download.js usa korea`. 타이틀까지 / **싸움 시작 순간까지**(기준 20MB) / 시작 뒤 3초까지를 따로 재요.
 
+## roof.js — 2층(건물 지붕) 오르기 (19.8c)
+`NODE_PATH=$(npm root -g) node teams/4-QA/tools/roof.js [포트] [맵...]` — 1층에서 점프 한 번 → 2층, 이단 점프 바닥 → 2층, AI 2층. rules.js도 `PORT=` 로 다른 서버를 볼 수 있어요.
+- 검토 패치 확인법: scratchpad에 src 사본(assets는 링크)을 만들고 `git apply`로 패치를 얹은 뒤 `PORT=8091 node tools/server.js`. 원본 src는 안 건드려요.
+
 ## 개발팀 smoke 같이 돌리기
 `npm run smoke` (개발팀 도구, 타이틀 → 전투 시작까지). QA는 고치지 않고 결과만 봐요.
 
