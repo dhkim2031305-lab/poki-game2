@@ -31,7 +31,7 @@ const check = (name, ok, v) => { out[name] = { ok, ...v }; if (!ok) fail.push(na
     return { a, b2, left0, left1 };
   });
   check('rangedCardOffered', !!pk.a && pk.a.includes('ranged') && !!pk.b2 && pk.b2.includes('ranged'), pk);
-  check('pickTime3_reroll5', pk.left0 > 2.0 && pk.left0 <= 3.01 && pk.left1 > 4.6 && pk.left1 <= 5.01, { left0: pk.left0, left1: pk.left1 });
+  check('pickTime5_reroll5', pk.left0 > 4.0 && pk.left0 <= 5.01 && pk.left1 > 4.6 && pk.left1 <= 5.01, { left0: pk.left0, left1: pk.left1 });
   await p.waitForTimeout(5500);   // 카드 고르기 끝나기를 기다려요 (무작위로 골라짐)
   // 3) 대시 쿨 0.3초 (balance 2): 0.2초 뒤 두 번째는 막히고, 0.4초 뒤는 나감
   const dash = async (gapMs) => p.evaluate(async (gap) => {
