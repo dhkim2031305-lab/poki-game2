@@ -1,0 +1,1 @@
+카파도키아의 네 변을 얇은 바위 벽으로 두르고 가운데를 어두운 황토와 바위 판으로 비운 바닥 맵 한 장을 이미지 생성으로 만들었습니다. 지시서 규격인 1536×864로 맞춰 [turkiye-ground.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/turkiye-ground.png)에 저장했습니다.
