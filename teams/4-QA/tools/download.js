@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
   for (const key of process.argv.slice(2)) {
     const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
     let bytes = 0, n = 0; p.on('response', async r => { try { const buf = await r.body(); bytes += buf.length; n++; } catch {} });
-    await p.goto('http://localhost:8080/web/');
+    await p.goto(process.env.BASE || 'http://localhost:8080/web/');
     await p.waitForFunction(() => window.G && G.scene === 'title', null, { timeout: 60000 });
     await p.waitForTimeout(1000); const title = [bytes / 1e6, n];
     await p.evaluate(() => { G.scene = 'select'; });

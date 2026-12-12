@@ -10,7 +10,10 @@ const { chromium } = require('playwright');
   for (const gap of (process.env.GAPS || '160,-160,0.001').split(',').map(Number)) {
     const scr = await p.evaluate(gap => { const h = G.hero, ai = G.fighters[1]; ai.x = h.x + (gap === 0.001 ? 0 : gap); ai.y = h.y + (gap === 0.001 ? 160 : 0); ai.hp = ai.maxHp = 1e6; G.__hp0 = ai.hp; G.__s = 0;
       const v = G.dbgField(ai.x, ai.y), U = Math.min(innerWidth / 844, innerHeight / 390), bb = document.querySelector('canvas').getBoundingClientRect(); return { x: bb.left + v.x * U, y: bb.top + v.y * U }; }, gap);
-    await p.mouse.move(scr.x, scr.y); await p.waitForTimeout(400);
+    await p.waitForTimeout(1200);   // v41부터 카메라가 두 장수를 담아 움직여요 — 자리 잡은 뒤 화면 좌표를 다시 재요
+    const scr2 = await p.evaluate(() => { const ai = G.fighters[1]; const v = G.dbgField(ai.x, ai.y), U = Math.min(innerWidth / 844, innerHeight / 390), bb = document.querySelector('canvas').getBoundingClientRect(); return { x: bb.left + v.x * U, y: bb.top + v.y * U }; });
+    await p.mouse.move(scr2.x, scr2.y); await p.waitForTimeout(400);
+    console.log('  aimcheck', await p.evaluate(() => { const ai = G.fighters[1], h = G.hero, a = G.dbgAim(); return JSON.stringify({ hero: [Math.round(h.x), Math.round(h.y)], ai: [Math.round(ai.x), Math.round(ai.y)], aim: a && [Math.round(a.x), Math.round(a.y)] }); }));
     let maxShots = 0;
     for (let i = 0; i < 5; i++) { await p.keyboard.down('KeyK'); await p.waitForTimeout(60); await p.keyboard.up('KeyK'); for (let j=0;j<5;j++){ await p.waitForTimeout(70); maxShots = Math.max(maxShots, await p.evaluate(() => G.shots.length)); if (j===1 && i===0) console.log('  shot', await p.evaluate(() => JSON.stringify(G.shots.map(s => ({vx: Math.round(s.vx||0), vy: Math.round(s.vy||0), x: Math.round(s.x), y: Math.round(s.y), ang: s.ang != null ? +s.ang.toFixed(2) : null})))), 'hero', await p.evaluate(() => [Math.round(G.hero.x), Math.round(G.hero.y), G.hero.aim ? JSON.stringify(G.hero.aim) : '', JSON.stringify(G.hero.cmd?.aim || null)].join(' '))); } }
     await p.waitForTimeout(1500);
