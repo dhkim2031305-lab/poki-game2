@@ -1,0 +1,33 @@
+diff --git a/src/game.js b/src/game.js
+index 9ef293e..3743658 100644
+--- a/src/game.js
++++ b/src/game.js
+@@ -8797,7 +8797,7 @@
+     drawCoinCountdown(zx, zy, fb.s * zf);
+     const hv = UI.img['extra/hurt-vignette'], hq = G.hurtAt != null ? (cleanTime - G.hurtAt) / .06 : 6;
+     if (hv?.naturalWidth) {   // 게임 1 피격 빨간 테두리 그림 (r57): 화면 전체, 0.06초/칸 한 번 — 그림이 있으면 코드 테두리 대신
+-      if (hq < 6 && settings.flash) { const cw = hv.naturalWidth / 6, ox = VW * .05, oy = VH * .05; ctx.drawImage(hv, Math.floor(hq) * cw, 0, cw, hv.naturalHeight, -ox, -oy, VW + ox * 2, VH + oy * 2); }
++      if (hq < 6 && settings.flash) { const cw = hv.naturalWidth / 6, ox = VW * .05, oy = VH * .05; ctx.save(); ctx.globalAlpha *= .45; ctx.drawImage(hv, Math.floor(hq) * cw, 0, cw, hv.naturalHeight, -ox, -oy, VW + ox * 2, VH + oy * 2); ctx.restore(); }   // 피격 빨간 테두리는 옅게 (가장자리만, 맵 개선 지시 6)
+     } else if (G.hurtFlash > 0 && settings.flash) { ctx.strokeStyle = `rgba(255,90,95,${G.hurtFlash / .15 * .8})`; ctx.lineWidth = 10; ctx.strokeRect(fb.x + 5, fb.y + 5, fb.w * fb.s - 10, viewH * fb.s - 10); }
+   }
+ 
+@@ -9653,7 +9653,7 @@
+       else if (m.hint) UI.para(m.text, VW / 2, VH * .84, 12, COL.muted, VW * .9, 15, 600);   // 긴 언어(독일어·헝가리어 등)는 줄바꿈
+       else if (m.shout) {   // 외침: 장수 머리 위 1.2초, 양피지색 글자 + 어두운 반투명 띠 (style-guide)
+         const speaker = m.owner ?? G.hero;
+-        const hd = heroHead(speaker), p = speaker.country.key === 'korea' ? .72 : 1 + (1 - Math.min(1, ((m.life0 || 1.2) - m.t) / .15)) * .18;   // 처음 0.15초 살짝 커졌다 줄어요
++        const hd = heroHead(speaker), p = (speaker.country.key === 'korea' ? .72 : 1 + (1 - Math.min(1, ((m.life0 || 1.2) - m.t) / .15)) * .18) * .8;   // 0.8 = 작게 (맵 개선 지시 5, 2026-12-12)   // 처음 0.15초 살짝 커졌다 줄어요
+         const korea = speaker.country.key === 'korea';
+         let layout;
+         if (korea) {
+@@ -9711,6 +9711,10 @@
+           if (!position) continue;
+           ({ x, y } = position);
+         }
++        if (G.scene === 'play') {   // 스킬 이름 패널은 싸움 한가운데 대신 화면 위쪽(라운드 표시 아래)에 — 내 장수는 왼쪽, 상대는 오른쪽 (맵 개선 지시 5 [제안])
++          const side = speaker.team === (G.fighters[0]?.team ?? 'A') ? -1 : 1;
++          x = clamp(VW / 2 + side * (w / 2 + 12), w / 2 + 8, VW - w / 2 - 8); y = HUD_B * .62 + top;
++        }
+         shoutBox = { x0: x - w / 2, x1: x + w / 2, y0: y - top, y1: y - top + height };
+         UI.rr(shoutBox.x0, shoutBox.y0, w, height, 10, 'rgba(10,11,15,.62)');
+         if (m.rtl) ctx.direction = 'rtl';
