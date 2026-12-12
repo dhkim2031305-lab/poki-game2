@@ -1,0 +1,1 @@
+시드니 오페라하우스 앞 광장의 연한 사암 판석을 수직으로 내려다본 1층 받침 윗면을 이미지 생성으로 그렸습니다. [australia-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/australia-top.png) 한 장을 저장했고, 1536×1024 PNG임을 확인했습니다.

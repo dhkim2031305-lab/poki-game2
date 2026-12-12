@@ -1,0 +1,1 @@
+어두운 둥근 자갈 바닥과 네 면의 낮은 돌 난간을 담은 [sweden-ground.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/sweden-ground.png) 한 장을 생성했습니다. 지시서 규격인 1536×864로 맞춰 저장했습니다.

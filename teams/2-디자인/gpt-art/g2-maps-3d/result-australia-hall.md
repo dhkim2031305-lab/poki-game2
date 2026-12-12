@@ -1,0 +1,1 @@
+이미지 생성으로 시드니 오페라하우스와 얕은 사암 기단 한 줄을 그려 [australia-hall.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/australia-hall.png)로 저장했습니다. 1536×1024 PNG이며 배경 투명도를 확인했습니다.

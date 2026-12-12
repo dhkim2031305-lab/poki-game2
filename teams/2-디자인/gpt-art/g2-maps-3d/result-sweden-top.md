@@ -1,0 +1,1 @@
+[sweden-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/sweden-top.png) 한 장을 이미지 생성 도구로 만들어 요청하신 폴더에 저장했습니다. 스톡홀름 옛 시가 광장의 둥근 자갈을 참고해, 기존 바닥보다 조금 밝은 색으로 받침 윗면 전체를 채웠습니다. 1536×1024 PNG로 확인했습니다.
