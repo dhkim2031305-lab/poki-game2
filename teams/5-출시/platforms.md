@@ -207,3 +207,97 @@
 ### 공개
 - getting-started: 새 페이지는 비공개로 시작해요. "Public"으로 바꾸면 공개돼요.
 - quality-guidelines: 처음 공개할 때 "Most Recent" 목록에 한 번만 올라가요. → **완성된 뒤에 공개**해야 해요.
+
+---
+
+## 5. Steam (EDD2-40) — 2026-12-12 확인
+
+- 사용자 결정 (2026-12-12): **웹과 같이 출시**해요.
+- 출처: Steamworks 공식 문서 (partner.steamgames.com/doc)
+- 원문은 내려받아 대조했어요. 출시팀 세션 임시 폴더라 세션이 끝나면 사라져요. 주소는 아래 각 줄에 있어요.
+
+### ⚠️ 가장 큰 것: Steam 게임에는 광고를 넣을 수 없어요
+- https://partner.steamgames.com/doc/marketing/advertising
+  - "Steam does not contain any paid advertising, nor are advertising models supported in games distributed on Steam."
+  - "If your game's business model relies on advertising on other platforms, you will need to remove those elements before shipping on Steam."
+  - 보상형 광고도 안 돼요: "Developers should not use advertising as a way to provide value to players, such as giving players a reward for watching"
+- https://partner.steamgames.com/doc/store/pricing
+  - "Q: Does Steam pricing support games with paid ads? A: No."
+- → **Steam 판은 광고를 다 빼야 해요.** 수익은 유료 판매나 무료+게임 안 구매(Steam 지갑)로만 낼 수 있어요. **사용자 결정이 필요해요.**
+- 무료 게임 — https://partner.steamgames.com/doc/store/freetoplay
+  - DLC와 게임 안 구매는 "both purchase paths must use Steam Wallet."
+- 막는 판매 방식 — pricing
+  - "Steam does not support models where a customer is blocked and needs to pay to continue playing."
+
+### 등록·일정
+| 항목 | 내용 | 출처 |
+|---|---|---|
+| 등록비 | "pay a $100 USD (or equivalent) fee for each new app". 환불은 안 되고, 매출 $1,000를 넘으면 돌려받아요 | gettingstarted/appfee |
+| 첫 출시 대기 | "A 21-day waiting period between when you paid the app fee and when you can release that game." | gettingstarted/onboarding |
+| 계정 심사 | 1~5일. 신원·은행 계좌(이름 일치)·세금 정보, 비밀유지 계약과 배포 계약 전자 서명 | onboarding |
+| 세금 확인 | 문서마다 달라요: 2~7 영업일 / 최대 30일 / 15~30일 → **넉넉히 30일**로 잡아요 | onboarding, faq, steamdirect |
+| 스토어 페이지 심사 | 보통 3~5 영업일. **공개하려는 날보다 최소 7일 전**에 제출해요 | store/releasing |
+| Coming Soon | "you must have a Coming Soon page up for at least two weeks before releasing." | store/coming_soon |
+| 순서 | 스토어 페이지 심사 → 빌드 심사 → 둘 다 승인되고 Coming Soon 2주가 지나면 출시 버튼 | store/releasing |
+| 빌드 심사 | 5분 이상 실행해 봐요. **온라인 대전이 있으면 심사 중에 상대를 찾을 수 있어야 해요**: "we need to be able to find a match or server during the review. Tell us how to connect" | store/review_process |
+| 출시일 변경 | 정한 날 2주 전까지만 바꿀 수 있어요 | store/release_dates |
+
+- → **최소 일정 (추론)**
+  - 등록비를 낸 날부터 21일 대기, 그와 함께 세금 확인 최대 30일
+  - 스토어 페이지 심사 약 1주 → Coming Soon 2주
+  - 출시하려는 날보다 **약 5~6주 전에 등록을 시작**해요.
+
+### 그림 (옛 크기는 안 받아요: "Old dimensions are no longer accepted.")
+| 그림 | 크기 | 비고 |
+|---|---|---|
+| Header Capsule | 920×430 | 필수 |
+| Small Capsule | 462×174 | 필수 |
+| Main Capsule | 1232×706 | 필수 |
+| Vertical Capsule | 748×896 | 필수 |
+| Page Background | 1438×810 | 선택 |
+| 스크린샷 | **5장 이상**, 1920×1080 이상, 16:9 | 실제 플레이 장면만 |
+| Shortcut Icon | 256×256 .ico/.png | 필수 |
+| App Icon | 184×184 .jpg | 필수 |
+| Event Cover | 800×450 | 필수 |
+| Library Capsule | 600×900 | 필수 |
+| Library Header | 920×430 | 필수 |
+| Library Hero | 3840×1240 | **글자 없이** |
+| Library Logo | 너비 1280 또는 높이 720, 투명 PNG | 필수 |
+| 트레일러 | 필수. 1920×1080까지, 30/60fps, 5,000Kbps 이상, mp4 등 | store/trailer |
+
+- 캡슐에는 게임 그림, 게임 이름, 공식 부제만 넣어요. 평점·수상·할인 문구는 넣지 않아요. 그림은 PG-13 수준이에요 (assets/rules).
+- 출처: store/assets/standard, store/assets, store/assets/libraryassets
+
+### 글·언어·등급
+- 짧은 설명: "limited to a few hundred characters"
+  - 정확한 글자 수는 ❓
+  - 글자만 쓸 수 있고, 링크와 날짜 문구("Now Available" 등)는 안 돼요 (store/page/description).
+- 지원 연락처 필수 (이메일·전화·웹사이트 중 하나) (review_process)
+- 싱글·멀티 표시 필수. 멀티면 Online/LAN/Local PvP·Co-op 중 무엇인지 적어요 (review_process).
+- 언어
+  - 29개 언어를 공식 지원해요. 한국어(koreana)도 있어요.
+  - "Language support is determined by the in-game language settings" (store/localization)
+- 콘텐츠 설문 필수 — gettingstarted/contentsurvey
+  - 일반·성인·**생성형 AI** 세 칸이에요.
+  - 일반 칸으로 지역별 나이 등급이 만들어져요.
+  - **AI로 만든 그림·소리·글이 있으면 밝혀요.**
+- 독일 — contentsurvey/germany
+  - 나이 등급이 없으면 독일에서 안 보여요(2024-11-15부터).
+  - 설문을 채우면 Valve가 등급을 매겨 줘요.
+
+### 빌드
+- Windows 7 이상 / macOS(64비트·Apple 공증) / Linux(SteamOS) (store/application/platforms)
+- 업로드: SteamPipe (sdk/uploading)
+- "Your app cannot download additional content that is required to launch outside of Steam."
+  - → Electron 등으로 감쌀 때 **게임 파일을 모두 안에 넣어야** 해요. 웹사이트에서 불러오면 안 돼요.
+- Steam Deck은 선택이에요. 1280×800 권장, 가장 작은 글자는 9px 이상 (steamdeck/compat).
+- ❓ HTML5·Electron 같은 웹 감싸기 빌드 규칙은 공식 문서에 없어요.
+
+### 사업
+- 수익 배분
+  - 기본 비율은 ❓ 공개 문서에 없어요. 파트너 계약서에만 있어요.
+  - 확인된 것: $10M을 넘으면 75/25, $50M을 넘으면 80/20이에요 (Valve 공식 Steamworks 공지).
+- 지급: 최소 $100를 넘으면 지급해요 (finance/payments_salesreporting).
+- 다른 곳 무료판과의 관계
+  - ❓ 일반 규칙은 없어요.
+  - Steam 키 규칙만 있어요. Steam 밖에서 키를 공짜로 주려면 Steam에서도 공짜여야 해요 (features/keys).
