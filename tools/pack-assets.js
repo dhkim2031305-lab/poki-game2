@@ -11,6 +11,8 @@ const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDi
 const PACK_MAX = 12 * 1048576;   // 묶음 하나 12MB 안 (한 번에 받는 양)
 // 고르기 화면에서 모든 나라가 쓰는 그림(장수 얼굴·국기)과 여러 나라가 같이 쓰는 그림은 공통
 const SHARED = new Set(['skill/seq/korea-debris.webp', 'weapon/korea-ranged.webp', 'weapon/israel-ranged.webp', 'skill/prop/israel-1.webp']);
+// 타이틀까지 받는 그림만 따로 작은 묶음 'boot' (game.js loadAssets 목록과 같음) — 예전엔 공통 묶음 12MB×3을 타이틀에서 통째로 받아 첫 다운로드가 44MB였어요 (QA 2026-12-12, CrazyGames 50MB)
+const BOOT = /^assets\/(hero\/[a-z]+\.webp|flag\/|room\.webp|title-bg\.webp|fx\/(slash|thrust|smash|hit|death|wave)\.webp|3d\/(floor|wall|wall-top)\.webp|skill\/icon-(dash|area|barrage|zone)\.webp|extra\/ui-dots\.webp|item\/)/;
 
 function packAssets(SRC) {
   const keys = [...fs.readFileSync(path.join(SRC, 'data.js'), 'utf8').matchAll(/C\('(\w+)', '\w+'/g)].map(m => m[1]);
@@ -21,14 +23,14 @@ function packAssets(SRC) {
     for (const k of keys) if (new RegExp(`(^|[/-])${k}([-./]|$)`).test(f)) return k;
     return null;
   };
-  const groups = { common: [] };
+  const groups = { boot: [], common: [] };
   for (const k of keys) groups[k] = [];
   const skip = require('./release-skip').releaseSkip(SRC); let skipped = 0;
   for (const f of walk(path.join(SRC, 'assets')).sort()) {
     const m = MIME[path.extname(f).toLowerCase()]; if (!m || path.basename(f).startsWith('.')) continue;
     const rel = path.relative(SRC, f).split(path.sep).join('/');
     if (skip(rel.replace(/^assets\//, ''))) { skipped++; continue; }   // 게임이 안 부르는 그림 (tools/release-skip.js, EDD2-19)
-    groups[ownerOf(rel) || 'common'].push({ rel, m, buf: webBuf(rel, fs.readFileSync(f)) });   // 2배 그림은 원래 크기로 (tools/web-resize.js)
+    groups[BOOT.test(rel) ? 'boot' : ownerOf(rel) || 'common'].push({ rel, m, buf: webBuf(rel, fs.readFileSync(f)) });   // 2배 그림은 원래 크기로 (tools/web-resize.js)
   }
   const packs = [];   // { name, files: [{rel, m, buf}] }
   for (const [g, files] of Object.entries(groups)) {
