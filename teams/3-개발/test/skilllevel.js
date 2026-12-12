@@ -1,0 +1,42 @@
+// 층이 다를 때 고유 스킬 (GDD 3-2): 위→아래 / 아래→위로 스킬 1번을 써서 피해가 들어가는지 봐요
+//   대조로 같은 바닥 층에서 먼저 한 번 (맞아야 해요). 기대: 날아감(fly) = 위→아래만 · 바닥 퍼짐(floor) = 둘 다 안 맞음 · 하늘(sky) = 둘 다 맞음
+const { chromium } = require('playwright');
+const CASES = (process.argv[2] || 'lithuania:fly,germany:floor,israel:sky,luxembourg:fly').split(',').map(s => s.split(':'));
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+  const out = {}; let fail = 0;
+  for (const [key, kind] of CASES) {
+    const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
+    const errs = []; p.on('pageerror', e => errs.push(e.message));
+    await p.goto('http://localhost:8080/web/');
+    for (let i=0;i<150;i++){ if (await p.evaluate(()=>window.G&&G.scene==='title')) break; await p.waitForTimeout(200); }
+    await p.mouse.click(640,400); await p.waitForTimeout(600);
+    for (let i=0;i<10 && !(await p.evaluate(()=>G.scene==='select')); i++){ await p.keyboard.press('Enter'); await p.waitForTimeout(500); }
+    await p.evaluate(k => { G.sel = DATA.COUNTRIES.findIndex(c=>c.key===k); }, key); await p.keyboard.press('Enter');
+    for (let i=0;i<150;i++){ if (await p.evaluate(()=>G.scene==='play'&&G.run.phase==='fight')) break; if (await p.evaluate(()=>G.scene==='map')) await p.keyboard.press('Enter'); await p.waitForTimeout(200); }
+    await p.evaluate(() => { G.dbgFreezeAi = true; }); await p.waitForTimeout(2500);
+    const r = {};
+    for (const dir of ['same', 'down', 'up']) {
+      const scr = await p.evaluate(dir => {
+        const L = DATA.DUEL.landmark, h = G.hero, ai = G.fighters[1], y = (L.y0 + L.y1) / 2, inX = L.x0 + 70, outX = L.x0 - 90;
+        const top = dir === 'down' ? h : ai, low = dir === 'down' ? ai : h;
+        top.x = inX; top.y = y; top.high = true; top.level = 1; top.platLift = 44;
+        if (dir === 'same') { top.x = outX - 160; top.high = false; top.level = 0; top.platLift = 0; }   // 대조: 같은 층(바닥)에서는 맞아야 해요
+        low.x = outX; low.y = y; low.high = false; low.level = 0; low.platLift = 0;
+        ai.hp = ai.maxHp = 1e6; G.__hp0 = ai.hp; h.skillCd = 0; h.cd1 = 0;
+        const v = G.dbgField(ai.x, ai.y), U = Math.min(innerWidth / 844, innerHeight / 390), bb = document.querySelector('canvas').getBoundingClientRect();
+        return { x: bb.left + v.x * U, y: bb.top + v.y * U };
+      }, dir);
+      await p.mouse.move(scr.x, scr.y); await p.waitForTimeout(100);
+      await p.keyboard.press('KeyL'); await p.waitForTimeout(5000);
+      r[dir] = await p.evaluate(() => ({ dmg: Math.round(G.__hp0 - G.fighters[1].hp), hl: G.hero.level || 0, al: G.fighters[1].level || 0 }));
+    }
+    const want = { fly: [true, false], floor: [false, false], sky: [true, true] }[kind];
+    r.ok = r.same.dmg > 0 && (r.down.dmg > 0) === want[0] && (r.up.dmg > 0) === want[1];
+    if (!r.ok) fail++;
+    if (errs.length) r.errs = errs.slice(0, 2);
+    out[key + '-1:' + kind] = r; await p.close();
+  }
+  console.log(JSON.stringify(out)); console.log(fail ? 'FAIL ' + fail : 'PASS');
+  await b.close();
+})();
