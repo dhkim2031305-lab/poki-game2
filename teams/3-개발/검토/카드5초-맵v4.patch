@@ -1,8 +1,8 @@
 diff --git a/src/data.js b/src/data.js
-index a3307bc..6e94889 100644
+index a3307bc..53850d1 100644
 --- a/src/data.js
 +++ b/src/data.js
-@@ -310,17 +310,32 @@
+@@ -310,17 +310,33 @@
      return [...tallSpots.map(([u, v]) => [tall, u, v]), ...spots.map(([u, v], i) => [low[Math.floor(i / 2) % 2], u, v])];   // 점대칭 짝(이웃 둘)은 같은 모양
    };
    // 맵 v3(나라별 유명 장소, 디자인 시안 2026-12-11): 위쪽 상징 건물·아래·양옆 벽 띠 비율 [위, 아래, 왼쪽, 오른쪽] (디자인 g2-maps-v3/bands.json)
@@ -13,6 +13,7 @@ index a3307bc..6e94889 100644
 +  // 맵 v4 (사용자 2026-12-12 "맵 안에 집어 넣으면 어때?" → "제안대로"): 테두리는 얇게, 상징물은 맵 가운데 낮고 넓게.
 +  //   가운데 상징물 [x0, y0, x1, y1](맵 비율)은 몸·탄을 막아요 (입체 맵에서는 높은 단). 디자인 g2-maps-v4/bands.json
 +  DUEL.mapBandsV4 = { korea: [0.14, 0.08, 0.06, 0.06], usa: [0.12, 0.1, 0.07, 0.07] };
++  DUEL.highRange = 1.2;   // 높은 단 위에서 쏘면 사거리 +20% (기획 GDD 3-2)
 +  DUEL.mapCenterV4 = { korea: [0.27, 0.3, 0.73, 0.71], usa: [0.39, 0.33, 0.61, 0.65] };
 +  //   새 맵 그림이 들어간 판에서만 켜요 (미리보기 시안: window.__AW_MAPVER__ = 'v3' | 'v4'). 예전 맵은 띠 0.07 · 가운데 상징물 없음
 +  DUEL.mapVer = () => { try { return window.__AW_MAPVER__ || null; } catch { return null; } };
@@ -40,7 +41,7 @@ index a3307bc..6e94889 100644
    // 명목 GDP 2026 (십억 달러). 원본 번호와 스킬 연결을 유지한 채 순위만 다시 부여해요.
    const RANK_2026 = [['usa', 32642.4], ['germany', 5471.3], ['japan', 4342.0], ['france', 3554.2], ['italy', 2701.7], ['canada', 2490.3],
 diff --git a/src/game.js b/src/game.js
-index 8ecae97..acba200 100644
+index 8ecae97..f437c14 100644
 --- a/src/game.js
 +++ b/src/game.js
 @@ -629,7 +629,7 @@
@@ -52,6 +53,15 @@ index 8ecae97..acba200 100644
      effects: {
        atk: { rate: .08, cap: .15, icon: '⚔' },   // 화폐 등급 배율(최대 ×5) 때문에 한 장 +12~40%였어요 → 한 장 최대 +15%
        aspd: { rate: .06, icon: '◷' },
+@@ -667,7 +667,7 @@
+     const e = ITEM_CARD.effects[id];
+     if ((counts[id] || 0) >= (e.once ? 1 : ITEM_CARD.limit) || counts[e.excludes]) return false;
+     if (id === 'skill' && m < ITEM_CARD.strong) return false;
+-    if (id === 'high') return !!G.run?.map?.levels;   // 입체 맵(3층)에서만
++    if (id === 'high') return !!DUEL.landmark || !!G.run?.map?.levels;   // 높은 단이 있는 맵에서만
+     if (id === 'ranged') return !rangedOpen(h);
+     if (id === 'pierce' || id === 'split' || id === 'ice') return rangedOpen(h);
+     return true;
 @@ -809,7 +809,7 @@
      }
      const pick = G.itemPick;
@@ -61,26 +71,68 @@ index 8ecae97..acba200 100644
      }
    }
  
+@@ -1666,7 +1666,7 @@
+     }
+     return bestA;
+   }
+-  const atkMul = () => (G.run.itemMods?.atk ?? 1) * (berserkOn(G.hero) ? 1 + ITEM_CARD.effects.berserk.rate : 1);
++  const atkMul = () => (G.run.itemMods?.atk ?? 1) * (berserkOn(G.hero) ? 1 + ITEM_CARD.effects.berserk.rate : 1) * (G.hero?.high && cardN(G.hero, 'high') ? 1 + ITEM_CARD.effects.high.rate : 1);   // 고지대 사수: 높은 단 위 공격 +20%
+   const berserkOn = h => !!h && cardN(h, 'berserk') > 0 && h.hp > 0 && h.hp <= h.maxHp * ITEM_CARD.effects.berserk.hp;   // 광폭화 카드
+   const atkSpd = () => (G.hero.boostT > 0 ? BAL.INVULN_ATK_SPEED : 1) / (G.run.itemMods?.cooldown ?? 1);   // 무적 중 공격 속도 2.5배
+   function melee() {
 @@ -1810,7 +1810,7 @@
      for (const a of targetsOf(G.hero)) {
        const dx = a.x - x, dy = a.y - y, d = Math.hypot(dx, dy);
        if (a.dead || d > meleeRange() + a.r ||
 -          (a.type === 'hero' && structureOnLine(x, y, a.x, a.y))) continue;
-+          (a.type === 'hero' && (structureOnLine(x, y, a.x, a.y) || landmarkOnLine(x, y, a.x, a.y)))) continue;
++          (a.type === 'hero' && (structureOnLine(x, y, a.x, a.y) || (!h.high && (a.high || landmarkOnLine(x, y, a.x, a.y)))))) continue;   // 아래에서는 단 위·단 너머를 못 쳐요
        let da = Math.abs(Math.atan2(dy, dx) - ang0); if (da > Math.PI) da = Math.PI * 2 - da;
        if (d < a.r + 10 || da <= TEMP.MELEE_ARC / 2) hits.push({ a, d, nx: dx / (d || 1), ny: dy / (d || 1) });
      }
-@@ -7167,7 +7167,25 @@
+@@ -1849,6 +1849,7 @@
+     const card = ITEM_CARD.effects.split;
+     const angle = Math.atan2(shot.vy, shot.vx), speed = Math.hypot(shot.vx, shot.vy);
+     shot.owner = h;
++    if (h.high) { shot.high = true; shot.life *= DUEL.highRange; }   // 높은 단 위에서 쏘면 사거리 +20% (기획 GDD 3-2)
+     if (split) shot.dmg *= card.damage;
+     for (let side = -split; side <= split; side++) {
+       const a = angle + side * card.angle;
+@@ -7160,14 +7161,48 @@
+     }
+   }
+   const jumpLift = f => { if (!(f.jumpT > 0)) return 0; const k = 1 - f.jumpT / DUEL.jump.time; return 4 * k * (1 - k) * DUEL.jump.height + (f.jumpBase || 0) * (1 - k); };   // 포물선: 꼭대기에서 머물지 않고 바로 떨어져요
+-  const fighterLift = f => jumpLift(f) + (activeStatus(f, 'lift')?.height || 0) +
++  const LANDMARK_LIFT = 0;   // 맵이 비스듬히 그린 그림이라 월대 윗면 자리에 그대로 그려요 (띄우면 지붕 위에 뜬 것처럼 보임 — 입체 맵에서 다시)
++  const fighterLift = f => jumpLift(f) + (f.high ? LANDMARK_LIFT : 0) + (activeStatus(f, 'lift')?.height || 0) +
+     (f.skillLiftT > 0 ? Math.sin(Math.PI * f.skillLiftT / SKILL_HIT.time) * SKILL_HIT.height : 0);
+ 
+   function clampFighter(h) {
      const f = FIELD.floor;
      h.x = clamp(h.x, f.x0 + 12, f.x1 - 12);
      h.y = clamp(h.y, f.y0 + 22, f.y1);
-+    const L = DUEL.landmark;   // 맵 v4 가운데 상징물: 몸이 못 들어가요 — 가장 가까운 가장자리로 밀어내요 (가장자리를 따라 미끄러져요)
-+    if (L && h.x > L.x0 - h.r && h.x < L.x1 + h.r && h.y > L.y0 - h.r && h.y < L.y1 + h.r) {
+-  }
++    // 맵 v4 가운데 상징물 = 높은 단 (사용자 2026-12-12 "제안대로"): 네 방향 가운데 계단으로 걸어 오르거나 점프로 올라요.
++    //   위에서는 어디로든 걸어 내려가요. 아래에서 계단 말고 다른 곳으로 들어가려 하면 가장 가까운 가장자리로 밀어내요
++    const L = DUEL.landmark;
++    if (!L) { h.high = false; return; }
++    const inside = h.x > L.x0 && h.x < L.x1 && h.y > L.y0 && h.y < L.y1;
++    if (h.high) { if (!inside) h.high = false; return; }
++    if (h.x > L.x0 - h.r && h.x < L.x1 + h.r && h.y > L.y0 - h.r && h.y < L.y1 + h.r) {
++      if (h.jumpT > 0 || onStairs(h)) { if (inside) h.high = true; return; }
 +      const out = [[h.x - (L.x0 - h.r), 'x', L.x0 - h.r], [(L.x1 + h.r) - h.x, 'x', L.x1 + h.r], [h.y - (L.y0 - h.r), 'y', L.y0 - h.r], [(L.y1 + h.r) - h.y, 'y', L.y1 + h.r]]
 +        .sort((a, b) => a[0] - b[0])[0];
 +      h[out[1]] = out[2];
 +    }
 +  }
++  // 월대 계단: 네 변 가운데, 변 길이의 22% (디자인: 계단은 네 방향 가운데)
++  const STAIR_K = .11;
++  function onStairs(h) {
++    const L = DUEL.landmark, cx = (L.x0 + L.x1) / 2, cy = (L.y0 + L.y1) / 2, hw = (L.x1 - L.x0) * STAIR_K, hh = (L.y1 - L.y0) * STAIR_K;
++    const dl = h.x - L.x0, dr = L.x1 - h.x, dt = h.y - L.y0, db = L.y1 - h.y, m = Math.min(Math.abs(dl), Math.abs(dr), Math.abs(dt), Math.abs(db));
++    return (m === Math.abs(dt) || m === Math.abs(db)) ? Math.abs(h.x - cx) < hw : Math.abs(h.y - cy) < hh;
++  }
++  const stairGates = (out = 40) => { const L = DUEL.landmark, cx = (L.x0 + L.x1) / 2, cy = (L.y0 + L.y1) / 2;
++    return [[cx, L.y0 - out, cx, L.y0 + out], [cx, L.y1 + out, cx, L.y1 - out], [L.x0 - out, cy, L.x0 + out, cy], [L.x1 + out, cy, L.x1 - out, cy]]; };   // [바깥 x, y, 안쪽 x, y]
 +  // 맵 v4 가운데 상징물이 두 점 사이를 가리는지 (선분-네모 교차, Liang–Barsky)
 +  function landmarkOnLine(x, y, tx, ty, pad = 0) {
 +    const L = DUEL.landmark; if (!L) return false;
@@ -91,30 +143,36 @@ index 8ecae97..acba200 100644
 +      if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; }
 +    }
 +    return t0 <= t1;
-   }
++  }
 +  const inLandmark = (x, y) => { const L = DUEL.landmark; return !!L && x > L.x0 && x < L.x1 && y > L.y0 && y < L.y1; };
  
    function updateFighter(dt, frozen = false) {
      const h = G.hero;
-@@ -7283,6 +7301,7 @@
+@@ -7283,6 +7318,7 @@
          if (s.seekMark) seekMarked(s, dt);   // 포르투갈2: 표식 붙은 상대 쪽으로 살짝 휘어요 (게임 1 SEEK)
          const step = s.lob != null ? Math.min(dt, s.life) : dt;
          const dx = s.vx * step, dy = s.vy * step;
-+        if (s.lob == null && s.life > 0 && inLandmark(s.x + dx, s.y + dy)) { s.life = 0; return; }   // 맵 v4 상징물이 탄을 막아요 (던져 올리는 탄은 넘어가요)
++        if (s.lob == null && s.life > 0 && !(s.high ?? owner.high) && inLandmark(s.x + dx, s.y + dy)) { s.life = 0; return; }   // 맵 v4 높은 단: 아래에서 쏜 탄은 단 벽에 막혀요 (위에서 쏜 탄·던져 올리는 탄은 넘어가요)
          if (!s.skill && !s.noHit && s.life > 0 && s.pierced) {
            const radius = s.hits ? s.radius ?? (s.kind === 'quake' ? QUAKE.radius : 8) : 6;
            const targets = targetsOf(owner)
-@@ -7613,6 +7632,15 @@
+@@ -7613,6 +7649,21 @@
        }
      }
  
-+    if (reacted && landmarkOnLine(ai.x, ai.y, target.x, target.y)) {   // 맵 v4 상징물이 가리면 모서리를 돌아가요 (치기·쏘기 안 함)
++    if (reacted && DUEL.landmark && !ai.high && (player.high || landmarkOnLine(ai.x, ai.y, target.x, target.y))) {   // 맵 v4 높은 단: 상대가 위에 있으면 계단으로, 단이 가리면 모서리를 돌아가요
 +      const L = DUEL.landmark, pad = ai.r + 30;
++      let goal = target;
++      if (player.high) {   // 가장 가까운 계단 (바깥 → 안쪽)
++        const g = stairGates().sort((a, b) => Math.hypot(a[0] - ai.x, a[1] - ai.y) + Math.hypot(a[2] - target.x, a[3] - target.y) - Math.hypot(b[0] - ai.x, b[1] - ai.y) - Math.hypot(b[2] - target.x, b[3] - target.y))[0];
++        goal = Math.hypot(g[0] - ai.x, g[1] - ai.y) < 30 || onStairs(ai) ? { x: g[2], y: g[3] } : { x: g[0], y: g[1] };
++      }
++      const blocked = landmarkOnLine(ai.x, ai.y, goal.x, goal.y) && !onStairs(ai);
 +      const corners = [[L.x0 - pad, L.y0 - pad], [L.x1 + pad, L.y0 - pad], [L.x0 - pad, L.y1 + pad], [L.x1 + pad, L.y1 + pad]]
 +        .filter(([cx, cy]) => Math.hypot(cx - ai.x, cy - ai.y) > 20 && !landmarkOnLine(ai.x, ai.y, cx, cy, ai.r * .5))   // 이미 닿은 모서리는 빼요
-+        .map(c => [c, Math.hypot(c[0] - ai.x, c[1] - ai.y) + Math.hypot(target.x - c[0], target.y - c[1]) + (landmarkOnLine(c[0], c[1], target.x, target.y) ? 2000 : 0)])   // 상대가 보이는 모서리 먼저
++        .map(c => [c, Math.hypot(c[0] - ai.x, c[1] - ai.y) + Math.hypot(goal.x - c[0], goal.y - c[1]) + (landmarkOnLine(c[0], c[1], goal.x, goal.y) ? 2000 : 0)])   // 목표가 보이는 모서리 먼저
 +        .sort((a, b) => a[1] - b[1]).map(e => e[0]);
-+      const c = corners[0];
++      const c = blocked ? corners[0] : [goal.x, goal.y];
 +      if (c) { const vx = c[0] - ai.x, vy = c[1] - ai.y, l = Math.hypot(vx, vy) || 1; cmd.mx = vx / l; cmd.my = vy / l; cmd.melee = cmd.ranged = false; }
 +    }
      if (reacted && !threat && !lowHp && currentDistance > 190) {
