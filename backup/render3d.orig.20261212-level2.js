@@ -1,0 +1,564 @@
+// 2.5D 렌더러 (B안 · 사용자 결정 "b안" 2026-11-25) — Three.js r149 (src/vendor/three.min.js, MIT)
+// 바닥·벽 = 진짜 3D (살짝 기운 원근 카메라, 조명, 그림자)
+// 장수·외계인·화폐 = 카메라를 보는 2D 판(빌보드) · 스킬 효과 = 3D 판 · HUD와 일부 연출 = 2D 캔버스
+(() => {
+  const T = window.THREE, FIELD = window.DATA.FIELD, UI = window.UI;
+  const R = { ok: false, built: false };
+  window.R3D = R;
+  if (!T) return;
+  const { DUEL, DUEL_FIELD } = window.DATA;
+  const W = FIELD.W, H = FIELD.H;
+  const scale = DUEL.view.h / H;
+  // 싸움터 크기는 인원에 따라 바뀌어요 (GDD M-2, EDD2-15): R.setArena()가 DUEL_FIELD를 다시 읽고 방을 새로 지어요
+  let arenaW, arenaH, x0, x1, y0, y1;
+  const readArena = () => {
+    arenaW = DUEL_FIELD.W / scale; arenaH = DUEL_FIELD.H / scale;
+    x0 = DUEL_FIELD.floor.x0 / scale; x1 = DUEL_FIELD.floor.x1 / scale;
+    y0 = DUEL_FIELD.floor.y0 / scale; y1 = DUEL_FIELD.floor.y1 / scale;
+  };
+  readArena();
+  const WALL = { h: 30, low: 9 };
+  const boundsPlanes = (left, back, right, front) => [
+    new T.Plane(new T.Vector3(1, 0, 0), -left),
+    new T.Plane(new T.Vector3(-1, 0, 0), right),
+    new T.Plane(new T.Vector3(0, 0, 1), -back),
+    new T.Plane(new T.Vector3(0, 0, -1), front),
+  ];
+  const floorPlanes = boundsPlanes(x0, y0, x1, y1);
+  const arenaPlanes = boundsPlanes(0, 0, arenaW, arenaH);
+  const setPlanes = (planes, left, back, right, front) => { planes[0].constant = -left; planes[1].constant = right; planes[2].constant = -back; planes[3].constant = front; };
+  let room = null;   // 바닥·벽·조명 묶음 (크기가 바뀌면 통째로 새로)
+  const effectTopPlane = new T.Plane();
+  const effectPlanes = [...arenaPlanes, effectTopPlane];
+  let effectTopY, arenaMaterials;
+  const baseCamera = new T.Vector3(), follow = new T.Vector2(), groundCenter = new T.Vector2();
+  const cameraBounds = { left: 0, right: 0, back: 0, front: 0 };
+  const viewProjection = new T.Matrix4();
+  let following = false;
+  const PITCH = 56;                 // 카메라가 내려다보는 각도(도) — 90이면 위에서 똑바로
+  let renderer, scene, camera, gl, sun, impactLight;
+  const camUp = new T.Vector3(), v1 = new T.Vector3(), v2 = new T.Vector3();
+  let viewportW = W;
+  let pixelCap = 2, coarse = false, view = { x: 0, y: 0, w: 1, h: 1, cw: 1, ch: 1 };
+
+  R.init = gameCanvas => {
+    try {
+      gl = document.createElement('canvas'); gl.id = 'game3d';
+      // WebGL이 없으면 three.js를 만들지 않아요 (만들면 console.error를 여러 번 찍어서 사이트 QA 도구가 에러로 셀 수 있음 — QA 7053b9a)
+      { const probe = document.createElement('canvas'); const ok = !!(window.WebGLRenderingContext && (probe.getContext('webgl2') || probe.getContext('webgl') || probe.getContext('experimental-webgl'))); if (!ok) return false; }
+      renderer = new T.WebGLRenderer({ canvas: gl, antialias: false, alpha: false, stencil: true, powerPreference: 'high-performance' });
+    } catch (e) { console.warn('[3D] WebGL 초기화 실패', e); return false; }
+    gameCanvas.parentNode.insertBefore(gl, gameCanvas);
+    gl.style.display = 'none';
+    // 컨텍스트를 잃으면 game.js가 안내 화면을 표시해요.
+    gl.addEventListener('webglcontextlost', () => { R.lost = true; gl.style.display = 'none'; console.warn('[3D] WebGL 컨텍스트 잃음'); });
+    renderer.setClearColor(0x0A0B0F, 1);
+    renderer.autoClear = false;
+    renderer.localClippingEnabled = true;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
+    // 폰(작은 화면·터치)은 픽셀 배율을 1.5까지만 — 60fps 우선
+    try { if (matchMedia('(pointer: coarse)').matches) { pixelCap = 2; coarse = true; } } catch {}   // 사용자 2026-11-28 "네": 폰 화질 한도 1.5 → 2 (저사양이면 R.lowQuality가 낮춰요)
+    // 저사양 기기(DPR 1 또는 메모리 2GB 이하)는 스킬 그림을 반 크기로 올려요 (출시 용량-기준 4c1fa4a)
+    try { halfTex = (window.devicePixelRatio || 1) <= 1 || (navigator.deviceMemory && navigator.deviceMemory <= 2) || /[?&]halftex=1/.test(location.search); } catch {}
+    scene = new T.Scene();
+    camera = new T.PerspectiveCamera(30, W / H, 20, 4000);
+    R.ok = true;
+    return true;
+  };
+
+  // ---------- 텍스처 ----------
+  const texCache = {};
+  let halfTex = false;
+  // 큰 스킬 시트(높이 384 이상)를 반 크기 캔버스로 — GPU 메모리 1/4
+  function shrink(img, key) {
+    if (!halfTex || !(key.startsWith('skill/') || key.startsWith('extra/')) || !(img.naturalHeight >= 384 || img.height >= 384)) return img;
+    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, c = document.createElement('canvas');
+    c.width = Math.round(w / 2); c.height = Math.round(h / 2); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  }
+  function texOf(img, key, mip = true) {
+    if (texCache[key]) return texCache[key];
+    const t = new T.Texture(shrink(img, key)); t.needsUpdate = true; t.userData.key = key;   // 이름표 (조준 오차 점검 EDDIE-66)
+    t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    if (!mip) { t.generateMipmaps = false; t.minFilter = T.LinearFilter; }
+    return (texCache[key] = t);
+  }
+  // 칸 시트의 한 칸: 같은 그림을 쓰는 복제 텍스처(칸마다 offset만 달라요)
+  // 그래픽 카드가 받는 텍스처 최대 폭(iOS는 흔히 4096)보다 넓은 시트(보스 5760)는 칸 하나씩 잘라 올려요 — 쓰는 칸만 올라가 메모리도 아껴요
+  const TEST_MAX = (() => { try { const m = /[?&]maxtex=(\d+)/.exec(location.search); return m ? +m[1] : 4096; } catch { return 4096; } })();   // 시험용: ?maxtex=2048
+  const maxTex = () => Math.min(TEST_MAX, renderer.capabilities.maxTextureSize || 4096);
+  R.cellTex = (name, variant, n, i) => {
+    if (variant === 'lit' && UI.img[name + '-lit']?.naturalWidth) return R.cellTex(name + '-lit', null, n, i);   // 디자인 빛 받은 시트 (EDDIE-60)
+    const key = name + '|' + (variant || '') + '#' + i;
+    if (texCache[key]) return texCache[key];
+    const im = UI.img[name]; if (!im || !im.naturalWidth) return null;
+    // r149은 복제 텍스처마다 시트 전체를 따로 올려요(칸 6개 = 시트 6번·메모리 6배, 저사양 폰 2초 멈춤 — QA fps 회귀 EDDIE-65) → 늘 칸 하나씩 잘라 올려요
+    {
+      const cw = Math.round(im.naturalWidth / n), ch = im.naturalHeight, c = document.createElement('canvas'); c.width = cw; c.height = ch;
+      const cc = c.getContext('2d'); cc.drawImage(im, i * cw, 0, cw, ch, 0, 0, cw, ch);
+      let src = c;
+      if (variant) { const v = document.createElement('canvas'); v.width = cw; v.height = ch; paintVariant(v.getContext('2d'), c, cw, ch, variant, ch / 48 * .8); src = v; }
+      const t = texOf(src, key); t.userData.aspect = cw / ch; return t;
+    }
+  };
+  // 렉 줄이기 (사용자 2026-11-28 "왜 렉이 걸리죠?"): 처음 쓰는 순간 그래픽 카드에 그림을 올리느라 멈칫해요 → 판 시작 때 미리 올려 둬요
+  R.warm = names => {
+    if (!renderer || !renderer.initTexture) return;
+    for (const name of names) {
+      const im = UI.img[name]; if (!im || !im.naturalWidth) continue;
+      const n = Math.max(1, Math.round(im.naturalWidth / im.naturalHeight));
+      for (let i = 0; i < n; i++) { const t = n > 1 ? R.cellTex(name, null, n, i) : R.tex(name); if (t) try { renderer.initTexture(t); } catch {} }
+    }
+  };
+  R.tex = (name, variant) => {
+    if (variant === 'lit' && UI.img[name + '-lit']?.naturalWidth) return R.tex(name + '-lit');   // 디자인 빛 받은 시트 (EDDIE-60, litPaint 대신)
+    const key = name + '|' + (variant || '');
+    if (texCache[key]) return texCache[key];
+    const im = UI.img[name]; if (!im || !im.naturalWidth) return null;
+    if (!variant) return texOf(im, key);
+    // 맞음 번쩍임(흰) · 몸 색 외곽선 — 처음 한 번만 만들어 둬요
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const x = c.getContext('2d'), k = im.naturalHeight / 48 * (im.naturalWidth > im.naturalHeight * 4 ? .8 : 1);
+    paintVariant(x, im, c.width, c.height, variant, k);
+    return texOf(c, key);
+  };
+  // 판 그림 변형: lit(림 라이트) · white(맞음 번쩍) · 색(몸 색 외곽선) — filter 없는 iOS에서도 같은 모양 (UI.blit)
+  function paintVariant(x, im, w, h, variant, k) {
+    if (variant === 'lit') return litPaint(x, im, w, h);   // 예비 도형: -lit 그림이 없을 때만
+    if (variant === 'gray') {
+      x.drawImage(im, 0, 0, w, h);
+      x.globalCompositeOperation = 'source-in';
+      x.fillStyle = '#272727';
+      x.fillRect(0, 0, w, h);
+      x.globalCompositeOperation = 'source-over';
+      return;
+    }
+    const W0 = im.naturalWidth || im.width, H0 = im.naturalHeight || im.height;
+    if (variant === 'white') return UI.blit(x, im, 0, 0, W0, H0, 0, 0, w, h, { white: true });
+    if (UI.FILTER_OK) { x.filter = `drop-shadow(0 0 ${1.5 * k}px ${variant}) drop-shadow(0 0 ${0.5 * k}px ${variant})`; x.drawImage(im, 0, 0, w, h); x.filter = 'none'; return; }
+    const t = UI.tinted(im, variant), o = 1.4 * k; for (const [ox, oy] of [[-o, 0], [o, 0], [0, -o], [0, o]]) x.drawImage(t, ox, oy, w, h); x.drawImage(im, 0, 0, w, h);
+  }
+  // 외계인 입체감 (사용자 "몬스터들은 다 2d"): 빛 쪽(왼쪽 위) 가장자리 림 라이트 + 발 쪽 어둡게(접지) — 처음 한 번만 만들어요
+  function litPaint(x, im, w, h) {
+    x.drawImage(im, 0, 0);
+    const k = Math.max(2, Math.round(h / 90));
+    const t = document.createElement('canvas'); t.width = w; t.height = h; const y = t.getContext('2d');
+    y.drawImage(im, 0, 0); y.globalCompositeOperation = 'source-in'; y.fillStyle = '#FFE9C8'; y.fillRect(0, 0, w, h);   // 실루엣
+    y.globalCompositeOperation = 'destination-out'; y.drawImage(im, k, k);                                           // 빛 쪽 가장자리만 남겨요
+    x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = .55; x.drawImage(t, 0, 0); x.restore();
+    x.save(); x.globalCompositeOperation = 'source-atop';
+    const g = x.createLinearGradient(0, h, 0, h * .45); g.addColorStop(0, 'rgba(8,6,14,.45)'); g.addColorStop(1, 'rgba(8,6,14,0)');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+    const s = x.createLinearGradient(0, 0, w, 0); s.addColorStop(0, 'rgba(255,240,220,.06)'); s.addColorStop(1, 'rgba(8,6,14,.22)');   // 오른쪽(빛 반대) 살짝 어둡게
+    x.fillStyle = s; x.fillRect(0, 0, w, h); x.restore();
+  }
+  function canvasTex(c) { const t = new T.CanvasTexture(c); t.generateMipmaps = false; t.minFilter = T.LinearFilter; return t; }
+  function gradTex(stops, w = 64, h = 64, radial = true) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+    // 예비 도형 (그림이 없을 때만 — EDDIE-60): gradTex
+    const g = radial ? x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2) : x.createLinearGradient(0, 0, w, 0);
+    stops.forEach(([o, col]) => g.addColorStop(o, col)); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    return canvasTex(c);
+  }
+  // 반복 텍스처 (디자인팀 10차 src/assets/3d/) — 없으면 null
+  function repTex(name) {
+    const im = UI.img[name]; if (!im || !im.naturalWidth) return null;
+    const t = texOf(im, name); t.wrapS = t.wrapT = T.RepeatWrapping; t.needsUpdate = true; return t;
+  }
+  // 문 앞 바닥 빛: 왼쪽 보라 · 오른쪽 초록 (room 그림에 있던 빛을 코드로)
+  // ---------- 방 만들기 (에셋 로딩 뒤 처음 그릴 때 한 번) ----------
+  // 벽 상자: 옆면 = wall(가로 60단위마다 반복, 세로 = 높이 30), 윗면 = wall-top(긴 쪽으로 반복, 짧은 쪽 = 두께)
+  // pillar = 기둥 그림을 네 옆면에 (그림 가운데 기둥 부분만)
+  function wallBox(x0, z0, x1, z1, h, mats) {
+    const g = new T.BoxGeometry(x1 - x0, h, z1 - z0);
+    g.translate((x0 + x1) / 2, h / 2, (z0 + z1) / 2);
+    const p = g.attributes.position, uv = g.attributes.uv, alongX = x1 - x0 >= z1 - z0, t = alongX ? z1 - z0 : x1 - x0;
+    for (let i = 0; i < p.count; i++) {
+      const face = Math.floor(i / 4), X = p.getX(i), Y = p.getY(i), Z = p.getZ(i);
+      if (face === 2) {
+        if (alongX) uv.setXY(i, X / (t * 4), (Z - z0) / t);
+        else uv.setXY(i, Z / (t * 4), (X - x0) / t);
+      } else if (face === 3) uv.setXY(i, 0, 0);
+      else uv.setXY(i, (face < 2 ? Z : X) / 60, Y / WALL.h);
+    }
+    const m = new T.Mesh(g, mats); m.castShadow = true; m.receiveShadow = true; room.add(m);
+    return m;
+  }
+  // 나라별 맵 바닥 (디자인팀 src/assets/map/<나라>.webp, 2340×1320 · 가장자리 7% 벽 띠 포함): 싸움터 전체에 한 장으로 깔아요. 없으면 돌바닥 반복
+  R.setFloorMap = name => {
+    R.wantFloor = name;
+    if (!R.floorMesh) return false;
+    const im = name && UI.img[name];
+    const loaded = Boolean(im?.naturalWidth);
+    for (const wall of R.walls) wall.visible = !loaded;
+    if (!loaded) { R.floorMesh.material = R.floorBase; return false; }
+    const key = 'floormap|' + name;
+    let m = R.floorMaps?.[key];
+    if (!m) { const t = texOf(im, name); m = new T.MeshLambertMaterial({ map: t, stencilWrite: !R.low, stencilRef: 1, stencilZPass: T.ReplaceStencilOp }); (R.floorMaps ??= {})[key] = m; }
+    R.floorMesh.material = m;
+    return true;
+  };
+  // 진짜 3D 단 (사용자 2026-12-12 "입체로 만들어 주라고"): 맵 가운데 상징물 자리에 높이 있는 상자를 세워요.
+  //   윗면 = 맵 그림의 그 자리(잘라 붙임 — 디자인 윗면 그림이 오면 바꿔요) · 옆면 = 돌벽 반복 · 그림자를 드리우고 받아요
+  R.setPlatform = p => { R.wantPlat = p; if (room) placePlatform(); };
+  function placePlatform() {
+    if (R.platMesh) { room.remove(R.platMesh); R.platMesh.geometry.dispose(); R.platMesh = null; }
+    const p = R.wantPlat; if (!p || !room) return;
+    const w = p.x1 - p.x0, d = p.y1 - p.y0, g = new T.BoxGeometry(w, p.h, d);
+    g.translate((p.x0 + p.x1) / 2, p.h / 2, (p.y0 + p.y1) / 2);
+    const im = p.top && UI.img[p.top];
+    let topMat;
+    if (im?.naturalWidth) {   // 맵 그림에서 단 자리만 잘라 윗면에 (v는 그림 위쪽 = 1)
+      const t = texOf(im, p.top).clone(); t.needsUpdate = true;
+      if (p.topFull) { t.repeat.set(1, 1); t.offset.set(0, 0); }   // 디자인 윗면 그림(단 크기 한 장)
+      else { t.repeat.set(w / arenaW, d / arenaH); t.offset.set(p.x0 / arenaW, 1 - p.y1 / arenaH); }   // 임시: 맵 그림에서 단 자리 잘라 붙임
+      topMat = new T.MeshLambertMaterial({ map: t, color: 0xF2EEE8 });
+    } else topMat = new T.MeshLambertMaterial({ color: 0x9A9086 });
+    const sideImg = p.side && UI.img[p.side];
+    let sideMat;
+    if (sideImg?.naturalWidth) { const t = texOf(sideImg, p.side).clone(); t.wrapS = T.RepeatWrapping; t.needsUpdate = true; sideMat = new T.MeshLambertMaterial({ map: t }); sideMat.userData.rep = t; }   // 디자인 옆면 띠 (가로로 이어짐)
+    else sideMat = new T.MeshLambertMaterial({ color: 0xB8A994 });   // 임시: 밝은 돌색
+    let m;
+    if (p.shape) {   // 다각형 단 (미국 별 받침): 모양 그대로 밀어 올려요 — 윗면 UV = 맵 그림 좌표, 옆면 = 돌벽
+      const sh = new T.Shape(p.shape.map(q => new T.Vector2(q.x, -q.y)));
+      const eg = new T.ExtrudeGeometry(sh, { depth: p.h, bevelEnabled: false });
+      eg.rotateX(-Math.PI / 2);
+      g.dispose();
+      if (topMat.map) { if (p.topFull) { topMat.map.repeat.set(1 / w, 1 / d); topMat.map.offset.set(-p.x0 / w, 1 + p.y0 / d - 0); } else { topMat.map.repeat.set(1 / arenaW, 1 / arenaH); topMat.map.offset.set(0, 1); } }
+      if (sideMat.userData.rep) sideMat.userData.rep.repeat.set(1 / (p.h * 4), 1 / p.h);
+      m = R.platMesh = new T.Mesh(eg, [topMat, sideMat]);
+    } else { if (sideMat.userData.rep) sideMat.userData.rep.repeat.set(Math.max(w, d) / (p.h * 4), 1); m = R.platMesh = new T.Mesh(g, [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]); }
+    m.castShadow = true; m.receiveShadow = true;
+    if (!R.low) for (const mat of [topMat, sideMat]) Object.assign(mat, { stencilWrite: true, stencilRef: 1, stencilZPass: T.ReplaceStencilOp });
+    room.add(m);
+  }
+  function build() {
+    const roomImg = UI.img.room; if (!roomImg || !roomImg.naturalWidth) return false;
+    room = new T.Group(); scene.add(room);
+    const floorT = repTex('3d/floor'), wallT = repTex('3d/wall'), topT = repTex('3d/wall-top');
+    const roomTex = texOf(roomImg, 'room');
+    // 바닥: 돌바닥 텍스처 반복(약 260단위) · 없으면 room 그림
+    let floorMat;
+    if (floorT) { floorT.repeat.set(arenaW / 260, arenaH / 260); floorMat = new T.MeshLambertMaterial({ map: floorT }); }
+    else floorMat = new T.MeshLambertMaterial({ color: 0x403c42 });
+    // At wide aspects the perspective frustum can see past the far corners.
+    // Extend the floor's edge pixels there while keeping the map UVs and arena bounds.
+    const sidePadding = arenaW / 4;
+    const floorGeometry = new T.PlaneGeometry(arenaW + sidePadding * 2, arenaH);
+    const floorUV = floorGeometry.attributes.uv;
+    for (let i = 0; i < floorUV.count; i++) {
+      floorUV.setX(i, (floorUV.getX(i) * (arenaW + sidePadding * 2) - sidePadding) / arenaW);
+    }
+    const floor = R.floorMesh = new T.Mesh(floorGeometry, floorMat);
+    R.floorBase = floorMat;
+    floor.rotation.x = -Math.PI / 2; floor.position.set(arenaW / 2, 0, arenaH / 2); floor.receiveShadow = true; room.add(floor);
+    // 가장자리 어둡게 (방 조명)
+    const vig = new T.Mesh(new T.PlaneGeometry(arenaW, arenaH), new T.MeshBasicMaterial({ map: gradTex([[0, 'rgba(6,5,10,0)'], [.62, 'rgba(6,5,10,.05)'], [1, 'rgba(6,5,10,.55)']], 256, 256), transparent: true, depthWrite: false }));
+    vig.rotation.x = -Math.PI / 2; vig.position.set(arenaW / 2, .3, arenaH / 2); vig.renderOrder = -5; room.add(vig);
+
+    const side = new T.MeshLambertMaterial(wallT ? { map: wallT } : { color: 0x5A5560 });
+    const top = new T.MeshLambertMaterial(topT ? { map: topT, color: 0xB4ADBA } : { map: roomTex });
+    const mats = [side, side, top, side, side, side];
+    R.walls = [
+      wallBox(0, 0, arenaW, y0, WALL.h, mats),
+      wallBox(0, y0, x0, y1, WALL.h, mats),
+      wallBox(x1, y0, arenaW, y1, WALL.h, mats),
+      wallBox(0, y1, arenaW, arenaH, WALL.low, mats),
+    ];
+
+    // 조명: 은은한 환경광 + 왼쪽 위 앞에서 오는 따뜻한 빛 (그림자는 오른쪽 뒤로)
+    room.add(new T.HemisphereLight(0xC9C2DC, 0x3A3346, .55));   // 입체감: 해를 조금 세게, 환경광은 조금 약하게 → 그림자가 또렷 (2026-12-12)
+    sun = new T.DirectionalLight(0xFFE6C4, .74);
+    sun.position.set(arenaW * .5 - 260, 520, arenaH * .5 + 180); sun.target.position.set(arenaW / 2, 0, arenaH / 2);
+    room.add(sun); room.add(sun.target);
+    sun.castShadow = !R.low;
+    const sc = sun.shadow.camera; sc.left = -arenaW * .65; sc.right = arenaW * .65; sc.top = arenaH * .85; sc.bottom = -arenaH * .85; sc.near = 100; sc.far = 2600;
+    { const big = pixelCap >= 2 && !coarse; sun.shadow.mapSize.set(big ? 2048 : 1024, big ? 2048 : 1024); }   sun.shadow.bias = -0.0015; sun.shadow.normalBias = .6;   // 폰(터치)은 화질 2여도 그림자 맵 1024 유지
+    // 불투명한 방 표면이 보이는 픽셀만 스킬 빌보드에 허용해요.
+    arenaMaterials = new Set([floorMat, side, top]);
+    if (!R.low) for (const mat of arenaMaterials) {
+      Object.assign(mat, { stencilWrite: true, stencilRef: 1, stencilZPass: T.ReplaceStencilOp });
+    }
+    fitCamera();
+    baseCamera.copy(camera.position);
+    updateViewport();
+    R.resetFollow();
+    R.follow(arenaW / 2, arenaH / 2, 0);
+    R.built = true;
+    if (R.wantFloor) R.setFloorMap(R.wantFloor);
+    placePlatform();
+    return true;
+  }
+
+  // 카메라: PITCH도로 내려다보며 방 전체(먼 벽 위 ~ 앞 벽)가 화면에 꼭 차게 거리를 맞춰요
+  function fitCamera() {
+    const th = PITCH * Math.PI / 180, dir = new T.Vector3(0, -Math.sin(th), -Math.cos(th));
+    // 먼 벽은 윗면 앞쪽 모서리까지만 (그 위는 HUD 자리라 조금 잘려도 돼요) → 캐릭터가 더 크게
+    const pts = [[42, WALL.h, 46], [W - 42, WALL.h, 46], [21, 0, 360], [W - 21, 0, 360], [W / 2, WALL.h * .6, 23]].map(p => new T.Vector3(...p));
+    let zc = H / 2;
+    const place = D => { camera.position.set(W / 2, 0, zc).addScaledVector(dir, -D); camera.lookAt(W / 2, 0, zc); camera.updateMatrixWorld(); };
+    const ext = () => { let y0 = 9, y1 = -9, xm = 0; for (const p of pts) { v1.copy(p).project(camera); y0 = Math.min(y0, v1.y); y1 = Math.max(y1, v1.y); xm = Math.max(xm, Math.abs(v1.x)); } return { y0, y1, xm }; };
+    for (let D = 400; D < 4000; D += 4) {
+      for (let i = 0; i < 25; i++) { place(D); const e = ext(); zc -= (e.y0 + e.y1) / 2 * 60; }
+      place(D); const e = ext();
+      if (e.y1 - e.y0 <= 1.97 && e.xm <= 1.02) break;
+    }
+    camUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+  }
+
+  function updateViewport() {
+    camera.aspect = viewportW / H;
+    camera.updateProjectionMatrix();
+    const position = camera.position.clone();
+    camera.position.copy(baseCamera);
+    camera.updateMatrixWorld();
+    const center = R.unproj(viewportW / 2, H / 2);
+    groundCenter.set(center.x, center.y);
+    const farLeft = R.unproj(0, 0), farRight = R.unproj(viewportW, 0);
+    const near = R.unproj(viewportW, H);
+    cameraBounds.left = -farLeft.x;
+    cameraBounds.right = arenaW - farRight.x;
+    if (cameraBounds.left > cameraBounds.right) {
+      cameraBounds.left = cameraBounds.right = (cameraBounds.left + cameraBounds.right) / 2;
+    }
+    cameraBounds.back = -farLeft.y;
+    cameraBounds.front = arenaH - near.y;
+    camera.position.copy(position);
+    camera.updateMatrixWorld();
+  }
+
+  R.setArena = () => {
+    const w = DUEL_FIELD.W / scale, h = DUEL_FIELD.H / scale;
+    if (w === arenaW && h === arenaH) return;
+    readArena();
+    setPlanes(floorPlanes, x0, y0, x1, y1);
+    setPlanes(arenaPlanes, 0, 0, arenaW, arenaH);
+    if (room) {
+      scene.remove(room);
+      room.traverse(o => { o.geometry?.dispose?.(); if (o.isLight && o.shadow?.map) o.shadow.map.dispose(); });
+      room = null;
+    }
+    R.built = false; R.floorMesh = null; R.walls = []; R.platMesh = null;   // 다음 R.begin()에서 새 크기로 다시 지어요
+  };
+  R.setViewWidth = width => {
+    if (viewportW === width) return;
+    viewportW = width;
+    if (R.built) updateViewport();
+  };
+
+  R.resetFollow = () => { following = false; };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  R.follow = (x, y, dt, shakeX = 0, shakeY = 0) => {
+    const tx = clamp(x - groundCenter.x, cameraBounds.left, cameraBounds.right);
+    const ty = clamp(y - groundCenter.y, cameraBounds.back, cameraBounds.front);
+    const weight = following ? 1 - Math.exp(-12 * dt) : 1;
+    follow.x += (tx - follow.x) * weight;
+    follow.y += (ty - follow.y) * weight;
+    following = true;
+    camera.position.copy(baseCamera);
+    camera.position.x += clamp(follow.x + shakeX, cameraBounds.left, cameraBounds.right);
+    camera.position.z += clamp(follow.y + shakeY, cameraBounds.back, cameraBounds.front);
+    camera.updateMatrixWorld();
+
+    const topNdc = v1.set(camera.position.x, WALL.h, 0).project(camera).y;
+    effectTopY = clamp((1 - topNdc) * H / 2, 0, H);
+    const vp = viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements;
+    effectTopPlane.setComponents(topNdc * vp[3] - vp[1], topNdc * vp[7] - vp[5],
+      topNdc * vp[11] - vp[9], topNdc * vp[15] - vp[13]).normalize();
+  };
+
+  R.clipArena = ctx => {
+    ctx.beginPath(); ctx.rect(0, 0, viewportW, H); ctx.clip();
+  };
+
+  R.clipEffectTop = ctx => {
+    ctx.beginPath();
+    ctx.rect(0, effectTopY, viewportW, H - effectTopY);
+    ctx.clip();
+  };
+
+  // ---------- 판(빌보드)·바닥 무늬 풀 ----------
+  const geoUp = new T.PlaneGeometry(1, 1); geoUp.translate(0, .5, 0);     // 아래 가운데가 발
+  const geoFlat = new T.PlaneGeometry(1, 1); geoFlat.rotateX(-Math.PI / 2);
+  const pool = { s: [], d: [], b: [] }, used = { s: 0, d: 0, b: 0 };
+  const alienSprites = [], additiveSkillSprites = [];
+  const spriteCorner = new T.Vector3();
+  function spriteBounds(m) {
+    m.updateWorldMatrix(true, false);
+    const bounds = { left: Infinity, right: -Infinity, bottom: Infinity, top: -Infinity };
+    for (const x of [-.5, .5]) for (const y of [0, 1]) {
+      spriteCorner.set(x, y, 0).applyMatrix4(m.matrixWorld).project(camera);
+      bounds.left = Math.min(bounds.left, spriteCorner.x);
+      bounds.right = Math.max(bounds.right, spriteCorner.x);
+      bounds.bottom = Math.min(bounds.bottom, spriteCorner.y);
+      bounds.top = Math.max(bounds.top, spriteCorner.y);
+    }
+    return bounds;
+  }
+
+  function orderSkillSprites() {
+    if (!additiveSkillSprites.length || !alienSprites.length) return;
+    const aliens = alienSprites.map(m => ({ bounds: spriteBounds(m), order: m.renderOrder }));
+    for (const m of additiveSkillSprites) {
+      const b = spriteBounds(m);
+      for (const { bounds: a, order } of aliens) {
+        if (b.left < a.right && b.right > a.left && b.bottom < a.top && b.top > a.bottom) {
+          m.renderOrder = Math.min(m.renderOrder, order - .001);
+        }
+      }
+    }
+  }
+  function getSprite() {
+    let o = pool.s[used.s++];
+    if (!o) {
+      // alphaTest: 그림자를 그림 모양대로 (r149는 그림자 계산에 재질의 map·alphaTest를 그대로 써요)
+      const mat = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, alphaTest: .12 });
+      const m = new T.Mesh(geoUp, mat); m.castShadow = true;
+      const g = new T.Group(); g.add(m); scene.add(g);
+      o = { g, m }; pool.s.push(o);
+    }
+    o.g.visible = true; return o;
+  }
+  // tex 판을 발(x, y)에 세워요. hgt = 게임 단위 키, mo = UI.sprite와 같은 움직임(ox·oy·rot·sx·sy·flip·alpha)
+  R.sprite = (tex, x, y, hgt, mo = {}, o = {}) => {
+    if (!tex || !R.built) return;
+    const s = getSprite(), m = s.m, img = tex.image, asp = o.aspect || tex.userData.aspect || img.width / img.height;
+    s.g.position.set(x, o.lift || 0, y);
+    if (o.upright != null) s.g.rotation.set(-o.upright * Math.PI / 180, 0, 0);   // 카메라보다 덜 눕혀 세워요 (원근이 판에 걸려 입체감)
+    else s.g.quaternion.copy(camera.quaternion);
+    m.position.set(mo.ox || 0, -(mo.oy || 0) - (o.below || 0), 0);
+    m.rotation.set(0, 0, -(mo.rot || 0));
+    m.scale.set(hgt * asp * (mo.sx || 1) * (mo.flip ? -1 : 1), hgt * (mo.sy || 1), 1);
+    if (o.center) {
+      const half = m.scale.y / 2;
+      m.position.x += Math.sin(m.rotation.z) * half;
+      m.position.y -= Math.cos(m.rotation.z) * half;
+    }
+    if (m.material.map !== tex) { m.material.map = tex; m.material.needsUpdate = true; }
+    m.material.opacity = mo.alpha != null ? mo.alpha : 1;
+    if (mo.color != null) m.material.color.set(mo.color);
+    else m.material.color.setScalar(mo.tint != null ? mo.tint : 1);
+    m.material.clippingPlanes = o.effect ? effectPlanes : null;
+    m.material.stencilWrite = !!o.effect && !R.low;
+    if (m.material.stencilWrite) {
+      m.material.stencilRef = 1;
+      m.material.stencilFunc = T.EqualStencilFunc;
+    }
+    m.material.blending = o.add ? T.AdditiveBlending : T.NormalBlending;
+    const alphaTest = o.effect ? 0 : .12;
+    if (m.material.alphaTest !== alphaTest) {
+      m.material.alphaTest = alphaTest;
+      m.material.needsUpdate = true;
+    }
+    // 효과와 벽 뒤 캐릭터는 깊이를 검사하고, 캐릭터와 효과는 발 위치 순서로 겹쳐요.
+    m.material.depthTest = o.top ? false : (!!o.effect || !!o.depth || y < y0 + 4);   // top: 항상 맨 앞 (거북선 접촉 불꽃 — QA M20)
+    m.renderOrder = o.renderOrder ?? (100 + y + (o.orderOffset || 0));
+    m.castShadow = o.shadow !== false;
+    if (o.alien) alienSprites.push(m);
+    if (o.behindAliens) additiveSkillSprites.push(m);
+  };
+  // 바닥 무늬 (발밑 빛·화폐 시간 고리) — 캔버스를 바닥에 깔아요. d = 깊이 (게임 단위)
+  R.decal = (tex, x, y, w, d, o = {}) => {
+    if (!tex || !R.built) return;
+    let s = pool.d[used.d++];
+    if (!s) { s = new T.Mesh(geoFlat, new T.MeshBasicMaterial({ transparent: true, depthWrite: false })); scene.add(s); pool.d.push(s); }
+    s.visible = true;
+    if (s.material.map !== tex) { s.material.map = tex; s.material.needsUpdate = true; }
+    s.material.clippingPlanes = o.effect ? floorPlanes : null;
+    s.material.blending = o.add ? T.AdditiveBlending : T.NormalBlending;
+    s.material.opacity = o.alpha != null ? o.alpha : 1;
+    s.material.color.set(o.color != null ? o.color : 0xffffff);
+    s.material.depthTest = !o.top;   // top: 장수 그림보다 앞에 (맵 덮개 — 여신상 윗부분)   // 흰 그림을 원소 색으로 물들이기 (충격파 고리 EDDIE-58)
+    s.rotation.y = -(o.angle || 0);
+    s.material.side = o.flipX ? T.DoubleSide : T.FrontSide;   // 좌우 뒤집은 바닥 그림 (EDDIE-77 16방향 왼쪽) — 음수 크기면 뒷면이 보여요
+    s.position.set(x, .6 + (o.lift || 0), y); s.scale.set(o.flipX ? -w : w, 1, d); s.renderOrder = o.order != null ? o.order : 50;
+  };
+  // 발밑 접촉 그림자 (해 그림자와 별개로 발이 바닥에 붙어 보이게)
+  let blobTex = null;
+  R.blob = (x, y, r, a, effect = false, lift = 0) => {
+    if (!R.built || R.low) return;
+    if (!blobTex) blobTex = gradTex([[0, 'rgba(0,0,0,1)'], [.55, 'rgba(0,0,0,.5)'], [1, 'rgba(0,0,0,0)']]);
+    R.decal(blobTex, x, y, r * 2, r * 1.2, { alpha: a, order: 40, effect, lift });
+  };
+  R.impactLight = (x, y, intensity) => {
+    if (!impactLight) {
+      impactLight = new T.PointLight(0xff9b4a, 0, 140, 2);
+      scene.add(impactLight);
+    }
+    if (intensity <= impactLight.intensity) return;
+    impactLight.position.set(x, 20, y);
+    impactLight.intensity = intensity;
+  };
+  R.canvasTex = canvasTex;
+
+  // ---------- 그리기 ----------
+  R.show = on => { if (gl) gl.style.display = on ? 'block' : 'none'; };
+  R.resize = (Wpx, Hpx, dpr) => {
+    if (!renderer) return;
+    renderer.setPixelRatio(Math.min(dpr, pixelCap)); renderer.setSize(Wpx, Hpx, false);
+    view.cw = Wpx; view.ch = Hpx;
+  };
+  // 한 프레임 시작: 지난 프레임 판을 모두 숨겨요
+  R.begin = () => {
+    if (!R.built && !build()) return false;
+    if (impactLight) impactLight.intensity = 0;
+    alienSprites.length = additiveSkillSprites.length = 0;
+    for (const k in pool) { for (let i = 0; i < used[k]; i++) (k === 's' ? pool[k][i].g : pool[k][i]).visible = false; used[k] = 0; }
+    return true;
+  };
+  // 전장 상자(CSS px, 왼쪽 위 기준)에 그려요. 흔들림은 상자를 옮겨서
+  R.render = (x, y, w, h) => {
+    if (!R.built) return;
+    for (const k in pool) for (let i = used[k]; i < pool[k].length; i++) (k === 's' ? pool[k][i].g : pool[k][i]).visible = false;
+    orderSkillSprites();
+    renderer.setViewport(0, 0, view.cw, view.ch); renderer.clear(true, true, !R.low);
+    renderer.setViewport(x, view.ch - y - h, w, h);
+    renderer.render(scene, camera);
+  };
+  // 배경용 (나라 고르기·결과 화면): 빈 방을 천천히 도는 카메라로 화면 전체에 그려요
+  const savePos = new T.Vector3(), saveQ = new T.Quaternion();
+  R.backdrop = (t, cw, ch, still) => {
+    if (!R.begin()) return false;
+    savePos.copy(camera.position); saveQ.copy(camera.quaternion);
+    const a = still ? 0 : Math.sin(t * .12) * .5, r = 760, cxz = [arenaW / 2, arenaH / 2];
+    camera.position.set(cxz[0] + Math.sin(a) * r * .55, 520, cxz[1] + Math.cos(a) * r * .55);
+    camera.aspect = cw / ch; camera.updateProjectionMatrix(); camera.lookAt(cxz[0], 0, cxz[1]);
+    renderer.setViewport(0, 0, view.cw, view.ch); renderer.clear(true, true, !R.low); renderer.render(scene, camera);
+    camera.position.copy(savePos); camera.quaternion.copy(saveQ); camera.aspect = viewportW / H; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    return true;
+  };
+  // 바닥 점(x, y, 높이 hgt) → 전장 좌표(0~viewportW, 0~H) + 그 자리에서 게임 단위 1의 크기
+  const out = { x: 0, y: 0, s: 1 };
+  R.proj = (x, y, hgt = 0) => {
+    v1.set(x, hgt, y).project(camera);
+    out.x = (v1.x + 1) / 2 * viewportW; out.y = (1 - v1.y) / 2 * H;
+    v2.set(x, hgt, y).addScaledVector(camUp, 10).project(camera);
+    out.s = Math.hypot((v2.x - v1.x) / 2 * viewportW, (v2.y - v1.y) / 2 * H) / 10;
+    return out;
+  };
+  // 전장 좌표의 화면 점 → 바닥(높이 hgt) 위 점 (마우스 조준)
+  const ray = new T.Raycaster(), nd = new T.Vector2();
+  R.unproj = (fx, fy, hgt = 0, point = {}) => {
+    if (!camera) return null;
+    nd.set(fx / viewportW * 2 - 1, 1 - fy / H * 2); ray.setFromCamera(nd, camera);
+    const o = ray.ray.origin, d = ray.ray.direction; if (Math.abs(d.y) < 1e-4) return null;
+    const k = (hgt - o.y) / d.y; point.x = o.x + d.x * k; point.y = o.z + d.z * k; return point;
+  };
+  // 저사양 대응은 세션 안에서만 적용해요. 화면 크기가 바뀌어도 배율을 유지해요.
+  R.low = false;
+  R.lowQuality = ratio => {
+    R.low = true;
+    for (const mat of Object.values(R.floorMaps ?? {})) mat.stencilWrite = false;
+    if (arenaMaterials) for (const mat of arenaMaterials) mat.stencilWrite = false;
+    for (const { m } of pool.s) m.material.stencilWrite = false;
+    pixelCap = ratio;
+    if (!halfTex) {   // 이미 올린 큰 스킬 그림은 버리고 다음에 쓸 때 반 크기로 다시 올려요
+      halfTex = true;
+      for (const k of Object.keys(texCache)) if (k.startsWith('skill/')) { try { texCache[k].dispose(); } catch {} delete texCache[k]; }
+    }
+    if (sun) sun.castShadow = false;
+    renderer.shadowMap.enabled = false;
+    R.resize(view.cw, view.ch, window.devicePixelRatio || 1);
+  };
+  R.info = () => ({ maxTex: renderer.capabilities.maxTextureSize, low: R.low, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, tex: renderer.info.memory.textures, pitch: PITCH });
+})();
