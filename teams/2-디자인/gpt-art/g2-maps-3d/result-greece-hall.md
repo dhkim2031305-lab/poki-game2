@@ -1,0 +1,1 @@
+[greece-hall.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/greece-hall.png) 한 장을 저장했습니다. ImageGen으로 흰 사각집과 파란 문·창, 낮은 석조 기단을 그렸습니다. 생성 이미지의 비율을 유지하고 투명 여백을 더해 1536×1024 PNG로 맞췄습니다.
