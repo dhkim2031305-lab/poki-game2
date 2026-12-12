@@ -1,0 +1,1 @@
+이미지 생성으로 [canada-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/canada-top.png) 한 장을 저장했습니다. 나이아가라 폭포 전망 광장의 젖은 청회색 판석을 수직으로 내려다본 받침 윗면이며, 1536×1024 PNG입니다.
