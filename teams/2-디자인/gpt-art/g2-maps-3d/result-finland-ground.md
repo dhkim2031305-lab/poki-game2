@@ -1,0 +1,1 @@
+[finland-ground.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/finland-ground.png) 한 장을 이미지 생성으로 만들고 1536×864 PNG로 저장했습니다. 요청한 대로 네 변에 눈 덮인 통나무 울타리를 두고, 중앙은 어둡고 채도가 낮은 얼음 바닥으로 비워 두었습니다.

@@ -1,0 +1,1 @@
+내장 이미지 생성으로 [finland-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/finland-top.png) 한 장을 만들어 저장했습니다. 회청색 얼음과 서리가 화면 전체를 채우는 1536×1024 받침 윗면 텍스처입니다.
