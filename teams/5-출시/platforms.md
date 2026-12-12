@@ -223,7 +223,8 @@
   - 보상형 광고도 안 돼요: "Developers should not use advertising as a way to provide value to players, such as giving players a reward for watching"
 - https://partner.steamgames.com/doc/store/pricing
   - "Q: Does Steam pricing support games with paid ads? A: No."
-- → **Steam 판은 광고를 다 빼야 해요.** 수익은 유료 판매나 무료+게임 안 구매(Steam 지갑)로만 낼 수 있어요. **사용자 결정이 필요해요.**
+- → **Steam 판은 광고를 다 빼야 해요.**
+- ✅ **사용자 결정 (2026-12-12): Steam 판은 유료 판매해요.** 광고는 없어요. 가격은 따로 정해요. 등록비 $100는 매출 $1,000를 넘으면 돌려받아요.
 - 무료 게임 — https://partner.steamgames.com/doc/store/freetoplay
   - DLC와 게임 안 구매는 "both purchase paths must use Steam Wallet."
 - 막는 판매 방식 — pricing
