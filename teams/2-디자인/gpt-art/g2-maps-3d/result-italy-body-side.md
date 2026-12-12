@@ -1,0 +1,1 @@
+[italy-body-side.png](</home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/italy-body-side.png>) 한 장을 저장했습니다. 내장 이미지 생성 도구로 황금빛 석재와 두 줄의 아치가 가로로 이어지는 콜로세움 정면 벽 띠를 그린 뒤, 지시서 규격인 1536×512로 맞췄습니다.

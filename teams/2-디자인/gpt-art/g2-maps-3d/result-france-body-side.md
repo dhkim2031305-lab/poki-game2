@@ -1,0 +1,1 @@
+에펠탑의 황동빛 철골과 X자 가새를 반영한 2층 옆면 텍스처 한 장을 이미지 생성으로 만들고, 1536×512 PNG로 저장했습니다. [france-body-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/france-body-side.png)

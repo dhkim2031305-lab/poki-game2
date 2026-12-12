@@ -1,0 +1,1 @@
+콜로세움 정면의 황금빛 석재와 곡선을 반영해, 밟을 수 있는 2층 윗면을 바로 위에서 내려다본 평면도로 이미지 생성했습니다. [italy-roof-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/italy-roof-top.png) 한 장을 저장했으며, 1536×1024 PNG임을 확인했습니다.

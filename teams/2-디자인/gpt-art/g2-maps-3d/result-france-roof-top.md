@@ -1,0 +1,1 @@
+이미지 생성으로 에펠탑 철골 전망대의 밟을 수 있는 2층 바닥을 정수직 평면도로 그려 [france-roof-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/france-roof-top.png)에 저장했습니다. 1536×1024 PNG 한 장입니다.
