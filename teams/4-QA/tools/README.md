@@ -17,6 +17,9 @@ NODE_PATH=$(npm root -g) node teams/4-QA/tools/smoke.js [사이트=web|all] [대
 ## rules.js — 규칙 점검 (EDD2-25)
 `npm run dev` 켠 채 `NODE_PATH=$(npm root -g) node teams/4-QA/tools/rules.js`. 원거리 막힘 · 첫 카드에 '원거리'(다시 뽑기도) · 카드 5초/다시 뽑기 5초(2026-12-12 기준) · 대시 쿨 0.3초 · 점프 0.35초·쿨 없음 · 무조작 10초 패배·5초 경고. 개발팀 디버그 훅(G.*)만 읽어요.
 
+## download.js — 받는 양 (EDD2-19)
+`npm run dev` 켠 채 `NODE_PATH=$(npm root -g) node teams/4-QA/tools/download.js usa korea`. 타이틀까지 / **싸움 시작 순간까지**(기준 20MB) / 시작 뒤 3초까지를 따로 재요.
+
 ## 개발팀 smoke 같이 돌리기
 `npm run smoke` (개발팀 도구, 타이틀 → 전투 시작까지). QA는 고치지 않고 결과만 봐요.
 
