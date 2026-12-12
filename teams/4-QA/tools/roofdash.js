@@ -16,7 +16,7 @@ const { chromium } = require('playwright');
     await p.keyboard.press('Semicolon');
     const samples = [];
     for (let t = 0; t < 8; t++) { await p.waitForTimeout(250); samples.push(await p.evaluate(() => { const B = DATA.DUEL.landmark.body, h = G.hero; return [Math.round(h.x), Math.round(h.y), h.level || 0, Math.round(h.platLift||0), (h.x > B.x0 && h.x < B.x1 && h.y > B.y0 && h.y < B.y1) ? 'IN-BODY' : '-']; })); }
-    await p.screenshot({ path: `' + (process.env.OUT || '.') + '/pos-${key}.png` });
+    await p.screenshot({ path: `${process.env.OUT || '.'}/pos-${key}.png` });
     const B = await p.evaluate(() => { const B = DATA.DUEL.landmark.body; return [B.x0, B.y0, B.x1, B.y1].map(Math.round); });
     console.log(key, 'body', B.join(','), JSON.stringify(samples));
     await p.close();
