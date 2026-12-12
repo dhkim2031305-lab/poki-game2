@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const MIME = { '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.json': 'application/json' };
+const MIME = { '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.json': 'application/json', '.glb': 'model/gltf-binary' };
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 const PACK_MAX = 12 * 1048576;   // 묶음 하나 12MB 안 (한 번에 받는 양)
 // 고르기 화면에서 모든 나라가 쓰는 그림(장수 얼굴·국기)과 여러 나라가 같이 쓰는 그림은 공통

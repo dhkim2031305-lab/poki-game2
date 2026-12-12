@@ -9,7 +9,7 @@ const { renderIndex, adapterPath, ROOT } = require('./platforms');
 const SRC = path.join(ROOT, 'src'), OUT = path.join(ROOT, 'dist', 'preview-split');
 const LIMIT_MB = 16;
 
-const MIME = { '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg' };
+const MIME = { '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.glb': 'model/gltf-binary' };
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 const keys = [...fs.readFileSync(path.join(SRC, 'data.js'), 'utf8').matchAll(/C\('(\w+)', '\w+'/g)].map(m => m[1]);
 if (keys.length !== 30) throw new Error('나라 30개를 못 찾았어요: ' + keys.length);

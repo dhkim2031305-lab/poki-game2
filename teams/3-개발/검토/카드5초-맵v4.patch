@@ -58,10 +58,10 @@ index a3307bc..1a8d884 100644
    // 명목 GDP 2026 (십억 달러). 원본 번호와 스킬 연결을 유지한 채 순위만 다시 부여해요.
    const RANK_2026 = [['usa', 32642.4], ['germany', 5471.3], ['japan', 4342.0], ['france', 3554.2], ['italy', 2701.7], ['canada', 2490.3],
 diff --git a/src/game.js b/src/game.js
-index 8ecae97..408a42b 100644
+index 8ecae97..b64bff5 100644
 --- a/src/game.js
 +++ b/src/game.js
-@@ -37,12 +37,14 @@
+@@ -37,12 +37,16 @@
        roomRenderer.decal(tex, inRoom(x), inRoom(y), inRoom(width), inRoom(depth),
          { ...options, lift: inRoom(options.lift || 0) });
      },
@@ -73,12 +73,14 @@ index 8ecae97..408a42b 100644
      impactLight(x, y, intensity) {
        roomRenderer.impactLight(inRoom(x), inRoom(y), intensity);
      },
++    model(name, x, y, height, o = {}) { return roomRenderer.model(name, inRoom(x), inRoom(y), inRoom(height), { ...o, bob: inRoom(o.bob || 0), lift: inRoom(o.lift || 0) }); },
++    hasModel: name => roomRenderer.hasModel?.(name),
 +    setPlatform(p) { roomRenderer.setPlatform?.(p && { ...p, x0: inRoom(p.x0), y0: inRoom(p.y0), x1: inRoom(p.x1), y1: inRoom(p.y1), h: inRoom(p.h), shape: p.shape?.map(q => ({ x: inRoom(q.x), y: inRoom(q.y) })),
 +      body: p.body && { ...p.body, x0: inRoom(p.body.x0), y0: inRoom(p.body.y0), x1: inRoom(p.body.x1), y1: inRoom(p.body.y1) } }); },
      clipArena(context) { clipRoom(context, roomRenderer.clipArena); },
      clipEffectTop(context) { clipRoom(context, roomRenderer.clipEffectTop); }
    });
-@@ -629,7 +631,7 @@
+@@ -629,7 +633,7 @@
    const ITEM_CARD = {
      limit: 2,
      strong: 3,
@@ -87,7 +89,7 @@ index 8ecae97..408a42b 100644
      effects: {
        atk: { rate: .08, cap: .15, icon: '⚔' },   // 화폐 등급 배율(최대 ×5) 때문에 한 장 +12~40%였어요 → 한 장 최대 +15%
        aspd: { rate: .06, icon: '◷' },
-@@ -667,7 +669,7 @@
+@@ -667,7 +671,7 @@
      const e = ITEM_CARD.effects[id];
      if ((counts[id] || 0) >= (e.once ? 1 : ITEM_CARD.limit) || counts[e.excludes]) return false;
      if (id === 'skill' && m < ITEM_CARD.strong) return false;
@@ -96,7 +98,7 @@ index 8ecae97..408a42b 100644
      if (id === 'ranged') return !rangedOpen(h);
      if (id === 'pierce' || id === 'split' || id === 'ice') return rangedOpen(h);
      return true;
-@@ -788,7 +790,7 @@
+@@ -788,7 +792,7 @@
      G.items = G.items.filter(item => r.roundT + 1e-9 < item.spawn + BAL.ITEM_LIFE);
      const C = DUEL.coins, c = r.coin;
      if (c.x == null && r.roundT + 1e-9 >= c.spawn - C.warn) {
@@ -105,7 +107,7 @@ index 8ecae97..408a42b 100644
        else placeCoin(r, c);
      }
      if (c.x != null && r.roundT + 1e-9 >= c.spawn) {
-@@ -809,7 +811,7 @@
+@@ -809,7 +813,7 @@
      }
      const pick = G.itemPick;
      if (pick && r.roundT + 1e-9 >= pick.ends) {
@@ -114,7 +116,7 @@ index 8ecae97..408a42b 100644
      }
    }
  
-@@ -817,7 +819,8 @@
+@@ -817,7 +821,8 @@
      G.items = G.items.filter(item => {
        let nearest = null, best = Infinity;
        for (const h of G.fighters) {
@@ -124,16 +126,17 @@ index 8ecae97..408a42b 100644
          const distance = Math.hypot(h.x - item.x, h.y - item.y);
          if (distance <= h.r + ITEM_RADIUS && distance < best) {
            nearest = h;
-@@ -875,6 +878,8 @@
+@@ -875,6 +880,9 @@
      AUDIO.preload('battle');
      for (const type of DUEL.mapStructs[map.key] || DUEL.structureKinds) assets.add('struct/' + type);   // 이 맵 구조물만
      assets.add('map/' + map.key);
 +    const cover = DUEL.mapCenterV4[map.key]?.cover; if (cover) assets.add(cover);   // 맵 덮개 그림
-+    for (const part of MAP3D_PARTS) assets.add('map3d/' + map.key + '-' + part);   // 3D 맵 재료 (디자인 src/assets/map3d — 없으면 걸러져요)
++    for (const part of MAP3D_PARTS) assets.add('map3d/' + map.key + '-' + part);
++    for (const c of new Set(roster.map(e => e.country))) roomRenderer.loadModel?.(c.key, 'assets/model/' + c.key + '.glb');   // 3D 장수 모델 (없으면 그림 그대로)   // 3D 맵 재료 (디자인 src/assets/map3d — 없으면 걸러져요)
      loadList([...assets], progress => { G.load = progress; }).then(() => {
        try { R3D.warm([...assets].filter(name => name.startsWith('skill/'))); } catch {}
        if (G.scene === 'loading') newMatch(roster, map);
-@@ -887,6 +892,11 @@
+@@ -887,6 +895,11 @@
      return { x: left ? spawnX : FIELD.W - spawnX, y: count > 1 ? f.y0 + (f.y1 - f.y0) * (slot + 1) / (count + 1) : (f.y0 + f.y1) / 2 };
    }
    function newFighter(entry, spot, previous) {
@@ -145,7 +148,7 @@ index 8ecae97..408a42b 100644
      const { country, team, ctrl } = entry, st = duelStats(country), left = team === 'A';
      return {
        country, st, team, ctrl, entry, ally: !!entry.ally, cmd: newCmd(),
-@@ -967,8 +977,16 @@
+@@ -967,8 +980,16 @@
        type: 'structure', kind, ...DUEL.place(u, v), r: 32,
        hp: DUEL.structures.hp, maxHp: DUEL.structures.hp, stage: 0, dead: false, flash: 0, collapse: 0
      }));
@@ -163,7 +166,7 @@ index 8ecae97..408a42b 100644
      r.roundT = 0;
      r.coin = { spawn: DUEL.coins.first, ordinal: 0 };
      r.lastHurtT = 0; r.stall = 0; r.stallAt = null;
-@@ -1638,6 +1656,7 @@
+@@ -1638,6 +1659,7 @@
    }
  
    function moveFighter(h, dx, dy, slide = false) {
@@ -171,7 +174,7 @@ index 8ecae97..408a42b 100644
      let clear = true;
      // Walk along the tangent after contact, then check it against the other structures.
      for (let i = 0; i < (slide ? 2 : 1); i++) {
-@@ -1666,7 +1685,7 @@
+@@ -1666,7 +1688,7 @@
      }
      return bestA;
    }
@@ -180,7 +183,7 @@ index 8ecae97..408a42b 100644
    const berserkOn = h => !!h && cardN(h, 'berserk') > 0 && h.hp > 0 && h.hp <= h.maxHp * ITEM_CARD.effects.berserk.hp;   // 광폭화 카드
    const atkSpd = () => (G.hero.boostT > 0 ? BAL.INVULN_ATK_SPEED : 1) / (G.run.itemMods?.cooldown ?? 1);   // 무적 중 공격 속도 2.5배
    function melee() {
-@@ -1810,7 +1829,7 @@
+@@ -1810,7 +1832,7 @@
      for (const a of targetsOf(G.hero)) {
        const dx = a.x - x, dy = a.y - y, d = Math.hypot(dx, dy);
        if (a.dead || d > meleeRange() + a.r ||
@@ -189,7 +192,7 @@ index 8ecae97..408a42b 100644
        let da = Math.abs(Math.atan2(dy, dx) - ang0); if (da > Math.PI) da = Math.PI * 2 - da;
        if (d < a.r + 10 || da <= TEMP.MELEE_ARC / 2) hits.push({ a, d, nx: dx / (d || 1), ny: dy / (d || 1) });
      }
-@@ -1849,6 +1868,7 @@
+@@ -1849,6 +1871,7 @@
      const card = ITEM_CARD.effects.split;
      const angle = Math.atan2(shot.vy, shot.vx), speed = Math.hypot(shot.vx, shot.vy);
      shot.owner = h;
@@ -197,7 +200,7 @@ index 8ecae97..408a42b 100644
      if (split) shot.dmg *= card.damage;
      for (let side = -split; side <= split; side++) {
        const a = angle + side * card.angle;
-@@ -7103,6 +7123,7 @@
+@@ -7103,6 +7126,7 @@
      if (!s.hp) {
        s.dead = true;
        s.collapse = .4;
@@ -205,13 +208,16 @@ index 8ecae97..408a42b 100644
        structureParticles(s, color, 14, .4, 0, Math.PI);
        AUDIO.play('impact');
      } else AUDIO.play('hit');
-@@ -7160,14 +7181,89 @@
+@@ -7160,14 +7184,92 @@
      }
    }
    const jumpLift = f => { if (!(f.jumpT > 0)) return 0; const k = 1 - f.jumpT / DUEL.jump.time; return 4 * k * (1 - k) * DUEL.jump.height + (f.jumpBase || 0) * (1 - k); };   // 포물선: 꼭대기에서 머물지 않고 바로 떨어져요
 -  const fighterLift = f => jumpLift(f) + (activeStatus(f, 'lift')?.height || 0) +
 +  const PLAT_H = 44;
-+  const MAP3D_PARTS = ['ground', 'top', 'side', 'hall', 'statue'];   // 디자인 3D 맵 재료 (g2-maps-3d 지시서)   // 진짜 3D 단 높이 (게임 단위, 장수 키의 약 2/3) — 사용자 2026-12-12 "입체로"
++  const MAP3D_PARTS = ['ground', 'top', 'side', 'hall', 'statue'];
++  // 3D 장수 모델 시범 (디자인 assets/model/<나라>.glb, TripoSR): 파일이 있으면 그 장수를 3D로 · ?model3d=0 이면 예전 그림
++  const MODEL3D_OFF = /[?&]model3d=0/.test(location.search);
++  const useModel = h => !MODEL3D_OFF && R3D.hasModel(h.country.key);   // 디자인 3D 맵 재료 (g2-maps-3d 지시서)   // 진짜 3D 단 높이 (게임 단위, 장수 키의 약 2/3) — 사용자 2026-12-12 "입체로"
 +  const LANDMARK_LIFT = 0;   // 맵이 비스듬히 그린 그림이라 월대 윗면 자리에 그대로 그려요 (띄우면 지붕 위에 뜬 것처럼 보임 — 입체 맵에서 다시)
 +  const fighterLift = f => jumpLift(f) + (f.high ? LANDMARK_LIFT : 0) + (activeStatus(f, 'lift')?.height || 0) +
      (f.skillLiftT > 0 ? Math.sin(Math.PI * f.skillLiftT / SKILL_HIT.time) * SKILL_HIT.height : 0);
@@ -297,7 +303,7 @@ index 8ecae97..408a42b 100644
  
    function updateFighter(dt, frozen = false) {
      const h = G.hero;
-@@ -7189,8 +7285,13 @@
+@@ -7189,8 +7291,13 @@
      }
      if (frozen) return;
      h.dashCd = Math.max(0, h.dashCd - dt);
@@ -312,7 +318,7 @@ index 8ecae97..408a42b 100644
      if (h.cloakT > 0) h.cloakT -= dt;
      if (h.revealT > 0) h.revealT -= dt;
      const slow = h.statuses.slow;
-@@ -7283,6 +7384,7 @@
+@@ -7283,6 +7390,7 @@
          if (s.seekMark) seekMarked(s, dt);   // 포르투갈2: 표식 붙은 상대 쪽으로 살짝 휘어요 (게임 1 SEEK)
          const step = s.lob != null ? Math.min(dt, s.life) : dt;
          const dx = s.vx * step, dy = s.vy * step;
@@ -320,7 +326,7 @@ index 8ecae97..408a42b 100644
          if (!s.skill && !s.noHit && s.life > 0 && s.pierced) {
            const radius = s.hits ? s.radius ?? (s.kind === 'quake' ? QUAKE.radius : 8) : 6;
            const targets = targetsOf(owner)
-@@ -7613,6 +7715,29 @@
+@@ -7613,6 +7721,29 @@
        }
      }
  
@@ -350,7 +356,7 @@ index 8ecae97..408a42b 100644
      if (reacted && !threat && !lowHp && currentDistance > 190) {
        let nearby = null, best = 230;
        for (const item of G.items) {
-@@ -8380,8 +8505,9 @@
+@@ -8380,8 +8511,9 @@
      const tex = R3D.cellTex(name, flash ? 'white' : null, 4, s.stage) ??
        placeholderStructure(s.kind, s.stage);
      const alpha = s.dead ? s.collapse / .4 : 1;
@@ -362,7 +368,7 @@ index 8ecae97..408a42b 100644
      if (flash && !UI.img[name]?.naturalWidth) {
        const canvas = tex.image, key = s.kind + '-white-' + s.stage;
        let white = structureTextures.get(key);
-@@ -8392,7 +8518,7 @@
+@@ -8392,7 +8524,7 @@
          white = R3D.canvasTex(mask);
          structureTextures.set(key, white);
        }
@@ -371,7 +377,7 @@ index 8ecae97..408a42b 100644
      }
    }
  
-@@ -8441,13 +8567,14 @@
+@@ -8441,13 +8573,14 @@
      paintBox(groundCv, GB.k, GB.w / 2, GB.h / 2, h.x, h.y, () => heroGround(h));
      groundTex.needsUpdate = true;
      const ghostA = fighterAlpha(h), unseen = unseenBy(h);
@@ -388,7 +394,16 @@ index 8ecae97..408a42b 100644
      if (turtle) withCleanLayer('korea-1', 'body', () => drawTurtleArt(turtle));
      withCleanLayer(h.heroSkill?.source?.id, 'auraBack', () => drawSkillAura(h, false, ride));
      if (mount) {
-@@ -8471,6 +8598,7 @@
+@@ -8466,11 +8599,16 @@
+       const recoil = h.skillRecoil;
+       const age = recoil ? skillImpactDt(0, G.combatT - recoil.start, recoil.beat) / .22 : 1;
+       const push = age < 1 && !reduceMotion ? Math.sin(Math.PI * age) : 0;
++      if (!hidden && !bodyRide && !h.dead && useModel(h)) {   // 3D 장수 모델 (시범): 보는 방향으로 돌고, 걸으면 살짝 통통, 칠 때 앞으로 기울어요
++        const yaw = Math.atan2(h.dir.x, h.dir.y), walk = h.moving ? Math.abs(Math.sin(h.walkT * 11)) * 3 : 0, swing = h.atkT > 0 ? .28 : 0;
++        R3D.model(h.country.key, h.x + hitMotion.x, h.y, 74 * size, { yaw, lean: swing - (h.hitT > 0 ? .25 : 0), bob: walk + fighterLift(h) + hitMotion.lift, lift: h.platLift || 0, alpha: ghostA, flash: h.hitT > 0 && settings.flash ? .6 : 0 });
++      } else
+       R3D.sprite(hidden ? fighterOutline(art, fighterColor(h)) : heroTex, bodyRide?.riderX ?? h.x, bodyRide?.y ?? h.y, HERO_BOX.h * size, {
+         alpha: unseen ? ghostA + .06 * Math.sin(G.t * 9) : ghostA,   // 투명(상대 화면): 옅은 일렁임 · 분신: 살짝 투명
          ox: hitMotion.x + (recoil?.x || 0) * push,
          oy: bodyRide ? bodyRide.riderY - bodyRide.y : -(hop ?? heroWaveLift(h)) - fighterLift(h) - hitMotion.lift
        }, {
@@ -396,7 +411,7 @@ index 8ecae97..408a42b 100644
            aspect: HERO_BOX.w / HERO_BOX.h, below: (HERO_BOX.h - HERO_BOX.t) * size,
            shadow: !hidden && !ride && !unseen && !(h.dead && G.scene !== 'ending'), orderOffset: ride ? .01 : 0,
            top: hidden,
-@@ -8499,11 +8627,12 @@
+@@ -8499,11 +8637,12 @@
        if (aim.drag) aim.t = aimPoint(aim);
      }
      for (const s of G.structures) drawStructure(s);
@@ -411,7 +426,7 @@ index 8ecae97..408a42b 100644
      }
      let slot = 0;
      for (const f of G.fighters) withFighter(f, () => {
-@@ -8516,6 +8645,7 @@
+@@ -8516,6 +8655,7 @@
        if (f.skillAfter) drawSkillAfter(f, f.x, f.y, fighterLift(f));
      });
      for (const f of G.fighters) if (f.sand && !f.covered && !f.dead) drawSand(f, f.x, f.y, 60 * heroScale(f), null);   // 이스라엘 모래 (게임 1 SAND)
@@ -419,7 +434,7 @@ index 8ecae97..408a42b 100644
      drawMelee3();   // 장수별 3타 효과 (게임 1 HIT_FX)
      drawReactsGround();   // 원소 반응 표식 (게임 1)
      drawBigFxFloor(); drawBigWeather3D();   // 큰 급 스킬 바닥 균열·빛기둥·날씨 (게임 1 BIG_FX)
-@@ -8617,6 +8747,14 @@
+@@ -8617,6 +8757,14 @@
      } else if (G.hurtFlash > 0 && settings.flash) { ctx.strokeStyle = `rgba(255,90,95,${G.hurtFlash / .15 * .8})`; ctx.lineWidth = 10; ctx.strokeRect(fb.x + 5, fb.y + 5, fb.w * fb.s - 10, viewH * fb.s - 10); }
    }
  
@@ -434,7 +449,7 @@ index 8ecae97..408a42b 100644
    // 화폐 나오는 자리 (GDD 2-11): 6곳 모두 바닥에 늘 옅은 금빛 원, 나오기 3초 전부터 그 원이 밝아지며 깜빡여요
    const COIN_SPOT_COL = '#d9b45a';
    const coinSoon = () => { const r = G.run, c = r?.coin; if (!c || c.x == null || r.phase !== 'fight') return null; const left = c.spawn - r.roundT; return left > 0 && left <= DUEL.coins.warn ? { c, left } : null; };
-@@ -8628,14 +8766,14 @@
+@@ -8628,14 +8776,14 @@
        const lit = soon && soon.c.x === s.x && soon.c.y === s.y ? 1 - soon.left / DUEL.coins.warn : -1;
        const size = lit < 0 ? 52 : 52 + 14 * lit;
        const alpha = lit < 0 ? .26 : .7 + .3 * (.5 + .5 * Math.sin(G.t * 12));
@@ -452,7 +467,7 @@ index 8ecae97..408a42b 100644
      const x0 = fb.x + 26, x1 = fb.x + fb.w * fb.s - 26, y0 = fb.y + 46, y1 = fb.y + viewH * fb.s - 26;
      const off = sx < x0 || sx > x1 || sy < y0 || sy > y1;
      const cx = clamp(sx, x0, x1), cy = clamp(sy, y0, y1), pop = 1 + .25 * (1 - (soon.left % 1 || 1));
-@@ -9338,7 +9476,7 @@
+@@ -9338,7 +9486,7 @@
      const turtle = turtlePose(h);
      const ride = turtle?.riding ? turtle : h.skillBattery?.mount() || heroBodyRide(h);
      const p = R3D.proj(ride?.riderX ?? h.x, ride?.y ?? h.y);
@@ -462,7 +477,7 @@ index 8ecae97..408a42b 100644
    }
    function headAt(x, y) {   // 바닥 점 위 장수 머리 높이 (돌진 중 말풍선이 출발 자리에 남게, EDDIE-53)
 diff --git a/src/render3d.js b/src/render3d.js
-index e0ddc27..fc5cd3a 100644
+index e0ddc27..551a24d 100644
 --- a/src/render3d.js
 +++ b/src/render3d.js
 @@ -198,6 +198,45 @@
@@ -539,7 +554,56 @@ index e0ddc27..fc5cd3a 100644
    };
    R.setViewWidth = width => {
      if (viewportW === width) return;
-@@ -432,17 +472,18 @@
+@@ -345,7 +385,47 @@
+   // ---------- 판(빌보드)·바닥 무늬 풀 ----------
+   const geoUp = new T.PlaneGeometry(1, 1); geoUp.translate(0, .5, 0);     // 아래 가운데가 발
+   const geoFlat = new T.PlaneGeometry(1, 1); geoFlat.rotateX(-Math.PI / 2);
+-  const pool = { s: [], d: [], b: [] }, used = { s: 0, d: 0, b: 0 };
++  const pool = { s: [], d: [], b: [], m: [] }, used = { s: 0, d: 0, b: 0, m: 0 };
++  // 3D 장수 모델 (사용자 2026-12-12 "장수도 입체로", 디자인 TripoSR 시범): 작은 GLB 읽기 — 위치·꼭짓점 색·면 번호만 (뼈대·텍스처 없음, 위쪽 +z)
++  const models = {}, modelMat = new T.MeshLambertMaterial({ vertexColors: true, color: 0xffffff });
++  modelMat.color.setScalar(1.7);   // 꼭짓점 색이 조명에서 어둡게 나와서 밝게 (시범)
++  R.loadModel = (name, url) => {
++    if (models[name] !== undefined) return;
++    models[name] = null;
++    fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(ab => {
++      const dv = new DataView(ab), jl = dv.getUint32(12, true), j = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 20, jl))), bin = 20 + jl + 8;
++      const prim = j.meshes[0].primitives[0], acc = i => j.accessors[i], view = a => j.bufferViews[a.bufferView];
++      const slice = (a, Type, n) => { const off = bin + (view(a).byteOffset || 0) + (a.byteOffset || 0); return new Type(ab.slice(off, off + a.count * n * Type.BYTES_PER_ELEMENT)); };
++      const g = new T.BufferGeometry(), pa = acc(prim.attributes.POSITION);
++      g.setAttribute('position', new T.BufferAttribute(slice(pa, Float32Array, 3), 3));
++      const ca = prim.attributes.COLOR_0 != null && acc(prim.attributes.COLOR_0);
++      if (ca) { const n = ca.type === 'VEC4' ? 4 : 3, T8 = ca.componentType === 5121 ? Uint8Array : ca.componentType === 5123 ? Uint16Array : Float32Array; g.setAttribute('color', new T.BufferAttribute(slice(ca, T8, n), n, ca.componentType !== 5126)); }
++      if (prim.indices != null) { const ia = acc(prim.indices); g.setIndex(new T.BufferAttribute(slice(ia, ia.componentType === 5125 ? Uint32Array : Uint16Array, 1), 1)); }
++      g.rotateX(-Math.PI / 2);   // 위쪽 +z → +y, 정면 -y → +z(카메라 쪽)
++      g.computeBoundingBox(); const bb = g.boundingBox; g.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); g.scale(1 / (bb.max.y - bb.min.y), 1 / (bb.max.y - bb.min.y), 1 / (bb.max.y - bb.min.y));
++      g.computeVertexNormals();
++      models[name] = g;
++    }).catch(() => { models[name] = false; });
++  };
++  R.hasModel = name => !!models[name];
++  const MODEL_TILT = 0;   // 카메라 쪽 기울이기 (.42로 해 봤더니 시범 모델이 어두운 덩어리로 보여서 0)
++  // 모델을 발(x, y)에 세워요: hgt = 키, o = { yaw(보는 방향 라디안, 0 = 카메라 쪽), lean(앞으로 기울기), roll, bob, lift, alpha }
++  R.model = (name, x, y, hgt, o = {}) => {
++    const g = models[name]; if (!g || !R.built) return false;
++    let grp = pool.m[used.m++];
++    if (!grp) { grp = new T.Group(); const mm = new T.Mesh(g, modelMat.clone()); mm.castShadow = true; mm.rotation.order = 'YXZ'; grp.add(mm); grp.userData.m = mm; scene.add(grp); pool.m.push(grp); }
++    const m = grp.userData.m;
++    if (m.geometry !== g) m.geometry = g;
++    grp.visible = true;
++    grp.position.set(x, (o.lift || 0) + (o.bob || 0), y);
++    grp.rotation.set(MODEL_TILT, 0, 0);   // 카메라 쪽으로 조금 눕혀 세워요 (위에서 내려다보면 키가 줄어 보여서 — 2D 판은 카메라를 똑바로 봐요)
++    m.rotation.set(o.lean || 0, o.yaw || 0, o.roll || 0);
++    m.scale.setScalar(hgt);
++    const a = o.alpha ?? 1; m.material.transparent = a < 1; m.material.opacity = a;
++    m.material.emissive?.setScalar(o.flash || 0);
++    m.renderOrder = 100 + y;
++    return true;
++  };
+   const alienSprites = [], additiveSkillSprites = [];
+   const spriteCorner = new T.Vector3();
+   function spriteBounds(m) {
+@@ -432,17 +512,18 @@
      s.material.clippingPlanes = o.effect ? floorPlanes : null;
      s.material.blending = o.add ? T.AdditiveBlending : T.NormalBlending;
      s.material.opacity = o.alpha != null ? o.alpha : 1;
