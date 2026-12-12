@@ -7,7 +7,7 @@ const [SHOTS, ...maps] = process.argv.slice(2);
   for (const key of maps) {
     const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
     const errs = []; p.on('pageerror', e => errs.push(e.message));
-    await p.goto('http://localhost:8080/web/');
+    await p.goto('http://localhost:8080/web/?flat=1');
     for (let i=0;i<150;i++){ if (await p.evaluate(()=>window.G&&G.scene==='title')) break; await p.waitForTimeout(200); }
     await p.mouse.click(640,400); await p.waitForTimeout(600);
     for (let i=0;i<10 && !(await p.evaluate(()=>G.scene==='select')); i++){ await p.keyboard.press('Enter'); await p.waitForTimeout(400); }

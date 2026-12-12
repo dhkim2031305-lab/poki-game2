@@ -2,7 +2,7 @@
 const { chromium, devices } = require('playwright');
 async function play(b, ctxOpts) {
   const c = await b.newContext(ctxOpts); const p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
-  await p.goto('http://localhost:8080/web/');
+  await p.goto('http://localhost:8080/web/?flat=1');
   for (let i = 0; i < 150; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }
   await p.evaluate(() => { G.scene = 'select'; G.setup = { mode: 'ai', size: 1, style: 'sim' }; G.sel = DATA.COUNTRIES.findIndex(c => c.key === 'korea'); });
   await p.keyboard.press('Enter');

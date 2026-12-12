@@ -1,5 +1,5 @@
 diff --git a/src/data.js b/src/data.js
-index a3307bc..7ec4a8d 100644
+index a3307bc..e415599 100644
 --- a/src/data.js
 +++ b/src/data.js
 @@ -257,7 +257,8 @@
@@ -31,7 +31,7 @@ index a3307bc..7ec4a8d 100644
 +  //   표에 없는 맵은 예전 띠 0.07 · 가운데 상징물 없음. 시험용으로 window.__AW_MAPVER__ = 'v3'를 주면 v3 표를 써요
 +  // 3단 기본 (바닥 · 받침 = 1층 · 가운데 건물 = 2층): 디자인 3D 맵 재료가 아직 없는 나라에 써요 (한국·미국 bands-v4와 같은 크기)
 +  DUEL.map3Default = { center: [0.18, 0.14, 0.82, 0.90], body: [0.40, 0.36, 0.60, 0.62], stairs: [], climb: true };
-+  DUEL.mapVer = () => { try { return window.__AW_MAPVER__ || 'v4'; } catch { return 'v4'; } };
++  DUEL.mapVer = () => { try { if (/[?&]flat=1/.test(location.search)) return null; return window.__AW_MAPVER__ || 'v4'; } catch { return 'v4'; } };   // ?flat=1: 평평한 맵 (시험용 — 3단 없음)
    function setDuelArena(size, mapKey) {
      const [w, h] = DUEL.arenas[size] || DUEL.arenas[1];
 -    const b = (DUEL.mapV3() && DUEL.mapBandsV3[mapKey]) || [.07, .07, .07, .07];
@@ -60,7 +60,7 @@ index a3307bc..7ec4a8d 100644
    // 명목 GDP 2026 (십억 달러). 원본 번호와 스킬 연결을 유지한 채 순위만 다시 부여해요.
    const RANK_2026 = [['usa', 32642.4], ['germany', 5471.3], ['japan', 4342.0], ['france', 3554.2], ['italy', 2701.7], ['canada', 2490.3],
 diff --git a/src/game.js b/src/game.js
-index 8ecae97..7a2923b 100644
+index 8ecae97..005c3c3 100644
 --- a/src/game.js
 +++ b/src/game.js
 @@ -37,12 +37,16 @@
@@ -202,7 +202,18 @@ index 8ecae97..7a2923b 100644
      if (split) shot.dmg *= card.damage;
      for (let side = -split; side <= split; side++) {
        const a = angle + side * card.angle;
-@@ -7103,6 +7126,7 @@
+@@ -2684,7 +2707,9 @@
+   const skillPoseActive = h => !!(h.cast || h.dash || h.barrage || h.poseFollow || h.attackLock > 0);
+   const hidesBasicEffect = e => skillPoseActive(e.owner ?? G.hero) &&
+     (e.kind === 'melee' || e.kind === 'muzzle' || e.type === 'boostSlash' || e.type === 'bayonet');
+-  const castInvulnerable = h => G.scene === 'play' && !h.dead && !!(h.cast || h.dash || h.barrage || h.skillBattery?.mount());
++  // 스킬 쓰는 동안 항상 무적 (사용자 2026-12-12, GDD 3-00): 준비(skillDebit)부터 시전·돌진·연사·탈것 끝까지 — 남는 장판·소환물 시간은 빼요. 표시는 기존 무적 빛(castOutline)
++  const castInvulnerable = h => G.scene === 'play' && !h.dead && !!(h.cast || h.dash || h.barrage || h.skillDebit != null || h.skillBattery?.mount());
++  G.dbgProtected = i => fighterProtected(G.fighters[i]);   // 시험용
+   const followPose = (ang, life, lean = 0) => { G.hero.poseFollow = { k: 'follow', ang, life, lean, t: 0 }; };
+   const finishCast = h => { if (h.cast) h.cast.pending = false; h.skillDebit = null; };
+   const D2R = Math.PI / 180;
+@@ -7103,6 +7128,7 @@
      if (!s.hp) {
        s.dead = true;
        s.collapse = .4;
@@ -210,7 +221,7 @@ index 8ecae97..7a2923b 100644
        structureParticles(s, color, 14, .4, 0, Math.PI);
        AUDIO.play('impact');
      } else AUDIO.play('hit');
-@@ -7160,14 +7184,93 @@
+@@ -7160,14 +7186,93 @@
      }
    }
    const jumpLift = f => { if (!(f.jumpT > 0)) return 0; const k = 1 - f.jumpT / DUEL.jump.time; return 4 * k * (1 - k) * DUEL.jump.height + (f.jumpBase || 0) * (1 - k); };   // 포물선: 꼭대기에서 머물지 않고 바로 떨어져요
@@ -306,7 +317,7 @@ index 8ecae97..7a2923b 100644
  
    function updateFighter(dt, frozen = false) {
      const h = G.hero;
-@@ -7189,8 +7292,13 @@
+@@ -7189,8 +7294,13 @@
      }
      if (frozen) return;
      h.dashCd = Math.max(0, h.dashCd - dt);
@@ -321,7 +332,7 @@ index 8ecae97..7a2923b 100644
      if (h.cloakT > 0) h.cloakT -= dt;
      if (h.revealT > 0) h.revealT -= dt;
      const slow = h.statuses.slow;
-@@ -7283,6 +7391,7 @@
+@@ -7283,6 +7393,7 @@
          if (s.seekMark) seekMarked(s, dt);   // 포르투갈2: 표식 붙은 상대 쪽으로 살짝 휘어요 (게임 1 SEEK)
          const step = s.lob != null ? Math.min(dt, s.life) : dt;
          const dx = s.vx * step, dy = s.vy * step;
@@ -329,7 +340,7 @@ index 8ecae97..7a2923b 100644
          if (!s.skill && !s.noHit && s.life > 0 && s.pierced) {
            const radius = s.hits ? s.radius ?? (s.kind === 'quake' ? QUAKE.radius : 8) : 6;
            const targets = targetsOf(owner)
-@@ -7613,6 +7722,30 @@
+@@ -7613,6 +7724,30 @@
        }
      }
  
@@ -360,7 +371,7 @@ index 8ecae97..7a2923b 100644
      if (reacted && !threat && !lowHp && currentDistance > 190) {
        let nearby = null, best = 230;
        for (const item of G.items) {
-@@ -8380,8 +8513,9 @@
+@@ -8380,8 +8515,9 @@
      const tex = R3D.cellTex(name, flash ? 'white' : null, 4, s.stage) ??
        placeholderStructure(s.kind, s.stage);
      const alpha = s.dead ? s.collapse / .4 : 1;
@@ -372,7 +383,7 @@ index 8ecae97..7a2923b 100644
      if (flash && !UI.img[name]?.naturalWidth) {
        const canvas = tex.image, key = s.kind + '-white-' + s.stage;
        let white = structureTextures.get(key);
-@@ -8392,7 +8526,7 @@
+@@ -8392,7 +8528,7 @@
          white = R3D.canvasTex(mask);
          structureTextures.set(key, white);
        }
@@ -381,7 +392,7 @@ index 8ecae97..7a2923b 100644
      }
    }
  
-@@ -8441,13 +8575,14 @@
+@@ -8441,13 +8577,14 @@
      paintBox(groundCv, GB.k, GB.w / 2, GB.h / 2, h.x, h.y, () => heroGround(h));
      groundTex.needsUpdate = true;
      const ghostA = fighterAlpha(h), unseen = unseenBy(h);
@@ -398,7 +409,7 @@ index 8ecae97..7a2923b 100644
      if (turtle) withCleanLayer('korea-1', 'body', () => drawTurtleArt(turtle));
      withCleanLayer(h.heroSkill?.source?.id, 'auraBack', () => drawSkillAura(h, false, ride));
      if (mount) {
-@@ -8466,11 +8601,16 @@
+@@ -8466,11 +8603,16 @@
        const recoil = h.skillRecoil;
        const age = recoil ? skillImpactDt(0, G.combatT - recoil.start, recoil.beat) / .22 : 1;
        const push = age < 1 && !reduceMotion ? Math.sin(Math.PI * age) : 0;
@@ -415,7 +426,7 @@ index 8ecae97..7a2923b 100644
            aspect: HERO_BOX.w / HERO_BOX.h, below: (HERO_BOX.h - HERO_BOX.t) * size,
            shadow: !hidden && !ride && !unseen && !(h.dead && G.scene !== 'ending'), orderOffset: ride ? .01 : 0,
            top: hidden,
-@@ -8499,11 +8639,12 @@
+@@ -8499,11 +8641,12 @@
        if (aim.drag) aim.t = aimPoint(aim);
      }
      for (const s of G.structures) drawStructure(s);
@@ -430,7 +441,7 @@ index 8ecae97..7a2923b 100644
      }
      let slot = 0;
      for (const f of G.fighters) withFighter(f, () => {
-@@ -8516,6 +8657,7 @@
+@@ -8516,6 +8659,7 @@
        if (f.skillAfter) drawSkillAfter(f, f.x, f.y, fighterLift(f));
      });
      for (const f of G.fighters) if (f.sand && !f.covered && !f.dead) drawSand(f, f.x, f.y, 60 * heroScale(f), null);   // 이스라엘 모래 (게임 1 SAND)
@@ -438,7 +449,7 @@ index 8ecae97..7a2923b 100644
      drawMelee3();   // 장수별 3타 효과 (게임 1 HIT_FX)
      drawReactsGround();   // 원소 반응 표식 (게임 1)
      drawBigFxFloor(); drawBigWeather3D();   // 큰 급 스킬 바닥 균열·빛기둥·날씨 (게임 1 BIG_FX)
-@@ -8617,6 +8759,14 @@
+@@ -8617,6 +8761,14 @@
      } else if (G.hurtFlash > 0 && settings.flash) { ctx.strokeStyle = `rgba(255,90,95,${G.hurtFlash / .15 * .8})`; ctx.lineWidth = 10; ctx.strokeRect(fb.x + 5, fb.y + 5, fb.w * fb.s - 10, viewH * fb.s - 10); }
    }
  
@@ -453,7 +464,7 @@ index 8ecae97..7a2923b 100644
    // 화폐 나오는 자리 (GDD 2-11): 6곳 모두 바닥에 늘 옅은 금빛 원, 나오기 3초 전부터 그 원이 밝아지며 깜빡여요
    const COIN_SPOT_COL = '#d9b45a';
    const coinSoon = () => { const r = G.run, c = r?.coin; if (!c || c.x == null || r.phase !== 'fight') return null; const left = c.spawn - r.roundT; return left > 0 && left <= DUEL.coins.warn ? { c, left } : null; };
-@@ -8628,14 +8778,14 @@
+@@ -8628,14 +8780,14 @@
        const lit = soon && soon.c.x === s.x && soon.c.y === s.y ? 1 - soon.left / DUEL.coins.warn : -1;
        const size = lit < 0 ? 52 : 52 + 14 * lit;
        const alpha = lit < 0 ? .26 : .7 + .3 * (.5 + .5 * Math.sin(G.t * 12));
@@ -471,7 +482,7 @@ index 8ecae97..7a2923b 100644
      const x0 = fb.x + 26, x1 = fb.x + fb.w * fb.s - 26, y0 = fb.y + 46, y1 = fb.y + viewH * fb.s - 26;
      const off = sx < x0 || sx > x1 || sy < y0 || sy > y1;
      const cx = clamp(sx, x0, x1), cy = clamp(sy, y0, y1), pop = 1 + .25 * (1 - (soon.left % 1 || 1));
-@@ -9338,7 +9488,7 @@
+@@ -9338,7 +9490,7 @@
      const turtle = turtlePose(h);
      const ride = turtle?.riding ? turtle : h.skillBattery?.mount() || heroBodyRide(h);
      const p = R3D.proj(ride?.riderX ?? h.x, ride?.y ?? h.y);
