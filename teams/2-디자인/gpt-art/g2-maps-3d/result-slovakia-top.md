@@ -1,0 +1,1 @@
+기본 이미지 생성 도구로 스피시 성의 낡은 석회암 판석과 옅은 이끼를 수직으로 내려다본 받침 윗면 한 장을 생성했습니다. [slovakia-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/slovakia-top.png)로 저장했으며, 1536×1024 PNG임을 확인했습니다.

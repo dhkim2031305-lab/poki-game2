@@ -1,0 +1,1 @@
+[slovakia-hall.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/slovakia-hall.png) 한 장을 저장했습니다. 내장 이미지 생성 도구로 스피시 성의 석회암 성터와 둥근 탑, 한 줄 석조 기단을 그렸습니다. 성의 비율을 유지하면서 투명 여백을 더해 1536×1024 PNG로 맞췄습니다.

@@ -1,0 +1,1 @@
+[poland-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/poland-top.png) 한 장을 내장 이미지 생성 도구로 만들어 요청하신 폴더에 저장했습니다. 크라쿠프 중앙 광장의 회갈색 판석을 참고해, 받침 윗면을 수직으로 내려다본 1536×1024 PNG입니다.

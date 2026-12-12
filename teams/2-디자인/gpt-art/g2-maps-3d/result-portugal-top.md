@@ -1,0 +1,1 @@
+기본 이미지 생성 도구로 [portugal-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/portugal-top.png) 한 장을 생성해 저장했습니다. 벨렝 탑 광장의 흑백 물결무늬 칼사다를 수직으로 내려다본 1536×1024 PNG입니다.

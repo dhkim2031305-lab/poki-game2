@@ -1,0 +1,1 @@
+내장 이미지 생성 도구로 [slovakia-ground.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/slovakia-ground.png) 한 장을 만들고, 1536×864 PNG로 저장했습니다. 이전 그림을 참고해 네 변에 낮은 석회암 성벽을 두르고, 중앙은 어두운 풀과 흙, 잔돌이 깔린 빈 바닥으로 그렸습니다.

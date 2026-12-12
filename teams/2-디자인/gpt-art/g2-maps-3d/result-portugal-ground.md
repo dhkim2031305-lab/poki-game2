@@ -1,0 +1,1 @@
+[portugal-ground.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/portugal-ground.png) 한 장을 저장했습니다. 이미지 생성 도구에 어두운 칼사다 물결 포장, 사방의 낮은 돌 난간과 좁은 물길, 건물 없는 빈 광장을 요청했습니다. 생성본은 지시서 규격인 1536×864로 맞췄습니다.

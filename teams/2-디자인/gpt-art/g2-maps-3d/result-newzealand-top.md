@@ -1,0 +1,1 @@
+내장 이미지 생성 도구로 밀포드 사운드의 회색 판석과 자갈을 수직으로 내려다본 받침 윗면 한 장을 만들었습니다. [newzealand-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/newzealand-top.png)에 저장했고, 1536×1024 PNG임을 확인했습니다.

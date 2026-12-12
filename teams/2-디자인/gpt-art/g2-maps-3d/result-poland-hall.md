@@ -1,0 +1,1 @@
+[poland-hall.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/poland-hall.png) 한 장을 이미지 생성으로 만들었습니다. 크라쿠프 직물 회관의 아치 회랑과 얇은 석조 기단을 담았고, 건물의 비율을 유지하면서 투명 여백을 더해 1536×1024 PNG로 저장했습니다.
