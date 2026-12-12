@@ -1,0 +1,1 @@
+내장 이미지 생성 도구로 1536×1024 PNG 한 장을 만들어 [chile-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/chile-top.png)로 저장했습니다. 토레스 델 파이네의 회색 화강암 판석과 틈새의 자갈, 짧은 풀을 수직으로 내려다본 받침 윗면입니다.

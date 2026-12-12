@@ -1,0 +1,1 @@
+[chile-ground.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/chile-ground.png) 한 장을 이미지 생성으로 제작하고, 1536×864 PNG로 저장했습니다. `ref-chile.png`의 바위와 낮은 덤불을 네 변의 얇은 테두리에 배치하고, 중앙은 어두운 자갈 바닥으로 비웠습니다.

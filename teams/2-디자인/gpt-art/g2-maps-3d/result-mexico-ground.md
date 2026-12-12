@@ -1,0 +1,1 @@
+이미지 생성으로 [mexico-ground.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/mexico-ground.png) 한 장을 만들고, 지시서에 맞춰 1536×864 PNG로 저장했습니다. 네 변에 낮은 채색 담과 작은 화분을 두고, 중앙은 어두운 판석 바닥으로 비워 두었습니다.

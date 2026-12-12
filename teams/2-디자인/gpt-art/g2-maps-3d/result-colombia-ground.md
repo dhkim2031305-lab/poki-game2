@@ -1,0 +1,1 @@
+내장 이미지 생성 도구로 카르타헤나의 황토색 성벽과 어두운 판석 바닥을 그렸습니다. 생성 이미지를 지시서 규격인 1536×864로 조정해 [colombia-ground.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/colombia-ground.png)로 저장했습니다.

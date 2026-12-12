@@ -1,0 +1,1 @@
+기본 이미지 생성 도구로 보크 포대 성채와 석조 기단 한 줄을 그려 [luxembourg-hall.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/luxembourg-hall.png)에 저장했습니다. 생성본의 비율을 유지하고 투명 여백을 더해 1536×1024 PNG로 맞췄습니다.

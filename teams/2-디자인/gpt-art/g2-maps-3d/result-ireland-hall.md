@@ -1,0 +1,1 @@
+[ireland-hall.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/ireland-hall.png)를 저장했습니다. 내장 이미지 생성으로 모허 절벽과 발치의 파도, 얇은 돌 기단을 그렸습니다. 생성 이미지의 비율을 유지해 1536×1024 투명 PNG로 맞췄습니다.

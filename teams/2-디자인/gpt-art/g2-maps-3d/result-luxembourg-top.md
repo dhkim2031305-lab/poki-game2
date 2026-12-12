@@ -1,0 +1,1 @@
+이미지 생성으로 [luxembourg-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/luxembourg-top.png) 한 장을 저장했습니다. 보크 포대의 회갈색 판석을 기존 바닥보다 조금 밝게 그린 1536×1024 정수직 윗면 텍스처입니다.

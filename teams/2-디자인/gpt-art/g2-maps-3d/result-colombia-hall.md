@@ -1,0 +1,1 @@
+[colombia-hall.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/colombia-hall.png) 한 장을 저장했습니다. 내장 이미지 생성 도구로 카르타헤나의 목조 발코니와 꽃, 낮은 테라코타 지붕, 한 줄 석재 기단을 그렸습니다. 생성본의 비율을 유지해 1536×1024 캔버스에 배치했고 배경 투명도를 확인했습니다.
