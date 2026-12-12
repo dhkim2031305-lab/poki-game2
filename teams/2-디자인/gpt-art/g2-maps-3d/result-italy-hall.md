@@ -1,0 +1,1 @@
+[italy-hall.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/italy-hall.png)을 저장했습니다. 내장 이미지 생성으로 참조 그림의 콜로세움 아치 벽과 한 줄 기단을 정면에서 살짝 내려다본 모습으로 그렸습니다. 1536×1024 투명 배경 PNG입니다.
