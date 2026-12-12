@@ -1,5 +1,5 @@
 diff --git a/src/data.js b/src/data.js
-index a3307bc..e415599 100644
+index a3307bc..ab72490 100644
 --- a/src/data.js
 +++ b/src/data.js
 @@ -257,7 +257,8 @@
@@ -23,7 +23,7 @@ index a3307bc..e415599 100644
 +  // 맵 v4 (사용자 2026-12-12 "맵 안에 집어 넣으면 어때?" → "제안대로"): 테두리는 얇게, 상징물은 맵 가운데 낮고 넓게.
 +  //   가운데 상징물 [x0, y0, x1, y1](맵 비율)은 몸·탄을 막아요 (입체 맵에서는 높은 단). 디자인 g2-maps-v4/bands.json
 +  DUEL.mapBandsV4 = { korea: [0.14, 0.08, 0.06, 0.06], usa: [0.07, 0.07, 0.045, 0.045] };
-+  DUEL.highRange = 1.2;   // 높은 단 위에서 쏘면 사거리 +20% (기획 GDD 3-2)
++  DUEL.highRange = [1, 1.2, 1.4];   // 높은 단 위에서 쏘면 사거리 1층 +20% · 2층 +40% (기획 GDD 3-2)
 +  //   center = 상징물 전체 · body = 못 올라가는 건물 몸채 · stairs = 계단 자리 · climb = 올라갈 수 있는 단인지 (평면 맵 15곳은 false = 전체를 막아요)
 +  //   shape = 막는 모양 다각형(있으면 네모 대신, 시계 방향) · cover = 장수보다 앞에 그리는 덮개 그림(맵과 같은 크기)
 +  DUEL.mapCenterV4 = { korea: { center: [0.18, 0.14, 0.82, 0.9], body: [0.4, 0.36, 0.6, 0.62], stairs: [], climb: true }, usa: { center: [0.18, 0.14, 0.82, 0.9], body: [0.45, 0.4, 0.55, 0.62], stairs: [], climb: true, shape: [[0.288, 0.212], [0.404, 0.246], [0.5, 0.14], [0.595, 0.242], [0.718, 0.212], [0.685, 0.344], [0.82, 0.45], [0.725, 0.556], [0.75, 0.757], [0.627, 0.685], [0.502, 0.9], [0.382, 0.68], [0.258, 0.76], [0.284, 0.561], [0.18, 0.455], [0.317, 0.344]] } };
@@ -60,7 +60,7 @@ index a3307bc..e415599 100644
    // 명목 GDP 2026 (십억 달러). 원본 번호와 스킬 연결을 유지한 채 순위만 다시 부여해요.
    const RANK_2026 = [['usa', 32642.4], ['germany', 5471.3], ['japan', 4342.0], ['france', 3554.2], ['italy', 2701.7], ['canada', 2490.3],
 diff --git a/src/game.js b/src/game.js
-index 8ecae97..005c3c3 100644
+index 8ecae97..9f3dc19 100644
 --- a/src/game.js
 +++ b/src/game.js
 @@ -37,12 +37,16 @@
@@ -198,7 +198,7 @@ index 8ecae97..005c3c3 100644
      const card = ITEM_CARD.effects.split;
      const angle = Math.atan2(shot.vy, shot.vx), speed = Math.hypot(shot.vx, shot.vy);
      shot.owner = h;
-+    if (h.high) { shot.high = true; shot.lvl = lvl(h); shot.life *= DUEL.highRange; }   // 높은 단 위에서 쏘면 사거리 +20% (기획 GDD 3-2)
++    if (h.high) { shot.high = true; shot.lvl = lvl(h); shot.life *= DUEL.highRange[shot.lvl] || 1; }   // 1층 +20% · 2층 +40% (기획 GDD 3-2)
      if (split) shot.dmg *= card.damage;
      for (let side = -split; side <= split; side++) {
        const a = angle + side * card.angle;
