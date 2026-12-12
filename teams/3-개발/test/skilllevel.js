@@ -1,7 +1,7 @@
-// 층이 다를 때 고유 스킬 (GDD 3-2): 위→아래 / 아래→위로 스킬 1번을 써서 피해가 들어가는지 봐요
-//   대조로 같은 바닥 층에서 먼저 한 번 (맞아야 해요). 기대: 날아감(fly) = 위→아래만 · 바닥 퍼짐(floor) = 둘 다 안 맞음 · 하늘(sky) = 둘 다 맞음
+// 층이 다를 때 고유 스킬 (GDD 3-2, 사용자 2026-12-12 "같은층에서만 맞게"): 같은 층 대조 → 위→아래 → 아래→위로 스킬 1번
+//   기대: 같은 층만 맞음 (돌진 스킬은 단 위로 올라가 같은 층이 되면 맞을 수 있어 아래→위는 따로 skilldash.js에서 봐요)
 const { chromium } = require('playwright');
-const CASES = (process.argv[2] || 'lithuania:fly,germany:floor,israel:sky,luxembourg:fly').split(',').map(s => s.split(':'));
+const CASES = (process.argv[2] || 'netherlands:shot,germany:floor,israel:sky').split(',').map(s => s.split(':'));
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
   const out = {}; let fail = 0;
@@ -31,7 +31,7 @@ const CASES = (process.argv[2] || 'lithuania:fly,germany:floor,israel:sky,luxemb
       await p.keyboard.press('KeyL'); await p.waitForTimeout(5000);
       r[dir] = await p.evaluate(() => ({ dmg: Math.round(G.__hp0 - G.fighters[1].hp), hl: G.hero.level || 0, al: G.fighters[1].level || 0 }));
     }
-    const want = { fly: [true, false], floor: [false, false], sky: [true, true] }[kind];
+    const want = [false, false];
     r.ok = r.same.dmg > 0 && (r.down.dmg > 0) === want[0] && (r.up.dmg > 0) === want[1];
     if (!r.ok) fail++;
     if (errs.length) r.errs = errs.slice(0, 2);
