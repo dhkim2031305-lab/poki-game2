@@ -20,8 +20,12 @@ function imgSize(buf) {   // webp(VP8/VP8L/VP8X)·png 머리에서 크기 읽기
 // rel = 'assets/dir/korea.webp' 처럼 src 기준 경로
 function webBuf(rel, buf) {
   if (process.env.WEB_FULL === '1') return buf;
-  const want = SIZES[rel.replace(/^assets\//, '')]; if (!want) return buf;
+  let want = SIZES[rel.replace(/^assets\//, '')]; if (!want) return buf;
   const have = imgSize(buf); if (!have || (have[0] <= want[0] && have[1] <= want[1])) return buf;
+  if (Math.abs(have[0] / have[1] - want[0] / want[1]) > .02 * want[0] / want[1]) {   // 기준 뒤 그림 모양이 바뀜(예: 근정전 다시 그림): 비율 지켜 기준 넓이 안으로만 줄여요
+    const k = Math.sqrt(want[0] * want[1] / (have[0] * have[1])); if (k >= 1) return buf;
+    want = [Math.round(have[0] * k), Math.round(have[1] * k)];
+  }
   const ext = path.extname(rel).toLowerCase(), key = crypto.createHash('sha1').update(buf).update(want.join('x')).digest('hex');
   const out = path.join(CACHE, key + ext);
   if (!fs.existsSync(out)) {

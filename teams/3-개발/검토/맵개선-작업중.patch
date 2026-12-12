@@ -1,7 +1,16 @@
 diff --git a/src/data.js b/src/data.js
-index 532adb1..bcfe0ab 100644
+index 532adb1..b131521 100644
 --- a/src/data.js
 +++ b/src/data.js
+@@ -279,7 +279,7 @@
+   DUEL_FIELD.floor = { x0: wallX, y0: wallY, x1: DUEL_FIELD.W - wallX, y1: DUEL_FIELD.H - wallY };
+   // 인원별 싸움터 크기 (GDD M-2, 사용자 2026-12-06): 1대1 1560×880 · 2대2 1950×1100 · 3대3 2340×1320
+   // 사용자 2026-12-08 "맵을 더 넓게": 한 번 더 1.5배 → 1대1 2340×1320 (맵 그림 원래 크기) · 2대2 2730×1540 · 3대3 3120×1760
+-  DUEL.arenas = { 1: [2340, 1320], 2: [2730, 1540], 3: [3120, 1760] };
++  DUEL.arenas = { 1: [3276, 1848], 2: [3822, 2156], 3: [4368, 2464] };   // 사용자 2026-12-12 "맵 1.4배 크게하자" (GDD M-2): 상징물·층·장애물은 비율이라 같이 커져요, 장수 크기·줌은 그대로
+   // 맵마다 구조물 3종 (디자인 style-guide "구조물 6종을 맵마다 2~3종", 디자인팀 [제안] 재질 맞추기 2026-12-08):
+   //   [돌기둥 자리, 나무 상자 자리, 팀전 추가 자리]에 들어갈 종류 — 성채·요새 = pillar·wall·cannon · 항구·부두 = crate·barrel · 풀밭·폐허 = rock·wall
+   DUEL.structureKinds = ['pillar', 'crate', 'cannon', 'wall', 'barrel', 'rock'];
 @@ -321,11 +321,12 @@
    DUEL.highRange = [1, 1.2, 1.4];   // 높은 단 위에서 쏘면 사거리 1층 +20% · 2층 +40% (기획 GDD 3-2)
    //   center = 상징물 전체 · body = 못 올라가는 건물 몸채 · stairs = 계단 자리 · climb = 올라갈 수 있는 단인지 (평면 맵 15곳은 false = 전체를 막아요)
@@ -27,10 +36,16 @@ index 532adb1..bcfe0ab 100644
    }
    // 예전 맵(띠 0.07) 기준 비율 자리 → 지금 바닥 안 같은 비율 자리 (장애물·화폐 자리 6곳이 남은 바닥 안에 점대칭 그대로)
 diff --git a/src/game.js b/src/game.js
-index 9ef293e..4c3c659 100644
+index 9ef293e..b44fba8 100644
 --- a/src/game.js
 +++ b/src/game.js
-@@ -896,7 +896,7 @@
+@@ -891,12 +891,12 @@
+ 
+   // 시작 자리 (GDD M-6): 1대1·교대 = 왼쪽/오른쪽 끝 가운데 · 동시 팀전 = 팀마다 위아래로 고르게
+   function spawnPoint(team, slot = 0, count = 1) {
+-    const left = team === 'A', spawnX = DUEL.arena.w * (155 / DUEL.view.w), f = FIELD.floor;
++    const left = team === 'A', spawnX = FIELD.W * (155 / DUEL.view.w), f = FIELD.floor;   // 맵 크기에 비례 (맵 1.4배, 2026-12-12)
+     return { x: left ? spawnX : FIELD.W - spawnX, y: count > 1 ? f.y0 + (f.y1 - f.y0) * (slot + 1) / (count + 1) : (f.y0 + f.y1) / 2 };
    }
    function newFighter(entry, spot, previous) {
      const f = newFighterBase(entry, spot, previous);
