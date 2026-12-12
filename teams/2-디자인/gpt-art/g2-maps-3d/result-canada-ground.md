@@ -1,0 +1,1 @@
+[canada-ground.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/canada-ground.png) 한 장을 저장했습니다. 내장 이미지 생성 도구로 나이아가라 전망 광장의 젖은 판석과 네 변의 얇은 돌 난간을 그렸고, 중앙은 비워 두었습니다. 생성본은 지시서에 맞춰 1536×864 PNG로 저장했습니다.
