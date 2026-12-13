@@ -1,5 +1,5 @@
-// 층이 다를 때 고유 스킬 (GDD 3-2, 사용자 2026-12-12 "같은층에서만 맞게"): 같은 층 대조 → 위→아래 → 아래→위로 스킬 1번
-//   기대: 같은 층만 맞음 (돌진 스킬은 단 위로 올라가 같은 층이 되면 맞을 수 있어 아래→위는 따로 skilldash.js에서 봐요)
+// 층이 다를 때 고유 스킬: 같은 층 대조 → 위→아래 → 아래→위로 스킬 1번 (상대를 클릭)
+//   2026-12-13 사용자 "사거리 맵 전체로"(맵-기준 3절): 지정형 스킬은 누른 자리 층에서 터져요 → 위→아래·아래→위 모두 맞음. 돌진·내 몸 기준 스킬(네덜란드1 배 돌진)은 예전처럼 같은 층만
 const { chromium } = require('playwright');
 const CASES = (process.argv[2] || 'netherlands:shot,germany:floor,israel:sky').split(',').map(s => s.split(':'));
 (async () => {
@@ -29,14 +29,14 @@ const CASES = (process.argv[2] || 'netherlands:shot,germany:floor,israel:sky').s
       }, dir);
       await p.waitForTimeout(900);   // 카메라가 다시 자리 잡은 뒤 조준 (1대1 카메라가 두 장수를 담아 움직여요, 2026-12-12)
       const scr = await p.evaluate(() => { const ai = G.fighters[1];
-        const v = G.dbgField(ai.x, ai.y), U = Math.min(innerWidth / 844, innerHeight / 390), bb = document.querySelector('canvas').getBoundingClientRect();
+        const v = G.dbgField(ai.x, ai.y, ai.platLift || 0), U = Math.min(innerWidth / 844, innerHeight / 390), bb = document.querySelector('canvas').getBoundingClientRect();
         return { x: bb.left + v.x * U, y: bb.top + v.y * U };
       });
       await p.mouse.move(scr.x, scr.y); await p.waitForTimeout(100);
       await p.keyboard.press('KeyL'); await p.waitForTimeout(5000);
       r[dir] = await p.evaluate(() => ({ dmg: Math.round(G.__hp0 - G.fighters[1].hp), hl: G.hero.level || 0, al: G.fighters[1].level || 0 }));
     }
-    const want = [false, false];
+    const want = kind === 'shot' ? [false, false] : [true, true];   // 'shot' = 네덜란드1 배 돌진(내 몸 기준)
     r.ok = r.same.dmg > 0 && (r.down.dmg > 0) === want[0] && (r.up.dmg > 0) === want[1];
     if (!r.ok) fail++;
     if (errs.length) r.errs = errs.slice(0, 2);

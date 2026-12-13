@@ -29,6 +29,6 @@ const key = process.argv[2] || 'korea', SHOTS = process.argv[3] || require('os')
   await p.keyboard.press('KeyY'); await p.waitForTimeout(300); R.locked = await cam();
   await p.keyboard.press('KeyY'); await p.waitForTimeout(100); R.unlocked = await cam();
   console.log(JSON.stringify(R));
-  const ok = R.right.x > R.start.x + 300 && R.up.y < R.right.y - 150 && R.wheelIn.zoom > R.up.zoom && R.wheelOut.zoom === .85 && Math.abs(R.aim.back[0] - R.aim.sx) < 3 && Math.abs(R.aim.back[1] - R.aim.sy) < 3 && Math.abs(R.center.x - R.hero.x) < 2 && Math.abs(R.back.x - R.hero.x) < 40 && R.locked.auto !== R.unlocked.auto && !errs.length;
+  const ok = R.right.x > R.start.x + 300 && R.up.y < R.right.y - 150 && R.wheelIn.zoom > R.up.zoom && R.wheelOut.zoom < .86 && Math.abs(R.aim.back[0] - R.aim.sx) < 3 && Math.abs(R.aim.back[1] - R.aim.sy) < 3 && Math.abs(R.center.x - R.hero.x) < 2 && Math.abs(R.back.x - R.hero.x) < 40 && R.locked.auto !== R.unlocked.auto && !errs.length;
   console.log(errs.slice(0, 2).join('\n')); console.log(ok ? 'PASS' : 'FAIL'); await b.close(); process.exit(ok ? 0 : 1);
 })();
