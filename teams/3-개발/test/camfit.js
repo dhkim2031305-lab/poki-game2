@@ -23,7 +23,7 @@ const SHOTS = process.env.SHOTS || '.', key = process.argv[2] || 'usa';
   }
   await p.mouse.wheel(0, -600); await p.waitForTimeout(300); const wheel = await at(); await p.waitForTimeout(2600); const back = await at();
   out.wheel = { wheel, back };
-  const centered = r => Math.abs(r.hx - .5) <= .22 && Math.abs(r.hy - .5) <= .27;
+  const centered = r => r.hx >= .13 && r.hx <= .87 && r.hy >= .13 && r.hy <= .87;   // 2026-12-13 맵 끝에선 카메라가 맵 밖을 안 비추고 장수는 화면 가장자리 15% 안쪽 (가운데 아니어도 됨)
   const ok = centered(out.near) && centered(out.mid) && centered(out.far) && out.near.zoom > out.mid.zoom && out.mid.zoom >= out.far.zoom && centered(back) && !errs.length;
   console.log(JSON.stringify({ ...out, errs: errs.slice(0, 2) })); console.log(ok ? 'PASS' : 'FAIL'); await b.close();
 })();
