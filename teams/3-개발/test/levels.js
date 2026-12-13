@@ -20,11 +20,11 @@ const key = process.argv[2] || 'korea', shots = process.argv[3];
     await p.evaluate(k => { const L = DATA.DUEL.landmark, N = k === 0 ? L : L.up[k - 1], h = G.hero; h.x = N.x0 + (N.x1 - N.x0) * (L.shape ? .5 : .3); h.y = N.y1 + 28; /* 앞 가운데 계단(2026-12-13)을 피해 30% 자리 — 점프 오르기만 시험 */ }, k);
     await p.waitForTimeout(300);
     await p.keyboard.down('KeyW'); await p.waitForTimeout(600); await p.keyboard.up('KeyW');
-    const walk = await p.evaluate(() => G.hero.level || 0);
+    const walk = await p.evaluate(() => G.hero.level || 0), stairCol = await p.evaluate(k => G.dbgRamps?.().some(r => r.side === 's' && r.from === k && G.hero.x >= r.x0 - 20 && G.hero.x <= r.x1 + 20), k);   // 계단 앞이면 걸어서 올라가도 정상
     await p.keyboard.down('KeyW'); await p.waitForTimeout(40); await p.keyboard.press('Space'); await p.waitForTimeout(450); await p.keyboard.up('KeyW');
     await p.waitForTimeout(500);
     const r = await p.evaluate(() => ({ lvl: G.hero.level || 0, lift: Math.round(G.hero.platLift || 0) }));
-    const st = { from: k, walk, jump: r.lvl, lift: r.lift, ok: walk === k && r.lvl === k + 1 }; if (!st.ok) fail++; out.steps.push(st);
+    const st = { from: k, walk, jump: r.lvl, lift: r.lift, ok: (walk === k && r.lvl === k + 1) || (stairCol && r.lvl >= k + 1) }; if (!st.ok) fail++; out.steps.push(st);
     if (shots) await p.screenshot({ path: `${shots}/levels-${key}-${k + 1}.png` });
   }
   // AI가 맨 위 층까지 올라와요
