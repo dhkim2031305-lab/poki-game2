@@ -1,0 +1,47 @@
+{
+ "nation": "sweden",
+ "no": "10",
+ "video": {
+  "ko": "assets/video/sweden-ko.mp4",
+  "en": "assets/video/sweden-en.mp4"
+ },
+ "note": "초안 타이밍(장면 길이를 대사 수로 나눔). 녹음 뒤 실제 길이에 맞춰 고쳐요.",
+ "cues": [
+  {
+   "start": 0.0,
+   "end": 3.8,
+   "ko": "눈보라가 우리 편이다. 멈추지 마라!",
+   "en": "The storm is on our side. Don't stop!"
+  },
+  {
+   "start": 4.0,
+   "end": 7.8,
+   "ko": "앞으로! 왕이 먼저 간다!",
+   "en": "Forward! Your king goes first!"
+  },
+  {
+   "start": 11.0,
+   "end": 15.8,
+   "ko": "…여기는 어디냐. 내 병사들은? 이 성벽은… 처음 본다.",
+   "en": "…Where is this? Where are my men? These walls… I've never seen them."
+  },
+  {
+   "start": 16.0,
+   "end": 21.8,
+   "ko": "병사가 없으면 셋으로 달리면 된다.",
+   "en": "No soldiers? Then I'll charge as three."
+  },
+  {
+   "start": 22.0,
+   "end": 26.8,
+   "ko": "Heja!",
+   "en": "Go!"
+  },
+  {
+   "start": 27.0,
+   "end": 29.8,
+   "ko": "Jag må vara pank, men jag har min stolthet!",
+   "en": "I may be broke, but I've got my pride!"
+  }
+ ]
+}

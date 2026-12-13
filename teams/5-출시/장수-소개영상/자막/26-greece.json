@@ -1,0 +1,47 @@
+{
+ "nation": "greece",
+ "no": "26",
+ "video": {
+  "ko": "assets/video/greece-ko.mp4",
+  "en": "assets/video/greece-en.mp4"
+ },
+ "note": "초안 타이밍(장면 길이를 대사 수로 나눔). 녹음 뒤 실제 길이에 맞춰 고쳐요.",
+ "cues": [
+  {
+   "start": 0.0,
+   "end": 3.8,
+   "ko": "비켜라. 아니면 밟고 간다.",
+   "en": "Move. Or I walk over you."
+  },
+  {
+   "start": 4.0,
+   "end": 7.8,
+   "ko": "이 창을 막은 놈은 아직 없다.",
+   "en": "No one has ever stopped this spear."
+  },
+  {
+   "start": 11.0,
+   "end": 15.8,
+   "ko": "…여긴 어디지? 성벽은 어디 갔어. 내 창은!",
+   "en": "…Where am I? Where are the walls? Where's my spear!"
+  },
+  {
+   "start": 16.0,
+   "end": 21.8,
+   "ko": "신이든 괴물이든. 오늘 무릎 꿇는 쪽은 너다.",
+   "en": "God or monster. Today, you're the one who falls."
+  },
+  {
+   "start": 22.0,
+   "end": 26.8,
+   "ko": "Πάμε!",
+   "en": "Let's go!"
+  },
+  {
+   "start": 27.0,
+   "end": 29.8,
+   "ko": "Μπορεί να μην έχω λεφτά, αλλά έχω αξιοπρέπεια!",
+   "en": "I may be broke, but I've got my pride!"
+  }
+ ]
+}

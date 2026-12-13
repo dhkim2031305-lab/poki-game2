@@ -1,0 +1,47 @@
+{
+ "nation": "czechia",
+ "no": "17",
+ "video": {
+  "ko": "assets/video/czechia-ko.mp4",
+  "en": "assets/video/czechia-en.mp4"
+ },
+ "note": "초안 타이밍(장면 길이를 대사 수로 나눔). 녹음 뒤 실제 길이에 맞춰 고쳐요.",
+ "cues": [
+  {
+   "start": 0.0,
+   "end": 3.8,
+   "ko": "수레 묶어! 사슬 당겨!",
+   "en": "Lock the wagons! Pull the chains!"
+  },
+  {
+   "start": 4.0,
+   "end": 7.8,
+   "ko": "도리깨 들어! 한 놈도 못 넘어온다!",
+   "en": "Flails up! Not one gets over!"
+  },
+  {
+   "start": 11.0,
+   "end": 15.8,
+   "ko": "…여긴 어디냐. 강이 크게 굽이친다… 남보헤미아다. 내 수레는!",
+   "en": "…Where is this? The river bends hard… South Bohemia. Where are my wagons!"
+  },
+  {
+   "start": 16.0,
+   "end": 21.8,
+   "ko": "하늘에서 왔다고? 도리깨 맛은 똑같다.",
+   "en": "From the sky? A flail hits just the same."
+  },
+  {
+   "start": 22.0,
+   "end": 26.8,
+   "ko": "Do toho!",
+   "en": "Let's do this!"
+  },
+  {
+   "start": 27.0,
+   "end": 29.8,
+   "ko": "Možná nemám peníze, ale mám svou hrdost!",
+   "en": "I may be broke, but I've got my pride!"
+  }
+ ]
+}

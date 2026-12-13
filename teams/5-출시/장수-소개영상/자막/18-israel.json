@@ -1,0 +1,47 @@
+{
+ "nation": "israel",
+ "no": "18",
+ "video": {
+  "ko": "assets/video/israel-ko.mp4",
+  "en": "assets/video/israel-en.mp4"
+ },
+ "note": "초안 타이밍(장면 길이를 대사 수로 나눔). 녹음 뒤 실제 길이에 맞춰 고쳐요.",
+ "cues": [
+  {
+   "start": 0.0,
+   "end": 3.8,
+   "ko": "돌 줘! 더 큰 거!",
+   "en": "Stones! Bigger ones!"
+  },
+  {
+   "start": 4.0,
+   "end": 7.8,
+   "ko": "한 척도 못 들어온다. 여긴 내 항구다!",
+   "en": "Nothing gets in. This is my harbor!"
+  },
+  {
+   "start": 11.0,
+   "end": 15.8,
+   "ko": "…여긴 어디지? 기둥이 다 부서졌다… 내 항구가 왜 이렇게 늙었어.",
+   "en": "…Where am I? The pillars are broken… Why does my harbor look so old?"
+  },
+  {
+   "start": 16.0,
+   "end": 21.8,
+   "ko": "몇 놈이든. 돌은 바다에 널렸다.",
+   "en": "However many. The sea's full of stones."
+  },
+  {
+   "start": 22.0,
+   "end": 26.8,
+   "ko": "יאללה!",
+   "en": "Come on!"
+  },
+  {
+   "start": 27.0,
+   "end": 29.8,
+   "ko": "אולי אין לי כסף, אבל יש לי כבוד!",
+   "en": "I may be broke, but I've got my pride!"
+  }
+ ]
+}

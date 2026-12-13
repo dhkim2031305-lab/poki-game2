@@ -1,0 +1,47 @@
+{
+ "nation": "canada",
+ "no": "11",
+ "video": {
+  "ko": "assets/video/canada-ko.mp4",
+  "en": "assets/video/canada-en.mp4"
+ },
+ "note": "초안 타이밍(장면 길이를 대사 수로 나눔). 녹음 뒤 실제 길이에 맞춰 고쳐요.",
+ "cues": [
+  {
+   "start": 0.0,
+   "end": 3.8,
+   "ko": "비켜라, 숲! 한 번에 간다!",
+   "en": "Out of my way, forest! One swing!"
+  },
+  {
+   "start": 4.0,
+   "end": 7.8,
+   "ko": "겨울은 길다. 난 더 길다.",
+   "en": "Winter's long. I'm longer."
+  },
+  {
+   "start": 11.0,
+   "end": 15.8,
+   "ko": "…여긴 어디야. 숲이 없다… 돌 성채? 내가 너무 오래 베었나.",
+   "en": "…Where am I? The forest's gone… a stone fort? Did I chop too long?"
+  },
+  {
+   "start": 16.0,
+   "end": 21.8,
+   "ko": "전나무보다 크냐? …아니네. 넘어간다!",
+   "en": "Taller than a pine? …Nope. Timber!"
+  },
+  {
+   "start": 22.0,
+   "end": 26.8,
+   "ko": "Giv'er!",
+   "en": "Give it everything!"
+  },
+  {
+   "start": 27.0,
+   "end": 29.8,
+   "ko": "I may be broke, but I've got my pride!",
+   "en": "I may be broke, but I've got my pride!"
+  }
+ ]
+}
