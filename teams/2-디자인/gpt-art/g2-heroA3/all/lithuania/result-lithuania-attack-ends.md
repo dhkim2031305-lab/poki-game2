@@ -1,1 +1,1 @@
-[lithuania-attack-ends.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/lithuania/lithuania-attack-ends.png) 한 장을 이미지 생성으로 만들었습니다. 왼쪽은 공격 준비, 오른쪽은 공격 마무리 자세입니다. 1024×512 PNG로 저장하고, 두 칸의 발끝 높이와 `#00FF00` 배경을 맞췄습니다.
+이미지 생성으로 만든 [lithuania-attack-ends.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/lithuania/lithuania-attack-ends.png)를 저장했습니다. 왼쪽은 공격 준비, 오른쪽은 공격 마무리 자세입니다. 생성본을 1024×512로 맞추고, 두 칸의 발끝 높이를 참조 이미지에 맞춘 뒤 배경을 `#00FF00`으로 통일했습니다.
