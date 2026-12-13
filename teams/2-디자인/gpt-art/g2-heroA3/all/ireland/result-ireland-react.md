@@ -1,0 +1,1 @@
+[ireland-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/ireland/ireland-react.png) 한 장을 생성해 저장했습니다. 1920×384 PNG이며, 384×384 다섯 칸에 발끝 높이를 맞추고 배경을 `#00FF00`으로 정리했습니다.

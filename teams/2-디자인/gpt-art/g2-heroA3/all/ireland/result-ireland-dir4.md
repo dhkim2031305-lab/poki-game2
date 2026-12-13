@@ -1,0 +1,1 @@
+이미지 생성 도구로 [ireland-dir4.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/ireland/ireland-dir4.png) 한 장을 만들었습니다. 참조 장수의 네 중간 방향을 요청해 생성한 뒤, 1536×384 크기와 발 높이, 순수 초록 배경(`#00FF00`)을 맞췄습니다. 네 번째 컷은 요청한 중간 각도보다 정후면에 가깝습니다.
