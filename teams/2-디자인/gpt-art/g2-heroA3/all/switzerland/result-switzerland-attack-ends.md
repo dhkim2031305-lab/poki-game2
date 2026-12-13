@@ -1,0 +1,1 @@
+이미지 생성 도구로 무기 없는 공격 준비 자세와 마무리 자세를 그려 [switzerland-attack-ends.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/switzerland/switzerland-attack-ends.png)에 저장했습니다. 생성본을 1024×512로 맞추고 발끝 높이와 단색 배경(`#00FF00`)을 보정했습니다.

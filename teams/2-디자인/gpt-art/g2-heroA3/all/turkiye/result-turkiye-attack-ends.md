@@ -1,0 +1,1 @@
+[turkiye-attack-ends.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/turkiye/turkiye-attack-ends.png)를 저장했습니다. 참고 이미지의 장수를 무기 없이 왼쪽에는 공격 준비 자세, 오른쪽에는 공격 마무리 자세로 생성했습니다. 생성본을 1024×512로 맞추고 배경을 `#00FF00`으로 보정했습니다.

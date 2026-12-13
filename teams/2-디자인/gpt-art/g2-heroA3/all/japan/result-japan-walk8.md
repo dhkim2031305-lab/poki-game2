@@ -1,1 +1,1 @@
-이미지 생성 결과가 방향별 왼발·오른발 교대 조건을 충족하지 못했습니다. [result-japan-walk8.md](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/japan/result-japan-walk8.md)에 `실패`만 기록했습니다.
+내장 이미지 생성 도구로 [japan-walk8.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/japan/japan-walk8.png) 한 장을 만들었습니다. 생성된 걷기 자세 8개를 384×384 칸에 재배치하고, 발끝 높이와 배경색 `#00FF00`을 맞춰 3072×384 PNG로 저장했습니다. 일부 자세는 왼발과 오른발의 교대가 뚜렷하지 않습니다.

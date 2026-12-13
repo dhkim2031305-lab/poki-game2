@@ -1,1 +1,1 @@
-생성 시안에서 왼발과 오른발이 교대로 앞서는 조건이 충족되지 않아 [result-israel-walk8.md](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/israel/result-israel-walk8.md)에 `실패`만 기록했습니다.
+[israel-walk8.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/israel/israel-walk8.png)를 저장했습니다. 이미지 생성으로 만든 걷기 프레임 8개를 3072×384 PNG 한 장에 배치하고, 초록 배경과 발끝 높이를 맞췄습니다. 일부 방향의 A·B 프레임은 앞발 차이가 작습니다.

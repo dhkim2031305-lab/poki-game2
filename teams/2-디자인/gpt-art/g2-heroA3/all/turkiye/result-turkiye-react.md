@@ -1,0 +1,1 @@
+기본 이미지 생성 도구로 오른쪽을 보는 피격·기상·막기 자세 5개를 그려 [turkiye-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/turkiye/turkiye-react.png)에 저장했습니다. 생성본의 배경을 `#00FF00`으로 맞추고, 각 자세를 384×384 칸에 배치해 전체 크기 1920×384를 확인했습니다.

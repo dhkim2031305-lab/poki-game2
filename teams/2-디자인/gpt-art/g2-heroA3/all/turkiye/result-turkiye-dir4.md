@@ -1,0 +1,1 @@
+[turkiye-dir4.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/turkiye/turkiye-dir4.png) 한 장을 저장했습니다. 내장 이미지 생성 도구에 참조 장수의 중간 방향 네 가지를 요청했고, 생성된 그림을 1536×384 크기로 맞추면서 발끝 높이와 배경색(#00FF00)을 통일했습니다.

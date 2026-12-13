@@ -1,1 +1,1 @@
-이미지 생성 결과가 네 방향 모두에서 앞발이 교대하는 조건을 충족하지 못했습니다. [result-canada-walk8.md](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/canada/result-canada-walk8.md)에 `실패`라고만 기록했습니다.
+[canada-walk8.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/canada/canada-walk8.png)를 저장했습니다. 참고 이미지 두 장을 바탕으로 걷기 프레임 8개를 이미지 생성 도구로 만들고, 순수 초록 배경의 3072×384 스프라이트 시트로 배치했습니다. 같은 방향의 두 프레임 사이에 시점 차이가 일부 남아 있습니다.

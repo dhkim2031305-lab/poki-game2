@@ -1,1 +1,1 @@
-생성본에서 왼발과 오른발이 번갈아 앞서는 동작을 구현하지 못해 [result-greece-walk8.md](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/greece/result-greece-walk8.md)에 `실패`만 기록했습니다.
+이미지 생성으로 만든 [greece-walk8.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/greece/greece-walk8.png)를 저장했습니다. 3072×384 크기의 8칸으로 배치하고, 배경을 `#00FF00`으로 통일하고 발끝 높이를 맞췄습니다. 일부 A·B 쌍은 앞발 교대가 뚜렷하지 않습니다.

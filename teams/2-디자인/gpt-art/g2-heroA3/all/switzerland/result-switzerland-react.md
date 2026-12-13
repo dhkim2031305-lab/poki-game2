@@ -1,0 +1,1 @@
+[switzerland-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/switzerland/switzerland-react.png) 한 장을 저장했습니다. 첨부 장수를 기준으로 오른쪽을 향한 피격 2종, 기상 2단계, 막기 자세를 이미지 생성으로 그렸습니다. 생성본의 배경을 `#00FF00`으로 정리하고, 1920×384 크기와 다섯 칸의 발끝 높이를 확인했습니다.
