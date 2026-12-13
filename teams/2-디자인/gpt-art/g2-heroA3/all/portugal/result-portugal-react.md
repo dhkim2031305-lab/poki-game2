@@ -1,0 +1,1 @@
+[portugal-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/portugal/portugal-react.png) 한 장을 저장했습니다. 참고 이미지의 오른쪽 옆모습을 기준으로 피격 2종, 기상 2종, 막기 1종을 이미지 생성 도구로 그렸습니다. 생성본의 여백과 배경을 정리해 `#00FF00` 바탕의 1920×384 PNG에 384×384 다섯 칸으로 배치했습니다.
