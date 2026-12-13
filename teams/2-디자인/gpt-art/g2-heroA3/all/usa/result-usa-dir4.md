@@ -1,0 +1,1 @@
+[usa-dir4.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/usa/usa-dir4.png)를 저장했습니다. 참조 장수의 중간 방향 네 자세를 이미지 생성으로 그렸으며, 최종 파일은 1536×384 PNG입니다. 각 칸의 발끝 높이를 맞추고 배경을 `#00FF00`으로 정리했습니다.
