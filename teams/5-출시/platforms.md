@@ -322,6 +322,15 @@
   - 우리 맵은 나라별 역사 장소예요. 그래서 설명에 AI 그림이라고 적는 게 안전해요 (추론).
 - Poki·CrazyGames: 따로 공개 칸이 있다는 규칙은 ❓ 확인하지 못했어요.
 
-**확인할 것**
-- GPT 그림과 Gemini TTS 목소리를 상업용(Steam 유료 판매 포함)으로 써도 되는지는 각 서비스 이용약관으로 확인해야 해요 ❓.
-- 출시팀이 공식 약관을 확인해서 이 절에 덧붙일게요.
+**상업적 사용 — 공식 약관 확인 (2026-12-13)**
+
+| 서비스 | 결과물 권리 | 지켜야 할 것 | 출처 |
+|---|---|---|---|
+| OpenAI (GPT 그림) | "you (a) retain your ownership rights in Input and (b) own the Output. We hereby assign to you all our right, title, and interest, if any, in and to Output." → **우리가 가져요. 상업적으로 써도 막는 문장은 없어요** | 금지: "Represent that Output was human-generated when it was not." → **사람이 그렸다고 하면 안 돼요** | https://openai.com/policies/terms-of-use/ (Effective: January 1, 2026) |
+| Google Gemini API (외침 목소리 TTS) | "Some of our Services allow you to generate original content. Google won't claim ownership over that content." → **Google이 권리를 주장하지 않아요** | ① "You acknowledge that Google may generate the same or similar content for others" — 남도 비슷한 걸 받을 수 있어요. ② 무료 사용분은 Google이 입력·결과를 제품 개선에 쓰고 사람이 볼 수 있어요("human reviewers may read") → 비밀 내용은 넣지 않아요. ③ 금지: "Misrepresenting the provenance of generated content by claiming it was created solely by a human, in order to deceive." | https://ai.google.dev/gemini-api/terms (Effective March 23, 2026), https://policies.google.com/terms/generative-ai/use-policy |
+
+- **결론: 두 서비스 모두 Steam 유료 판매를 포함한 상업적 사용을 막지 않아요.** 대신 "사람이 만들었다"고 하면 안 되니까, 위 AI 사용 공개를 꼭 해요.
+- 참고 (법률 조언 아님, 추론)
+  - 두 약관 모두 "남도 비슷한 결과를 받을 수 있다"고 해요. 그래서 우리 그림·목소리와 비슷한 게 다른 게임에 나와도 막기 어려울 수 있어요.
+  - AI 결과물이 저작권으로 보호되는지는 나라마다 달라요. 약관이 정하는 문제가 아니에요.
+- 원문은 내려받아 대조했어요. 출시팀 임시 폴더라 세션이 끝나면 사라지고, 주소는 표에 있어요.
