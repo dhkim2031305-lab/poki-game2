@@ -1,1 +1,1 @@
-ImageGen으로 오른쪽을 보는 반응 자세 5개를 생성했습니다. 배경을 `#00FF00`으로 정리하고 발끝 높이를 맞춘 뒤, 1920×384 PNG 한 장으로 저장했습니다. [italy-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/italy/italy-react.png)
+이미지 생성으로 [italy-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/italy/italy-react.png) 한 장을 저장했습니다. 생성된 오른쪽 방향 반응 자세 5개를 384×384 칸에 배치하고, 발끝 높이와 `#00FF00` 배경을 맞췄습니다. 최종 크기는 1920×384입니다.
