@@ -8,7 +8,7 @@ const SIZES = JSON.parse(fs.readFileSync(path.join(__dirname, 'web-sizes.json'),
 const CACHE = path.join(ROOT, '.cache', 'web-resize');
 let shrunk = 0, requal = 0;
 // 웹 품질 다시 저장 (사용자 2026-12-13 웹 용량 (가) "제안대로"): 웹 빌드·미리보기에서만 이 폴더 webp를 품질 Q로 다시 저장 — 해상도 그대로, 작아질 때만. 원본·Steam(WEB_FULL=1)은 그대로
-const WEB_Q = [[/^skill\/seq\//, 70], [/^map3d\//, 80], [/^(attack|fx|extra)\//, 75]];
+const WEB_Q = [[/^skill\/seq\//, 66], [/^map3d\//, 80], [/^(attack|fx|extra)\//, 75]];
 const webQ = rel => { const r = rel.replace(/^assets\//, ''); for (const [re, q] of WEB_Q) if (re.test(r)) return q; return null; };
 function imgSize(buf) {   // webp(VP8/VP8L/VP8X)·png 머리에서 크기 읽기
   if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') {
