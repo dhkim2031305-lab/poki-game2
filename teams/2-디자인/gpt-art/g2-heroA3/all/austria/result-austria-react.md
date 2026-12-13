@@ -1,0 +1,1 @@
+[austria-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/austria/austria-react.png)를 저장했습니다. 이미지 생성으로 그린 오른쪽 측면 포즈 5개를 384×384 칸에 배치하고, 발 기준선과 순수 초록 배경을 맞췄습니다. 전체 크기는 1920×384입니다.
