@@ -1,1 +1,1 @@
-[portugal-walk8.png](./portugal-walk8.png)를 저장했습니다. 이미지 생성 도구에 참고 이미지의 초록 망토와 갑옷을 유지한 4방향 걷기 자세를 요청했습니다. 생성된 8프레임을 3072×384 PNG 한 장으로 배치하고, 각 칸의 발끝 높이와 배경색(`#00FF00`)을 맞췄습니다.
+이미지 생성으로 만든 걷기 프레임 8개를 3072×384 스프라이트 시트 한 장으로 정리해 [portugal-walk8.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/portugal/portugal-walk8.png)에 저장했습니다. 각 칸은 384×384이며, 발끝 높이를 맞추고 배경을 `#00FF00`으로 정리했습니다.
