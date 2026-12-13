@@ -1,1 +1,1 @@
-이미지 생성으로 중간 방향 4개의 서기 스프라이트를 그려 [mexico-dir4.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/mexico/mexico-dir4.png)에 저장했습니다. 생성본을 384×384 네 칸으로 배치해 전체 크기를 1536×384로 맞추고, 발끝 높이와 배경색(`#00FF00`)을 통일했습니다.
+이미지 생성 도구로 멕시코 장수의 중간 방향 4컷을 그려 [mexico-dir4.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/mexico/mexico-dir4.png)에 저장했습니다. 생성본을 1536×384 규격에 맞추고, 네 칸의 발끝 높이와 `#00FF00` 배경을 정리했습니다.

@@ -1,1 +1,1 @@
-[ mex​ico-attack-ends.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/mexico/mexico-attack-ends.png)를 저장했습니다. 내장 이미지 생성으로 무기 없는 공격 준비 자세와 마무리 자세를 왼쪽부터 배치했습니다. 생성본을 1024×512로 조정하고, 발끝 높이를 공격 참고 이미지에 맞춘 뒤 배경을 `#00FF00`으로 통일했습니다.
+[mexico-attack-ends.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/mexico/mexico-attack-ends.png)를 저장했습니다. 참고 이미지의 초록 망토와 갑옷을 살려 왼쪽에는 준비 자세, 오른쪽에는 마무리 자세를 무기 없이 이미지 생성으로 그렸습니다. 생성본을 1024×512로 맞추고 두 컷의 발끝 높이와 `#00FF00` 배경을 통일했습니다.
