@@ -1,0 +1,1 @@
+이미지 생성으로 만든 6칸 스프라이트 시트를 [australia-react2.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-react2/australia/australia-react2.png)에 저장했습니다. 2304×384 PNG이며, 생성본의 여백을 정리하고 5번 포즈의 회전 각도를 보정했습니다.

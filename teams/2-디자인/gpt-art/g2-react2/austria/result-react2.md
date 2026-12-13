@@ -1,0 +1,1 @@
+[austria-react2.png](</home/user/poki-game2/teams/2-디자인/gpt-art/g2-react2/austria/austria-react2.png>) 한 장을 저장했습니다. 두 참고 이미지로 반응 자세 여섯 개를 생성한 뒤, 순수 초록 배경의 384×384 칸 여섯 개로 배치했습니다. 최종 크기는 2304×384입니다.
