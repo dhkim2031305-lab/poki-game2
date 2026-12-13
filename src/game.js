@@ -1192,10 +1192,18 @@
     return R3D.unproj(x, y, lift, out) ?? { x, y };
   }
   const AIM_JOY = 60, AIM_AUTO = 10;
-  function skillSurface(p) {
-    for (let k = maxLvl(); k > 0; k--) {
-      const q = toGround(p, undefined, levelLift(k));
-      if (topLevelAt(q.x, q.y) === k) return q;
+  function skillSurface(p) {   // 커서 광선이 처음 닿는 면 (위층부터 내려오며): 단 옆벽에 닿으면 벽 위 가장자리·벽 앞 바닥 중 화면에서 가까운 쪽 (사용자 2026-12-13 "선택한 곳 위쪽에 나가요")
+    const top = levelLift(maxLvl()); if (top <= 0) return toGround(p);
+    let prev = toGround(p, undefined, top + 1), prevH = top + 1;
+    for (let hgt = top; hgt > -6; hgt -= 6) {
+      const h = Math.max(0, hgt), q = toGround(p, undefined, h), k = topLevelAt(q.x, q.y), s = levelLift(k);
+      if (s < h - 1e-6) { prev = q; prevH = h; continue; }
+      let lo = h, hi = prevH, a = q, b = prev;   // 닿은 높이를 좁혀요 (b = 아직 위, a = 닿음)
+      for (let i = 0; i < 8; i++) { const m = (lo + hi) / 2, c = toGround(p, undefined, m); if (levelLift(topLevelAt(c.x, c.y)) >= m - 1e-6) { lo = m; a = c; } else { hi = m; b = c; } }
+      const ka = topLevelAt(a.x, a.y), sa = levelLift(ka), hitH = lo;
+      if (sa - hitH < 3) return toGround(p, undefined, sa);   // 윗면에 닿음
+      const base = levelLift(topLevelAt(b.x, b.y));   // 옆벽: 위 가장자리(sa) · 벽 앞 바닥(base) 중 가까운 쪽
+      return sa - hitH <= hitH - base ? { x: a.x, y: a.y } : { x: b.x, y: b.y };
     }
     return toGround(p);
   }
