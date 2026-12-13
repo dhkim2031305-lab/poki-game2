@@ -6,7 +6,10 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto'), { 
 const ROOT = path.join(__dirname, '..');
 const SIZES = JSON.parse(fs.readFileSync(path.join(__dirname, 'web-sizes.json'), 'utf8'));
 const CACHE = path.join(ROOT, '.cache', 'web-resize');
-let shrunk = 0;
+let shrunk = 0, requal = 0;
+// 웹 품질 다시 저장 (사용자 2026-12-13 웹 용량 (가) "제안대로"): 웹 빌드·미리보기에서만 이 폴더 webp를 품질 Q로 다시 저장 — 해상도 그대로, 작아질 때만. 원본·Steam(WEB_FULL=1)은 그대로
+const WEB_Q = [[/^skill\/seq\//, 70], [/^map3d\//, 80], [/^(attack|fx|extra)\//, 75]];
+const webQ = rel => { const r = rel.replace(/^assets\//, ''); for (const [re, q] of WEB_Q) if (re.test(r)) return q; return null; };
 function imgSize(buf) {   // webp(VP8/VP8L/VP8X)·png 머리에서 크기 읽기
   if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') {
     const t = buf.toString('ascii', 12, 16);
@@ -20,21 +23,34 @@ function imgSize(buf) {   // webp(VP8/VP8L/VP8X)·png 머리에서 크기 읽기
 // rel = 'assets/dir/korea.webp' 처럼 src 기준 경로
 function webBuf(rel, buf) {
   if (process.env.WEB_FULL === '1') return buf;
-  let want = SIZES[rel.replace(/^assets\//, '')]; if (!want) return buf;
-  const have = imgSize(buf); if (!have || (have[0] <= want[0] && have[1] <= want[1])) return buf;
+  const q = path.extname(rel).toLowerCase() === '.webp' ? webQ(rel) : null;
+  let want = SIZES[rel.replace(/^assets\//, '')]; if (!want) return q ? requalify(rel, buf, q) : buf;
+  const have = imgSize(buf); if (!have || (have[0] <= want[0] && have[1] <= want[1])) return q ? requalify(rel, buf, q) : buf;
   if (Math.abs(have[0] / have[1] - want[0] / want[1]) > .02 * want[0] / want[1]) {   // 기준 뒤 그림 모양이 바뀜(예: 근정전 다시 그림): 비율 지켜 기준 넓이 안으로만 줄여요
     const k = Math.sqrt(want[0] * want[1] / (have[0] * have[1])); if (k >= 1) return buf;
     want = [Math.round(have[0] * k), Math.round(have[1] * k)];
   }
-  const ext = path.extname(rel).toLowerCase(), key = crypto.createHash('sha1').update(buf).update(want.join('x')).digest('hex');
+  const ext = path.extname(rel).toLowerCase(), key = crypto.createHash('sha1').update(buf).update(want.join('x') + (q ? 'q' + q : '')).digest('hex');
   const out = path.join(CACHE, key + ext);
   if (!fs.existsSync(out)) {
     fs.mkdirSync(CACHE, { recursive: true });
     const tmp = path.join(CACHE, key + '.in' + ext); fs.writeFileSync(tmp, buf);
-    execFileSync('convert', [tmp, '-filter', 'Lanczos', '-resize', want.join('x') + '!', ...(ext === '.webp' ? ['-quality', '88', '-define', 'webp:alpha-quality=100', '-define', 'webp:method=6'] : []), out]);
+    execFileSync('convert', [tmp, '-filter', 'Lanczos', '-resize', want.join('x') + '!', ...(ext === '.webp' ? ['-quality', String(q || 88), '-define', 'webp:alpha-quality=100', '-define', 'webp:method=6'] : []), out]);
     fs.unlinkSync(tmp);
   }
   shrunk++;
   return fs.readFileSync(out);
 }
-module.exports = { webBuf, shrunkCount: () => shrunk };
+function requalify(rel, buf, q) {   // 크기는 그대로, 품질만 (작아질 때만 바꿔요)
+  const key = crypto.createHash('sha1').update(buf).update('q' + q).digest('hex'), out = path.join(CACHE, key + '.webp');
+  if (!fs.existsSync(out)) {
+    fs.mkdirSync(CACHE, { recursive: true });
+    const tmp = path.join(CACHE, key + '.in.webp'); fs.writeFileSync(tmp, buf);
+    try { execFileSync('convert', [tmp, '-quality', String(q), '-define', 'webp:alpha-quality=100', '-define', 'webp:method=4', out]); } catch { fs.copyFileSync(tmp, out); }
+    fs.unlinkSync(tmp);
+    if (fs.statSync(out).size >= buf.length) fs.writeFileSync(out, buf);
+  }
+  const b = fs.readFileSync(out); if (b.length < buf.length) requal++;
+  return b;
+}
+module.exports = { webBuf, shrunkCount: () => shrunk, requalCount: () => requal };
