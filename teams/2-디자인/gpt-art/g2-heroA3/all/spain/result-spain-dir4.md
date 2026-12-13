@@ -1,0 +1,1 @@
+[spain-dir4.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/spain/spain-dir4.png) 한 장을 저장했습니다. 내장 이미지 생성 도구에 참조 장수의 네 중간 방향을 요청했고, 생성본을 1536×384로 정리해 네 컷의 발 높이와 `#00FF00` 배경을 맞췄습니다. 회전 각도는 시각적으로 근사했습니다.
