@@ -1,0 +1,1 @@
+[block-v2.png](/home/user/poki-game2/teams/2-디자인/gpt-art/fx-v2/block-v2.png)를 저장했습니다. 세로 흰 섬광에서 금빛 불티가 튕겨 흩어지는 6프레임을 이미지 생성으로 만들고, 3072×512 크기와 `#00FF00` 배경에 맞췄습니다.
