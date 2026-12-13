@@ -514,7 +514,7 @@
   // up = 높은 층에 선 장수의 높이를 바닥 거리로 바꾼 값 (2026-12-12): 그만큼 카메라가 뒤로 따라가요 (맵 끝 제한도 그만큼 풀어요)
   let zoomNow = 1;
   R.follow = (x, y, dt, shakeX = 0, shakeY = 0, up = 0, zoom = 1) => {   // zoom > 1: 카메라가 보는 쪽으로 다가가요 (1대1 두 장수 가까우면·명중 순간)
-    const zk = Math.max(0, 1 - 1 / Math.max(1, zoomNow)), ex = (R.viewHalf?.w || 0) * zk, ed = (R.viewHalf?.d || 0) * zk;   // 줌인한 만큼 맵 끝 제한을 풀어요 — 맵 가장자리에서 장수가 화면 밖으로 나가던 것 (2026-12-12)
+    const zk = Math.max(R.edgeSlack ?? .45, 1 - 1 / Math.max(1, zoomNow)), ex = (R.viewHalf?.w || 0) * zk, ed = (R.viewHalf?.d || 0) * zk;   // R.edgeSlack: 맵 끝 넘어 더 볼 수 있는 몫 — 라운드 시작 때 맵 가장자리 장수도 화면 가운데 쪽에 (기획 v61 점검 2026-12-13, 기본 .45)   // 줌인한 만큼 맵 끝 제한을 풀어요 — 맵 가장자리에서 장수가 화면 밖으로 나가던 것 (2026-12-12)
     const tx = clamp(x - groundCenter.x, cameraBounds.left - ex, cameraBounds.right + ex);
     const ty = clamp(y - up - groundCenter.y, cameraBounds.back - up - ed, cameraBounds.front + ed);
     const weight = following ? 1 - Math.exp(-12 * dt) : 1;

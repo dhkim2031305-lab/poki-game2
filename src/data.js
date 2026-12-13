@@ -243,7 +243,7 @@
       team: [['pillar', .38, .62], ['pillar', .62, .38]],
       team3: [['pillar', .5, .2], ['pillar', .5, .8]],
     },
-    VIEW: { zoom: 1.5, actor: 1.3 },   // 화면 줌아웃 (사용자 2026-12-12 "맵 크게" = 한 번에 더 넓게, GDD M-8 [제안]): zoom = 카메라 거리 배수(1이면 예전) · actor = 장수 그림 배수(판정은 그대로)
+    VIEW: { zoom: 1.5, actor: 1.3, normalZoom: 1.2 },   // 화면 줌아웃 (사용자 2026-12-12 "맵 크게" = 한 번에 더 넓게, GDD M-8 [제안]): zoom = 카메라 거리 배수(1이면 예전) · actor = 장수 그림 배수(판정은 그대로) · normalZoom = 평소 카메라 확대 배수
     HP_MUL: 3,   // 체력 배수 (사용자 2026-12-12 "장수 너무 빨리 죽어, 피통 좀 늘려봐" → "일단 지금 장수들 체력 더 올려", balance 1-7): 1위 390 · 30위 270
     BASE: { hp: 100, melee: 30, ranged: 8, skill: 30, speed: 220 },   // 근거리 15 → 30 (사용자 2026-12-08 "근거리공격하기가 너무 어렵네 … 2배")
     POWER: { first: 1.3, second: 1.1, spread: .2 },
@@ -308,6 +308,10 @@
   // 사용자 2026-12-13 "게임 2 맵에서 장애물 자체를 빼기" (기획 GDD 2-13·4-7·M-3 고침): 30개 맵 모두 장애물(상자·통·바위·대포·돌기둥·성가퀴) 없음.
   //   같이 없어지는 것: 장애물 부수면 화폐 · AI 구조물 뒤 숨기 (화폐는 주기적·교착 화폐로 그대로). 다시 켜려면 false
   DUEL.noStructures = true;
+  // 점령 구역 (사용자 2026-12-13 "너무 도망만 다녀서 점령 위치를 만들어서 거기 안에 10초 동안 안 들어가 있으면 안 들어가 있는 사람이 지는 것도", GDD 2-14 [제안]):
+  //   맵 정중앙 지름 500 원(r) · 라운드 시작 start초 뒤 켜짐, warn초 전 예고 · 사람마다 밖 시계 out초 — 밖이면 줄고 안에 refill초 있으면 다시 가득
+  //   0이면 그 장수가 쓰러져요(1대1 = 그 라운드 패배, 둘 다 = 무승부, 팀전 = 그 장수만) · danger초 남으면 빨강+소리 · AI는 aiGo초 아래면 구역으로
+  DUEL.zone = { r: 250, start: 10, warn: 3, out: 10, refill: 1, danger: 5, aiGo: 4 };
   DUEL.structureLayout = (size, mapKey) => {
     if (DUEL.noStructures) return [];
     const S = DUEL.structures, { tall, low } = DUEL.mapKinds(mapKey);
@@ -373,6 +377,10 @@
   const moneyByRank = COUNTRIES.map(c => c.money);
   COUNTRIES.splice(0, COUNTRIES.length, ...RANK_2026.map(([key, gdp], i) =>
     Object.assign(countryByKey.get(key), { gdp, rank: i + 1, money: moneyByRank[i] })));
+  if (Array.isArray(window.__AW_ONLY__)) {
+    const selected = COUNTRIES.filter(c => window.__AW_ONLY__.includes(c.key));
+    COUNTRIES.splice(0, COUNTRIES.length, ...selected);   // 원래 순위와 스킬을 연결한 뒤 미리보기 나라만 남겨요
+  }
 
   // 화면 품질 (사용자 2026-12-06 "장수 확대는 빼고 버튼 줄이기·스킬 정리만 가져가기")
   //   조작 버튼 85%·진하기 .7 = 기본 (조절 ?ui=1&uia=1)

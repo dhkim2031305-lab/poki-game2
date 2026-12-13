@@ -862,7 +862,7 @@
     const ST = DUEL.stallCoin;
     if (r.stallAt == null && r.stall < ST.perRound && r.roundT - (r.lastHurtT || 0) >= ST.quiet && !G.items.some(i => i.stall)) {
       r.stallAt = r.roundT + ST.warn;
-      G.msgs.push({ text: t_('duel.stallCoin'), t: ST.warn });
+      notice(t_('duel.stallCoin'), 'coin', 3);
     }
     if (r.stallAt != null && r.roundT + 1e-9 >= r.stallAt) {
       const cur = CURRENCY_ORDER[Math.floor(seeded(r.itemSeed + r.round * 31 + r.stall)() * CURRENCY_ORDER.length)];
@@ -966,7 +966,7 @@
       moving: false, walkT: 0, dead: false, deadT: 0, flash: 0, recoil: 0, kb: null,
       statuses: Object.create(null), inv: 0, skillT: 0, boostT: 0, dash: null, barrage: null,
       meleeCd: 0, rangedCd: 0, dashCd: 0, dashCount: 0, vx: 0, vy: 0, atkT: 0, hitT: 0,
-      skillsLeft: previous?.skillsLeft ?? [0, DUEL.skillUses, DUEL.skillUses],
+      skillsLeft: [0, DUEL.skillUses, DUEL.skillUses],
       invuln: DUEL.invulnUses,
       itemCards: Object.create(null), itemSkills: [0, 0, 0],
       itemMods: { atk: 1, cooldown: 1, size: 1, reach: 1, move: 1, pierce: 0, split: 0 },
@@ -1021,7 +1021,7 @@
     G.shots = []; G.fx = []; G.stageFx = []; G.fx3 = []; G.spikes = []; G.domes = []; G.obstacles = []; G.newAliens = []; G.parts = []; G.zones = []; G.marks = [];
     G.timers = []; G.ents = []; G.skillBodies = []; G.msgs = [];
     const r = G.run;
-    for (const f of G.fighters || []) r.saved?.set(f.entry, f);   // 스킬 남은 횟수는 경기 전체로 (GDD 2-6)
+    for (const f of G.fighters || []) r.saved?.set(f.entry, f);   // 장수별 마지막 스킬 시각을 다음 라운드에도 써요
     window.DATA.setDuelArena(r.size, r.map?.key);
     roomRenderer.setArena?.();
     resize();
@@ -1044,6 +1044,7 @@
       idx.slice(0, DUEL.hiddenCoins).forEach((k, n) => { G.structures[k].coin = CURRENCY_ORDER[Math.floor(rng() * CURRENCY_ORDER.length)]; G.structures[k].coinN = n; });
     }
     roomRenderer.resetFollow();
+    cam.engT = 0; cam.engFoe = cam.pre = null;
     const m3 = part => { const n = 'map3d/' + r.map.key + '-' + part; return UI.img[n]?.naturalWidth ? n : null; };   // 3D 맵 재료가 있으면 그걸로
     try { roomRenderer.setFloorMap?.(m3('ground') || 'map/' + r.map.key); } catch {}   // 단을 뺀 바닥 맵 (없으면 예전 맵 한 장)
     try { const L = DUEL.landmark, f1t = faceImg(1, 0), f1s = faceImg(1, 1), art = !!landmarkArt();
@@ -1230,7 +1231,7 @@
   // 자유 카메라 (사용자 2026-12-13 "화면 고정 풀어", GDD 3-3 D-2 — LoL 화면 고정 풀기처럼): 기본 = 풀림.
   //   PC: 화면 가장자리 20px에 마우스 → 그쪽으로 · 휠 줌 0.85~1.8 · Y 고정/풀기 · C 누르는 동안 내 장수 가운데 / 폰: 두 손가락 끌기·벌리기 · 구석 자물쇠 단추
   //   고정(locked) = 예전 두 장수 자동 카메라. 싸움 전(3·2·1)엔 자동 카메라를 따라가다가 싸움이 시작되면 그 자리에서 풀려요.
-  const cam = { free: true, x: 0, y: 0, zoom: 1, center: false, touch: new Map(), EDGE: 20, SPEED: 1500, engT: 0, engFoe: null, pre: null, manualAt: -9 };   // engT: 근거리 싸움 줌인 남은 시간 (사용자 2026-12-13 "근거리 싸움할 때 줌인")
+  const cam = { free: true, x: 0, y: 0, zoom: DUEL.VIEW.normalZoom, center: false, touch: new Map(), EDGE: 20, SPEED: 1500, engT: 0, engFoe: null, pre: null, manualAt: -9 };   // engT: 근거리 싸움 줌인 남은 시간 (사용자 2026-12-13 "근거리 싸움할 때 줌인")
   const camManual = () => { cam.manualAt = performance.now() / 1000; };   // 휠·끌기·가장자리 이동 = 사용자 조작 우선
   G.cam = cam;   // 시험용
   cv.addEventListener('pointerdown', e => {
@@ -1465,6 +1466,9 @@
   let fullscreenNoticeTimer = 0;
   // 전체화면 스위치 3개 (팀장·사용자 2026-11-30 "우선 테스트, 출시 때 사이트별로"): 기본 모두 켬, 사이트판은 Platform.fullscreen = {...}로 끔 (출시팀 fullscreen.md 표)
   const FS = Object.assign({ fullscreenButton: true, iosHomeHint: true, openNewWindow: true }, Platform.fullscreen);
+  const canFullscreen = () => FS.fullscreenButton && (isFullscreen() ||
+    !!(document.documentElement.requestFullscreen && document.fullscreenEnabled !== false ||
+       document.documentElement.webkitRequestFullscreen && document.webkitFullscreenEnabled !== false));
   async function toggleFullscreen() {
     if (!FS.fullscreenButton || fullscreenBusy || G.scene === 'ad' || R3D.lost) return;
     if (!fullscreenNotice.hidden) return showFullscreenNotice();
@@ -5196,7 +5200,7 @@
     } else {
       c.arc(48, 48, 43, 0, Math.PI * 2);
     }
-    c.stroke();
+    if (shape === 'disc') { c.fillStyle = color; c.fill(); } else c.stroke();   // disc = 점령 구역 옅은 바닥 (2026-12-13)
     if (shape === 'fern') {
       for (let i = 0; i < 5; i++) {
         c.save(); c.translate(48, 48); c.rotate(i * Math.PI * 2 / 5);
@@ -7336,11 +7340,10 @@
       });
     }
   }
-  // 반응 이름 큰 글씨 0.8초 — 화면 좌표로 (외침 말풍선·위 HUD·다른 반응 이름과 겹치면 아래로 비켜 가기). drawMsgs 뒤에 불러요
+  // 반응 이름 큰 글씨 0.8초 — 체력 막대 위에서 외침과 다른 반응 이름을 피해요
   function drawReactNames() {
     const L = G.reactNames; if (!L?.length || G.scene !== 'play') return;
-    const fb = fieldBox, HUD_B = VH * .17 + 16, FL = fb.x, FR = fb.x + fb.w * fb.s, taken = shoutBox ? [shoutBox] : [];
-    const hit = (b, r) => b.x0 < r.x1 && b.x1 > r.x0 && b.y0 < r.y1 && b.y1 > r.y0;
+    const fb = fieldBox, HUD_B = hudBottom() + 8 / U, FL = fb.x, FR = fb.x + fb.w * fb.s, taken = shoutBox ? [shoutBox] : [];
     for (const e of [...L].reverse()) {   // 새것 먼저 자리 잡기
       const k = e.t / EREACT.NAME, ps = R3D.proj(e.x, e.y).s, q = G.dbgField(e.x, e.y), sx = q.x, foot = q.y, sc = ps * fb.s;
       const sz = clamp(22 * sc, 15, 26) * (k < .12 ? .7 + k / .12 * .3 : 1), txt = t_(e.key) + (e.n > 1 ? ' ×' + e.n : '');
@@ -7348,9 +7351,16 @@
       const w = Math.min(ctx.measureText(txt).width, VW * .6) + 10, hgt = sz + 6, cx = clamp(sx, Math.max(0, FL) + w / 2 + 6, Math.min(VW, FR) - w / 2 - 6);
       let cy = foot - (58 + Math.min(1, k * 4) * 10) * sc;
       const box = y => ({ x0: cx - w / 2, x1: cx + w / 2, y0: y - hgt * .75, y1: y + hgt * .35 });
-      if (box(cy).y0 < HUD_B) cy = foot + 24 * sc + hgt * .75;   // 위 HUD에 가리면 발 아래로
-      for (let i = 0; i < 8 && taken.some(r => hit(box(cy), r)); i++) cy = Math.max(cy, ...taken.filter(r => hit(box(cy), r)).map(r => r.y1)) + hgt * .75 + 2;
-      cy = Math.min(cy, VH - 8 - hgt * .35); taken.push(box(cy));
+      const bars = headBars.filter(b => box(cy).x0 < b.x1 && box(cy).x1 > b.x0 && Math.abs(cy - b.cy) < 70 / U);
+      if (bars.length) cy = Math.min(cy, ...bars.map(b => b.y0 - hgt * .35 - 4 / U));
+      const avoid = [...taken, ...headBars];
+      for (const b of [...avoid].sort((a, b) => b.y0 - a.y0)) if (intersects(box(cy), b)) cy = b.y0 - hgt * .35 - 2 / U;
+      if (box(cy).y0 < HUD_B) {
+        cy = Math.max(HUD_B, foot + 24 * sc) + hgt * .75;
+        for (const b of [...avoid].sort((a, b) => a.y1 - b.y1)) if (intersects(box(cy), b)) cy = b.y1 + hgt * .75 + 2 / U;
+      }
+      if (box(cy).y1 > VH - 8 / U) { ctx.restore(); continue; }
+      taken.push(box(cy));
       ctx.globalAlpha = k > .75 ? (1 - k) / .25 : 1; ctx.textAlign = 'center';
       ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(10,6,16,.9)'; ctx.strokeText(txt, cx, cy, VW * .6); ctx.fillStyle = e.col; ctx.fillText(txt, cx, cy, VW * .6); ctx.restore();
     }
@@ -7395,6 +7405,9 @@
     if (G.dbgSkillLog && o.skill) G.dbgSkillLog.push([activeSkill?.id ?? owner.country.key, dmg, a.type]);   // 시험용 기록 (스킬 피해 재기)
     const hpBefore = a.hp;
     a.hp = Math.max(0, a.hp - dmg);
+    if (a.type === 'hero' && a.hp < hpBefore) {
+      a.hpTrail = Math.max(hpBefore, trailHealth(a, hpBefore)); a.hpTrailAt = G.t;
+    }
     if (a.type === 'hero' && dmg > 0 && G.run) G.run.lastHurtT = G.run.roundT;
     if (a.type === 'hero' && dmg > 0 && owner && owner !== a) cardOnHit(a, owner, hpBefore - a.hp, o, nx, ny);   // 실제로 줄어든 체력만큼 (넘친 피해는 안 셈)   // 교착 화폐용: 마지막으로 장수가 다친 때
     if (a.type === 'structure') {
@@ -7651,8 +7664,8 @@
       const ex = d[1] ? (d[1] < 0 ? L.x0 : L.x1) : cx, ey = d[2] ? (d[2] < 0 ? L.y0 : L.y1) : cy;
       return [ex + d[1] * out, ey + d[2] * out, ex - d[1] * out, ey - d[2] * out]; }); };
   // 맵 v4 가운데 상징물이 두 점 사이를 가리는지 (선분-네모 교차, Liang–Barsky)
-  function landmarkOnLine(x, y, tx, ty, pad = 0) {
-    const L = DUEL.landmark; if (!L) return false;
+  function landmarkOnLine(x, y, tx, ty, pad = 0, L = DUEL.landmark) {
+    if (!L) return false;
     if (L.shape) { const P = L.shape; if (inPoly(P, x, y) || inPoly(P, tx, ty)) return true; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (segCross(x, y, tx, ty, P[j].x, P[j].y, P[i].x, P[i].y)) return true; return false; }
     let t0 = 0, t1 = 1; const dx = tx - x, dy = ty - y;
     for (const [p, q] of [[-dx, x - (L.x0 - pad)], [dx, (L.x1 + pad) - x], [-dy, y - (L.y0 - pad)], [dy, (L.y1 + pad) - y]]) {
@@ -7715,6 +7728,9 @@
     h.level = r.from; h.high = r.from > 0; h.ramp = null; h.lastRamp = null;
   }
   G.dbgRamps = () => rampsOf();   // 시험용
+  G.dbgTop = (x, y) => topLevelAt(x, y);   // 시험용: 그 자리 맨 위 층
+  G.dbgZoneC = () => zoneC();   // 시험용: 점령 구역 가운데
+  G.dbgArt = () => { try { const A = artBlocks(); return A && { k: A.k, rects: A.rects, top: rectOf(maxLvl()) && { ...rectOf(maxLvl()) }, max: maxLvl() }; } catch (e) { return String(e); } };   // 시험용
   const groundAt = (x, y) => DUEL.landmark?.climb ? levelLift(topLevelAt(x, y)) : 0;   // 그 자리 맨 위 층 높이 — 장애물·화폐가 지붕·월대 위에 서요 (층 상자 면 그림, 2026-12-12)   // 그 자리 바닥 높이 (단 위 = PLAT_H) — 장애물·화폐를 단 위에도 놓아요
   const inBody = (x, y) => { const B = DUEL.landmark?.body; return !!B && x > B.x0 && x < B.x1 && y > B.y0 && y < B.y1; };
   // 여러 층 (사용자 2026-12-12 "한국은 층이 5개"): 1층 = 받침(DUEL.landmark, 별 모양 포함) · 2층부터 = landmark.up[k - 2] 네모 — 안쪽으로 겹겹이
@@ -7831,7 +7847,7 @@
       if (h.swing.t >= SWING.wind + SWING.strike + SWING.follow) h.swing = null;
     }
     const mel = cmd.melee && !h.guarding && !onLadder(h), rng = cmd.ranged && !h.guarding && !onLadder(h) && rangedOpen(h);   // 사다리 위: 치기·쏘기 못 해요   // 원거리 카드 전엔 쏘기 없음 · 막는 동안 치기·쏘기 못 해요
-    if (cmd.ranged && !rng && h.ctrl === 'local' && !h.rangedHint) { h.rangedHint = true; G.msgs.push({ text: t_('duel.rangedLocked'), t: 2.2 }); }   // 라운드마다 한 번 안내
+    if (cmd.ranged && !rng && h.ctrl === 'local' && !h.rangedHint) { h.rangedHint = true; notice(t_('duel.rangedLocked'), 'ranged', 4); }   // 라운드마다 한 번 안내
     const bat = h.skillBattery?.mount() ? h.skillBattery : null;
     if (bat) bat.syncAim();
     if (!normalAttackLocked() && !stopped && !sealed && !h.moveDash) {
@@ -8138,7 +8154,7 @@
   const DUEL_AI = { tick: SIM_STEP, hide: 2, reengage: 3 };   // 체력 낮을 때 숨는 시간 최대 2초 → 3초 다시 싸우기
   function readAiCmd(ai, player) {
     if (G.dbgFreezeAi) { Object.assign(ai.cmd, { mx: 0, my: 0, melee: false, ranged: false, acts: [] }); return; }   // 시험용: AI 멈춤
-    if (cloaked(player)) {   // 투명 망토: AI는 상대를 못 노려요 — 두리번거리며 서성여요
+    if (!ai.zoneSeek && cloaked(player)) {   // 투명 망토: 구역으로 가는 중이 아니면 두리번거리며 서성여요
       const t = G.run.activeT;
       Object.assign(ai.cmd, { mx: Math.cos(t * 1.3 + ai.r) * .5, my: Math.sin(t * 1.7) * .5, melee: false, ranged: false });
       return;
@@ -8148,24 +8164,28 @@
     while (ai.observations.length > 1 && time - ai.observations[1].time + 1e-9 >= DUEL.reaction) {
       ai.observations.shift();
     }
-    const target = ai.observations[0];
+    let target = ai.observations[0];
     const reacted = time - target.time + 1e-9 >= DUEL.reaction;
+    // 점령 구역 (GDD 2-14): 도착할 시간을 감안해 출발하고, 밖 시계가 가득 찰 때까지 머물러요
+    const zc = ai.zoneSeek ? zoneC() : null, goal = zc ? { level: topLevelAt(zc.x, zc.y) } : player;
+    if (zc) target = { time: target.time, x: zc.x, y: zc.y, protected: false };
     const { cmd } = ai;
     const dx = target.x - ai.x, dy = target.y - ai.y, distance = Math.hypot(dx, dy);
     const x = dx / (distance || 1), y = dy / (distance || 1);
     const meleeRange = TEMP.MELEE_RANGE + player.r;
     const desired = !rangedOpen(ai) || rangedWeapons.has(player.country.ranged) ? meleeRange * .75 : 260;   // 원거리 카드 전엔 붙어요
-    const currentDistance = Math.hypot(player.x - ai.x, player.y - ai.y);
+    const playerDx = player.x - ai.x, playerDy = player.y - ai.y, currentDistance = Math.hypot(playerDx, playerDy);
+    const combatDistance = zc ? currentDistance : distance;
     // 숨기 2초 → 3초 다시 싸우기 (Codex 상의, 사용자 "반영" 2026-12-09): 체력 낮은 AI가 장애물 뒤에 끝없이 숨지 않게
     const reengage = time < (ai.reengageUntil ?? -1);
     const lowHp = !reengage && ai.hp / ai.maxHp < .3;
     // 장애물이 가로막을 때 (사용자 2026-12-08 "장애물이 보이면 가만이 서있는대?"): 상대가 그 장애물 바로 뒤에 숨었을 때만 부숴요 (GDD 4-7).
     //   그 밖에는 장애물 옆으로 돌아가요 — 예전엔 늘 장애물을 쳐서 부서질 때까지 제자리였어요
-    const wall = reacted ? structureOnLine(ai.x, ai.y, target.x, target.y) : null;
+    const wall = reacted && !zc ? structureOnLine(ai.x, ai.y, target.x, target.y) : null;
     const hiding = !!wall && Math.hypot(target.x - wall.x, target.y - wall.y) < wall.r + player.r + 70;
     const blocking = hiding ? wall : null;
     const flank = wall && !hiding ? aiFlank(ai, wall, target) : null;
-    const cover = reacted && lowHp ? aiCover(ai, target) : null;
+    const cover = reacted && lowHp && !zc ? aiCover(ai, target) : null;
     if (cover?.covered) { ai.coverT = (ai.coverT || 0) + DUEL_AI.tick; if (ai.coverT >= DUEL_AI.hide) { ai.coverT = 0; ai.reengageUntil = time + DUEL_AI.reengage; } }
     else if (!cover) ai.coverT = 0;
     const threat = aiThreat(ai, player);
@@ -8206,33 +8226,57 @@
       }
     }
 
-    if (reacted && DUEL.landmark?.climb && (lvl(ai) < lvl(player) || (!ai.high && landmarkOnLine(ai.x, ai.y, target.x, target.y)))) {   // 상대가 더 높은 층이거나 단 너머면: 곧장 가다 가장자리에서 점프해 올라가요 (돌아가지 않아요)
-      const L0 = DUEL.landmark, L = lvl(ai) >= 1 ? rectOf(lvl(ai) + 1) || L0 : L0, up = lvl(ai) < lvl(player);
+    if (zc) {   // 구역으로 가는 중: 걸음은 구역 쪽, 치기는 붙은 상대에게만
+      const hold = lvl(ai) === lvl(goal) && distance <= DUEL.zone.r * .5;
+      cmd.mx = hold ? 0 : x; cmd.my = hold ? 0 : y;
+      cmd.aimX = player.x; cmd.aimY = player.y;
+      cmd.melee = currentDistance <= TEMP.MELEE_RANGE * ai.itemMods.reach + player.r && lvl(ai) === lvl(player); cmd.ranged = false;
+    }
+    if ((reacted || zc) && DUEL.landmark?.climb && (lvl(ai) < lvl(goal) || (!zc && !ai.high && landmarkOnLine(ai.x, ai.y, target.x, target.y)))) {   // 더 높은 층이나 단 너머로 갈 때: 계단·사다리 또는 가장자리 점프로 올라가요
+      const L0 = DUEL.landmark, L = lvl(ai) >= 1 ? rectOf(lvl(ai) + 1) || L0 : L0, up = lvl(ai) < lvl(goal);
       const ex = up ? clamp(target.x, L.x0 + 10, L.x1 - 10) : target.x, ey = up ? clamp(target.y, L.y0 + 10, L.y1 - 10) : target.y;
       const tx = clamp(ai.x, L.x0, L.x1), ty = clamp(ai.y, L.y0, L.y1), edgeD = Math.hypot(ai.x - tx, ai.y - ty);
-      let via = null;   // 계단·사다리로 돌아가는 게 크게 멀지 않으면 그쪽으로 (맵-기준 3절 "AI도 계단·사다리를 써요") — 사다리는 조금 더 먼 걸로 쳐요
+      let via = null;   // 구역으로 갈 때는 멀어도 계단을 먼저 찾아요
       if (up) { const k0 = lvl(ai), on = ai.ramp && ai.ramp.from === k0 && ai.ramp.to === k0 + 1 ? ai.ramp : null;
         if (on) via = { r: on, e: rampEnds(on), c: 0 };   // 이미 타고 있으면 끝까지
-        else if (ai.viaRamp && ai.viaRamp.from === k0 && rampsOf().includes(ai.viaRamp)) via = { r: ai.viaRamp, e: rampEnds(ai.viaRamp), c: 0 };   // 한 번 고른 계단·사다리를 계속 (오락가락 막기)
+        else if (ai.viaRamp && ai.viaRamp.from === k0 && (!zc || ai.viaRamp.kind === 'stair') && rampsOf().includes(ai.viaRamp)) via = { r: ai.viaRamp, e: rampEnds(ai.viaRamp), c: 0 };   // 한 번 고른 계단·사다리를 계속 (오락가락 막기)
         else {
-          for (const r of rampsOf()) { if (r.from !== k0 || r.to !== k0 + 1) continue; const e = rampEnds(r), c = Math.hypot(e.out.x - ai.x, e.out.y - ai.y) + Math.hypot(target.x - e.in.x, target.y - e.in.y) + (r.kind === 'ladder' ? 250 : 0); if (!via || c < via.c) via = { r, e, c }; }
-          if (via && via.c > Math.hypot(ex - ai.x, ey - ai.y) * 1.8 + 200) via = null;
+          for (const r of rampsOf()) {
+            if (r.from !== k0 || r.to !== k0 + 1) continue;
+            const e = rampEnds(r), c = Math.hypot(e.out.x - ai.x, e.out.y - ai.y) + Math.hypot(target.x - e.in.x, target.y - e.in.y) + (r.kind === 'ladder' ? 250 : 0);
+            if (!via || (zc && r.kind !== via.r.kind ? r.kind === 'stair' : c < via.c)) via = { r, e, c };
+          }
+          if (!zc && via && via.c > Math.hypot(ex - ai.x, ey - ai.y) * 1.8 + 200) via = null;
         }
         ai.viaRamp = via?.r || null; } else ai.viaRamp = null;
-      const vg = via ? (ai.ramp === via.r || Math.hypot(via.e.out.x - ai.x, via.e.out.y - ai.y) < 18 ? via.e.in : via.e.out) : null;
-      const wall = structureOnLine(ai.x, ai.y, vg ? vg.x : ex, vg ? vg.y : ey, ai.r, true), way = wall ? aiFlank(ai, wall, vg || { x: ex, y: ey }) : null;   // 가는 길에 높은 장애물이 있으면 옆으로 돌아가요 (예전엔 기둥에 막혀 멈춤)
-      const gx = way ? way.x : vg ? vg.x : ex, gy = way ? way.y : vg ? vg.y : ey, vx = gx - ai.x, vy = gy - ai.y, l = Math.hypot(vx, vy) || 1;
+      const enter = via && (ai.ramp === via.r || Math.hypot(via.e.out.x - ai.x, via.e.out.y - ai.y) < 18);
+      let gate = via ? (enter ? via.e.in : via.e.out) : { x: ex, y: ey };
+      if (zc && via && !enter && !L.shape && landmarkOnLine(ai.x, ai.y, gate.x, gate.y, ai.r - 1, L)) {
+        const pad = ai.r + 8, floor = lvl(ai) > 0 ? rectOf(lvl(ai)) : FIELD.floor;
+        const corners = [[L.x0 - pad, L.y0 - pad], [L.x0 - pad, L.y1 + pad], [L.x1 + pad, L.y0 - pad], [L.x1 + pad, L.y1 + pad]];
+        let best = Infinity, corner = null;
+        for (const [x, y] of corners) {
+          if (x <= floor.x0 || x >= floor.x1 || y <= floor.y0 || y >= floor.y1 || landmarkOnLine(ai.x, ai.y, x, y, ai.r - 1, L)) continue;
+          const d = Math.hypot(x - ai.x, y - ai.y);
+          if (d < 6) continue;
+          const cost = d + Math.hypot(gate.x - x, gate.y - y) + (landmarkOnLine(x, y, gate.x, gate.y, ai.r - 1, L) ? FIELD.W : 0);
+          if (cost < best) { best = cost; corner = { x, y }; }
+        }
+        if (corner) gate = corner;   // 입구가 위층 벽 건너편이면 벽 모서리를 돌아가요
+      }
+      const wall = structureOnLine(ai.x, ai.y, gate.x, gate.y, ai.r, true), way = wall ? aiFlank(ai, wall, gate) : null;   // 가는 길에 높은 장애물이 있으면 옆으로 돌아가요
+      const { x: gx, y: gy } = way || gate, vx = gx - ai.x, vy = gy - ai.y, l = Math.hypot(vx, vy) || 1;
       cmd.mx = vx / l; cmd.my = vy / l; cmd.melee = cmd.ranged = false;
       if (!via && edgeD < ai.r + 40 && !(ai.jumpT > 0)) cmd.acts.push({ k: 'jump' });   // 계단·사다리로 가는 중엔 점프 안 해요
       if (up && !skillCasting(ai) && !ai.dash && time - (ai.lastSkill ?? -99) >= DUEL.aiSkillGap) {   // 돌진 스킬이 있으면 그걸로 단·건물 위까지 바로 (GDD 3-2)
         const dn = [1, 2].find(n => sLeft(n, ai) > 0 && (n === 1 ? ai.country.skill : ai.country.skill2)?.type === 'dash' && distance <= skillReach(ai, n) + player.r);
-        if (dn) cmd.acts.push({ k: 'skill', n: dn, target: { x: player.x, y: player.y } });
+        if (dn) cmd.acts.push({ k: 'skill', n: dn, target: zc ? { x: zc.x, y: zc.y } : { x: player.x, y: player.y } });   // 구역으로 가는 중이면 구역으로 돌진
       }
     }
-    else if (reacted && DUEL.landmark && !ai.high && (player.high || landmarkOnLine(ai.x, ai.y, target.x, target.y))) {   // 올라갈 수 있는 상징물은 그냥 걸어 올라가요   // 맵 v4 높은 단: 상대가 위에 있으면 계단으로, 단이 가리면 모서리를 돌아가요
+    else if (reacted && !zc && DUEL.landmark && !ai.high && (goal.high || landmarkOnLine(ai.x, ai.y, target.x, target.y))) {   // 올라갈 수 있는 상징물은 그냥 걸어 올라가요   // 맵 v4 높은 단: 상대가 위에 있으면 계단으로, 단이 가리면 모서리를 돌아가요
       const L = DUEL.landmark, pad = ai.r + 30;
       let goal = target;
-      if (player.high && L.stairs.length) {   // 가장 가까운 계단 (바깥 → 안쪽)
+      if (goal.high && L.stairs.length) {   // 가장 가까운 계단 (바깥 → 안쪽)
         const g = stairGates().sort((a, b) => Math.hypot(a[0] - ai.x, a[1] - ai.y) + Math.hypot(a[2] - target.x, a[3] - target.y) - Math.hypot(b[0] - ai.x, b[1] - ai.y) - Math.hypot(b[2] - target.x, b[3] - target.y))[0];
         goal = Math.hypot(g[0] - ai.x, g[1] - ai.y) < 30 || onStairs(ai) ? { x: g[2], y: g[3] } : { x: g[0], y: g[1] };
       }
@@ -8244,7 +8288,7 @@
       const c = blocked ? corners[0] : [goal.x, goal.y];
       if (c) { const vx = c[0] - ai.x, vy = c[1] - ai.y, l = Math.hypot(vx, vy) || 1; cmd.mx = vx / l; cmd.my = vy / l; cmd.melee = cmd.ranged = false; }
     }
-    if (reacted && !threat && !lowHp && currentDistance > 190) {
+    if (reacted && !zc && !threat && !lowHp && currentDistance > 190) {   // 구역으로 가는 중엔 화폐를 줍지 않아요
       let nearby = null, best = 230;
       for (const item of G.items) {
         const distance = Math.hypot(item.x - ai.x, item.y - ai.y);
@@ -8261,13 +8305,18 @@
       }
     }
 
-    if (player.swing && player.swing.t < .12 && distance < GUARD.range && lvl(ai) === lvl(player) && !ai.swing && Math.random() < .35 + .1 * Math.min(2, G.run?.wins?.A ?? G.run?.score?.[0] ?? 0)) {   // AI 막기: 상대가 휘두르기 시작하면 반대쪽으로 (이길수록 센 상대일수록 자주)
-      cmd.mx = -x; cmd.my = -y; cmd.melee = cmd.ranged = false; return;
+    if (!zc && player.swing && player.swing.t < .12 && combatDistance < GUARD.range && lvl(ai) === lvl(player) && !ai.swing && Math.random() < .35 + .1 * Math.min(2, G.run?.wins?.A ?? G.run?.score?.[0] ?? 0)) {   // AI 막기: 상대가 휘두르기 시작하면 반대쪽으로 (이길수록 센 상대일수록 자주)
+      cmd.mx = zc ? -playerDx / (currentDistance || 1) : -x; cmd.my = zc ? -playerDy / (currentDistance || 1) : -y; cmd.melee = cmd.ranged = false; return;
+    }
+    // 점령 구역 우선 (사용자 2026-12-13 "AI가 피가 없으니까 시간초가 없는데도 원 안으로 안 들어와 … 죽이 되든 밥이 되든 들어와야지"): 구역으로 가는 중엔 막기·피하기 대시·새 스킬 없이 원으로 — 같은 층에서 원이 멀면 원 쪽으로 대시
+    if (zc) {
+      if (!inZone(ai) && lvl(ai) === lvl(goal) && distance > DUEL.zone.r && ai.dashCd <= 0 && !ai.moveDash && !skillCasting(ai)) cmd.acts.push({ k: 'dash', ...aiDashDirection(ai, x, y, false) });
+      if (!inZone(ai)) return;
     }
     const dashToCover = cover && !cover.covered &&
       Math.hypot(cover.waypoint.x - ai.x, cover.waypoint.y - ai.y) >= DUEL.dash.distance;
     if (ai.dashCd <= 0 && !ai.moveDash && !skillCasting(ai) &&
-        ((threat && !threat.ground) || dashToCover || (!cover && !blocking && (lowHp || Math.abs(currentDistance - desired) > 150)))) {
+        ((threat && !threat.ground) || dashToCover || (!zc && !cover && !blocking && (lowHp || Math.abs(currentDistance - desired) > 150)))) {   // 구역으로 가는 중엔 거리 맞추기 대시 안 해요
       const sign = lowHp ? -1 : Math.sign(currentDistance - desired);
       const dx = dashToCover ? cover.waypoint.x - ai.x : (player.x - ai.x) * sign;
       const dy = dashToCover ? cover.waypoint.y - ai.y : (player.y - ai.y) * sign;
@@ -8276,9 +8325,9 @@
       if (!dashToCover && (threat || Math.abs(currentDistance - desired) > 220)) cmd.acts.push({ k: 'jump' });   // 거리를 좁히거나 피할 땐 대시 점프로 멀리 (GDD 3-1)
       return;
     }
-    if (cmd.acts.length || !reacted || cover || flank || (!blocking && target.protected) || skillCasting(ai) || ai.moveDash ||
+    if (cmd.acts.length || !reacted || cover || flank || (!blocking && (zc ? fighterProtected(player) : target.protected)) || skillCasting(ai) || ai.moveDash ||
         time - ai.lastSkill < DUEL.aiSkillGap) return;
-    const ready = [1, 2].filter(n => sLeft(n, ai) > 0 && (!DUEL.landmark?.climb || lvl(ai) === lvl(player) || (n === 1 ? ai.country.skill : ai.country.skill2)?.type === 'dash') && (blocking ? Math.hypot(blocking.x - ai.x, blocking.y - ai.y) : distance)
+    const ready = [1, 2].filter(n => sLeft(n, ai) > 0 && (!DUEL.landmark?.climb || lvl(ai) === lvl(player) || (n === 1 ? ai.country.skill : ai.country.skill2)?.type === 'dash') && (blocking ? Math.hypot(blocking.x - ai.x, blocking.y - ai.y) : combatDistance)
       <= skillReach(ai, n) + (blocking?.r ?? player.r));
     if (ready.length) {
       const n = ready[Math.floor(Math.random() * ready.length)];
@@ -8302,7 +8351,43 @@
       const entry = r.queue[team].shift(), f = newFighter(entry, spawnPoint(team), r.saved.get(entry));
       f.inv = 1;
       G.fighters.push(f);
-      G.msgs.push({ text: t_('team.enter', { name: I18N.countryName(entry.country) }), t: 1.6 });
+      notice(t_('team.enter', { name: I18N.countryName(entry.country) }), 'team', 4);
+    }
+  }
+  // 점령 구역 (GDD 2-14 [제안], 사용자 2026-12-13): 맵 정중앙 · 입체 맵은 가운데가 건물 꼭대기라 그 맨 위 바닥에 원을 그려요
+  //   상징물 그림이 가운데를 막는 맵(keepArt 13곳)은 그림 앞 ~ 꼭대기 앞 가장자리 사이 한가운데로 (그림이 원 대부분을 덮어 설 자리가 없던 것)
+  let zoneMemo = null;
+  const zoneC = () => {
+    const L = DUEL.landmark, F = FIELD.floor; if (zoneMemo?.L === L && zoneMemo.F === F) return zoneMemo.c;
+    const c = { x: (F.x0 + F.x1) / 2, y: (F.y0 + F.y1) / 2 };
+    let A = null; try { A = artBlocks(); const R = A && rectOf(A.k); if (A && R) { const y1 = Math.max(...A.rects.map(q => q.y1)); if (c.y < y1) c.y = (y1 + R.y1) / 2; } } catch {}
+    if (!L?.keepArt || A) zoneMemo = { L, F, c };   // 그림을 아직 못 받았으면 다음에 다시 재요
+    return c;
+  };
+  const zoneOn = r => !!DUEL.zone && r?.phase === 'fight' && r.roundT + 1e-9 >= DUEL.zone.start;
+  const inZone = f => { const c = zoneC(); return lvl(f) === topLevelAt(c.x, c.y) && Math.hypot(f.x - c.x, f.y - c.y) <= DUEL.zone.r; };
+  // AI: 남은 밖 시계가 '4초 + 가는 데 걸릴 어림 시간'보다 적으면 구역으로, 다시 가득 찰 때까지 (먼 구석·높은 층이면 구역이 켜지기 전에도 출발해요)
+  const zoneTrip = f => { const c = zoneC(); return Math.hypot(f.x - c.x, f.y - c.y) / (DUEL.BASE.speed * .8) + Math.max(0, topLevelAt(c.x, c.y) - lvl(f)) * 1.5; };
+  const zoneSeek = (f, r, on) => {
+    const Z = DUEL.zone, left = f.zoneLeft ?? Z.out;
+    if (f.zoneSeek) return !on || left < Z.out || (f.zoneIn ?? 0) + 1e-9 < Z.refill;
+    const go = Z.aiGo + zoneTrip(f);
+    return on ? left < Math.min(Z.out - .5, go) : Z.start - r.roundT + left < go;
+  };
+  function updateZone(r, step) {
+    const Z = DUEL.zone; if (!Z) return;
+    if (r.zoneWarn !== r.round && r.roundT + 1e-9 >= Z.start - Z.warn) { r.zoneWarn = r.round; notice(t_('duel.zoneSoon'), 'zone', 2); }
+    const on = zoneOn(r);
+    for (const f of G.fighters) {
+      if (f.dead || f.hp <= 0 || f.clone || f.entering) continue;
+      if (!on) { if (f.ctrl === 'ai') f.zoneSeek = zoneSeek(f, r, on); continue; }
+      if (f.zoneLeft == null) f.zoneLeft = Z.out;
+      const inside = inZone(f);
+      if (inside) { f.zoneIn = (f.zoneIn || 0) + step; if (f.zoneIn + 1e-9 >= Z.refill) f.zoneLeft = Z.out; }
+      else { f.zoneIn = 0; f.zoneLeft = Math.max(0, f.zoneLeft - step); }
+      if (f.ctrl === 'ai') f.zoneSeek = zoneSeek(f, r, on);
+      if (f.ctrl === 'local' && !inside && f.zoneLeft <= Z.danger) { const n = Math.ceil(f.zoneLeft); if (n !== f.zoneBeep) { f.zoneBeep = n; AUDIO.play('tink'); } } else f.zoneBeep = null;
+      if (f.zoneLeft <= 0) { f.hp = 0; r.zoneKoNow = true; }   // 쓰러짐 (팀전은 그 장수만 — 남은 판정은 updateDuel의 KO와 같아요)
     }
   }
   function updateDuel(dt, rotated) {
@@ -8318,7 +8403,7 @@
       } else if (r.phaseT <= 1e-9) {
         clearInput();
         r.phase = 'fight';
-        if (r.round === 1 && !G.touchUI) G.msgs.push({ text: t_('x.keys') + ' · ' + t_('x.camKeys'), hint: true, t: 3 });
+        if (r.round === 1 && !G.touchUI) G.msgs.push({ text: t_('x.keys') + ' · ' + t_('x.camKeys') + (DUEL.zone ? ' · ' + t_('x.zoneKeys') : ''), hint: true, t: 3 });
       }
       return;
     }
@@ -8329,6 +8414,7 @@
     else if (rotated || !G.itemPick) r.idleT += dt;
     playerActivity = false;
     const idle = !player.dead && r.idleT + 1e-9 >= DUEL.idleTime;
+    r.zoneKoNow = false;
     if (!rotated) stepDuelCombat(dt, player);
 
     // Lethal damage updates HP immediately. Mark fighters dead only after all attacks in the step.
@@ -8336,12 +8422,12 @@
     if (isTeamMatch()) {
       if (idle) { player.hp = 0; player.dead = true; r.idleT = 0; }   // 팀전 조작 없음 = 그 장수만 쓰러짐
       const a = teamLeft(r, 'A'), b = teamLeft(r, 'B');
-      if (!a || !b) finishDuelRound(!a && !b ? null : !a ? 1 : 0, 'ko');
+      if (!a || !b) finishDuelRound(!a && !b ? null : !a ? 1 : 0, r.zoneKoNow ? 'zone' : 'ko');
       else if (r.style === 'alt') sendInSubstitutes(r);
       return;
     }
     const ai = G.fighters[1];
-    if (player.dead || ai.dead) finishDuelRound(player.dead === ai.dead ? null : player.dead ? 1 : 0, 'ko');
+    if (player.dead || ai.dead) finishDuelRound(player.dead === ai.dead ? null : player.dead ? 1 : 0, r.zoneKoNow ? 'zone' : 'ko');
     else if (idle) finishDuelRound(1, 'idle'); // Only human controllers can forfeit for inactivity.
   }
 
@@ -8412,6 +8498,7 @@
         clampFighter(other);
       }
     }
+    updateZone(G.run, step);
     collectCurrency();
     player.vx = (player.x - px) / step;
     player.vy = (player.y - py) / step;
@@ -8461,12 +8548,14 @@
   function update(dt) {
     syncLang();
     if (FS.fullscreenButton) {
-      fullscreenControls.hidden = G.scene === 'loading' || G.scene === 'ad';
+      fullscreenControls.hidden = G.scene === 'loading' || G.scene === 'ad' || (G.scene === 'play' && (!canFullscreen() || portrait()));
+      if (G.scene !== 'play' && fullscreenToggle.style.width) { fullscreenControls.style.top = fullscreenControls.style.right = ''; fullscreenToggle.style.cssText = ''; }
       if (fullscreenLang !== I18N.lang) syncFullscreen();
     }
     musicLast = musicWant(); AUDIO.music(musicLast[0], musicLast[1]);
     const pt = portrait();
     if (pt !== wasPortrait) { wasPortrait = pt; clearInput(); }
+    stepNotices(dt);
     for (const m of G.msgs) m.t -= dt;
     G.msgs = G.msgs.filter(m => m.t > 0);
     if (G.scene === 'result') G.result.t += dt;
@@ -8505,15 +8594,16 @@
       case 'select': return drawSelect();
       case 'play':
         drawField(dt);
-        drawEnemyMarker();
+        headBars = G.fighters.filter(f => !f.dead && !f.covered && !unseenBy(f)).map(headBar);
+        for (const bar of headBars) drawHeadHealth(bar);
         drawHUD();
         if (G.touchUI && G.run.phase === 'fight') drawControls();
         drawMsgs();
         drawReactNames();   // 원소 반응 이름 (게임 1)
         drawItemCardHUD();   // 먹은 카드 (게임 1 카드 HUD)
         if (G.run.phase === 'fight') {
-          for (const f of G.fighters) if (!f.covered) drawInvTimer(f);
-          for (const f of G.fighters) if (!f.covered && !unseenBy(f)) { drawStunMark(f); drawLevelBadge(f); }
+          for (const f of G.fighters) if (!f.covered && !unseenBy(f)) drawInvTimer(f);
+          for (const f of G.fighters) if (!f.covered && !unseenBy(f)) drawStunMark(f);
         } else drawDuelBanner();
         if (G.paused) drawPause();
         if (G.run.phase === 'fight') {
@@ -9144,10 +9234,10 @@
     let camUp = 0;   // 높은 층(지붕)에 서면 카메라도 위로 따라가요 — 장수가 화면 위로 나가지 않게 (2026-12-12)
     if ((player.platLift || 0) > PLAT_H * 2 + 1) camUp = (player.platLift - PLAT_H) / TAN_PITCH;   // 높이만큼 화면에서 올라간 거리 = 바닥에서 뒤로 간 거리 × tan(내려다보는 각)
     if (DUEL.landmark?.climb) roomRenderer.lightLevel?.(lvl(player));
-    // 1대1: 두 장수를 같이 담아요 — 상대 쪽으로 35% 당겨 따라가고, 가까우면 다가가요(최대 1.3배), 멀면 지금 줌아웃 그대로 · 3타·스킬 명중 0.3초 살짝 더 (GDD 3-3 [제안])
-    let fx = player.x, fy = player.y, zoom = 1;
+    // 1대1 고정 모드는 두 장수 사이를 따라가고 가까워지면 최대 1.8배까지 당겨요
+    let fx = player.x, fy = player.y, zoom = DUEL.VIEW.normalZoom;
     const foe = !isTeamMatch() && G.fighters.find(f => f.team !== player.team && !f.dead && !f.clone);
-    if (foe && G.scene === 'play') { const d = Math.hypot(foe.x - player.x, foe.y - player.y); const pull = .5 * clamp((1600 - d) / 800, 0, 1); fx += (foe.x - player.x) * pull; fy += (foe.y - player.y) * pull; zoom = clamp(1 + (900 - d) / 800, .85, 1.8); }   // 자동 거리 0.85~1.8배 (GDD 3-3 D 0.85~1.55 → 근접전 장수 키 64~80px 목표로 1.8까지, 기획 2026-12-12)
+    if (foe && G.scene === 'play') { const d = Math.hypot(foe.x - player.x, foe.y - player.y); const pull = .5 * clamp((1600 - d) / 800, 0, 1); fx += (foe.x - player.x) * pull; fy += (foe.y - player.y) * pull; zoom = Math.min(1.8, DUEL.VIEW.normalZoom + Math.max(0, (900 - d) / 800)); }
     if (cam.free && G.scene === 'play' && G.run?.phase === 'fight') {   // 자유 카메라: 가장자리 마우스로 옮기고 휠로 줌 · C 누르는 동안 내 장수 가운데 (멈춤·카드 고르기 중엔 그 자리)
       if (acceptsCamInput()) {
         if (cam.center) { cam.x = player.x; cam.y = player.y; }
@@ -9173,8 +9263,13 @@
           else { fx = (player.x + f.x) / 2; fy = (player.y + f.y) / 2; zoom = 1.8; camUp = (((player.platLift || 0) + (f.platLift || 0)) / 2 + 30) / TAN_PITCH; }   // 높은 층이면 그 높이만큼 카메라도 — 땅 높이 가운데로 다가가 장수가 화면 위로 나가던 것 (사용자 2026-12-13 "장수들이 안 보이고 이상한 데에 줌인")
         }
       }
-    } else { cam.x = fx; cam.y = fy; cam.zoom = zoom; }   // 고정·싸움 전(3·2·1): 자동 카메라를 따라가요 — 풀면 그 자리에서 시작
-    if (G.camPulse > 0) { zoom *= 1 + .08 * Math.sin(Math.PI * (1 - G.camPulse / .3)); G.camPulse = Math.max(0, G.camPulse - dt); }
+    } else { cam.x = fx; cam.y = fy; cam.zoom = cam.free ? DUEL.VIEW.normalZoom : zoom; }   // 자유 모드 첫 줌은 기본값으로, 고정 모드를 풀면 그 자리에서 시작
+    if (G.camPulse > 0) { zoom = Math.min(1.8, zoom * (1 + .08 * Math.sin(Math.PI * (1 - G.camPulse / .3)))); G.camPulse = Math.max(0, G.camPulse - dt); }
+    if (G.scene === 'play' && (!cam.free || cam.center || cam.engT > 0 || G.run.phase !== 'fight')) {
+      const pad = (hudBottom() + 8 / U - fb.y) / fb.s;
+      const p = R3D.proj(fx, fy, 0), depthScale = Math.max(.1, p.s * Math.sin(Math.atan(TAN_PITCH)));
+      camUp += Math.max(0, pad) / (2 * depthScale);   // 띠 아래 남은 화면의 가운데를 따라가요
+    }
     roomRenderer.follow(inRoom(fx), inRoom(fy), dt, inRoom(shakeX), inRoom(shakeY), inRoom(Number.isFinite(camUp) ? camUp : 0), zoom);
     updateMouseGround();
     if (aim) {
@@ -9184,6 +9279,7 @@
     for (const s of G.structures) drawStructure(s);
     drawLandmarkObject();
     drawCoinSpots();
+    drawZone();
     for (const item of G.items) {
       const texture = R3D.tex('item/' + item.cur);
       R3D.blob(item.x, item.y, ITEM_RADIUS, .42, false, groundAt(item.x, item.y));
@@ -9296,6 +9392,7 @@
     R3D.render(zx * U, zy * U, zw * zf * U, zh * zf * U);
     drawBigVignette();
     drawCoinCountdown(zx, zy, fb.s * zf);
+    drawZoneArrow(zx, zy, fb.s * zf);
     drawOffFighters(zx, zy, fb.s * zf);
     const hv = UI.img['extra/hurt-vignette'], hq = G.hurtAt != null ? (cleanTime - G.hurtAt) / .06 : 6;
     if (hv?.naturalWidth) {   // 게임 1 피격 빨간 테두리 그림 (r57): 화면 전체, 0.06초/칸 한 번 — 그림이 있으면 코드 테두리 대신
@@ -9360,6 +9457,59 @@
 
   // 화폐 나오는 자리 (GDD 2-11): 6곳 모두 바닥에 늘 옅은 금빛 원, 나오기 3초 전부터 그 원이 밝아지며 깜빡여요
   const COIN_SPOT_COL = '#d9b45a';
+  // 점령 구역 바닥 원 (금색, 보라·분홍·네온 없음): 예고 3초는 깜빡이며 커지고, 켜지면 고리 두 겹 + 옅은 금빛 바닥
+  const ZONE_COL = '#E2B23C', ZONE_DANGER = '#E0503C';
+  function drawZone() {
+    const r = G.run, Z = DUEL.zone; if (!Z || G.scene !== 'play' || !r || r.phase !== 'fight') return;
+    const soon = r.roundT + 1e-9 >= Z.start - Z.warn; if (!soon) return;
+    const c = zoneC(), lift = levelLift(topLevelAt(c.x, c.y)), on = zoneOn(r), d = Z.r * 2 * 96 / 86;
+    if (!on) { const k = (r.roundT - (Z.start - Z.warn)) / Z.warn, a = .35 + .45 * (.5 + .5 * Math.sin(G.t * 10)); R3D.decal(zoneMark(ZONE_COL), c.x, c.y, d * (.6 + .4 * k), d * (.6 + .4 * k), { alpha: a, order: 89, lift }); return; }
+    const me = G.fighters[0], out = me && !me.dead && !inZone(me), danger = out && me.zoneLeft <= Z.danger, col = danger ? ZONE_DANGER : ZONE_COL;
+    R3D.decal(zoneMark(col, 'disc'), c.x, c.y, d, d, { alpha: .16, order: 88, lift });
+    R3D.decal(zoneMark(col), c.x, c.y, d, d, { alpha: danger ? .65 + .35 * Math.sin(G.t * 12) : .8, order: 89, lift });
+    R3D.decal(zoneMark(col), c.x, c.y, d * .97, d * .97, { alpha: .55, order: 89, lift });
+  }
+  // 화면 밖이면 가장자리에 금색 화살표 + 내 밖 시계 숫자
+  function drawZoneArrow(zx, zy, k) {
+    const r = G.run, Z = DUEL.zone; if (!Z || G.scene !== 'play' || r?.phase !== 'fight' || r.roundT + 1e-9 < Z.start - Z.warn) return;
+    const fb = fieldBox, c = zoneC(), p = R3D.proj(c.x, c.y, groundAt(c.x, c.y)), sx = zx + p.x * k, sy = zy + p.y * k;
+    const safe = safeArea();
+    const x0 = Math.max(fb.x, safe.l) + 34, x1 = Math.min(fb.x + fb.w * fb.s, VW - safe.r) - 34;
+    const y0 = Math.max(fb.y + 34, hudBottom() + 8 / U + 34), y1 = Math.min(fb.y + viewH * fb.s, VH - safe.b) - 34;
+    if (x0 > x1 || y0 > y1 || (sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1)) return;
+    const me = G.fighters[0], left = zoneOn(r) && me && !me.dead ? me.zoneLeft ?? Z.out : null, col = left != null && left <= Z.danger && !inZone(me) ? ZONE_DANGER : ZONE_COL;
+    let cx = clamp(sx, x0, x1), cy = clamp(sy, y0, y1);
+    const a = Math.atan2(sy - (fb.y + viewH * fb.s / 2), sx - (fb.x + fb.w * fb.s / 2));
+    {
+      const buttons = G.touchUI ? Object.values(btnPos()) : [], clear = (x, y) => clearsSideHud(x, y, 34) && buttons.every(b => Math.hypot(x - b.x, y - b.y) >= b.r + 10 + 28);   // 버튼 여유 10에 화살표가 차지하는 반경도 더해요
+      if (!clear(cx, cy)) {
+        let best = Infinity, bx = cx, by = cy;
+        const tryEdge = (x, y) => { const d = Math.hypot(x - cx, y - cy); if (d < best && clear(x, y)) { best = d; bx = x; by = y; } };
+        for (let x = x0; x < x1; x += 4) { tryEdge(x, y0); tryEdge(x, y1); }
+        for (let y = y0; y < y1; y += 4) { tryEdge(x0, y); tryEdge(x1, y); }
+        tryEdge(x1, y1);
+        if (best === Infinity) return;
+        cx = bx; cy = by;
+      }
+    }
+    ctx.save(); ctx.translate(cx - Math.cos(a) * 10, cy - Math.sin(a) * 10);
+    ctx.fillStyle = 'rgba(40,28,10,.85)'; ctx.strokeStyle = col; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.rotate(a); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(32, 0); ctx.lineTo(18, -11); ctx.lineTo(18, 11); ctx.closePath(); ctx.fill(); ctx.restore();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '900 14px system-ui,sans-serif'; ctx.fillStyle = col;
+    if (left != null && left < Z.out) ctx.fillText(Math.ceil(left), 0, 1); else { ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.stroke(); }
+    ctx.restore();
+  }
+  // 이름 옆 밖 시계: 구역 안에서 다 채우면 체크, 그전에는 남은 초
+  function zoneTag(f, x, y, size = 12, align = 'right') {
+    const Z = DUEL.zone; if (!Z || !f || f.dead || !zoneOn(G.run)) return;
+    const inside = inZone(f), left = f.zoneLeft ?? Z.out, col = inside ? ZONE_COL : left <= Z.danger ? ZONE_DANGER : COL.fg;
+    const w = size * 2.6, x0 = align === 'right' ? x - w : x;
+    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x0 + size * .5, y, size * .42, 0, Math.PI * 2); ctx.stroke();
+    if (inside) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x0 + size * .5, y, size * .18, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+    UI.txt(inside && left >= Z.out ? '✓' : left.toFixed(1), x0 + size * 1.15, y, size, col, 'left', 900);
+  }
   const coinSoon = () => { const r = G.run, c = r?.coin; if (!c || c.x == null || r.phase !== 'fight') return null; const left = c.spawn - r.roundT; return left > 0 && left <= DUEL.coins.warn ? { c, left } : null; };
   function drawCoinSpots() {
     if (G.scene !== 'play' || !G.run?.coin) return;
@@ -9373,15 +9523,26 @@
       if (lit >= 0) R3D.decal(zoneMark(COIN_SPOT_COL), s.x, s.y, size * .62, size * .62, { alpha: alpha * .8, order: 90, lift: groundAt(s.x, s.y) });   // 곧 나올 자리: 안쪽 고리 하나 더
     }
   }
+  function clearsSideHud(x, y, radius) {
+    if (!showSideHud()) return true;
+    const box = sideHud(), cards = Object.keys(myFighter()?.itemCards ?? {}).length;
+    const bottom = box.y + box.h + (cards ? (46 + (cards - 1) * 38) / U : 0);
+    return x - radius >= box.x + box.w || x + radius <= box.x || y + radius <= box.y || y - radius >= bottom;
+  }
+  function clearSideX(x, y, radius, right) {
+    return clearsSideHud(x, y, radius) ? x : Math.min(right, sideHud().x + sideHud().w + radius);
+  }
+
   // 화면 밖 장수 (자유 카메라, 2026-12-13): 가장자리에 국기 + 화살표 — 내 편 하늘색, 상대 주황
   function drawOffFighters(zx, zy, k) {
     if (G.scene !== 'play') return;
-    const fb = fieldBox, me = G.fighters[0], x0 = fb.x + 30, x1 = fb.x + fb.w * fb.s - 30, y0 = fb.y + 64, y1 = fb.y + viewH * fb.s - 40;
+    const fb = fieldBox, me = G.fighters[0], x0 = fb.x + 30, x1 = fb.x + fb.w * fb.s - 30, y0 = Math.max(fb.y + 30, hudBottom() + 8 / U + 30), y1 = fb.y + viewH * fb.s - 40;
+    if (x0 > x1 || y0 > y1) return;
     for (const f of G.fighters) {
       if (f.dead || f.clone || unseenBy(f)) continue;
       const p = R3D.proj(f.x, f.y, 40 + (f.platLift || 0)), sx = zx + p.x * k, sy = zy + p.y * k;
       if (sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1) continue;
-      const cx = clamp(sx, x0, x1), cy = clamp(sy, y0, y1), a = Math.atan2(sy - (fb.y + viewH * fb.s / 2), sx - (fb.x + fb.w * fb.s / 2)), col = f.team === me.team ? '#5AC8FA' : '#FF8A3D';
+      const cy = clamp(sy, y0, y1), cx = clearSideX(clamp(sx, x0, x1), cy, 30, x1), a = Math.atan2(sy - (fb.y + viewH * fb.s / 2), sx - (fb.x + fb.w * fb.s / 2)), col = f.team === me.team ? '#5AC8FA' : '#FF8A3D';
       ctx.save(); ctx.translate(cx - Math.cos(a) * 8, cy - Math.sin(a) * 8);
       ctx.fillStyle = 'rgba(12,14,18,.82)'; ctx.strokeStyle = col; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -9394,9 +9555,10 @@
   function drawCoinCountdown(zx, zy, k) {
     const soon = coinSoon(); if (!soon) return;
     const fb = fieldBox, p = R3D.proj(soon.c.x, soon.c.y, 26 + groundAt(soon.c.x, soon.c.y)), sx = zx + p.x * k, sy = zy + p.y * k, n = Math.ceil(soon.left);
-    const x0 = fb.x + 26, x1 = fb.x + fb.w * fb.s - 26, y0 = fb.y + 46, y1 = fb.y + viewH * fb.s - 26;
-    const off = sx < x0 || sx > x1 || sy < y0 || sy > y1;
-    const cx = clamp(sx, x0, x1), cy = clamp(sy, y0, y1), pop = 1 + .25 * (1 - (soon.left % 1 || 1));
+    const x0 = fb.x + 26, x1 = fb.x + fb.w * fb.s - 26, y0 = Math.max(fb.y + 26, hudBottom() + 8 / U + 30), y1 = fb.y + viewH * fb.s - 26;
+    if (x0 > x1 || y0 > y1) return;
+    const off = sx < x0 || sx > x1 || sy < y0 || sy > y1 || !clearsSideHud(sx, sy, 26);
+    const cy = clamp(sy, y0, y1), cx = clearSideX(clamp(sx, x0, x1), cy, 30, x1), pop = 1 + .25 * (1 - (soon.left % 1 || 1));
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (off) {
@@ -9886,89 +10048,115 @@
     else { const q = (e.t - .025) / .075; ctx.globalAlpha = .45 * (1 - q); UI.circ(e.x, e.y, 5 + 4 * q, 'rgba(232,217,168,.35)'); }   // 옅은 금 꼬리 (고리 대신 번지는 빛)
     ctx.restore();
   }
-  function drawEnemyMarker() {
-    for (const f of G.fighters) if (f.team !== G.fighters[0].team && !cloaked(f)) drawEnemyArrow(f);   // 투명 상대는 위치 화살표도 숨겨요
-  }
-  function drawEnemyArrow(enemy) {
-    const point = G.dbgField(enemy.x, enemy.y);
-    const fb = fieldBox, safe = safeArea();
-    const left = fb.x, right = left + fb.s * fb.w;
-    const top = fb.y, bottom = top + fb.s * viewH;
-    if (enemy.dead || (point.x >= left && point.x <= right && point.y >= top && point.y <= bottom)) return;
-    const x = clamp(point.x, Math.max(left, safe.l) + 19, Math.min(right, VW - safe.r) - 19);
-    const y = clamp(point.y, Math.max(top, safe.t) + 108, Math.min(bottom, VH - safe.b) - 19);
-    const angle = Math.atan2(point.y - y, point.x - x);
-    ctx.save();
-    ctx.translate(x, y); ctx.rotate(angle);
-    ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-6, -6); ctx.lineTo(-6, 6); ctx.closePath();
-    ctx.fillStyle = fighterColor(enemy); ctx.fill();
+  const hudTop = () => { const { t } = safeArea(); return t > SAFE_MIN / U ? t : 0; };
+  const hudBottom = () => hudTop() + (isTeamMatch() ? 56 : 32) / U;
+  const sideHud = () => {
+    const safe = safeArea(), step = (G.touchUI ? 42 : 50) / U, h = (G.touchUI ? 126 : 160) / U;
+    return { x: Math.max(16 / U, safe.l + 4 / U), y: G.touchUI ? hudBottom() + 8 / U : VH * .35, w: 80 / U, h, step };
+  };
+  const showSideHud = () => !G.itemPick && !G.paused;
+  const HUD_COL = { A: '#5AC8FA', B: '#FF8A3D' };
+  function drawHudRow(r, entry, f, edge, cy, width, team, first, mirrored) {
+    const size = (isTeamMatch() && !G.touchUI ? 12 : G.touchUI ? 14 : 15) / U, fw = (isTeamMatch() ? 18 : 24) / U;
+    const color = HUD_COL[team], zt = f && !f.dead && zoneOn(r), ai = entry.ctrl === 'ai', wins = r.wins[team === 'A' ? 0 : 1];
+    const sign = mirrored ? -1 : 1, align = mirrored ? 'right' : 'left';
+    const flagX = mirrored ? edge - fw : edge, afterFlag = edge + sign * (fw + 7 / U);
+    let name = I18N.countryName(entry.country);
+    const dots = first ? (12 * DUEL.wins + 3 + (wins > DUEL.wins ? 18 : 0)) / U : 0, clock = zt ? 38 / U : 0;
+    const aiSize = (G.touchUI ? 12 : 11) / U, aiW = ai ? 20 / U : 0;
+    const maxName = Math.max(0, width - fw - 7 / U - dots - clock - aiW);
+    const nameW = value => { ctx.font = `800 ${size}px system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif`; return ctx.measureText(value).width; };
+    if (nameW(name) > maxName) {
+      const chars = Array.from(name);
+      while (chars.length && nameW(chars.join('') + '…') > maxName) chars.pop();
+      name = nameW('…') <= maxName ? chars.join('') + '…' : '';
+    }
+    const textW = nameW(name), nameX = afterFlag + (mirrored ? 0 : aiW);
+    ctx.save(); if (f?.dead || (!f && !r.queue?.[team]?.includes(entry))) ctx.globalAlpha = .4;
+    UI.flag(entry.country.iso, flagX, cy - fw / 3, fw, fw * 2 / 3);
+    UI.txt(name, nameX, cy, size, COL.fg, align, 800);
+    const aiX = mirrored ? nameX - textW - 5 / U : afterFlag;
+    if (ai) UI.txt('AI', aiX, cy, aiSize, color, align, 800);
+    const tail = afterFlag + sign * (textW + aiW + 5 / U);
+    if (first) {
+      for (let n = 0; n < DUEL.wins; n++) UI.circ(tail + sign * (4 + 12 * n) / U, cy, 4 / U, n < wins ? color : COL.empty);
+      if (wins > DUEL.wins) UI.txt(String(wins), tail + sign * 12 * DUEL.wins / U, cy, 12 / U, color, align, 800);
+    }
+    if (zt) zoneTag(f, tail + sign * dots, cy, 12 / U, align);
     ctx.restore();
   }
 
-  // 팀전 체력바 (EDD2-15 "체력바 여러 개"): 팀마다 한 칸에 장수 줄을 쌓아요 · 교대 대기는 흐리게 · 쓰러지면 빈 바
-  function drawTeamHud(r, team, x, y, width) {
-    const members = teamOf(r, team), color = team === 'A' ? '#8FDCCE' : '#FC9C8C', i = team === 'A' ? 0 : 1, row = 19;
-    UI.rr(x, y, width, 26 + members.length * row + (i === 0 ? 22 : 0), 10, 'rgba(10,11,15,.72)');
-    UI.txt(t_(team === 'A' ? 'team.myTeam' : 'team.enemy'), x + 10, y + 12, 12, color, 'left', 800, width - 80);
-    for (let n = 0; n < DUEL.wins; n++) UI.circ(x + width - 14 - 13 * (DUEL.wins - 1 - n), y + 12, 4, n < r.wins[i] ? color : COL.empty);
-    members.forEach((e, k) => {
-      const f = G.fighters.find(h => h.entry === e), yy = y + 24 + k * row;
-      const waiting = !f && r.queue?.[team]?.includes(e), hp = f ? Math.max(0, f.hp) / f.maxHp : waiting ? 1 : 0;
-      ctx.globalAlpha = waiting ? .45 : 1;
-      UI.flag(e.country.iso, x + 10, yy + 2, 16, 11);
-      const tag = e.ctrl === 'local' ? t_('duel.you') : e.ally ? t_('team.ally') : 'AI';
-      UI.txt(tag, x + 31, yy + 8, 10, e.ctrl === 'local' ? COL.gold : COL.fg, 'left', 800, 34);
-      UI.bar(x + 66, yy + 3, width - 76, 9, hp, color);
-      ctx.globalAlpha = 1;
+  function drawTeamHud(r, team, edge, y, width) {
+    teamOf(r, team).forEach((entry, i) => {
+      const f = G.fighters.find(h => h.entry === entry);
+      drawHudRow(r, entry, f, edge, y + i * 18 / U, width, team, i === 0, team === 'B');
     });
   }
 
-  function drawHUD() {
-    const r = G.run, safe = safeArea(), y = Math.max(16, safe.t + 8);
-    const left = Math.max(VW * .05, safe.l + 8);
-    const right = Math.max(VW * .05, safe.r + 8) + 52;
-    const width = Math.min(222, (VW - left - right - 176) / 2);
-    if (isTeamMatch()) {
-      drawTeamHud(r, 'A', left, y, width);
-      drawTeamHud(r, 'B', VW - right - width, y, width);
-    } else G.fighters.forEach((h, i) => {
-      const x = i === 0 ? left : VW - right - width;
-      const color = fighterColor(h);
-      UI.rr(x, y, width, i === 0 ? 83 : 61, 10, 'rgba(10,11,15,.72)');
-      UI.flag(h.country.iso, x + 10, y + 9, 22, 15);
-      UI.txt(I18N.countryName(h.country), x + 40, y + 17, 15, COL.fg, 'left', 800, width - 78);
-      if (i === 1) UI.txt('AI', x + width - 11, y + 17, 12, color, 'right', 800);
-      UI.bar(x + 10, y + 31, width - 20, 10, h.hp / h.maxHp, color);
-      for (let n = 0; n < DUEL.wins; n++) {
-        UI.circ(x + 15 + 15 * n, y + 51, 4, n < r.wins[i] ? color : COL.empty);
+  function drawSideSkills() {
+    const { x, y, w, h, step } = sideHud();
+    UI.rr(x, y, w, h, 10 / U, 'rgba(10,11,15,.55)');
+    ctx.save();
+    for (const n of [1, 2, 3]) {
+      const cx = x + 24 / U, cy = y + h / 2 + (n - 2) * step, left = n === 3 ? G.run.invuln : sLeft(n);
+      ctx.globalAlpha = left > 0 ? 1 : .4;
+      UI.circ(cx, cy, 15 / U, 'rgba(10,11,15,.7)', COL.gold, 1 / U);
+      if (n === 3) UI.I.shield(cx, cy, 16 / U, COL.gold);
+      else {
+        const im = UI.img['skill/icon-' + skillOf(G.hero.country, n).type];
+        if (im?.naturalWidth) ctx.drawImage(im, cx - 9 / U, cy - 9 / U, 18 / U, 18 / U);
+        else UI.txt(String(n), cx, cy, 15 / U, COL.gold, 'center', 800);
       }
-      if (r.wins[i] > DUEL.wins) UI.txt(String(r.wins[i]), x + 57, y + 51, 11, color, 'left', 800);
-    });
-    const sy = isTeamMatch() ? y + 26 + teamOf(r, 'A').length * 19 + 8 : y + 69;
-    for (const n of [1, 2]) {
-      const x = left + 12 + (n - 1) * 52, im = UI.img['skill/icon-' + skillOf(G.hero.country, n).type];
-      ctx.globalAlpha = sLeft(n) > 0 ? 1 : .4;
-      if (im?.naturalWidth) ctx.drawImage(im, x, sy - 9, 18, 18);
-      else UI.I.bolt(x + 9, sy, 15, COL.gold);
-      UI.txt(n + '', x - 3, sy + 5, 9, COL.gold, 'center', 900);
-      UI.txt('×' + sLeft(n), x + 21, sy, 13, COL.fg, 'left', 800);
+      UI.txt('×' + left, x + 45 / U, cy, 15 / U, COL.fg, 'left', 800);
     }
-    ctx.globalAlpha = r.invuln > 0 ? 1 : .4;
-    UI.I.shield(left + 124, sy, 16, COL.fg);
-    UI.txt('×' + r.invuln, left + 137, sy, 13, COL.fg, 'left', 800);
-    ctx.globalAlpha = 1;
-    UI.rr(VW / 2 - 82, y, 164, 38, 10, 'rgba(10,11,15,.72)');
-    UI.txt(t_(r.deciding ? 'duel.deciding' : 'duel.round', { n: r.round }),
-      VW / 2, y + 19, 16, COL.fg, 'center', 800, 150);
-    if (!G.paused) UI.btnSub('pause', VW - safe.r - 26, y + 22, 44, 'pause');
-    if (!G.paused && G.touchUI) UI.btnSub('camlock', VW - safe.r - 26, y + 72, 40, 'lock', cam.free);   // 폰: 화면 고정/풀기 (자유 카메라)
+    ctx.restore();
+  }
+
+  function drawHUD() {
+    const r = G.run, safe = safeArea(), team = isTeamMatch(), touch = G.touchUI, bottom = hudBottom();
+    const top = hudTop(), y = top + (team ? 10 : 19) / U, pause = (touch ? 44 : 32) / U, fs = (touch ? 40 : 28) / U;
+    const px = VW - safe.r - pause / 2, py = top + Math.max(19 / U, pause / 2);
+    const hasFs = canFullscreen(), fx = px - (pause + fs) / 2 - 6 / U;
+    const g = ctx.createLinearGradient(0, 0, 0, bottom);
+    g.addColorStop(0, 'rgba(10,11,15,.6)'); g.addColorStop(1, 'rgba(10,11,15,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, VW, bottom);
+    const label = t_(r.deciding ? 'duel.overtime' : 'duel.round', { n: r.round }), labelSize = (touch ? 14 : 13) / U;
+    ctx.font = `800 ${labelSize}px system-ui,sans-serif`;
+    const roundW = Math.max(100 / U, ctx.measureText(label).width + 16 / U);
+    const left = Math.max(40 / U, safe.l + 4 / U), right = (hasFs ? fx - fs / 2 : px - pause / 2) - 8 / U;
+    const aw = Math.min(230 / U, VW / 2 - roundW / 2 - left - 8 / U), bw = Math.min(230 / U, right - VW / 2 - roundW / 2 - 8 / U);
+    if (team) {
+      drawTeamHud(r, 'A', left, y, aw); drawTeamHud(r, 'B', right, y, bw);
+    } else {
+      const [a, b] = G.fighters;
+      drawHudRow(r, a.entry, a, left, y, aw, 'A', true, false);
+      drawHudRow(r, b.entry, b, right, y, bw, 'B', true, true);
+    }
+    UI.rr((VW - roundW) / 2, top + 8 / U, roundW, 22 / U, 11 / U, 'rgba(10,11,15,.45)');
+    UI.txt(label, VW / 2, top + 19 / U, labelSize, r.deciding ? COL.gold : COL.fg, 'center', 800);
+    if (showSideHud()) drawSideSkills();
+    if (!G.paused) {
+      UI.circ(px, py, pause / 2, 'rgba(10,11,15,.55)'); UI.I.pause(px, py, 18 / U, COL.fg);
+      UI.hit('pause', px - pause / 2, py - pause / 2, pause, pause);
+      if (touch) {
+        const size = 28 / U, hit = 40 / U, cy = py + (pause + hit) / 2 + 4 / U;
+        UI.circ(px, cy, size / 2, 'rgba(10,11,15,.55)'); UI.I.lock(px, cy, 17 / U, COL.fg, cam.free);
+        UI.hit('camlock', px - hit / 2, cy - hit / 2, hit, hit);
+      }
+    }
+    if (hasFs) {
+      fullscreenControls.style.top = ((py - fs / 2) * U) + 'px';
+      fullscreenControls.style.right = ((VW - fx - fs / 2) * U) + 'px';
+      const size = fs * U + 'px';
+      Object.assign(fullscreenToggle.style, { width: size, height: size, border: '0', borderRadius: '50%', background: 'rgba(10,11,15,.55)', padding: '0' });
+    }
   }
 
   function drawDuelBanner() {
     const r = G.run, intro = r.phase === 'intro';
     const count = Math.ceil((r.phaseT - .4) / .7);
     const title = intro ? (count > 0 ? String(Math.min(count, 3)) : t_('duel.fight')) :
-      t_(r.reason === 'idle' ? 'duel.idle' : r.winner == null ? 'duel.doubleKo' : 'duel.ko');
+      t_(r.reason === 'idle' ? 'duel.idle' : r.reason === 'zone' ? 'duel.zoneOut' : r.winner == null ? 'duel.doubleKo' : 'duel.ko');
     const x = VW / 2, y = VH * (intro ? .5 : .43);
     UI.rr(x - 150, y - 34, 300, 68, 12, 'rgba(10,11,15,.85)');
     UI.txt(title, x, intro ? y : y - 10, intro ? 42 : 24, COL.fg, 'center', 900, 278);
@@ -10034,26 +10222,51 @@
     UI.txt(name, 0, y, size * .8, COL.fg, 'center', 800, maxWidth);
   }
   function drawItemCardHUD() {
-    if (G.scene !== 'play' || !G.run || G.paused) return;
+    if (G.scene !== 'play' || !G.run || !showSideHud()) return;
     const me = myFighter(), cards = Object.keys(me?.itemCards ?? {}).filter(id => me.itemCards[id] > 0);
-    if (!cards.length) return;
-    const safe = safeArea(), top = Math.max(16, safe.t + 8), left = Math.max(VW * .05, safe.l + 8);
-    const sy = isTeamMatch() ? top + 26 + teamOf(G.run, 'A').length * 19 + 8 : top + 69;   // drawHUD 스킬 줄 아래
-    const x = left + 16, y = sy + 30;
-    ctx.save();
-    for (const [i, id] of cards.slice(0, 4).entries()) {
-      const cx = x + i * 34, icon = UI.img['item/card-' + id];
-      UI.circ(cx, y, 16, 'rgba(10,11,15,.7)');
-      if (icon?.naturalWidth) ctx.drawImage(icon, cx - 14, y - 14, 28, 28);
-      drawCardPips(cx - 3.5, y + 19, id, 2, 7, me);
+    const { x, y, h } = sideHud(), cx = x + 24 / U;
+    for (const [i, id] of cards.entries()) {
+      const cy = y + h + (26 + i * 38) / U, icon = UI.img['item/card-' + id];
+      UI.circ(cx, cy, 16 / U, 'rgba(10,11,15,.7)', COL.gold, 1 / U);
+      if (icon?.naturalWidth) ctx.drawImage(icon, cx - 14 / U, cy - 14 / U, 28 / U, 28 / U);
+      else UI.txt(ITEM_CARD.effects[id].icon, cx, cy, 16 / U, COL.gold);
+      for (let n = 0; n < ITEM_CARD.limit; n++) UI.circ(cx + (n * 7 - 3.5) / U, cy + 16 / U, 2 / U, n < cardCountOf(me, id) ? COL.gold : COL.empty);
     }
-    ctx.restore();
   }
 
+  // 안내 문구 줄 세우기 (디자인 ui.md 7-4, 기획 v61 점검 2026-12-13 "글자 겹침"): 한 번에 하나만 위 가운데 · 우선 ① 무조작 경고 ② 구역 ③ 화폐 ④ 그 밖
+  //   낮은 것은 줄에서 기다리고(최대 2개, 같은 종류는 새 것으로), 3초 넘게 기다리면 버려요 · 하나는 2.5초
+  const NOTE = { show: 2.5, wait: 3, queue: 2 };
+  function notice(text, kind = 'misc', prio = 4) {
+    if (!G.msgs) return;
+    G.msgs = G.msgs.filter(m => !(m.note && !m.on && m.kind === kind));   // 같은 종류는 새 것으로
+    G.msgs.push({ text, note: true, kind, prio, t: NOTE.show, waited: 0 });
+    const q = G.msgs.filter(m => m.note && !m.on).sort((a, b) => a.prio - b.prio || a.waited - b.waited);
+    for (const m of q.slice(NOTE.queue)) G.msgs.splice(G.msgs.indexOf(m), 1);   // 줄은 2개까지
+  }
+  function stepNotices(dt) {   // 보이는 것 하나만 시간이 가요 — 무조작 경고가 뜨는 동안은 모두 기다려요
+    const idle = G.scene === 'play' && G.run && DUEL.idleTime - (G.run.idleT || 0) <= 5;
+    let on = G.msgs.find(m => m.note && m.on);
+    if (!on && !idle) { const q = G.msgs.filter(m => m.note).sort((a, b) => a.prio - b.prio || b.waited - a.waited); if (q[0]) { on = q[0]; on.on = true; } }
+    for (const m of G.msgs) if (m.note && m !== on) { m.waited += dt; if (m.waited > NOTE.wait) m.t = 0; else m.t += dt; }   // 기다리는 동안은 시간이 안 줄어요 (아래 공통 -dt를 되돌림)
+  }
+  const noticeY = () => hudBottom() + 10 / U;
+  function drawNotice(m) {
+    const w = VW * .46, size = (G.touchUI ? 14 : 15) / U, lh = size * 1.25;
+    UI.x.font = `700 ${size}px system-ui,sans-serif`;
+    const lines = [], words = String(m.text).split(' '); let cur = '';
+    for (const wd of words) { const tryL = cur ? cur + ' ' + wd : wd; if (UI.x.measureText(tryL).width > w - 28 / U && cur) { lines.push(cur); cur = wd; } else cur = tryL; }
+    if (cur) lines.push(cur);
+    const ls = lines.slice(0, 2), bw = Math.min(w, Math.max(...ls.map(l => UI.x.measureText(l).width)) + 32 / U), bh = ls.length * lh + 14 / U, y0 = noticeY();
+    UI.rr(VW / 2 - bw / 2, y0, bw, bh, bh / 2, 'rgba(10,11,15,.72)');
+    ls.forEach((l, i) => UI.txt(l, VW / 2, y0 + 7 / U + lh * (i + .5), size, COL.fg, 'center', 700, w - 20 / U));
+    noteBox = { x0: VW / 2 - bw / 2, x1: VW / 2 + bw / 2, y0, y1: y0 + bh };
+  }
+  let noteBox = null;
   function drawIdleWarning() {
     const left = DUEL.idleTime - G.run.idleT;
     if (left > 5) return;
-    const x = VW / 2, y = VH * .22;
+    const x = VW / 2, y = noticeY() + 16;   // 안내 문구 자리(위 가운데) — 무조작 경고가 가장 먼저 (ui.md 7-4)
     UI.rr(x - 173, y - 16, 346, 32, 8, 'rgba(10,11,15,.9)');
     UI.txt('✋', x - 152, y, 16, COL.gold, 'center', 700);
     UI.txt(t_('duel.idleWarning', { n: Math.max(1, Math.ceil(left)) }),
@@ -10065,7 +10278,8 @@
     ctx.save();
     ctx.globalAlpha = UIA;
     // 조이스틱: 왼쪽 절반 아무 데나 누르면 그 자리에 생겨요
-    const SA = safeArea(), jx = joy.id != null ? joy.ox : Math.max(VW * .15, SA.l + 70 * UIK), jy = joy.id != null ? joy.oy : Math.min(VH * .72, VH - SA.b - 70 * UIK);   // 안전 영역 안 (QA M15)
+    const SA = safeArea(), jy = joy.id != null ? joy.oy : Math.min(VH * .72, VH - SA.b - 70 * UIK);
+    const jx = joy.id != null ? joy.ox : clearSideX(Math.max(VW * .15, SA.l + 70 * UIK), jy, 64 * UIK, VW / 2);   // 안전 영역 안 (QA M15)
     UI.circ(jx, jy, 64 * UIK, 'rgba(10,11,15,.5)'); UI.circ(jx, jy, 64 * UIK, 'rgba(255,255,255,.08)', 'rgba(0,0,0,.45)', 4);   // 어두운 바탕 (뒤 이펙트가 비치지 않게)
     UI.circ(jx, jy, 62 * UIK, null, 'rgba(255,255,255,.35)', 1.5);
     UI.circ(jx + joy.x * JOY_R, jy + joy.y * JOY_R, 28 * UIK, 'rgba(255,255,255,.5)', 'rgba(0,0,0,.35)', 2);
@@ -10118,8 +10332,32 @@
     const turtle = turtlePose(h);
     const ride = turtle?.riding ? turtle : h.skillBattery?.mount() || heroBodyRide(h);
     const x = ride?.riderX ?? h.x, y = ride?.y ?? h.y, s0 = R3D.proj(x, y).s;
-    const lift = (ride?.riderY != null ? ride.y - ride.riderY : 0) + (h.platLift || 0), p = R3D.proj(x, y, lift);   // 높은 층: 발 높이를 그대로 투영 (높이·줌이 크면 어림셈이 위로 떠서 층 숫자가 머리에서 멀어지던 것, 2026-12-13)
-    return { x: fb.x + p.x * fb.s, y: fb.y + (p.y - 70 * heroScale(h) * s0) * fb.s };
+    const lift = (ride?.riderY != null ? ride.y - ride.riderY : 0) + (h.platLift || 0) + fighterLift(h);
+    const p = R3D.proj(x, y, lift), z = bigZoom(), scale = fb.s * z;
+    return { x: fb.x + fb.w * fb.s * (1 - z) / 2 + p.x * scale,
+      y: fb.y + viewH * fb.s * (1 - z) / 2 + (p.y - 70 * heroScale(h) * s0) * scale, s: s0 * scale };
+  }
+  let headBars = [];
+  const intersects = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+  function headBar(f) {
+    const hd = heroHead(f), scale = hd.s * U, radius = DUEL.landmark?.climb ? Math.max(8, 8 * scale) / U : 0;
+    const w = Math.max(44, 60 * scale) / U, h = Math.max(G.touchUI ? 8 : 6, 7 * scale) / U;
+    const cy = hd.y - 12 * scale / U - Math.max(radius, h / 2);
+    const gap = radius ? 4 / U : 0, left = hd.x - (w + 2 * radius + gap) / 2;
+    return { f, x: left + 2 * radius + gap, cy, w, h, radius,
+      x0: left, x1: left + 2 * radius + gap + w, y0: cy - Math.max(radius, h / 2), y1: cy + Math.max(radius, h / 2) };
+  }
+  function trailHealth(f, hp = f.hp) {
+    const age = G.t - f.hpTrailAt, k = age < .3 ? 1 : Math.max(0, 1 - (age - .3) / .18);
+    return f.hpTrail > hp ? hp + (f.hpTrail - hp) * k : hp;
+  }
+  function drawHeadHealth(b) {
+    const { f, x, cy, w, h, radius } = b, line = 1 / U, y = cy - h / 2;
+    const inner = w - 2 * line, hp = clamp(f.hp / f.maxHp, 0, 1), trail = clamp(trailHealth(f) / f.maxHp, hp, 1);
+    UI.rr(x, y, w, h, 2 / U, 'rgba(10,11,15,.65)', fighterProtected(f) ? COL.gold : '#0A0B0F', line);
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(x + line + inner * hp, y + line, inner * (trail - hp), h - 2 * line);
+    ctx.fillStyle = HUD_COL[f.team]; ctx.fillRect(x + line, y + line, inner * hp, h - 2 * line);
+    if (radius) drawLevelBadge(f, b.x0 + radius, cy, radius);
   }
   function headAt(x, y) {   // 바닥 점 위 장수 머리 높이 (돌진 중 말풍선이 출발 자리에 남게, EDDIE-53)
     const fb = fieldBox, p = R3D.proj(x, y);
@@ -10133,12 +10371,11 @@
   const stunShown = h => stunNow(h);
   const LEVEL_COLS = ['#FFFFFF', '#82C8FF', '#7EE0A0', '#FFAD5A', '#FFCD50'];   // 층 색 (디자인 윗면 테두리와 같음): 바닥 흰 · 1층 하늘 · 2층 초록 · 3층 주황 · 4층 금
   const levelCol = k => maxLvl() > 2 ? LEVEL_COLS[Math.min(k, 4)] : ['#FFFFFF', '#82C8FF', '#FFCD50'][Math.min(k, 2)];
-  function drawLevelBadge(h) {   // 층 숫자: 장수 머리 위 (발에 안 가리게, 사용자 2026-12-12 "층별로 다 구분 두라니까")
-    if (!DUEL.landmark?.climb || h.dead) return;
-    const k = lvl(h), hd = heroHead(h), s = Math.max(1, heroScale(h)), x = hd.x + 22 * s, y = hd.y - 14 * s;
+  function drawLevelBadge(h, x, y, radius) {
+    const k = lvl(h), col = levelCol(k);
     ctx.save(); ctx.globalAlpha = h.jumpT > 0 ? .45 : .95;
-    ctx.beginPath(); ctx.arc(x, y, 8 * s, 0, Math.PI * 2); ctx.fillStyle = 'rgba(10,11,15,.7)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = levelCol(k); ctx.stroke();
-    ctx.font = `900 ${Math.round(11 * s)}px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = levelCol(k); ctx.fillText(String(k), x, y + .5);
+    UI.circ(x, y, radius, 'rgba(10,11,15,.7)', col, 1 / U);
+    UI.txt(String(k), x, y, Math.max(12 / U, radius * 1.35), col, 'center', 900);
     ctx.restore();
   }
   function drawStunMark(h) {
@@ -10157,18 +10394,18 @@
       ctx.closePath(); ctx.fillStyle = STUN_COL; ctx.strokeStyle = 'rgba(60,40,0,.8)'; ctx.lineWidth = 1.2; ctx.fill(); ctx.stroke(); ctx.restore();
     }
     const pop = 1 + .4 * Math.max(0, 1 - (G.t - h.stunMarkAt) / .12);
-    ctx.translate(hd.x, hd.y - 26 * k); ctx.scale(pop, pop);
+    ctx.translate(hd.x, (headBars.find(b => b.f === h)?.y0 ?? hd.y) - 13 * k); ctx.scale(pop, pop);
     ctx.font = `900 ${Math.round(17 * k)}px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(40,28,0,.85)'; ctx.strokeText(t_('duel.stunned'), 0, 0);
     ctx.fillStyle = STUN_COL; ctx.fillText(t_('duel.stunned'), 0, 0);
     ctx.restore();
   }
-  function drawInvTimer(h = G.hero) {   // 무적 남은 초: 머리 위 16px, 0.1초 단위, 굵게 11px 흰색 + 어두운 띠 28×13 · 0.4초부터 빨강 + 두근 (style-guide C안)
+  function drawInvTimer(h = G.hero) {   // 무적 남은 초: 체력 막대 아래, 0.1초 단위, 굵게 11px 흰색 + 어두운 띠 28×13 · 0.4초부터 빨강 + 두근 (style-guide C안)
     if (!h || !(h.boostT > 0) || h.dead) return;
     const hd = heroHead(h), red = h.boostT <= .5, p = red && !reduceMotion ? 1 + .25 * Math.abs(Math.sin(h.boostT * Math.PI * 5)) : 1;
-    let y = hd.y - 16 * heroScale(h);
+    let y = hd.y + 11 / U;
     if (shoutBox && hd.x > shoutBox.x0 - 20 && hd.x < shoutBox.x1 + 20 && y + 7 > shoutBox.y0 && y - 7 < shoutBox.y1) y = shoutBox.y1 + 12;   // 외침 말풍선과 겹치면 그 아래로
-    ctx.save(); ctx.translate(hd.x, y); ctx.scale(p, p); UI.rr(-14, -6.5, 28, 13, 4, 'rgba(10,11,15,.62)'); UI.txt((Math.ceil(h.boostT * 10) / 10).toFixed(1), 0, .5, 11, red ? '#FF6B6B' : '#FFFFFF', 'center', 900); ctx.restore();
+    ctx.save(); ctx.translate(hd.x, y); ctx.scale(p, p); UI.rr(-14, -6.5, 28, 13, 4, 'rgba(10,11,15,.62)'); UI.txt((Math.ceil(h.boostT * 10) / 10).toFixed(1), 0, .5, Math.max(11, 12 / U), red ? '#FF6B6B' : '#FFFFFF', 'center', 900); ctx.restore();
   }
   const shoutFont = 'system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif';
   const shoutChars = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
@@ -10214,12 +10451,14 @@
   }
 
   function drawMsgs() {
-    shoutBox = null;
+    shoutBox = null; noteBox = null;
+    { const n = G.msgs.find(m => m.note && m.on); if (n) { ctx.globalAlpha = Math.min(1, n.t / .3); drawNotice(n); ctx.globalAlpha = 1; } }   // 안내 문구 먼저 — 외침 말풍선이 이 상자를 피해요
     for (const m of G.msgs) {
+      if (m.note) continue;
       const a = Math.min(1, m.t / .3);
       ctx.globalAlpha = a;
       if (m.big) { UI.rr(VW / 2 - 110, VH * .42 - 26, 220, 52, 12, 'rgba(10,11,15,.6)'); UI.txt(m.text, VW / 2, VH * .42, 30, COL.fg, 'center', 800, 200); }
-      else if (m.hint) { UI.rr(VW * .04, VH - 34, VW * .92, 28, 8, 'rgba(10,11,15,.55)'); UI.para(m.text, VW / 2, VH - 20, 11, COL.muted, VW * .9, 13, 600); }   // 조작 안내: 맨 아래 어두운 띠 위에 (맵 위에 겹치지 않게, 2026-12-12)   // 긴 언어(독일어·헝가리어 등)는 줄바꿈
+      else if (m.hint) { UI.rr(VW * .04, VH - 45 / U, VW * .92, 34 / U, 8 / U, 'rgba(10,11,15,.55)'); UI.para(m.text, VW / 2, VH - 28 / U, 12 / U, COL.muted, VW * .9, 14 / U, 600); }   // 조작 안내: 맨 아래 어두운 띠 위에 (맵 위에 겹치지 않게, 2026-12-12)   // 긴 언어(독일어·헝가리어 등)는 줄바꿈
       else if (m.shout) {   // 외침: 장수 머리 위 1.2초, 양피지색 글자 + 어두운 반투명 띠 (style-guide)
         const speaker = m.owner ?? G.hero;
         const hd = heroHead(speaker), p = (speaker.country.key === 'korea' ? .72 : 1 + (1 - Math.min(1, ((m.life0 || 1.2) - m.t) / .15)) * .18) * .8;   // 0.8 = 작게 (맵 개선 지시 5, 2026-12-12)   // 처음 0.15초 살짝 커졌다 줄어요
@@ -10231,13 +10470,13 @@
         } else layout = layoutShout(m, p);
         const { w, lines, size, sub } = layout;
         const lineStep = (lines.length - 1) * size;
-        const HUD_B = VH * .17 + 16, top = 18 * p, height = (sub ? 50 : 36) * p + lineStep;
+        const HUD_B = hudBottom() + 8 / U, top = 18 * p, height = (sub ? 50 : 36) * p + lineStep;
         let x = clamp(hd.x, w / 2 + 8, VW - w / 2 - 8);
-        let y = clamp(hd.y - 22 * heroScale() - top < HUD_B ? hd.y + 80 * heroScale() : hd.y - 22 * heroScale(), HUD_B + top, VH - 40 - lineStep);
+        const barTop = headBars.find(b => b.f === speaker)?.y0 ?? hd.y;
+        let y = Math.max(HUD_B + top, barTop + top - height - 6 / U);
         if (korea) {
           const back = speaker.dir.x >= 0 ? -1 : 1;
           x = clamp(hd.x + back * (w / 2 + 18), w / 2 + 8, VW - w / 2 - 8);
-          y = Math.max(HUD_B + top, hd.y - 26 * heroScale());
         }
         // EDDIE-67: 룩셈부르크2 말풍선만 따로 비키던 것(EDDIE-25) 뺌 — 다른 스킬과 같은 자리
         if (G.touchUI) {
@@ -10258,16 +10497,17 @@
           const cx = fieldBox.x + p.x * fieldBox.s, feet = fieldBox.y + p.y * fieldBox.s;
           return { left: cx - half, right: cx + half, top: feet - 60 * sc - 4, bottom: feet + 6 };
         })) : [];
-        if (!korea && sceneBodyBounds.length) {
+        const bars = headBars.map(b => ({ left: b.x0 - 4 / U, right: b.x1 + 4 / U, top: b.y0 - 4 / U, bottom: b.y1 + 4 / U })).concat(noteBox ? [{ left: noteBox.x0 - 4 / U, right: noteBox.x1 + 4 / U, top: noteBox.y0 - 4 / U, bottom: noteBox.y1 + 4 / U }] : []);   // 안내 문구 상자도 피해요 (ui.md 7-4)
+        if (bars.length || (!korea && sceneBodyBounds.length)) {
           const minX = w / 2 + 8, maxX = VW - minX, minY = HUD_B + top, maxY = VH - height + top - 8;
           const xs = [x, minX, maxX], ys = [y, minY, maxY];
-          for (const b of avoid) {
+          for (const b of [...avoid, ...bars]) {
             xs.push(b.left - w / 2, b.right + w / 2);
             ys.push(b.top - height + top, b.bottom + top);
           }
           let best = Infinity, position;
           // 외계인까지 피할 자리가 없으면 주인공만 피해요 (말풍선이 사라지지 않게)
-          for (const list of [avoid, sceneBodyBounds]) {
+          for (const list of [[...avoid, ...bars], [...sceneBodyBounds, ...bars], bars]) {
             for (const bx of xs) for (const by of ys) {
               if (bx < minX || bx > maxX || by < minY || by > maxY) continue;
               if (list.some(b => bx + w / 2 > b.left && bx - w / 2 < b.right &&
@@ -10279,10 +10519,6 @@
           }
           if (!position) continue;
           ({ x, y } = position);
-        }
-        if (G.scene === 'play') {   // 스킬 이름 패널은 싸움 한가운데 대신 화면 위쪽(라운드 표시 아래)에 — 내 장수는 왼쪽, 상대는 오른쪽 (맵 개선 지시 5 [제안])
-          const side = speaker.team === (G.fighters[0]?.team ?? 'A') ? -1 : 1;
-          x = clamp(VW / 2 + side * (w / 2 + 12), w / 2 + 8, VW - w / 2 - 8); y = HUD_B + top;   // 체력 칸 바로 아래
         }
         shoutBox = { x0: x - w / 2, x1: x + w / 2, y0: y - top, y1: y - top + height };
         UI.rr(shoutBox.x0, shoutBox.y0, w, height, 10, 'rgba(10,11,15,.62)');
