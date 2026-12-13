@@ -1,0 +1,1 @@
+[colombia-attack-ends.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/colombia/colombia-attack-ends.png) 한 장을 저장했습니다. 참조 이미지의 장수를 기준으로 왼쪽에 공격 준비, 오른쪽에 공격 마무리 자세를 무기 없이 생성했습니다. 생성본은 1024×512로 조정하고, 두 자세의 발끝 높이와 순수 초록 배경을 맞췄습니다.

@@ -1,0 +1,1 @@
+[colombia-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/colombia/colombia-react.png) 한 장을 저장했습니다. 이미지 생성 도구로 오른쪽을 보는 피격·기상·방어 자세 5개를 그렸고, 생성본을 1920×384 PNG로 정리해 발끝 높이와 `#00FF00` 배경을 맞췄습니다.

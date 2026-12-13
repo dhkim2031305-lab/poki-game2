@@ -1,0 +1,1 @@
+[colombia-walk8.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/colombia/colombia-walk8.png) 한 장을 저장했습니다. 참조 이미지의 장수와 보폭을 바탕으로 4방향 걷기 8프레임을 생성하고, 3072×384 크기로 배경과 발끝 높이를 정리했습니다. 일부 프레임은 좌우 발 교대가 뚜렷하지 않습니다.
