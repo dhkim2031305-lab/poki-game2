@@ -1,0 +1,1 @@
+[ireland-ladder.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/ireland-ladder.png) 한 장을 저장했습니다. 이미지 생성 도구에 모허 절벽의 색감과 왼쪽 위 조명을 반영한 정면 참나무 사다리, 투명 배경, 세로 반복 구성을 요청했습니다. 생성 결과를 512×1024로 맞추고 투명 배경을 확인했습니다.

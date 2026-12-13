@@ -1,0 +1,1 @@
+이미지 생성으로 만든 황토색 석재 계단 한 장을 1024×1024 PNG로 저장했습니다. [luxembourg-stair.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/luxembourg-stair.png)

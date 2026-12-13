@@ -1,0 +1,1 @@
+[luxembourg-ladder.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/luxembourg-ladder.png)를 저장했습니다. 내장 이미지 생성으로 왼쪽 위에서 빛을 받는 목제 사다리를 정면으로 그렸습니다. 세로로 반복할 때 발판 간격이 이어지도록 위아래를 잘라낸 뒤 512×1024 투명 PNG로 저장했습니다.
