@@ -1,0 +1,1 @@
+이미지 생성으로 붉은 둥근 기둥, 꽃살 창호, 화강암 기단석이 있는 전각 옆면을 만들었습니다. 생성본을 지시서 규격인 1536×512로 조정해 이 폴더에 PNG 한 장으로 저장했습니다. [korea-pillar-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/korea-pillar-side.png)

@@ -1,0 +1,1 @@
+[usa-stair.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/usa-stair.png) 한 장을 내장 이미지 생성 도구로 그려 요청하신 폴더에 1024×1024 PNG로 저장했습니다. 참고 이미지의 화강암 질감을 반영하고, 왼쪽 위에서 들어오는 빛과 디딤면 아래 그림자로 각 단의 높이를 표현했습니다.

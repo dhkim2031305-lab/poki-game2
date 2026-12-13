@@ -1,0 +1,1 @@
+이미지 생성으로 만든 [korea-eave-tile.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/korea-eave-tile.png) 한 장을 저장했습니다. 회흑색 수막새와 암막새의 깊이를 윗왼쪽 조명과 음영으로 표현했습니다. 좌우 반복이 자연스럽도록 원본을 잘라 1536×256으로 맞췄으며, 투명 배경을 확인했습니다.

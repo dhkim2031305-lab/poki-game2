@@ -1,0 +1,1 @@
+이미지 생성으로 [usa-base-wall.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/usa-base-wall.png) 한 장을 만들고 1536×512 PNG로 저장했습니다. 큰 화강암 블록의 모서리 명암과 하단 접지 그림자로 깊이를 표현했습니다. 좌우 반복 시 이음새는 별도로 검증하지 않았습니다.
