@@ -1,8 +1,8 @@
 <!-- 미리보기에만 붙는 "들어간 것 / 아직" 표 (tools/build-preview-split.js가 넣어요). 바뀔 때마다 이 파일을 고치고 다시 올려요 -->
 <div id="pv-note" style="position:fixed;left:8px;top:8px;z-index:99999;font:12px/1.45 system-ui,sans-serif;color:#eee">
-<button id="pv-btn" style="background:#18161a;color:#e8d9a8;border:1px solid #8c6b32;border-radius:6px;padding:4px 9px;font:700 12px system-ui;cursor:pointer">미리보기 v64 · 들어간 것 / 아직 ▾</button>
+<button id="pv-btn" style="background:#18161a;color:#e8d9a8;border:1px solid #8c6b32;border-radius:6px;padding:4px 9px;font:700 12px system-ui;cursor:pointer">미리보기 v65 · 들어간 것 / 아직 ▾</button>
 <div id="pv-box" style="display:none;margin-top:6px;max-width:min(560px,92vw);max-height:70vh;overflow:auto;background:rgba(16,15,18,.96);border:1px solid #8c6b32;border-radius:8px;padding:10px 12px">
-<b style="color:#e8d9a8">v64 · 2026-12-13</b> (원본 main d6e99e2 = v62까지 반영 + 아래 v63·v64) · <b>스팀 화질(원본 그림 그대로)</b> · 아티팩트 한도(256MB) 때문에 순위 10개국씩 세 묶음: 1~10위 / 11~20위 / 21~30위 — 한 묶음 안 나라끼리만 싸워요
+<b style="color:#e8d9a8">v65 · 2026-12-13</b> (원본 main d6e99e2 = v62까지 반영 + 아래 v63~v65) · <b>스팀 화질(원본 그림 그대로)</b> · 아티팩트 한도(256MB) 때문에 순위 10개국씩 세 묶음: 1~10위 / 11~20위 / 21~30위 — 한 묶음 안 나라끼리만 싸워요
 <table style="border-collapse:collapse;margin-top:6px;width:100%">
 <tr><th style="text-align:left;color:#e8d9a8;padding:2px 6px">들어간 것</th></tr>
 <tr><td style="padding:2px 6px">점프: Space · 폰 조이스틱 두 번 톡톡, 쿨 없음, 낮은 장애물 넘기, 공중에선 바닥 스킬(장판·충격파) 안 맞음, AI도 예고 보면 점프</td></tr>
@@ -11,7 +11,8 @@
 <tr><td style="padding:2px 6px">원거리는 카드로 열기 · 새 카드 12종 · 다시 뽑기(⟳ / R, 5초)</td></tr>
 <tr><td style="padding:2px 6px">3타·스킬 기절 표시(금별 + "기절!" + 노란 테두리)</td></tr>
 <tr><td style="padding:2px 6px">짧은 스킬 7개 범위 220 · 팀전 AI 아군 정식</td></tr>
-<tr><td style="padding:2px 6px">v64 새로: ① 고유 스킬은 클릭한 자리 그대로(맵 어디든, 다른 층이면 그 층에서 터지고 그 층 상대가 맞음 · 돌진·내 몸 기준 스킬은 예전대로) — AI도 ② 3타 기절 1.5초 + 기절 중 스킬 연계(AI도) ③ AI 상대는 라운드마다 30개국 무작위 ④ 줌을 더 넓게(장수 키 30px까지) ⑤ 한국·미국 맵 마무리 — 돌난간·턱·처마·기둥 입체</td></tr>
+<tr><td style="padding:2px 6px">v65 새로: ① 3타 기절 1초(연속 기절 가능) ② 범위형 스킬 맞는 범위 ×1.3(돌진·날아가는 스킬 그대로) ③ 스킬 키·버튼 누르는 동안 바닥 조준 원(맞는 범위, 터질 층 높이, 상대가 들어오면 밝아짐) — 떼면 발동 ④ 카드 19장: 고지대 사수·작아지기 빠짐, 공속+이동 → 빠르기, 새 카드 스킬 범위 확대(+25%, 2장까지), 스킬 +2회, 관통·분열·가시·얼음은 원거리 카드 뒤에만 · AI도 같게</td></tr>
+<tr><td style="padding:2px 6px">v64: ① 고유 스킬은 클릭한 자리 그대로(맵 어디든, 다른 층이면 그 층에서 터지고 그 층 상대가 맞음 · 돌진·내 몸 기준 스킬은 예전대로) — AI도 ② 3타 기절 + 기절 중 스킬 연계(AI도) ③ AI 상대는 라운드마다 30개국 무작위 ④ 줌을 더 넓게(장수 키 30px까지) ⑤ 한국·미국 맵 마무리 — 돌난간·턱·처마·기둥 입체</td></tr>
 <tr><td style="padding:2px 6px">v63: 카메라 = 늘 내 장수 중심 · 상대와 거리에 맞춰 자동 줌(붙으면 1.8배, 멀면 0.85배까지 넓게) · 그래도 안 들어오면 내 장수를 최대 20%만 밀고 가장자리 화살표 · 휠·끌기 뒤 손 떼면 2초 뒤 내 장수로 · Y(폰 자물쇠) = 자동 끄기/켜기 · 구역·화폐·상징물 쪽으로 저절로 가지 않음</td></tr>
 <tr><td style="padding:2px 6px">v62: ① AI 점령 구역 우선 — 체력이 낮아도 시계가 모자라면 막기·피하기 없이 원으로(멀면 원 쪽 대시), 원 안에서 시계를 채운 뒤에만 다시 싸움 ② 안내 문구는 한 번에 하나, 늘 위 가운데(무조작 경고 > 구역 > 화폐 > 그 밖 순서, 폰도 위) — 3·2·1은 땅 위 화폐 자리에만 ③ 라운드 시작 때 내 장수가 화면 가운데 쪽(맵 끝을 조금 더 비춰요)</td></tr>
 <tr><td style="padding:2px 6px">v61: ① 평소 카메라 1.2배 가깝게(장수가 더 크게 보여요, 휠로 예전처럼 멀리도) ② 화면 정보 새로 — 위는 얇은 띠(국기·이름·이긴 점·구역 시계)만, 체력은 장수 머리 위 막대(내 편 하늘·상대 주황, 깎인 부분 흰 잔상), 남은 스킬·무적·카드는 왼쪽 세로(폰은 왼쪽 위) ③ 스킬1·2 라운드마다 5번으로 다시 채움</td></tr>
