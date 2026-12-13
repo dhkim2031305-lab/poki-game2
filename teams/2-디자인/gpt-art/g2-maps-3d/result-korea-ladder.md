@@ -1,0 +1,1 @@
+[korea-ladder.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/korea-ladder.png) 한 장을 이미지 생성으로 만들어 저장했습니다. 굵은 나무와 새끼줄로 만든 사다리 정면이며, 투명 배경을 유지해 512×1024로 맞췄습니다. 세로로 반복 배치하면 연결부에서 나뭇결 차이가 약간 보일 수 있습니다.
