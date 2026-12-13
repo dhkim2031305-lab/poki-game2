@@ -1,1 +1,1 @@
-[ireland-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/ireland/ireland-react.png) 한 장을 생성해 저장했습니다. 생성 이미지의 여백과 배경색을 정리해 1920×384 PNG에 384×384 다섯 칸을 배치하고, #00FF00 배경과 발끝 높이를 맞췄습니다.
+[ireland-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/ireland/ireland-react.png)를 저장했습니다. 이미지 생성으로 오른쪽을 보는 피격·기상·방어 자세 5개를 그렸으며, 생성본을 384×384px씩 5칸으로 배치하고 발끝 높이와 배경색 `#00FF00`을 맞췄습니다.
