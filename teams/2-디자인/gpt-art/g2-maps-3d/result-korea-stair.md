@@ -1,0 +1,1 @@
+이미지 생성으로 월대 중앙 돌계단 한 장을 만들고, 원본을 1024×1024로 조정해 [korea-stair.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/korea-stair.png)에 저장했습니다. 각 단의 높낮이는 윗면과 앞면의 명암과 그림자로 표현했습니다.
