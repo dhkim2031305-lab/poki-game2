@@ -1,0 +1,1 @@
+[slovakia-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/slovakia/slovakia-react.png) 한 장을 저장했습니다. 두 참고 이미지로 오른쪽을 보는 반응 자세 5개를 생성한 뒤, 1920×384 규격에 맞춰 각 칸의 발 기준선과 배경색(`#00FF00`)을 정리했습니다.

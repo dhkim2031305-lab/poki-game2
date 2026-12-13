@@ -1,0 +1,1 @@
+[slovakia-dir4.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/slovakia/slovakia-dir4.png)을 저장했습니다. 내장 이미지 생성 도구로 참조 장수의 중간 방향 서기 네 컷을 만든 뒤, 384×384 네 칸에 발끝 높이를 맞추고 배경을 `#00FF00`으로 통일했습니다. 최종 크기는 1536×384입니다.

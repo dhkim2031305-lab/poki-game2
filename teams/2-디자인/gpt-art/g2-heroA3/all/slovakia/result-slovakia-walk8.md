@@ -1,0 +1,1 @@
+[slovakia-walk8.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/slovakia/slovakia-walk8.png) 한 장을 저장했습니다. 참조 이미지 두 장을 바탕으로 내장 이미지 생성 도구에서 중간 4방향의 걷기 자세를 2프레임씩 생성했습니다. 생성된 8프레임을 3072×384 PNG에 배치하고 발끝 높이와 #00FF00 배경을 맞췄습니다.

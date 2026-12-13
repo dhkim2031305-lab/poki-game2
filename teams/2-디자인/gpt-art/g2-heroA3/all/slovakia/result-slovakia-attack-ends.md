@@ -1,0 +1,1 @@
+[slovakia-attack-ends.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/slovakia/slovakia-attack-ends.png)를 저장했습니다. 내장 이미지 생성 도구로 참조 장수의 무기 없는 공격 준비 자세와 마무리 자세를 그렸습니다. 생성본은 1024×512로 조정하고 배경을 `#00FF00`으로 보정했습니다.
