@@ -1,0 +1,1 @@
+[czechia-ladder.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/czechia-ladder.png) 한 장을 생성해 저장했습니다. 프라하 카를교의 황토빛 석벽에 어울리는 중세 단철 사다리를 정면으로 그렸습니다. 생성 이미지의 위아래를 잘라 세로로 반복할 때 발판 간격이 이어지도록 맞추고, 512×1024 투명 PNG로 저장했습니다.

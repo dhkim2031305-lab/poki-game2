@@ -1,0 +1,1 @@
+[spain-ladder.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/spain-ladder.png)를 저장했습니다. 이미지 생성 도구로 세비야 회랑에 어울리는 연철 사다리를 정면에서 그렸습니다. 세로 반복에 맞춰 위아래를 발판 사이에서 잘라 512×1024 투명 PNG로 저장했습니다.

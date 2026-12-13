@@ -1,0 +1,1 @@
+[fx-dust.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/fx-dust.png)를 저장했습니다. 내장 이미지 생성 도구로 발밑의 회갈색 흙먼지가 퍼졌다 사라지는 6프레임을 만들고, 순수 초록(`#00FF00`) 배경의 3072×512 PNG로 정리했습니다.

@@ -1,0 +1,1 @@
+[finland-stair.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/finland-stair.png) 한 장을 내장 이미지 생성 도구로 만들고, 지시서에 맞춰 1024×1024 PNG로 저장했습니다. 프롬프트에는 통나무집과 같은 목재와 돌, 양옆 난간돌, 왼쪽 위 조명과 각 단의 그림자, 좌우 타일 연결을 지정했습니다.

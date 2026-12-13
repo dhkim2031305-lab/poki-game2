@@ -1,0 +1,1 @@
+[spain-stair.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/spain-stair.png) 한 장을 저장했습니다. ImageGen으로 붉은 벽돌, 밝은 판석, 청색·금색 타일 난간을 갖춘 계단을 생성하고, 각 단의 높이 차가 그림자로 드러나게 했습니다. 생성본은 지시서 규격인 1024×1024로 조정했습니다.

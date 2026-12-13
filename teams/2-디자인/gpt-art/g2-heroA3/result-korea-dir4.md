@@ -1,1 +1,1 @@
-이미지 생성 한도에 도달해 [result-korea-dir4.md](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/result-korea-dir4.md)에 `실패`만 기록했습니다.
+[korea-dir4.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/korea-dir4.png) 한 장을 저장했습니다. 참고 장수의 중간 방향 네 가지를 이미지 생성으로 그린 뒤, 1536×384 크기에 맞춰 발끝 높이를 통일하고 배경을 `#00FF00`으로 정리했습니다.

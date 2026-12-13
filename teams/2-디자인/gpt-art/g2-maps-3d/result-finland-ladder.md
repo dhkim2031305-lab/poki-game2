@@ -1,0 +1,1 @@
+[finland-ladder.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/finland-ladder.png) 한 장을 저장했습니다. 내장 이미지 생성으로 통나무집과 같은 짙은 나무 재질에 왼쪽 위 조명을 적용한 정면 사다리를 그렸습니다. 세로로 반복할 때 발판 간격이 이어지도록 위아래를 잘라 512×1024 투명 PNG로 맞췄습니다.
