@@ -1,0 +1,1 @@
+[denmark-walk8.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/denmark/denmark-walk8.png)를 저장했습니다. 이미지 생성으로 만든 걷기 8컷을 3072×384 PNG 한 장에 배치하고, 발끝 높이와 배경색(`#00FF00`)을 맞췄습니다. ② 방향의 두 컷은 어느 발이 앞인지 시각적으로 구분하기 어렵습니다.

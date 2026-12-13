@@ -1,0 +1,1 @@
+[denmark-dir4.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/denmark/denmark-dir4.png) 한 장을 생성해 저장했습니다. 1536×384 PNG에 네 방향을 배치하고 발끝 높이를 맞췄습니다.
