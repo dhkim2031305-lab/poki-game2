@@ -1,0 +1,1 @@
+생성 시안에서 왼발과 오른발이 교대로 앞서는 조건이 충족되지 않아 [result-israel-walk8.md](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/israel/result-israel-walk8.md)에 `실패`만 기록했습니다.

@@ -1,0 +1,1 @@
+[canada-attack-ends.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/canada/canada-attack-ends.png)를 저장했습니다. 내장 이미지 생성 도구로 참조 이미지의 장수를 바탕으로 왼쪽에 치기 준비, 오른쪽에 치기 마무리 자세를 무기 없이 그렸습니다. 생성 후 캔버스를 1024×512로 맞추고, 발끝 높이를 정렬하고, 배경을 `#00FF00`으로 보정했습니다.

@@ -1,0 +1,1 @@
+[luxembourg-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/luxembourg/luxembourg-react.png) 한 장을 저장했습니다. 참고 이미지의 룩셈부르크 기사를 바탕으로 오른쪽을 향한 반응 자세 5개를 생성했고, 순수 초록 배경의 1920×384 PNG에 발 기준선을 맞춰 배치했습니다.

@@ -1,0 +1,1 @@
+생성본에서 왼발과 오른발이 번갈아 앞서는 동작을 구현하지 못해 [result-greece-walk8.md](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/greece/result-greece-walk8.md)에 `실패`만 기록했습니다.

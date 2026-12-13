@@ -1,0 +1,1 @@
+내장 이미지 생성 도구로 [greece-attack-ends.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/greece/greece-attack-ends.png) 한 장을 만들어 저장했습니다. 참고 이미지의 장수를 바탕으로 왼쪽에 치기 준비, 오른쪽에 치기 마무리 자세를 무기 없이 그렸습니다. 생성본은 1024×512로 조정했고, 두 칸의 발끝 높이가 같은지 확인한 뒤 배경을 `#00FF00`으로 통일했습니다.

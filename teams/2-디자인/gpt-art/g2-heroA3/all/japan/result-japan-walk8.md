@@ -1,0 +1,1 @@
+이미지 생성 결과가 방향별 왼발·오른발 교대 조건을 충족하지 못했습니다. [result-japan-walk8.md](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/japan/result-japan-walk8.md)에 `실패`만 기록했습니다.

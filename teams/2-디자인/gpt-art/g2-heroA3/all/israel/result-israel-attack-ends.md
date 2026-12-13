@@ -1,0 +1,1 @@
+[israel-attack-ends.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/israel/israel-attack-ends.png)를 저장했습니다. 참조 이미지 두 장을 바탕으로 무기 없는 공격 준비와 마무리 자세를 생성한 뒤, 1024×512 규격에 맞춰 초록 배경과 발끝 높이를 보정했습니다.

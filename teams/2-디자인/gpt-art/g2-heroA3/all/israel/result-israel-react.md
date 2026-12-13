@@ -1,0 +1,1 @@
+[israel-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/israel/israel-react.png)를 저장했습니다. 이미지 생성으로 만든 오른쪽 옆모습 5개 포즈를 384×384 칸에 배치하고, 발끝 높이와 배경색(#00FF00)을 맞췄습니다. 전체 크기는 1920×384입니다.

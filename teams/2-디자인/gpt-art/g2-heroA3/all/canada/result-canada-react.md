@@ -1,0 +1,1 @@
+이미지 생성으로 캐나다 장수의 피격 2컷, 기상 2컷, 막기 1컷을 그려 [canada-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/canada/canada-react.png)로 저장했습니다. 1920×384 PNG이며, 384×384 칸 5개에 맞춰 발끝 높이와 배경색(`#00FF00`)을 정리했습니다.

@@ -1,0 +1,1 @@
+[japan-dir4.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/japan/japan-dir4.png) 한 장을 저장했습니다. 참조 이미지의 다섯 방향 사이에 해당하는 네 가지 서기 자세를 이미지 생성으로 그렸습니다. 생성본은 1536×384로 맞추고, 네 칸의 발끝 높이를 통일했으며, 배경을 `#00FF00`으로 정리했습니다.
