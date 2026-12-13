@@ -1,1 +1,1 @@
-이미지 생성으로 만든 [lithuania-dir4.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/lithuania/lithuania-dir4.png)를 저장했습니다. 레퍼런스의 다섯 자세 사이에 해당하는 네 방향을 왼쪽부터 배치했습니다. 생성본을 1536×384로 정리하고 발끝 높이와 배경색(`#00FF00`)을 맞췄습니다.
+이미지 생성 도구로 장수의 중간 방향 네 가지를 그려 [lithuania-dir4.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/lithuania/lithuania-dir4.png)에 저장했습니다. 생성본을 1536×384로 맞추고, 네 칸의 발끝 높이를 통일했으며 배경을 `#00FF00`으로 정리했습니다.

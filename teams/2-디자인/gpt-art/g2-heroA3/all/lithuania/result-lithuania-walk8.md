@@ -1,3 +1,1 @@
-이미지 생성으로 [lithuania-walk8.png](./lithuania-walk8.png) 한 장을 저장했습니다. 3072×384 PNG에 384×384 프레임 8개를 배치하고, 발끝 높이와 배경색 `#00FF00`을 맞췄습니다.
-
-참조 이미지의 갑옷과 녹색 망토를 유지하도록 생성했습니다. 일부 A·B 쌍은 몸의 각도가 조금 다르고, 왼발과 오른발의 교대가 뚜렷하지 않습니다.
+이미지 생성 결과에서 일부 A·B 프레임의 앞발이 바뀌지 않아, [result-lithuania-walk8.md](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/lithuania/result-lithuania-walk8.md)에 `실패`라고만 적었습니다.

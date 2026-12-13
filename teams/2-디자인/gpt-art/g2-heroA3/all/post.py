@@ -5,9 +5,12 @@ D = os.path.dirname(os.path.abspath(__file__)); R = '/home/user/poki-game2'; A =
 BK = R + '/backup/assets.orig.20261213-heroA3'
 JOBS = {'dir4': 4, 'walk8': 8, 'react': 5, 'attack-ends': 2}
 def key(src, dst):
+    """배경 #00FF00만 빼요. 진한 초록 망토 같은 옷 색은 건드리지 않게, 배경색과의 거리로 투명도를 정하고 초록 번짐은 가장자리에서만 빼요."""
     im = np.array(Image.open(src).convert('RGB')).astype(np.float32); r, g, b = im[..., 0], im[..., 1], im[..., 2]
-    gd = g - np.maximum(r, b); a = np.clip(1 - (gd - 40) / 80, 0, 1)
-    g2 = np.where(gd > 0, np.minimum(g, np.maximum(r, b)), g)
+    d = np.sqrt(r ** 2 + (255 - g) ** 2 + b ** 2)
+    a = np.clip((d - 70) / 90, 0, 1)
+    edge = a < 0.98
+    g2 = np.where(edge, np.minimum(g, np.maximum(r, b) + 10), g)
     o = Image.fromarray(np.dstack([r, g2, b, a * 255]).clip(0, 255).astype(np.uint8), 'RGBA')
     o.putalpha(o.split()[3].filter(ImageFilter.MinFilter(3))); o.save(dst)
 def cells(im, n):
