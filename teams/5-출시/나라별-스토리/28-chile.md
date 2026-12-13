@@ -2,7 +2,7 @@
 
 [제안] · 2026-12-13 · G2 출시팀 (EDD2-41)
 
-> 근거: `src/data.js` (COUNTRIES · SKILLS · SKILLS2 · MAP_NAMES · SKILL_COL), `src/i18n.js` (스킬 이름), `teams/1-기획/참고-게임1-GDD.md` 0-12·0-17
+> 근거: `src/data.js` (COUNTRIES · SKILLS · SKILLS2 · MAP_NAMES · SKILL_COL), `src/i18n.js` (스킬 이름 skill.name.28·skill2.name.28, 게임 속 설명 lore.pick.28.1·.2), `teams/1-기획/참고-게임1-GDD.md` 0-12·0-17
 
 ## 1. 기본 정보
 | 항목 | 내용 |
