@@ -1,0 +1,1 @@
+[austria-stair.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/austria-stair.png) 한 장을 이미지 생성으로 만들고 1024×1024 PNG로 저장했습니다. 쇤브룬 궁전 외벽과 같은 황금빛 석재를 사용했으며, 단마다 디딤면의 빛과 앞면의 그림자로 깊이를 표현하고 양옆에 돌 난간을 배치했습니다.
