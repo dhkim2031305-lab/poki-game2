@@ -1,0 +1,1 @@
+[chile-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/chile/chile-react.png) 한 장을 생성해 저장했습니다. 생성된 5개 자세를 384×384 칸에 배치하고, 발끝 높이와 순수 초록색(`#00FF00`) 배경을 맞췄습니다. 전체 크기는 1920×384입니다.

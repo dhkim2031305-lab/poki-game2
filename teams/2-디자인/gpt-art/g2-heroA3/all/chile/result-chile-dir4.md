@@ -1,0 +1,1 @@
+[chile-dir4.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/chile/chile-dir4.png) 한 장을 저장했습니다. 내장 이미지 생성 도구에 레퍼런스의 장수와 화풍을 유지한 중간 방향 서기 4컷을 요청했고, 생성본을 1536×384 PNG로 맞추면서 각 칸의 발끝 높이와 배경색(`#00FF00`)을 통일했습니다.
