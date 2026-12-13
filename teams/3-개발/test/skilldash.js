@@ -22,10 +22,13 @@ const { chromium } = require('playwright');
       if (m === 'g1') { h.x = L.x0 - 120; h.level = 0; h.high = false; h.platLift = 0; ai.x = L.x0 + 90; ai.level = 1; ai.high = true; ai.platLift = 44; }
       else { h.x = B.x0 - 130; h.level = 1; h.high = true; h.platLift = 44; ai.x = B.x0 + 60; ai.level = 2; ai.high = true; ai.platLift = 100; }
       h.y = ai.y = y; ai.hp = ai.maxHp = 1e6; G.__hp0 = ai.hp;
+    }, setup);
+    await p.waitForTimeout(900);   // 카메라가 내 장수를 따라 자리 잡을 때까지 (2026-12-13 내 장수 중심 카메라)
+    const scr2 = await p.evaluate(() => { const ai = G.fighters[1];
       const v = G.dbgField(ai.x, ai.y), U = Math.min(innerWidth / 844, innerHeight / 390), bb = document.querySelector('canvas').getBoundingClientRect();
       return { x: bb.left + v.x * U, y: bb.top + v.y * U };
-    }, setup);
-    await p.mouse.move(scr.x, scr.y); await p.waitForTimeout(100);
+    });
+    await p.mouse.move(scr2.x, scr2.y); await p.waitForTimeout(100);
     await p.keyboard.press('KeyL'); await p.waitForTimeout(3000);
     const r = await p.evaluate(() => ({ lvl: G.hero.level || 0, dmg: Math.round(G.__hp0 - G.fighters[1].hp), x: Math.round(G.hero.x) }));
     r.ok = r.lvl === (name === 'ground→1' ? 1 : 2); if (!r.ok) fail++; out[name] = r;

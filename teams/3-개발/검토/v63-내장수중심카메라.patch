@@ -1,0 +1,456 @@
+diff --git a/src/data.js b/src/data.js
+index f2ebcc6..626a1af 100644
+--- a/src/data.js
++++ b/src/data.js
+@@ -243,7 +243,7 @@
+       team: [['pillar', .38, .62], ['pillar', .62, .38]],
+       team3: [['pillar', .5, .2], ['pillar', .5, .8]],
+     },
+-    VIEW: { zoom: 1.5, actor: 1.3, normalZoom: 1.2 },   // 화면 줌아웃 (사용자 2026-12-12 "맵 크게" = 한 번에 더 넓게, GDD M-8 [제안]): zoom = 카메라 거리 배수(1이면 예전) · actor = 장수 그림 배수(판정은 그대로) · normalZoom = 평소 카메라 확대 배수
++    VIEW: { zoom: 1.5, actor: 1.3, minZoom: .85, normalZoom: 1.2, maxZoom: 1.8 },   // 화면 줌아웃 (사용자 2026-12-12 "맵 크게" = 한 번에 더 넓게, GDD M-8 [제안]): zoom = 카메라 거리 배수(1이면 예전) · actor = 장수 그림 배수(판정은 그대로) · normalZoom = 평소 카메라 확대 배수
+     HP_MUL: 3,   // 체력 배수 (사용자 2026-12-12 "장수 너무 빨리 죽어, 피통 좀 늘려봐" → "일단 지금 장수들 체력 더 올려", balance 1-7): 1위 390 · 30위 270
+     BASE: { hp: 100, melee: 30, ranged: 8, skill: 30, speed: 220 },   // 근거리 15 → 30 (사용자 2026-12-08 "근거리공격하기가 너무 어렵네 … 2배")
+     POWER: { first: 1.3, second: 1.1, spread: .2 },
+diff --git a/src/game.js b/src/game.js
+index 56a721a..39cf562 100644
+--- a/src/game.js
++++ b/src/game.js
+@@ -17,8 +17,8 @@
+     context.setTransform(transform);
+   }
+   const R3D = Object.assign(Object.create(roomRenderer), {
+-    proj(x, y, height = 0) {
+-      const p = roomRenderer.proj(inRoom(x), inRoom(y), inRoom(height));
++    proj(x, y, height = 0, forArrow = false) {
++      const p = roomRenderer.proj(inRoom(x), inRoom(y), inRoom(height), forArrow);
+       return { x: p.x * roomScale, y: p.y * roomScale, s: p.s };
+     },
+     unproj(x, y, height = 0, point = {}) {
+@@ -1043,8 +1043,7 @@
+       for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+       idx.slice(0, DUEL.hiddenCoins).forEach((k, n) => { G.structures[k].coin = CURRENCY_ORDER[Math.floor(rng() * CURRENCY_ORDER.length)]; G.structures[k].coinN = n; });
+     }
+-    roomRenderer.resetFollow();
+-    cam.engT = 0; cam.engFoe = cam.pre = null;
++    if (cam.auto) cam.ready = false;
+     const m3 = part => { const n = 'map3d/' + r.map.key + '-' + part; return UI.img[n]?.naturalWidth ? n : null; };   // 3D 맵 재료가 있으면 그걸로
+     try { roomRenderer.setFloorMap?.(m3('ground') || 'map/' + r.map.key); } catch {}   // 단을 뺀 바닥 맵 (없으면 예전 맵 한 장)
+     try { const L = DUEL.landmark, f1t = faceImg(1, 0), f1s = faceImg(1, 1), art = !!landmarkArt();
+@@ -1228,11 +1227,15 @@
+   G.dbgArtMid = (name, frame) => artMid(name, frame); G.dbgMarkR = id => markR(id);   // 점검용: 그림 가운데 높이
+   G.dbgLounge = () => ({ ...LOUNGE });   // 시험용: 층 맞춤 스킬 크기 비율
+   roomRenderer.autoLift = (rx, ry) => inRoom(groundAt(rx * roomScale, ry * roomScale));   // 높이를 안 준 효과 그림은 그 자리 층 높이에 (방 단위 ↔ 대전 단위, 2026-12-13)
+-  // 자유 카메라 (사용자 2026-12-13 "화면 고정 풀어", GDD 3-3 D-2 — LoL 화면 고정 풀기처럼): 기본 = 풀림.
+-  //   PC: 화면 가장자리 20px에 마우스 → 그쪽으로 · 휠 줌 0.85~1.8 · Y 고정/풀기 · C 누르는 동안 내 장수 가운데 / 폰: 두 손가락 끌기·벌리기 · 구석 자물쇠 단추
+-  //   고정(locked) = 예전 두 장수 자동 카메라. 싸움 전(3·2·1)엔 자동 카메라를 따라가다가 싸움이 시작되면 그 자리에서 풀려요.
+-  const cam = { free: true, x: 0, y: 0, zoom: DUEL.VIEW.normalZoom, center: false, touch: new Map(), EDGE: 20, SPEED: 1500, engT: 0, engFoe: null, pre: null, manualAt: -9 };   // engT: 근거리 싸움 줌인 남은 시간 (사용자 2026-12-13 "근거리 싸움할 때 줌인")
+-  const camManual = () => { cam.manualAt = performance.now() / 1000; };   // 휠·끌기·가장자리 이동 = 사용자 조작 우선
++  const { minZoom, normalZoom, maxZoom } = DUEL.VIEW;
++  const cam = { auto: true, ready: false, tracking: false, x: 0, y: 0, zoom: normalZoom, lift: 0,
++    shiftX: 0, shiftY: 0, returnX: 0, returnY: 0, center: false, touch: new Map(), EDGE: 20, SPEED: 1500, manualAt: -Infinity };
++  const camManual = () => { cam.manualAt = performance.now() / 1000; cam.tracking = false; };
++  function toggleCamAuto() {
++    cam.auto = !cam.auto;
++    cam.manualAt = -Infinity;
++    cam.tracking = false;
++  }
+   G.cam = cam;   // 시험용
+   cv.addEventListener('pointerdown', e => {
+     e.preventDefault(); AUDIO.unlock();
+@@ -1356,8 +1359,11 @@
+       if (cam.touch.size >= 2 && acceptsCamInput()) {
+         const now = [...cam.touch.values()].slice(0, 2), mid = a => ({ x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 }), dist = a => Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1;
+         const g0 = toGround(mid(old)), g0x = g0.x, g0y = g0.y, g1 = toGround(mid(now));
+-        cam.free = true; camManual(); cam.x += g0x - g1.x; cam.y += g0y - g1.y;
+-        cam.zoom = clamp(cam.zoom * dist(now) / dist(old), .85, 1.8);
++        camManual();
++        const f = FIELD.floor;
++        cam.x = clamp(cam.x + g0x - g1.x, f.x0, f.x1);
++        cam.y = clamp(cam.y + g0y - g1.y, f.y0, f.y1);
++        cam.zoom = clamp(cam.zoom * dist(now) / dist(old), minZoom, maxZoom);
+         return;
+       }
+     }
+@@ -1386,6 +1392,7 @@
+     }
+   });
+   const release = (e, tap) => {
++    if (cam.touch.size === 2 && cam.touch.has(e.pointerId) && acceptsCamInput()) camManual();
+     cam.touch.delete(e.pointerId);
+     AUDIO.unlock();   // iOS 사파리는 손을 뗄 때(터치 끝)에야 소리를 켜 주기도 해요
+     if (e.pointerType === 'mouse') { MC.b = e.buttons & 3; MC.mute &= MC.b; mouseHeld(); }
+@@ -1432,7 +1439,7 @@
+   cv.addEventListener('wheel', e => {
+     if (G.scene === 'select') G.selScroll = clamp(G.selScroll + e.deltaY * .5, 0, selMaxScroll());
+     else if (G.scene === 'map') G.mapScroll = clamp(G.mapScroll + (e.deltaX || e.deltaY) / U, 0, mapMaxScroll());
+-    else if (acceptsCamInput()) { cam.free = true; camManual(); cam.zoom = clamp(cam.zoom * Math.exp(-e.deltaY * .0015), .85, 1.8); }   // 휠 줌 (자유 카메라)
++    else if (acceptsCamInput()) { camManual(); cam.zoom = clamp(cam.zoom * Math.exp(-e.deltaY * .0015), minZoom, maxZoom); }   // 휠 줌 (자유 카메라)
+     else return;
+     e.preventDefault();
+   }, { passive: false });
+@@ -1523,8 +1530,8 @@
+     if (R3D.lost || G.scene === 'ad' || portrait()) return;
+     AUDIO.unlock();
+     if (G.scene === 'play') {
+-      if (e.code === 'KeyY' && !e.repeat && acceptsCamInput()) cam.free = !cam.free;   // 화면 고정/풀기
+-      if (e.code === 'KeyC') cam.center = true;   // 누르는 동안 내 장수 가운데
++      if (e.code === 'KeyY' && !e.repeat && acceptsCamInput()) toggleCamAuto();   // 자동 카메라 켜기·끄기
++      if (e.code === 'KeyC' && acceptsCamInput()) { cam.center = true; camManual(); }   // 누르는 동안 내 장수 가운데
+       if (e.code === 'Escape' && !e.repeat) {
+         if (G.surrenderOpen) action('surrender:no');
+         else setPause(!G.paused);
+@@ -1584,8 +1591,8 @@
+       if (ok) action('confirm');
+     } else if (G.scene === 'result' && G.result.t > 0.6) { if (ok) action('restart'); if (e.code === 'Escape') action('quit'); }
+   });
+-  window.addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'KeyC') cam.center = false; });
+-  function releaseFocusInput() { clearInput(); mouse.on = false; cam.center = false; cam.touch.clear(); }
++  window.addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'KeyC' && cam.center) { cam.center = false; camManual(); } });
++  function releaseFocusInput() { if (cam.center || cam.touch.size >= 2) camManual(); clearInput(); mouse.on = false; cam.center = false; cam.touch.clear(); }
+   window.addEventListener('blur', releaseFocusInput);
+   document.addEventListener('visibilitychange', () => {
+     if (G.scene === 'play') {
+@@ -1696,7 +1703,7 @@
+         if (id.startsWith('boost:') && acceptsCombatInput()) chooseItemCard(+id.slice(6));
+         if (id === 'reroll' && acceptsCombatInput()) rerollItemCards();
+         if (id === 'pause') setPause(!G.paused);
+-        if (id === 'camlock') cam.free = !cam.free;
++        if (id === 'camlock') toggleCamAuto();
+         if (id === 'resume') setPause(false);
+         if (id === 'surrender' && G.paused) { G.surrenderOpen = true; G.langOpen = false; }
+         if (id === 'surrender:no') G.surrenderOpen = false;
+@@ -1973,7 +1980,6 @@
+         if (finisher) G.fx.push({ kind: 'hit3', x: o.a.x, y: o.a.y, lift: o.a.platLift || 0, t: 0, life: .36 });   // 3타 큰 불꽃 (디자인 fx/hit3, A-3)
+       }
+     });
+-    if (finisher) G.camPulse = .3;   // 3타: 카메라 살짝 다가감
+     const t0 = hits[0];
+     // 히트스톱: 한 번만, 무기별 차등 · 보스 결정타는 길게 + 잠깐 느리게
+     G.hitstop = finisher ? Math.max(P.stop * 1.8, MELEE_FEEL.stop3) : Math.max(P.stop, MELEE_FEEL.stop);   // 멈칫: 1·2타 0.06초 · 3타 0.12초 (GDD 3-3 [제안])
+@@ -2662,7 +2668,7 @@
+     AUDIO.play('midThud');
+   }
+   // 큰 급 전 맵 특수효과 8개 (EDDIE-58, skill-extra 3) — 0.8초에 한 번, 판정·피해 없음
+-  const BIG_FX = { cd: .8, stop: .08, slow: .3, slowRate: .4, zoom: .06, zoomIn: .1, zoomOut: .15, dark: .4, darkA: .35,
++  const BIG_FX = { cd: .8, stop: .08, slow: .3, slowRate: .4, dark: .4, darkA: .35,
+     ring: .5, weather: .6, weatherA: .5, crack: 2.5, crackGrow: .25, flinch: .15, shake: 3, shakeT: .2, vibrate: 40 };
+   function bigSkillFx(source, a, nx, ny) {
+     if (cleanTime < (G.bigFxNext ?? -Infinity)) return;   // 그 안의 두 번째 큰 스킬은 그 스킬 그림·소리만
+@@ -2678,12 +2684,6 @@
+     AUDIO.play('bigThud');
+     if (settings.shake) try { navigator.vibrate?.(BIG_FX.vibrate); } catch {}   // 진동: 지금은 '화면 흔들림' 설정을 따라요 (진동 설정 줄은 디자인 후)
+   }
+-  function bigZoom() {
+-    const b = G.bigFx; if (!b || reduceMotion) return 1;
+-    const t = cleanTime - b.t0, Z = BIG_FX;
+-    const k = t < Z.zoomIn ? t / Z.zoomIn : Math.max(0, 1 - (t - Z.zoomIn) / Z.zoomOut);
+-    return 1 + Z.zoom * k;
+-  }
+   // 바닥 쪽(균열·충격파 고리·어둠) — 2D 겹치기 좌표(전장 보기 단위)에서 그려요
+   function drawBigFxGround() {
+     const b = G.bigFx; if (!b) return;
+@@ -7376,8 +7376,7 @@
+       if (!at) startFx3(s, a.x, a.y);
+       else if (cleanTime >= s.sceneStart + (s.sceneFlight || 0) - .02) startFx3(s, at[0], at[1]);   // 연결체가 날아가는 길에 맞은 건 건너뛰어요
+     }
+-    if (o.skill && !o.prep && activeSkill && activeSkill.firstHitAt == null) G.camPulse = .3;
+-    if (o.skill && !o.status && !o.prep && a.type === 'hero' && !(a.hitPose?.name === 'down')) setHitPose(a, 'recoil', nx);   // 스킬 맞으면 젖힘 (그림만)   // 스킬 명중: 카메라 살짝 다가감 (GDD 3-3)
++    if (o.skill && !o.status && !o.prep && a.type === 'hero' && !(a.hitPose?.name === 'down')) setHitPose(a, 'recoil', nx);   // 스킬 맞으면 젖힘 (그림만)
+     if (o.skill && !o.prep && activeSkill) activeSkill.firstHitAt ??= cleanTime;   // 첫 피해 시각 (조준 표시 남기는 끝 · 미국2 범위 원 사라짐)
+     if (o.skill && !o.prep && activeSkill && G.stageFx) { const sf = G.stageFx.find(e => e.source === activeSkill && e.hit == null && !RAM_SHIP[e.id]); if (sf) sf.hit = cleanTime; }   // 첫 피해 = fx2 시작 (EDD2-20)
+     if (o.skill && !o.status && activeSkill?.id && STAGED[activeSkill.id]) {   // 스킬 전용 파편 그림(체코1 r35)이 있으면 맞은 상대마다 한 번 (게임 1 EDDIE-47)
+@@ -9222,55 +9221,80 @@
+     if (!hidden) drawInvulnShield(h, ride);
+   }
+ 
++  const cameraLift = f => 40 + (f.platLift || 0);   // 장수 몸통 높이를 중심으로 층 높이도 따라가요
++  function updateFieldCamera(player, dt) {
++    const fb = fieldBox, w = fb.w * fb.s, h = viewH * fb.s;
++    const pad = clamp((hudBottom() + 8 / U - fb.y) / h, 0, .5);
++    const active = acceptsCamInput();
++    const initial = !cam.ready;
++    if (initial) {
++      Object.assign(cam, { ready: true, tracking: true, x: player.x, y: player.y, zoom: normalZoom, lift: cameraLift(player),
++        shiftX: 0, shiftY: pad / 2, returnX: 0, returnY: 0, manualAt: -Infinity });
++    }
++    if (active && cam.center) {
++      camManual();
++      Object.assign(cam, { x: player.x, y: player.y, lift: cameraLift(player), shiftX: 0, shiftY: pad / 2 });
++    } else if (active && cam.touch.size >= 2) {
++      camManual();
++    } else if (active && mouse.on && !G.touchUI) {
++      const edge = cam.EDGE / U, speed = cam.SPEED / cam.zoom * dt;
++      const dx = mouse.sx < edge ? -speed : mouse.sx > VW - edge ? speed : 0;
++      const dy = mouse.sy < edge ? -speed : mouse.sy > VH - edge ? speed : 0;
++      if (dx || dy) {
++        camManual();
++        const f = FIELD.floor;
++        cam.x = clamp(cam.x + dx, f.x0, f.x1);
++        cam.y = clamp(cam.y + dy, f.y0, f.y1);
++      }
++    }
++    const auto = cam.auto && !player.dead && performance.now() / 1000 - cam.manualAt >= 2;
++    if (auto && (initial || active || G.run.phase !== 'fight')) {
++      let foe, distance = Infinity;
++      for (const f of G.fighters) {
++        if (f.team === player.team || f.dead || f.clone) continue;
++        const d = Math.hypot(f.x - player.x, f.y - player.y);
++        if (d < distance) { foe = f; distance = d; }
++      }
++      const frame = { left: 32 / w - .5, right: .5 - 32 / w,
++        top: pad / 2 + 32 / h - .5, bottom: .5 - pad / 2 - 42 / h };
++      const closeZoom = clamp((630 - distance) / (630 - 150), 0, 1);   // 150 이내에서 최대 확대, 630부터 평소 배율
++      let zoom = normalZoom + (maxZoom - normalZoom) * closeZoom;
++      let shiftX = 0, shiftY = pad / 2;
++      if (foe && frame.left < 0 && frame.right > 0 && frame.top < 0 && frame.bottom > 0) {
++        const fit = roomRenderer.fitOpponent(inRoom(foe.x - player.x), inRoom(foe.y - player.y),
++          inRoom(cameraLift(foe) - cameraLift(player)), frame, minZoom);
++        zoom = clamp(Math.min(zoom, fit.zoom), minZoom, maxZoom);
++        shiftX = clamp(fit.x, -.2, .2);
++        shiftY += clamp(fit.y, -Math.min(.2, -frame.top), Math.min(.2, frame.bottom));
++      }
++      if (!cam.tracking) {
++        cam.returnX = cam.x - player.x;
++        cam.returnY = cam.y - player.y;
++        cam.tracking = true;
++      }
++      const follow = initial ? 1 : 1 - Math.exp(-dt * 10);   // 약 0.3초에 목표 차이의 95%를 따라가요
++      cam.returnX *= 1 - follow;
++      cam.returnY *= 1 - follow;
++      cam.x = player.x + cam.returnX;
++      cam.y = player.y + cam.returnY;
++      cam.lift += (cameraLift(player) - cam.lift) * follow;
++      cam.shiftX += (shiftX - cam.shiftX) * follow;
++      cam.shiftY += (shiftY - cam.shiftY) * follow;
++      cam.zoom += (zoom - cam.zoom) * (initial ? 1 : 1 - Math.exp(-dt * (zoom < cam.zoom ? 10 : 5)));
++    } else if (!auto) cam.tracking = false;
++    roomRenderer.follow(inRoom(cam.x), inRoom(cam.y), inRoom(cam.lift), cam.zoom, cam.shiftX, cam.shiftY, inRoom(shakeX), inRoom(shakeY));
++  }
++
+   function drawField(dt) {
+     const fb = fieldBox;
+     sceneBodyBounds.length = 0;
+     elemCoatSpots.length = 0;
+     sceneFlightPrev = sceneFlightDrawn; sceneFlightDrawn = new Set();   // 주인공 판정은 그리는 순서 때문에 앞 프레임 것도 봐요
+     if (!R3D.begin()) { ctx.fillStyle = COL.side; ctx.fillRect(0, 0, VW, VH); return; }
+-    const me = G.fighters[0];
+-    const player = !me.dead || !isTeamMatch() ? me : G.fighters.find(f => f.team === me.team && !f.dead) || me;   // 팀전에서 내가 쓰러지면 살아 있는 아군을 따라가요
++    const player = myFighter();
+     updateShake();
+-    let camUp = 0;   // 높은 층(지붕)에 서면 카메라도 위로 따라가요 — 장수가 화면 위로 나가지 않게 (2026-12-12)
+-    if ((player.platLift || 0) > PLAT_H * 2 + 1) camUp = (player.platLift - PLAT_H) / TAN_PITCH;   // 높이만큼 화면에서 올라간 거리 = 바닥에서 뒤로 간 거리 × tan(내려다보는 각)
+     if (DUEL.landmark?.climb) roomRenderer.lightLevel?.(lvl(player));
+-    // 1대1 고정 모드는 두 장수 사이를 따라가고 가까워지면 최대 1.8배까지 당겨요
+-    let fx = player.x, fy = player.y, zoom = DUEL.VIEW.normalZoom;
+-    const foe = !isTeamMatch() && G.fighters.find(f => f.team !== player.team && !f.dead && !f.clone);
+-    if (foe && G.scene === 'play') { const d = Math.hypot(foe.x - player.x, foe.y - player.y); const pull = .5 * clamp((1600 - d) / 800, 0, 1); fx += (foe.x - player.x) * pull; fy += (foe.y - player.y) * pull; zoom = Math.min(1.8, DUEL.VIEW.normalZoom + Math.max(0, (900 - d) / 800)); }
+-    if (cam.free && G.scene === 'play' && G.run?.phase === 'fight') {   // 자유 카메라: 가장자리 마우스로 옮기고 휠로 줌 · C 누르는 동안 내 장수 가운데 (멈춤·카드 고르기 중엔 그 자리)
+-      if (acceptsCamInput()) {
+-        if (cam.center) { cam.x = player.x; cam.y = player.y; }
+-        else if (mouse.on && !G.touchUI) {
+-          const r = cv.getBoundingClientRect(), ex = cam.EDGE * VW / (r.width || VW), ey = cam.EDGE * VH / (r.height || VH), v = cam.SPEED / cam.zoom * dt;
+-          const ddx = mouse.sx < ex ? -v : mouse.sx > VW - ex ? v : 0, ddy = mouse.sy < ey ? -v : mouse.sy > VH - ey ? v : 0;
+-          if (ddx || ddy) camManual();
+-          cam.x += ddx; cam.y += ddy;
+-        }
+-      }
+-      const F = FIELD.floor; cam.x = clamp(cam.x, F.x0, F.x1); cam.y = clamp(cam.y, F.y0, F.y1);   // 맵 밖으로는 안 나가요
+-      fx = cam.x; fy = cam.y; zoom = cam.zoom; if (!cam.center) camUp = 0;
+-      {   // 근거리 싸움 줌인 (맵-기준 5절 [제안]): 내 장수가 상대와 150 안에서 치기·막기를 주고받으면 두 장수 가운데로 다가가 1.8배 · 2초 안 치고받거나 250 넘게 벌어지면 원래 자리·줌으로 · 사용자 조작이 우선
+-        const foes = G.fighters.filter(f => f.team !== player.team && !f.dead && !f.clone).map(f => [f, Math.hypot(f.x - player.x, f.y - player.y)]).sort((a, b) => a[1] - b[1]), nf = foes[0];
+-        const clash = nf && nf[1] < 150 && (player.swing || nf[0].swing || player.guarding || player.hitT > 0 || nf[0].hitT > 0);
+-        const manual = performance.now() / 1000 - cam.manualAt < .6;
+-        if (clash && !manual && !cam.center) { if (!(cam.engT > 0)) cam.pre = { x: cam.x, y: cam.y, zoom: cam.zoom }; cam.engT = 2; cam.engFoe = nf[0]; }
+-        if (cam.engT > 0) {
+-          const f = cam.engFoe, far = !f || f.dead || Math.hypot(f.x - player.x, f.y - player.y) > 250;
+-          cam.engT -= dt;
+-          if (manual || cam.center) { cam.x = (player.x + (f?.x ?? player.x)) / 2; cam.y = (player.y + (f?.y ?? player.y)) / 2; cam.engT = 0; cam.pre = null; }   // 조작하면 지금 자리에서 넘겨줘요
+-          else if (far || cam.engT <= 0) { cam.engT = 0; if (cam.pre) { cam.x = cam.pre.x; cam.y = cam.pre.y; cam.zoom = cam.pre.zoom; cam.pre = null; } }
+-          else { fx = (player.x + f.x) / 2; fy = (player.y + f.y) / 2; zoom = 1.8; camUp = (((player.platLift || 0) + (f.platLift || 0)) / 2 + 30) / TAN_PITCH; }   // 높은 층이면 그 높이만큼 카메라도 — 땅 높이 가운데로 다가가 장수가 화면 위로 나가던 것 (사용자 2026-12-13 "장수들이 안 보이고 이상한 데에 줌인")
+-        }
+-      }
+-    } else { cam.x = fx; cam.y = fy; cam.zoom = cam.free ? DUEL.VIEW.normalZoom : zoom; }   // 자유 모드 첫 줌은 기본값으로, 고정 모드를 풀면 그 자리에서 시작
+-    if (G.camPulse > 0) { zoom = Math.min(1.8, zoom * (1 + .08 * Math.sin(Math.PI * (1 - G.camPulse / .3)))); G.camPulse = Math.max(0, G.camPulse - dt); }
+-    if (G.scene === 'play' && (!cam.free || cam.center || cam.engT > 0 || G.run.phase !== 'fight')) {
+-      const pad = (hudBottom() + 8 / U - fb.y) / fb.s;
+-      const p = R3D.proj(fx, fy, 0), depthScale = Math.max(.1, p.s * Math.sin(Math.atan(TAN_PITCH)));
+-      camUp += Math.max(0, pad) / (2 * depthScale);   // 띠 아래 남은 화면의 가운데를 따라가요
+-    }
+-    roomRenderer.follow(inRoom(fx), inRoom(fy), dt, inRoom(shakeX), inRoom(shakeY), inRoom(Number.isFinite(camUp) ? camUp : 0), zoom);
++    updateFieldCamera(player, dt);
+     updateMouseGround();
+     if (aim) {
+       if (performance.now() / 1000 - aim.t0 >= AIM_HOLD) aim.drag = true;
+@@ -9303,10 +9327,8 @@
+     if (G.obstacles?.length) drawObstacles();   // 장애물 세우는 스킬 (게임 1 OBST)
+     for (const s of G.shots) if (!s.skill) R3D.blob(s.x, s.y, 7, .3);
+     for (const s of G.eshots) R3D.blob(s.x, s.y, 5, .28);
+-    // 2D 겹치기: 바닥 점(x, fy)의 원근 자리·크기에 맞춰 기존 2D 그리기를 그대로 써요
+-    // 큰 급 스킬 줌 펀치 (게임 1 bigZoom): 전장 가운데 기준으로 잠깐 크게 — 2D 겹치기와 3D 판을 같이
+-    const zf = bigZoom(), zw = fb.w * fb.s, zh = viewH * fb.s, zx = fb.x + zw * (1 - zf) / 2, zy = fb.y + zh * (1 - zf) / 2;
+-    ctx.save(); ctx.translate(zx, zy); ctx.scale(fb.s * zf, fb.s * zf);
++    const zx = fb.x, zy = fb.y, zw = fb.w * fb.s, zh = viewH * fb.s;
++    ctx.save(); ctx.translate(zx, zy); ctx.scale(fb.s, fb.s);
+     R3D.clipArena(ctx);
+     drawBigFxGround();
+     const at = (x, fy, fn) => { const p = R3D.proj(x, fy, groundAt(x, fy)); ctx.save(); ctx.translate(p.x, p.y); ctx.scale(p.s, p.s); ctx.translate(-x, -fy); fn(); ctx.restore(); };   // 그 자리 층 높이에 (2026-12-13)
+@@ -9389,11 +9411,11 @@
+     R3D.clipEffectTop(ctx);
+     drawElemCoats();
+     ctx.restore();
+-    R3D.render(zx * U, zy * U, zw * zf * U, zh * zf * U);
++    R3D.render(zx * U, zy * U, zw * U, zh * U);
+     drawBigVignette();
+-    drawCoinCountdown(zx, zy, fb.s * zf);
+-    drawZoneArrow(zx, zy, fb.s * zf);
+-    drawOffFighters(zx, zy, fb.s * zf);
++    drawCoinCountdown(zx, zy, fb.s);
++    drawZoneArrow(zx, zy, fb.s);
++    drawOffFighters(zx, zy, fb.s);
+     const hv = UI.img['extra/hurt-vignette'], hq = G.hurtAt != null ? (cleanTime - G.hurtAt) / .06 : 6;
+     if (hv?.naturalWidth) {   // 게임 1 피격 빨간 테두리 그림 (r57): 화면 전체, 0.06초/칸 한 번 — 그림이 있으면 코드 테두리 대신
+       if (hq < 6 && settings.flash) { const cw = hv.naturalWidth / 6, ox = VW * .05, oy = VH * .05; ctx.save(); ctx.globalAlpha *= .45; ctx.drawImage(hv, Math.floor(hq) * cw, 0, cw, hv.naturalHeight, -ox, -oy, VW + ox * 2, VH + oy * 2); ctx.restore(); }   // 피격 빨간 테두리는 옅게 (가장자리만, 맵 개선 지시 6)
+@@ -9536,11 +9558,11 @@
+   // 화면 밖 장수 (자유 카메라, 2026-12-13): 가장자리에 국기 + 화살표 — 내 편 하늘색, 상대 주황
+   function drawOffFighters(zx, zy, k) {
+     if (G.scene !== 'play') return;
+-    const fb = fieldBox, me = G.fighters[0], x0 = fb.x + 30, x1 = fb.x + fb.w * fb.s - 30, y0 = Math.max(fb.y + 30, hudBottom() + 8 / U + 30), y1 = fb.y + viewH * fb.s - 40;
++    const fb = fieldBox, me = myFighter(), x0 = fb.x + 30, x1 = fb.x + fb.w * fb.s - 30, y0 = Math.max(fb.y + 30, hudBottom() + 8 / U + 30), y1 = fb.y + viewH * fb.s - 40;
+     if (x0 > x1 || y0 > y1) return;
+     for (const f of G.fighters) {
+       if (f.dead || f.clone || unseenBy(f)) continue;
+-      const p = R3D.proj(f.x, f.y, 40 + (f.platLift || 0)), sx = zx + p.x * k, sy = zy + p.y * k;
++      const p = R3D.proj(f.x, f.y, cameraLift(f), true), sx = zx + p.x * k, sy = zy + p.y * k;
+       if (sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1) continue;
+       const cy = clamp(sy, y0, y1), cx = clearSideX(clamp(sx, x0, x1), cy, 30, x1), a = Math.atan2(sy - (fb.y + viewH * fb.s / 2), sx - (fb.x + fb.w * fb.s / 2)), col = f.team === me.team ? '#5AC8FA' : '#FF8A3D';
+       ctx.save(); ctx.translate(cx - Math.cos(a) * 8, cy - Math.sin(a) * 8);
+@@ -10140,7 +10162,7 @@
+       UI.hit('pause', px - pause / 2, py - pause / 2, pause, pause);
+       if (touch) {
+         const size = 28 / U, hit = 40 / U, cy = py + (pause + hit) / 2 + 4 / U;
+-        UI.circ(px, cy, size / 2, 'rgba(10,11,15,.55)'); UI.I.lock(px, cy, 17 / U, COL.fg, cam.free);
++        UI.circ(px, cy, size / 2, 'rgba(10,11,15,.55)'); UI.I.lock(px, cy, 17 / U, COL.fg, !cam.auto);
+         UI.hit('camlock', px - hit / 2, cy - hit / 2, hit, hit);
+       }
+     }
+@@ -10333,9 +10355,8 @@
+     const ride = turtle?.riding ? turtle : h.skillBattery?.mount() || heroBodyRide(h);
+     const x = ride?.riderX ?? h.x, y = ride?.y ?? h.y, s0 = R3D.proj(x, y).s;
+     const lift = (ride?.riderY != null ? ride.y - ride.riderY : 0) + (h.platLift || 0) + fighterLift(h);
+-    const p = R3D.proj(x, y, lift), z = bigZoom(), scale = fb.s * z;
+-    return { x: fb.x + fb.w * fb.s * (1 - z) / 2 + p.x * scale,
+-      y: fb.y + viewH * fb.s * (1 - z) / 2 + (p.y - 70 * heroScale(h) * s0) * scale, s: s0 * scale };
++    const p = R3D.proj(x, y, lift), scale = fb.s;
++    return { x: fb.x + p.x * scale, y: fb.y + (p.y - 70 * heroScale(h) * s0) * scale, s: s0 * scale };
+   }
+   let headBars = [];
+   const intersects = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+diff --git a/src/render3d.js b/src/render3d.js
+index 9f2aa39..899a890 100644
+--- a/src/render3d.js
++++ b/src/render3d.js
+@@ -31,10 +31,7 @@
+   const effectTopPlane = new T.Plane();
+   const effectPlanes = [...arenaPlanes, effectTopPlane];
+   let effectTopY, arenaMaterials;
+-  const baseCamera = new T.Vector3(), follow = new T.Vector2(), groundCenter = new T.Vector2();
+-  const cameraBounds = { left: 0, right: 0, back: 0, front: 0 };
+   const viewProjection = new T.Matrix4();
+-  let following = false;
+   const PITCH = 48;                 // 카메라가 내려다보는 각도(도) — 90이면 위에서 똑바로 · 56 → 48 (GDD 3-3 D, GPT 검토 [제안])
+   R.PITCH = PITCH;
+   let renderer, scene, camera, gl, sun, impactLight;
+@@ -442,10 +439,7 @@
+       Object.assign(mat, { stencilWrite: true, stencilRef: 1, stencilZPass: T.ReplaceStencilOp });
+     }
+     fitCamera();
+-    baseCamera.copy(camera.position);
+     updateViewport();
+-    R.resetFollow();
+-    R.follow(arenaW / 2, arenaH / 2, 0);
+     R.built = true;
+     if (R.wantFloor) R.setFloorMap(R.wantFloor);
+     placePlatform();
+@@ -471,23 +465,6 @@
+   function updateViewport() {
+     camera.aspect = viewportW / H;
+     camera.updateProjectionMatrix();
+-    const position = camera.position.clone();
+-    camera.position.copy(baseCamera);
+-    camera.updateMatrixWorld();
+-    const center = R.unproj(viewportW / 2, H / 2);
+-    groundCenter.set(center.x, center.y);
+-    const farLeft = R.unproj(0, 0), farRight = R.unproj(viewportW, 0);
+-    const near = R.unproj(viewportW, H);
+-    R.viewHalf = { w: (farRight.x - farLeft.x) / 2, d: (near.y - farLeft.y) / 2 };   // 기본 줌에서 보이는 바닥 반폭·반깊이 (줌인할 때 맵 끝 제한을 그만큼 풀어요)
+-    cameraBounds.left = -farLeft.x;
+-    cameraBounds.right = arenaW - farRight.x;
+-    if (cameraBounds.left > cameraBounds.right) {
+-      cameraBounds.left = cameraBounds.right = (cameraBounds.left + cameraBounds.right) / 2;
+-    }
+-    cameraBounds.back = -farLeft.y;
+-    cameraBounds.front = arenaH - near.y;
+-    camera.position.copy(position);
+-    camera.updateMatrixWorld();
+   }
+ 
+   R.setArena = () => {
+@@ -509,23 +486,26 @@
+     if (R.built) updateViewport();
+   };
+ 
+-  R.resetFollow = () => { following = false; };
+   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+-  // up = 높은 층에 선 장수의 높이를 바닥 거리로 바꾼 값 (2026-12-12): 그만큼 카메라가 뒤로 따라가요 (맵 끝 제한도 그만큼 풀어요)
+-  let zoomNow = 1;
+-  R.follow = (x, y, dt, shakeX = 0, shakeY = 0, up = 0, zoom = 1) => {   // zoom > 1: 카메라가 보는 쪽으로 다가가요 (1대1 두 장수 가까우면·명중 순간)
+-    const zk = Math.max(R.edgeSlack ?? .45, 1 - 1 / Math.max(1, zoomNow)), ex = (R.viewHalf?.w || 0) * zk, ed = (R.viewHalf?.d || 0) * zk;   // R.edgeSlack: 맵 끝 넘어 더 볼 수 있는 몫 — 라운드 시작 때 맵 가장자리 장수도 화면 가운데 쪽에 (기획 v61 점검 2026-12-13, 기본 .45)   // 줌인한 만큼 맵 끝 제한을 풀어요 — 맵 가장자리에서 장수가 화면 밖으로 나가던 것 (2026-12-12)
+-    const tx = clamp(x - groundCenter.x, cameraBounds.left - ex, cameraBounds.right + ex);
+-    const ty = clamp(y - up - groundCenter.y, cameraBounds.back - up - ed, cameraBounds.front + ed);
+-    const weight = following ? 1 - Math.exp(-12 * dt) : 1;
+-    follow.x += (tx - follow.x) * weight;
+-    follow.y += (ty - follow.y) * weight;
+-    following = true;
+-    camera.position.copy(baseCamera);
+-    camera.position.x += clamp(follow.x + shakeX, cameraBounds.left - ex, cameraBounds.right + ex);
+-    camera.position.z += clamp(follow.y + shakeY, cameraBounds.back - up - ed, cameraBounds.front + ed);
+-    zoomNow += ((zoom || 1) - zoomNow) * (following ? 1 - Math.exp(-6 * dt) : 1);
+-    if (R.camDir && zoomNow !== 1) camera.position.addScaledVector(R.camDir, R.camDist * (1 - 1 / zoomNow));
++  R.fitOpponent = (dx, dy, lift, frame, minZoom) => {
++    v1.set(dx, lift, dy);
++    const offset = v1.dot(R.camDir);
++    const projection = camera.projectionMatrix.elements;
++    const x = dx * projection[0] / 2, y = -v1.dot(camUp) * projection[5] / 2;   // 화면 폭·높이에 대한 상대 위치의 분자
++    const depth = Math.max(x / (x < 0 ? -frame.left : frame.right), y / (y < 0 ? -frame.top : frame.bottom), camera.near);
++    const distance = depth - offset;
++    const zoom = distance > 0 ? R.camDist / distance : Infinity;
++    const farDepth = Math.max(camera.near, R.camDist / minZoom + offset);
++    const sx = x / farDepth, sy = y / farDepth;
++    return { zoom, x: clamp(sx, frame.left, frame.right) - sx, y: clamp(sy, frame.top, frame.bottom) - sy };
++  };
++
++  R.follow = (x, y, lift, zoom, shiftX, shiftY, shakeX, shakeY) => {
++    camera.position.set(x + shakeX, lift, y + shakeY).addScaledVector(R.camDir, -R.camDist / zoom);
++    const projection = camera.projectionMatrix.elements;
++    projection[8] = -2 * shiftX;   // 투영 중심 이동은 화면 비율로 적용해요
++    projection[9] = 2 * shiftY;
++    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();   // 커서 조준도 이동한 투영 중심을 써요
+     camera.updateMatrixWorld();
+ 
+     const topNdc = v1.set(camera.position.x, WALL.h, 0).project(camera).y;
+@@ -740,8 +720,13 @@
+   };
+   // 바닥 점(x, y, 높이 hgt) → 전장 좌표(0~viewportW, 0~H) + 그 자리에서 게임 단위 1의 크기
+   const out = { x: 0, y: 0, s: 1 };
+-  R.proj = (x, y, hgt = 0) => {
+-    v1.set(x, hgt, y).project(camera);
++  R.proj = (x, y, hgt = 0, forArrow = false) => {
++    v1.set(x, hgt, y);
++    if (forArrow) {
++      v1.applyMatrix4(camera.matrixWorldInverse);
++      v1.z = Math.min(v1.z, -camera.near);   // 카메라 뒤 장수의 화살표가 반대쪽으로 뒤집히지 않게 해요
++      v1.applyMatrix4(camera.projectionMatrix);
++    } else v1.project(camera);
+     out.x = (v1.x + 1) / 2 * viewportW; out.y = (1 - v1.y) / 2 * H;
+     v2.set(x, hgt, y).addScaledVector(camUp, 10).project(camera);
+     out.s = Math.hypot((v2.x - v1.x) / 2 * viewportW, (v2.y - v1.y) / 2 * H) / 10;
