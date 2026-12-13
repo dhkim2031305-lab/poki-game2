@@ -1,0 +1,1 @@
+[smash-v2.png](/home/user/poki-game2/teams/2-디자인/gpt-art/fx-v2/smash-v2.png)를 저장했습니다. `sword-v2.png`의 선명한 금빛 붓결과 `now-smash.png`의 배치를 참고해 흰·금 섬광, 납작한 먼지 고리, 위로 튀는 돌조각을 이미지 생성으로 그렸습니다. 생성본을 3072×512 크기의 6칸으로 정렬하고 배경을 `#00FF00`으로 보정했습니다.

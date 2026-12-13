@@ -1,0 +1,1 @@
+[sword-finish-v2.png](/home/user/poki-game2/teams/2-디자인/gpt-art/fx-v2/sword-finish-v2.png) 한 장을 저장했습니다. 내장 이미지 생성 도구에 `sword-v2.png`의 붓결과 `now-sword-finish.png`의 베기 방향 및 프레임 배치를 참고하도록 지시했습니다. 생성 후 여백과 배경색을 정리해 3072×512 PNG에 512×512 프레임 6칸과 `#00FF00` 배경을 맞췄습니다.

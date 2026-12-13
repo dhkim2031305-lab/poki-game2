@@ -1,0 +1,1 @@
+[spin-a-v2.png](/home/user/poki-game2/teams/2-디자인/gpt-art/fx-v2/spin-a-v2.png)를 저장했습니다. 이미지 생성 도구로 `now-spin-a.png`의 납작한 타원 궤적과 `sword-v2.png`의 흰색·금빛 칼바람 결을 반영했습니다. 생성본은 3072×512 크기의 가로 6칸으로 맞추고 배경을 `#00FF00`으로 정리했습니다.

@@ -1,0 +1,1 @@
+[slash-v2.png](/home/user/poki-game2/teams/2-디자인/gpt-art/fx-v2/slash-v2.png) 한 장을 저장했습니다. 내장 이미지 생성으로 `now-slash.png`의 초승달 방향과 `sword-v2.png`의 흰 강철빛·금빛 붓결을 반영했습니다. 생성본의 여백과 배경을 보정해 3072×512, 512×512 프레임 6칸, `#00FF00` 배경으로 맞췄습니다.

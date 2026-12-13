@@ -1,0 +1,1 @@
+[thrust-v2.png](/home/user/poki-game2/teams/2-디자인/gpt-art/fx-v2/thrust-v2.png)를 저장했습니다. `sword-v2.png`의 금빛 붓결과 `now-thrust.png`의 오른쪽 찌르기 배치를 참고해, 화살촉 없이 짧고 곧은 빛줄기와 앞끝 섬광을 이미지 생성으로 만들었습니다. 생성본을 3072×512의 6칸으로 맞추고 배경을 `#00FF00`으로 보정했습니다.
