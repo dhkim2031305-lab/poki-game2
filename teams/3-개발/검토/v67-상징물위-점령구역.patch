@@ -44,7 +44,7 @@ index 862a899..b92543f 100644
    }
    // 예전 맵(띠 0.07) 기준 비율 자리 → 지금 바닥 안 같은 비율 자리 (장애물·화폐 자리 6곳이 남은 바닥 안에 점대칭 그대로)
 diff --git a/src/game.js b/src/game.js
-index 00ec925..e0163e3 100644
+index 00ec925..4e47dea 100644
 --- a/src/game.js
 +++ b/src/game.js
 @@ -35,7 +35,7 @@
@@ -315,7 +315,7 @@ index 00ec925..e0163e3 100644
 +  const zoneC = () => {   // 점령 구역은 맵 정중앙의 가장 높은 층, 그림 상징물은 윗면에서 가장 넓은 통로 가운데
 +    const top = rectOf(maxLvl()), F = FIELD.floor;
 +    if (top?.artSurface) return top.zone;
-+    return { x: (F.x0 + F.x1) / 2, y: (F.y0 + F.y1) / 2, r: DUEL.zone.r };
++    return { x: (F.x0 + F.x1) / 2, y: (F.y0 + F.y1) / 2, r: DUEL.zone?.r ?? 250 };
    };
    const zoneOn = r => !!DUEL.zone && r?.phase === 'fight' && r.roundT + 1e-9 >= DUEL.zone.start;
 -  const inZone = f => { const c = zoneC(); return lvl(f) === topLevelAt(c.x, c.y) && Math.hypot(f.x - c.x, f.y - c.y) <= DUEL.zone.r; };
@@ -353,7 +353,7 @@ index 00ec925..e0163e3 100644
 +    const lanes = [];
 +    for (let i = 0; i < bounds.length; i += 2) lanes.push({ x0: x(bounds[i]), x1: x(bounds[i + 1]), y0, y1 });
 +    const lane = lanes.reduce((best, q) => q.x1 - q.x0 > best.x1 - best.x0 + .01 ? q : best);
-+    const zone = { x: (lane.x0 + lane.x1) / 2, y: (y0 + y1) / 2, r: Math.max(150, Math.min(DUEL.zone.r, (lane.x1 - lane.x0) / 2)) };
++    const zone = { x: (lane.x0 + lane.x1) / 2, y: (y0 + y1) / 2, r: Math.max(150, Math.min(DUEL.zone?.r ?? 250, (lane.x1 - lane.x0) / 2)) };
 +    L.up.push({ artSurface: true, from: a.k, x0: x(left), x1: x(right), y0, y1, lift: a.base + design.front * a.hgt * cos,
 +      lanes, ladders: design.ladder.map(x), zone });
 +    const body = L.mapKey === 'france' ? [[0, .3], [.7, 1]] : [[.05, .95]];
