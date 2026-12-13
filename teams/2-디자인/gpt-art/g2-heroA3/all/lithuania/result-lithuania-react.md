@@ -1,0 +1,1 @@
+[lithuania-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/lithuania/lithuania-react.png) 한 장을 저장했습니다. 참조 장수의 오른쪽 옆모습을 기준으로 다섯 동작을 이미지 생성한 뒤, 384×384 칸마다 발 높이를 맞추고 배경을 `#00FF00`으로 통일했습니다. 최종 PNG는 1920×384입니다.
