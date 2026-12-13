@@ -1,0 +1,1 @@
+이미지 생성 한도에 도달해 [result-korea-dir4.md](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/result-korea-dir4.md)에 `실패`만 기록했습니다.
