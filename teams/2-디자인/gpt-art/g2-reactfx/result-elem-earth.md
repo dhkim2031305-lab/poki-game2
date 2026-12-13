@@ -1,0 +1,1 @@
+[elem-earth.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-reactfx/elem-earth.png)를 저장했습니다. 첨부 레퍼런스를 바탕으로 정면에서 흙먼지와 돌 부스러기가 튀고 흩어지는 6프레임을 이미지 생성 도구로 그렸습니다. 생성본의 여백과 배경색을 보정해 3072×512 크기와 `#00FF00` 배경으로 맞췄습니다.

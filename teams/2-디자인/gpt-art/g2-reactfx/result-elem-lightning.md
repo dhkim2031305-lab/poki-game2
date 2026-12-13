@@ -1,0 +1,1 @@
+[elem-lightning.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-reactfx/elem-lightning.png) 한 장을 저장했습니다. 이미지 생성 도구로 정면의 흰색·옅은 노란색 번개 6프레임을 그린 뒤, 3072×512 크기와 단색 `#00FF00` 배경에 맞췄습니다.

@@ -1,0 +1,1 @@
+이미지 생성 도구로 오른쪽에서 왼쪽으로 미끄러지는 물보라와 젖은 자국을 그려 [skid-splash.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-reactfx/skid-splash.png) 한 장을 저장했습니다. 생성본을 가로 6프레임, 3072×512 크기로 맞추고 배경색을 `#00FF00`으로 통일했습니다.

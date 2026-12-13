@@ -1,0 +1,1 @@
+[skid-dust.png](</home/user/poki-game2/teams/2-디자인/gpt-art/g2-reactfx/skid-dust.png>)를 이미지 생성으로 만들고 이 폴더에 저장했습니다. 생성본을 3072×512 크기의 가로 6프레임으로 맞추고 배경을 `#00FF00`으로 통일했습니다.

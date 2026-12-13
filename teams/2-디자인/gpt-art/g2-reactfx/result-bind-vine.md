@@ -1,0 +1,1 @@
+[bind-vine.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-reactfx/bind-vine.png) 한 장을 저장했습니다. 이미지 생성 도구로 발밑에서 솟아 감겼다가 풀리는 덩굴을 6프레임으로 그렸고, 생성본을 3072×512 크기에 맞춰 자른 뒤 배경을 `#00FF00`으로 보정했습니다.

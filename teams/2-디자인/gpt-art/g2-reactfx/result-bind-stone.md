@@ -1,0 +1,1 @@
+[bind-stone.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-reactfx/bind-stone.png) 한 장을 저장했습니다. 이미지 생성 도구로 회갈색 돌 고리가 솟아오르고, 유지되다가, 부서져 사라지는 6프레임을 그렸습니다. 생성본을 3072×512로 맞추고 배경을 `#00FF00`으로 보정했습니다.

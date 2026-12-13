@@ -1,0 +1,1 @@
+이미지 생성으로 만든 [drag-mark.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-reactfx/drag-mark.png) 한 장을 저장했습니다. 생성본을 3072×512 크기의 가로 6프레임으로 맞추고 배경을 `#00FF00` 단색으로 정리했습니다.

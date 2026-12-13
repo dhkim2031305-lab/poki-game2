@@ -1,0 +1,1 @@
+[bind-ice.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-reactfx/bind-ice.png) 한 장을 저장했습니다. 이미지 생성 도구로 발밑 얼음 결정 고리가 생기고 유지되다가 흩어지는 장면을 그린 뒤, 가로 6프레임(3072×512)으로 맞추고 배경을 `#00FF00`으로 보정했습니다.

@@ -1,0 +1,1 @@
+[elem-gold.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-reactfx/elem-gold.png)를 이미지 생성으로 제작해 저장했습니다. 생성본의 배경을 `#00FF00`으로 맞추고, 금빛 별과 금가루가 퍼졌다 사라지는 6프레임을 3072×512 PNG 한 장으로 정리했습니다.

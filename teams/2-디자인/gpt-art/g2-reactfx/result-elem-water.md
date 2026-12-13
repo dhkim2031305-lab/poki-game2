@@ -1,0 +1,1 @@
+[elem-water.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-reactfx/elem-water.png) 한 장을 저장했습니다. 이미지 생성 도구로 정면에서 사방으로 튀는 하늘색·흰색 물보라를 그렸고, 결과를 3072×512 크기의 가로 6프레임으로 맞춘 뒤 배경을 `#00FF00`으로 통일했습니다.
