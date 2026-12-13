@@ -1,1 +1,1 @@
-이미지 생성으로 오른쪽을 보는 반응 동작 5컷을 그려 [mexico-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/mexico/mexico-react.png)에 저장했습니다. 생성본을 1920×384 크기에 맞춰 배치하고 배경을 `#00FF00`으로 통일했습니다.
+이미지 생성 도구로 오른쪽을 향한 반응 동작 5컷을 그려 [mexico-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/mexico/mexico-react.png) 한 장으로 저장했습니다. 생성본은 384×384 칸 5개로 배치하고, 발 높이를 맞추고, 배경을 `#00FF00`으로 통일했습니다. 최종 크기는 1920×384입니다.
