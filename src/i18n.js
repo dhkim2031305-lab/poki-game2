@@ -325,6 +325,36 @@
     fi: 'Suomi', it: 'Italiano', ko: '한국어', es: 'Español', cs: 'Čeština', he: 'עברית', lt: 'Lietuvių', ja: '日本語',
     pt: 'Português', pl: 'Polski', hu: 'Magyar', sk: 'Slovenčina', el: 'Ελληνικά', tr: 'Türkçe' };
 
+  const cardUpdates = {
+    en: ["Skill Range Up", "Range +25%", "Speed", "Atk speed +15%", "Move +10%", "Skill +2", "+2 uses"],
+    ko: ["스킬 범위 확대", "범위 +25%", "빠르기", "공격 속도 +15%", "이동 +10%", "스킬 +2회", "사용 +2회"],
+    fr: ["Portée de compétence", "Portée +25 %", "Vitesse", "Vitesse att. +15 %", "Déplacement +10 %", "Compétence +2", "+2 utilisations"],
+    de: ["Fähigkeitsreichweite", "Reichweite +25 %", "Tempo", "Angriffstempo +15 %", "Bewegung +10 %", "Fähigkeit +2", "+2 Einsätze"],
+    nl: ["Vaardigheidsbereik", "Bereik +25%", "Snelheid", "Aanvalstempo +15%", "Beweging +10%", "Vaardigheid +2", "+2 keer gebruiken"],
+    da: ["Evnerækkevidde", "Rækkevidde +25 %", "Hastighed", "Angrebsfart +15 %", "Bevægelse +10 %", "Evne +2", "+2 brug"],
+    sv: ["Förmågeräckvidd", "Räckvidd +25 %", "Hastighet", "Attackfart +15 %", "Rörelse +10 %", "Förmåga +2", "+2 användningar"],
+    fi: ["Taidon kantama", "Kantama +25 %", "Nopeus", "Hyökkäysnopeus +15 %", "Liikkuminen +10 %", "Taito +2", "+2 käyttökertaa"],
+    it: ["Portata abilità", "Portata +25%", "Velocità", "Vel. attacco +15%", "Movimento +10%", "Abilità +2", "+2 usi"],
+    es: ["Alcance de habilidad", "Alcance +25 %", "Velocidad", "Vel. ataque +15 %", "Movimiento +10 %", "Habilidad +2", "+2 usos"],
+    cs: ["Dosah schopnosti", "Dosah +25 %", "Rychlost", "Rychlost útoku +15 %", "Pohyb +10 %", "Schopnost +2", "+2 použití"],
+    he: ["טווח יכולת", "טווח +25%", "מהירות", "מהירות התקפה +15%", "תנועה +10%", "יכולת +2", "+2 שימושים"],
+    lt: ["Gebėjimo nuotolis", "Nuotolis +25 %", "Greitis", "Atakos greitis +15 %", "Judėjimas +10 %", "Gebėjimas +2", "+2 panaudojimai"],
+    ja: ["スキル範囲拡大", "範囲 +25%", "スピード", "攻撃速度 +15%", "移動速度 +10%", "スキル +2回", "使用回数 +2"],
+    pt: ["Alcance da habilidade", "Alcance +25%", "Velocidade", "Vel. de ataque +15%", "Movimento +10%", "Habilidade +2", "+2 usos"],
+    pl: ["Zasięg umiejętności", "Zasięg +25%", "Szybkość", "Szybkość ataku +15%", "Ruch +10%", "Umiejętność +2", "+2 użycia"],
+    hu: ["Képesség hatótávja", "Hatótáv +25%", "Sebesség", "Támadási tempó +15%", "Mozgás +10%", "Képesség +2", "+2 használat"],
+    sk: ["Dosah schopnosti", "Dosah +25 %", "Rýchlosť", "Rýchlosť útoku +15 %", "Pohyb +10 %", "Schopnosť +2", "+2 použitia"],
+    el: ["Εμβέλεια ικανότητας", "Εμβέλεια +25%", "Ταχύτητα", "Ταχύτητα επίθεσης +15%", "Κίνηση +10%", "Ικανότητα +2", "+2 χρήσεις"],
+    tr: ["Beceri Menzili", "Menzil +%25", "Hız", "Saldırı hızı +%15", "Hareket +%10", "Beceri +2", "+2 kullanım"],
+  };
+  for (const [lang, [range, rangeDesc, speed, attack, move, skill, skillDesc]] of Object.entries(cardUpdates)) {
+    Object.assign(T[lang], {
+      'item.card.skillrange': range, 'item.card.skillrange.desc': rangeDesc,
+      'item.card.speed': speed, 'item.card.speed.desc': attack, 'item.card.speed.move': move,
+      'item.card.skill': skill, 'item.card.skill.desc': skillDesc,
+    });
+  }
+
   const has = l => !!T[l];
   const I18N = {
     lang: 'en',

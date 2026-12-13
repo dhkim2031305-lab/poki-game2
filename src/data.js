@@ -243,17 +243,17 @@
       team: [['pillar', .38, .62], ['pillar', .62, .38]],
       team3: [['pillar', .5, .2], ['pillar', .5, .8]],
     },
-    VIEW: { zoom: 1.5, actor: 1.3, normalZoom: 1.2 },   // 화면 줌아웃 (사용자 2026-12-12 "맵 크게" = 한 번에 더 넓게, GDD M-8 [제안]): zoom = 카메라 거리 배수(1이면 예전) · actor = 장수 그림 배수(판정은 그대로) · normalZoom = 평소 카메라 확대 배수
+    VIEW: { zoom: 1.5, actor: 1.3, minActorPx: 30, normalZoom: 1.2, maxZoom: 1.8 },   // 화면 줌아웃 (사용자 2026-12-12 "맵 크게" = 한 번에 더 넓게, GDD M-8 [제안]): zoom = 카메라 거리 배수(1이면 예전) · actor = 장수 그림 배수(판정은 그대로) · normalZoom = 평소 카메라 확대 배수
     HP_MUL: 3,   // 체력 배수 (사용자 2026-12-12 "장수 너무 빨리 죽어, 피통 좀 늘려봐" → "일단 지금 장수들 체력 더 올려", balance 1-7): 1위 390 · 30위 270
     BASE: { hp: 100, melee: 30, ranged: 8, skill: 30, speed: 220 },   // 근거리 15 → 30 (사용자 2026-12-08 "근거리공격하기가 너무 어렵네 … 2배")
     POWER: { first: 1.3, second: 1.1, spread: .2 },
     SPEED: { first: 1.03, second: 1.02, spread: .04 },
     dash: { distance: 150, time: .15, cooldown: .3, tapTime: .25, jump: 250, jumpGrace: .15 },   // jump = 대시 점프 거리 (사용자 2026-12-12 "대시하면서 점프하면 더 먼 거리로", 기획 [제안] 250) · jumpGrace = 대시 끝난 뒤에도 이만큼은 대시 점프   // 쿨 0.8 → 0.3초 (사용자 2026-12-09)
     skillUses: 5, invulnUses: 2, wins: 3,
-    reaction: .15, aiSkillGap: 5, skillReach: 300,
+    reaction: .15, aiSkillGap: 5, dashSkillReach: 300, aiRangedReach: 360,
     idleTime: 10, hiddenTime: 5, bannerTime: 2.5, koTime: .85,
     // 근거리 3타 기절 (GDD 3절, 사용자 2026-12-06 확정): 0.62초 안 이어 친 3타째가 맞으면 기절 · 다시 맞으면 처음부터 · 무적 중엔 안 걸림
-    comboStun: .6,
+    comboStun: 1,   // 3타 기절 0.6 → 1초 (사용자 2026-12-13 "기절되는 시간 늘려, 기절되고 스킬 연계" → "1.5초 너무 길지 않아? 1초 정도") · 기절 면역 없음(사용자 "기절 연속으로 가능") — 기절 중 또 맞으면 1초로 다시 시작
     // 짧은 스킬 7개 범위 150 → 220 (사용자 2026-12-09, balance 1-6, EDD2-33): 판정 반지름을 ×220/150
     shortReach: { ids: ['czechia-1', 'hungary-1', 'portugal-1', 'turkiye-1', 'lithuania-2', 'newzealand-2', 'luxembourg-2'], mul: 220 / 150, reach: 220 },
     rangedFromCard: true,   // 원거리 공격은 '원거리' 카드를 고른 뒤부터 그 라운드 동안만 (사용자 2026-12-09 "원거리 공격은 카드에서 나오게 하자 그전까진 못쓰게 막아")
@@ -330,7 +330,7 @@
   //   center = 상징물 전체 · body = 못 올라가는 건물 몸채 · stairs = 계단 자리 · climb = 올라갈 수 있는 단인지 (평면 맵 15곳은 false = 전체를 막아요)
   //   shape = 막는 모양 다각형(있으면 네모 대신, 시계 방향) · cover = 장수보다 앞에 그리는 덮개 그림(맵과 같은 크기)
   DUEL.mapCenterV4 = { korea: { center: [0.18, 0.12, 0.82, 0.88], body: [0.24, 0.19, 0.76, 0.81], stairs: [], climb: true, h1: 0.875, levels: [[0.21, 0.15, 0.79, 0.85, 1.75], [0.24, 0.19, 0.76, 0.81, 2.625], [0.31, 0.28, 0.69, 0.72, 3.5]],   /* 모든 층 가운데 = 맵 정중앙 (사용자 2026-12-12 "궁궐 중앙으로 옮겨", 디자인 bands-v4) */ artLevel: 3, roof: [[0.5, 0.6], [0.9, 1.0]],   /* 층 높이 낮춤 0.35·0.7·1.05·1.4 (디자인 제안 2026-12-12, 꼭대기 장수 커 보임) */
-    faces: { 1: ['wd-top', 'wd-wall'], 2: ['wd2-top', 'wd-wall'], 3: ['roof-top', 'pillar-side', 'eave-side'], 4: ['roof4-top', 'roof-slope', 'eave-side', 'roof'] } }   /* [윗면, 옆면, 처마 띠, 'roof' = 아래가 넓은 경사 지붕] (GDD 3-3 E) */   /* 층 상자 윗면·옆면 그림 (디자인 2026-12-12: 세운 근정전 그림 대신) — 그림이 오면 korea-hall 안 써요 */, usa: { artMode: 'deco', keepArt: true, rampShiftY: .02 /* 별 받침(shape)을 .02 올려 쓴 만큼 계단·사다리도 */, ramps: [   /* 계단·사다리 (디자인 bands-v4.json usa fd8a81e: box 맵 비율 · side = 받침의 붙은 변) */
+    faces: { 1: ['wd-top', 'wd-wall'], 2: ['wd2-top', 'wd-wall'], 3: ['roof-top', 'wd-wall', 'eave-side', null, 'pillar-side'], 4: ['roof4-top', 'roof-slope', 'eave-side', 'roof'] } }   /* [윗면, 옆면, 처마 띠, 'roof' = 아래가 넓은 경사 지붕, 기둥 그림] (GDD 3-3 E) */   /* 층 상자 윗면·옆면 그림 (디자인 2026-12-12: 세운 근정전 그림 대신) — 그림이 오면 korea-hall 안 써요 */, usa: { artMode: 'deco', keepArt: true, rampShiftY: .02 /* 별 받침(shape)을 .02 올려 쓴 만큼 계단·사다리도 */, ramps: [   /* 계단·사다리 (디자인 bands-v4.json usa fd8a81e: box 맵 비율 · side = 받침의 붙은 변) */
       { kind: 'stair', box: [0.47, 0.88, 0.535, 0.95], from: 0, to: 1, side: 's' }, { kind: 'stair', box: [0.47, 0.05, 0.53, 0.12], from: 0, to: 1, side: 'n' }, { kind: 'stair', box: [0.11, 0.40, 0.18, 0.47], from: 0, to: 1, side: 'w' }, { kind: 'stair', box: [0.82, 0.40, 0.89, 0.47], from: 0, to: 1, side: 'e' },
       { kind: 'ladder', box: [0.25, 0.81, 0.29, 0.85], from: 0, to: 2, side: 's', noShift: true }, { kind: 'ladder', box: [0.71, 0.81, 0.75, 0.85], from: 0, to: 2, side: 's', noShift: true }],   /* 사다리: 2층 상자 앞면 양쪽 모서리, 바닥 → 상자 위 (디자인 8e0bf21 — 상자는 안 올렸으니 그대로) */
     faces: { 1: [null, 'base-wall'], 2: ['roof-top', 'body-side'] }, center: [0.18, 0.12, 0.82, 0.88], body: [0.24, 0.19, 0.76, 0.81],   /* 2층 = 대좌 상자(디자인 usa-roof-top·body-side, 공통 크기) 위에 여신상을 세워요 (디자인 2026-12-12) */ stairs: [], climb: true, shape: [[0.288, 0.192], [0.404, 0.226], [0.5, 0.12], [0.595, 0.222], [0.718, 0.192], [0.685, 0.324], [0.82, 0.43], [0.725, 0.536], [0.75, 0.737], [0.627, 0.665], [0.502, 0.88], [0.382, 0.66], [0.258, 0.74], [0.284, 0.541], [0.18, 0.435], [0.317, 0.324]] } };   // 한국 근정전 크게 (사용자 2026-12-12 "너무 작아", 디자인 bands-v4 body)

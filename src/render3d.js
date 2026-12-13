@@ -31,10 +31,7 @@
   const effectTopPlane = new T.Plane();
   const effectPlanes = [...arenaPlanes, effectTopPlane];
   let effectTopY, arenaMaterials;
-  const baseCamera = new T.Vector3(), follow = new T.Vector2(), groundCenter = new T.Vector2();
-  const cameraBounds = { left: 0, right: 0, back: 0, front: 0 };
   const viewProjection = new T.Matrix4();
-  let following = false;
   const PITCH = 48;                 // 카메라가 내려다보는 각도(도) — 90이면 위에서 똑바로 · 56 → 48 (GDD 3-3 D, GPT 검토 [제안])
   R.PITCH = PITCH;
   let renderer, scene, camera, gl, sun, impactLight;
@@ -262,6 +259,178 @@
     }
     return grp;
   }
+  function platformMaterial(name, options = {}) {
+    const im = name && UI.img[name];
+    const map = im?.naturalWidth ? texOf(im, name).clone() : null;
+    if (map) { map.wrapS = T.RepeatWrapping; map.needsUpdate = true; }
+    return new T.MeshLambertMaterial({ map, ...options });
+  }
+  function faceBatch() {
+    const positions = [], uv = [], indices = [];
+    return {
+      quad(a, b, c, d, u0, u1, v0 = 0, v1 = 1) {
+        const i = positions.length / 3;
+        positions.push(...a, ...b, ...c, ...d);
+        uv.push(u0, v0, u0, v1, u1, v1, u1, v0);
+        indices.push(i, i + 1, i + 2, i, i + 2, i + 3);
+      },
+      mesh(material, cast = true, receive = true) {
+        const g = new T.BufferGeometry();
+        g.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+        g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+        g.setIndex(indices);
+        g.computeVertexNormals();
+        const mesh = new T.Mesh(g, material);
+        mesh.castShadow = cast; mesh.receiveShadow = receive;
+        return mesh;
+      }
+    };
+  }
+  function platformContour(r) {
+    const points = (r.shape || [{ x: r.x0, y: r.y0 }, { x: r.x1, y: r.y0 }, { x: r.x1, y: r.y1 }, { x: r.x0, y: r.y1 }])
+      .map(q => new T.Vector2(q.x, q.y));
+    if (T.ShapeUtils.isClockWise(points)) points.reverse();
+    const normals = points.map((a, i) => {
+      const b = points[(i + 1) % points.length];
+      return new T.Vector2(b.y - a.y, a.x - b.x).normalize();
+    });
+    return points.map((point, i) => {
+      const normal = normals[i], prev = normals[(i + points.length - 1) % points.length];
+      const miter = normal.clone().add(prev).divideScalar(1 + normal.dot(prev));
+      return (offset, height) => [point.x + miter.x * offset, height, point.y + miter.y * offset];
+    });
+  }
+  function contourBand(batch, contour, profile, period, v0 = 0, v1 = 1) {
+    for (let i = 0; i < contour.length; i++) {
+      const a = contour[i], b = contour[(i + 1) % contour.length];
+      for (let j = 1; j < profile.length; j++) {
+        const q0 = a(...profile[j - 1]), q1 = a(...profile[j]), q2 = b(...profile[j]), q3 = b(...profile[j - 1]);
+        const repeat = Math.max(1, Math.round(Math.hypot(q3[0] - q0[0], q3[2] - q0[2]) / period));
+        batch.quad(q0, q1, q2, q3, 0, repeat, v0, v1);
+      }
+    }
+  }
+  function stoneTrim(r, h, height, overhang, tex, base = false) {
+    const contour = platformContour(r), batch = faceBatch();
+    contourBand(batch, contour, [[-overhang, h - height], [overhang, h - height], [overhang, h], [-overhang, h]], height * 8);   // 아랫면·바깥면·윗면을 한 메시로
+    if (base) {
+      const foot = height * 1.6;
+      contourBand(batch, contour, [[overhang * .65, 0], [overhang * .65, foot], [-overhang, foot + height * .45]], foot * 5);   // 별 모양 돌벽 하부의 넓은 굽
+    }
+    return batch.mesh(platformMaterial(tex, { color: 0xddd1bf }));
+  }
+  function platformInstances(geometry, material, placements) {
+    const mesh = new T.InstancedMesh(geometry, material, placements.length);
+    const transform = new T.Object3D();
+    placements.forEach(([x, y, z, w, h, d], i) => {
+      transform.position.set(x, y, z);
+      transform.scale.set(w, h, d);
+      transform.updateMatrix();
+      mesh.setMatrixAt(i, transform.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    return mesh;
+  }
+  function solidRailRing(r, h, tex, gaps) {
+    const group = new T.Group(), panels = faceBatch(), stones = [];
+    const height = Math.max(20, arenaW * .009), post = height * .28, inset = post * .6;
+    const sides = [
+      ['n', r.x0 + inset - post / 2, r.x1 - inset + post / 2, r.y0 + inset],
+      ['s', r.x0 + inset - post / 2, r.x1 - inset + post / 2, r.y1 - inset],
+      ['w', r.y0 + inset + post / 2, r.y1 - inset - post / 2, r.x0 + inset],
+      ['e', r.y0 + inset + post / 2, r.y1 - inset - post / 2, r.x1 - inset]
+    ];
+    for (const [side, start, end, c] of sides) {
+      const horizontal = side === 's' || side === 'n';
+      const cut = gaps.filter(g => g.side === side)
+        .map(g => horizontal ? [g.x0 - 4, g.x1 + 4] : [g.y0 - 4, g.y1 + 4])
+        .sort((a, b) => a[0] - b[0]);
+      const segments = [];
+      let cursor = start;
+      for (const [lo, hi] of cut) {
+        if (lo > cursor) segments.push([cursor, Math.min(lo, end)]);
+        cursor = Math.max(cursor, hi);
+      }
+      if (cursor < end) segments.push([cursor, end]);
+      const point = (u, y, depth = 0) => horizontal ? [u, y, c + depth] : [c + depth, y, u];
+      for (const [lo, hi] of segments) {
+        const length = hi - lo;
+        if (length < post * 2) continue;
+        const bays = Math.max(1, Math.round(length / (height * 1.1)));
+        const spacing = (length - post) / bays;
+        for (let j = 0; j <= bays; j++) {
+          stones.push([...point(lo + post / 2 + j * spacing, h + height * .45), post, height * .9, post]);
+        }
+        const depth = post * .9;
+        stones.push([...point((lo + hi) / 2, h + height * .9), horizontal ? length : depth, height * .23, horizontal ? depth : length]);
+        const left = lo + post / 2, right = hi - post / 2;
+        const low = h + height * .02, high = h + height * .89;
+        for (const sign of [-1, 1]) {
+          const offset = sign * post * .24;
+          const [a, b] = sign === (horizontal ? 1 : -1) ? [right, left] : [left, right];
+          panels.quad(point(a, low, offset), point(a, high, offset), point(b, high, offset), point(b, low, offset), 0, bays / 4);
+        }
+      }
+    }
+    if (stones.length) {
+      group.add(platformInstances(new T.BoxGeometry(1, 1, 1), lipMat, stones));
+      group.add(panels.mesh(platformMaterial(tex, { alphaTest: .4 })));
+    }
+    return group;
+  }
+  function hallPillars(r, tex) {
+    const height = r.h1 - r.h0, radius = height * .095, y = (r.h0 + r.h1) / 2, columns = [];
+    const x0 = r.x0 + radius, x1 = r.x1 - radius, z0 = r.y0 + radius, z1 = r.y1 - radius;
+    const along = (lo, hi) => Math.max(1, Math.round((hi - lo) / (height * 1.65)));
+    const nx = along(x0, x1), nz = along(z0, z1);
+    for (let i = 0; i <= nx; i++) {
+      const x = x0 + (x1 - x0) * i / nx;
+      for (const z of [r.y0, r.y1]) columns.push([x, y, z, radius, height, radius]);
+    }
+    for (let i = 0; i <= nz; i++) {
+      const z = z0 + (z1 - z0) * i / nz;
+      for (const x of [r.x0, r.x1]) columns.push([x, y, z, radius, height, radius]);
+    }
+    const mat = platformMaterial(tex);
+    if (mat.map) { mat.map.offset.set(.243, 0); mat.map.repeat.set(.036, 1); }   // 합성 그림에서 붉은 기둥 한 줄만 둘레에 감아요
+    return platformInstances(new T.CylinderGeometry(1, 1, 1, 8), mat, columns);
+  }
+  function solidEaves(r, y, thickness, overhang, sideTex, underTex, tileTex) {
+    const contour = platformContour(r), group = new T.Group();
+    const skirt = faceBatch(), soffit = faceBatch(), tiles = faceBatch();
+    const bottom = y - thickness * .55, tileHeight = thickness * .66;
+    contourBand(soffit, contour, [[0, y - thickness], [overhang, bottom]], thickness * 3);
+    contourBand(skirt, contour, [[overhang, bottom], [overhang, y], [0, y]], thickness * 3, 0, tileTex ? .51 : 1);
+    group.add(soffit.mesh(platformMaterial(underTex || sideTex, { color: 0xcccccc }), false));
+    group.add(skirt.mesh(platformMaterial(sideTex, { color: 0xd9d9d9 }), false));
+    if (!tileTex) return group;
+    for (let i = 0; i < contour.length; i++) {
+      const a = contour[i], b = contour[(i + 1) % contour.length];
+      const start = a(overhang, y), end = b(overhang, y);
+      const repeats = Math.max(1, Math.round(Math.hypot(end[0] - start[0], end[2] - start[2]) / (tileHeight * 6)));
+      const profile = [0, .7, 1, .15, .5, .4], steps = repeats * 14 * profile.length;   // 그림 한 폭의 큰 막새와 작은 막새 14쌍
+      const point = (j, top) => {
+        const f = j / steps, wave = profile[j % profile.length];
+        const offset = top ? overhang * .35 : overhang + .3 + wave * tileHeight * .18;
+        const height = top ? y + tileHeight * .35 : y - tileHeight * (.53 + wave * .16);
+        const p = a(offset, height), q = b(offset, height);
+        return [p[0] + (q[0] - p[0]) * f, height, p[2] + (q[2] - p[2]) * f];
+      };
+      const rim = j => {
+        const p = a(overhang - .2, bottom), q = b(overhang - .2, bottom), f = j / steps;
+        return [p[0] + (q[0] - p[0]) * f, bottom, p[2] + (q[2] - p[2]) * f];
+      };
+      for (let j = 0; j < steps; j++) {
+        const left = point(j, false), right = point(j + 1, false);
+        const u0 = j * repeats / steps, u1 = (j + 1) * repeats / steps;
+        tiles.quad(left, point(j, true), point(j + 1, true), right, u0, u1);
+        tiles.quad(rim(j), left, right, rim(j + 1), u0, u1, .23, .23);   // 막새 밑에서 처마 옆면으로 이어지는 면
+      }
+    }
+    group.add(tiles.mesh(platformMaterial(tileTex, { alphaTest: .4 }), false));
+    return group;
+  }
   // 계단·사다리 (맵-기준 3절, 2026-12-13): q = { kind, side(s·n·w·e = 붙은 위층 변), x0..y1, h0(아래층 높이), h1(위층 높이), tex }
   const stepMat = new T.MeshLambertMaterial({ color: 0xCDBFAE }), riserMat = new T.MeshLambertMaterial({ color: 0x8E8172 }), woodMat = new T.MeshLambertMaterial({ color: 0x8A5A2B });
   function rampMesh(q) {
@@ -318,8 +487,31 @@
   }
   R.platTops = [];
   R.lightLevel = k => { R.platTops.forEach((mat, i) => { if (mat?.emissive) mat.emissive.setScalar(i === k ? .12 : 0); }); };   // 장수가 선 층 윗면 살짝 밝게
+  function disposePlatform() {
+    const platform = R.platMesh;
+    if (!platform) return;
+    room.remove(platform);
+    platform.traverse(o => {
+      o.geometry?.dispose();
+      if (o.isInstancedMesh) o.dispose();
+      if (!o.isMesh) return;
+      for (const mat of new Set([o.material].flat())) {
+        if ([lipMat, stepMat, riserMat, woodMat].includes(mat)) continue;
+        if (mat.map && mat.map !== texCache[mat.map.userData.key] && o.renderOrder !== 2) mat.map.dispose();   // 공유 그림과 접지 그림 캐시는 보존해요
+        mat.dispose();
+      }
+    });
+    R.platMesh = null;
+  }
+  function platformTrim(m, p, r, h, level) {
+    const gaps = (p.ramps || []).filter(q => q.to === level);
+    if (p.solidTrim) {
+      m.add(stoneTrim(r, h, Math.max(4, arenaW * .0028), Math.max(2, arenaW * .002), p.ledge));
+      if (p.rail) m.add(solidRailRing(r, h, p.rail, gaps));
+    } else m.add(p.rail ? railRing(r, h, p.rail, gaps) : lipRing(r, h, level, p.ledge));
+  }
   function placePlatform() {
-    if (R.platMesh) { room.remove(R.platMesh); R.platMesh.geometry.dispose(); R.platMesh = null; }
+    disposePlatform();
     const p = R.wantPlat; if (!p || !room) return;
     const w = p.x1 - p.x0, d = p.y1 - p.y0, g = new T.BoxGeometry(w, p.h, d);
     g.translate((p.x0 + p.x1) / 2, p.h / 2, (p.y0 + p.y1) / 2);
@@ -351,7 +543,12 @@
     sideMat.color.multiplyScalar(.62);   // 옆면은 어둡게 — 높이가 읽히게
     R.platTops = [null, topMat];
     if (p.edge) m.add(edgeStrip(p.shape || [{ x: p.x0, y: p.y0 }, { x: p.x1, y: p.y0 }, { x: p.x1, y: p.y1 }, { x: p.x0, y: p.y1 }], p.h, p.edge));
-    else if (!p.shape) { m.add(aoPlane(p, 0, Math.min(120, Math.max(30, p.h * .7)), .5)); m.add(p.rail ? railRing(p, p.h, p.rail, (p.ramps || []).filter(q => q.to === 1)) : lipRing(p, p.h, 1, p.ledge)); }   // 색 띠 대신 접지 어둠 + 돌 턱(또는 디자인 난간) (E-2)
+    else if (p.shape && p.baseTrim) {
+      m.add(stoneTrim(p, p.h, p.h * .11, Math.max(3, arenaW * .002), p.side, true));
+    } else if (!p.shape) {
+      m.add(aoPlane(p, 0, Math.min(120, Math.max(30, p.h * .7)), .5));
+      platformTrim(m, p, p, p.h, 1);
+    }
     for (const b of p.ups || []) {   // 2층부터(건물 몸채·한국 위 월대 등): 아래층 위에 한 단씩 — 건물 그림이 서는 층부터는 보이지 않는 높이만, 아니면 돌 상자
       const hh = Math.max(1, b.h1 - b.h0), bw = b.x1 - b.x0, bd = b.y1 - b.y0, bg = new T.BoxGeometry(bw, hh, bd); bg.translate((b.x0 + b.x1) / 2, b.h0 + hh / 2, (b.y0 + b.y1) / 2);
       const faceMat = (name, top) => {   // 층 상자 면 그림 (디자인 2026-12-12): 윗면 = 네모 한 장(crop이면 그 부분만) · 옆면 = 가로로 반복
@@ -367,7 +564,11 @@
       let bm;
       if (b.base) { bg.dispose(); bm = new T.Mesh(frustumGeo(b.base, b, b.h0, b.h1), [sm || plain, tm || plain]); if (sm) { sm.side = T.DoubleSide; sm.color.setScalar(.9); if (sm.map) sm.map.repeat.set(1, 1); } }   // 경사 지붕 (UV가 변 길이만큼 이미 반복)
       else bm = new T.Mesh(bg, tm || sm ? [sm || plain, sm || plain, tm || plain, plain, sm || plain, sm || plain] : plain);
-      const em = faceMat(b.eave, false);
+      const em = !p.solidTrim && faceMat(b.eave, false);
+      if (p.solidTrim && b.eave) {
+        const thickness = Math.max(4, hh * .45), overhang = Math.max(3, arenaW * .008);
+        m.add(solidEaves(b.base || b, b.base ? b.h0 : b.h1, thickness, overhang, b.eave, p.eaveUnder, p.eaveTile));
+      }
       if (em) {   // 처마 띠: 윗면 둘레에 바깥으로 조금 내민 얇은 띠 (지붕은 아래 가장자리, 상자는 위 가장자리)
         const R0 = b.base || b, y = b.base ? b.h0 : b.h1, th = Math.max(4, (b.h1 - b.h0) * .45), o = Math.max(3, arenaW * .006);
         em.color.setScalar(.85); if (em.map) em.map.repeat.set(Math.max(1, Math.round((R0.x1 - R0.x0) / (th * 3))), 1);
@@ -387,10 +588,11 @@
           }
         }
       }
+      if (b.pillars) m.add(hallPillars(b, b.pillars));
       bm.castShadow = b.show; bm.receiveShadow = true; m.add(bm);
       R.platTops.push(tm || (b.show ? plain : null));
       if (b.edge && (b.show || tm)) m.add(edgeStrip([{ x: b.x0, y: b.y0 }, { x: b.x1, y: b.y0 }, { x: b.x1, y: b.y1 }, { x: b.x0, y: b.y1 }], b.h1, b.edge));
-      else if (!b.edge && (b.show || tm) && !b.base) { m.add(aoPlane(b, b.h0, Math.min(110, Math.max(26, hh * .6)), .55)); const kb = 2 + (p.ups || []).indexOf(b); if (!em) m.add(p.rail ? railRing(b, b.h1, p.rail, (p.ramps || []).filter(q => q.to === kb)) : lipRing(b, b.h1, 2, p.ledge)); }   // 색 띠 대신 접지 어둠 + 돌 턱 (처마 띠가 있으면 턱 없이)
+      else if (!b.edge && (b.show || tm) && !b.base) { m.add(aoPlane(b, b.h0, Math.min(110, Math.max(26, hh * .6)), .55)); const kb = 2 + (p.ups || []).indexOf(b); if (!b.eave) platformTrim(m, p, b, b.h1, kb); }   // 색 띠 대신 접지 어둠 + 돌 턱 (처마 띠가 있으면 턱 없이)
     }
     for (const q of p.ramps || []) m.add(rampMesh(q));   // 계단·사다리
   }
@@ -434,7 +636,15 @@
     sun.position.set(arenaW * .5 - 260, 520, arenaH * .5 + 180); sun.target.position.set(arenaW / 2, 0, arenaH / 2);
     room.add(sun); room.add(sun.target);
     sun.castShadow = !R.low;
-    const sc = sun.shadow.camera; sc.left = -arenaW * .65; sc.right = arenaW * .65; sc.top = arenaH * .85; sc.bottom = -arenaH * .85; sc.near = 100; sc.far = 2600;
+    const shadowSpan = Math.hypot(arenaW, arenaH) / 2 + 260;
+    const lightDir = sun.position.clone().sub(sun.target.position).normalize();
+    sun.position.copy(sun.target.position).addScaledVector(lightDir, shadowSpan + 100);
+    const sc = sun.shadow.camera;
+    sc.left = sc.bottom = -shadowSpan;
+    sc.right = sc.top = shadowSpan;
+    sc.near = 50;
+    sc.far = 2 * shadowSpan + 150;
+    sc.updateProjectionMatrix();
     { const big = pixelCap >= 2 && !coarse; sun.shadow.mapSize.set(big ? 2048 : 1024, big ? 2048 : 1024); }   sun.shadow.bias = -0.0015; sun.shadow.normalBias = .6;   // 폰(터치)은 화질 2여도 그림자 맵 1024 유지
     // 불투명한 방 표면이 보이는 픽셀만 스킬 빌보드에 허용해요.
     arenaMaterials = new Set([floorMat, side, top]);
@@ -442,10 +652,7 @@
       Object.assign(mat, { stencilWrite: true, stencilRef: 1, stencilZPass: T.ReplaceStencilOp });
     }
     fitCamera();
-    baseCamera.copy(camera.position);
     updateViewport();
-    R.resetFollow();
-    R.follow(arenaW / 2, arenaH / 2, 0);
     R.built = true;
     if (R.wantFloor) R.setFloorMap(R.wantFloor);
     placePlatform();
@@ -471,23 +678,6 @@
   function updateViewport() {
     camera.aspect = viewportW / H;
     camera.updateProjectionMatrix();
-    const position = camera.position.clone();
-    camera.position.copy(baseCamera);
-    camera.updateMatrixWorld();
-    const center = R.unproj(viewportW / 2, H / 2);
-    groundCenter.set(center.x, center.y);
-    const farLeft = R.unproj(0, 0), farRight = R.unproj(viewportW, 0);
-    const near = R.unproj(viewportW, H);
-    R.viewHalf = { w: (farRight.x - farLeft.x) / 2, d: (near.y - farLeft.y) / 2 };   // 기본 줌에서 보이는 바닥 반폭·반깊이 (줌인할 때 맵 끝 제한을 그만큼 풀어요)
-    cameraBounds.left = -farLeft.x;
-    cameraBounds.right = arenaW - farRight.x;
-    if (cameraBounds.left > cameraBounds.right) {
-      cameraBounds.left = cameraBounds.right = (cameraBounds.left + cameraBounds.right) / 2;
-    }
-    cameraBounds.back = -farLeft.y;
-    cameraBounds.front = arenaH - near.y;
-    camera.position.copy(position);
-    camera.updateMatrixWorld();
   }
 
   R.setArena = () => {
@@ -497,6 +687,7 @@
     setPlanes(floorPlanes, x0, y0, x1, y1);
     setPlanes(arenaPlanes, 0, 0, arenaW, arenaH);
     if (room) {
+      disposePlatform();
       scene.remove(room);
       room.traverse(o => { o.geometry?.dispose?.(); if (o.isLight && o.shadow?.map) o.shadow.map.dispose(); });
       room = null;
@@ -509,23 +700,37 @@
     if (R.built) updateViewport();
   };
 
-  R.resetFollow = () => { following = false; };
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-  // up = 높은 층에 선 장수의 높이를 바닥 거리로 바꾼 값 (2026-12-12): 그만큼 카메라가 뒤로 따라가요 (맵 끝 제한도 그만큼 풀어요)
-  let zoomNow = 1;
-  R.follow = (x, y, dt, shakeX = 0, shakeY = 0, up = 0, zoom = 1) => {   // zoom > 1: 카메라가 보는 쪽으로 다가가요 (1대1 두 장수 가까우면·명중 순간)
-    const zk = Math.max(R.edgeSlack ?? .45, 1 - 1 / Math.max(1, zoomNow)), ex = (R.viewHalf?.w || 0) * zk, ed = (R.viewHalf?.d || 0) * zk;   // R.edgeSlack: 맵 끝 넘어 더 볼 수 있는 몫 — 라운드 시작 때 맵 가장자리 장수도 화면 가운데 쪽에 (기획 v61 점검 2026-12-13, 기본 .45)   // 줌인한 만큼 맵 끝 제한을 풀어요 — 맵 가장자리에서 장수가 화면 밖으로 나가던 것 (2026-12-12)
-    const tx = clamp(x - groundCenter.x, cameraBounds.left - ex, cameraBounds.right + ex);
-    const ty = clamp(y - up - groundCenter.y, cameraBounds.back - up - ed, cameraBounds.front + ed);
-    const weight = following ? 1 - Math.exp(-12 * dt) : 1;
-    follow.x += (tx - follow.x) * weight;
-    follow.y += (ty - follow.y) * weight;
-    following = true;
-    camera.position.copy(baseCamera);
-    camera.position.x += clamp(follow.x + shakeX, cameraBounds.left - ex, cameraBounds.right + ex);
-    camera.position.z += clamp(follow.y + shakeY, cameraBounds.back - up - ed, cameraBounds.front + ed);
-    zoomNow += ((zoom || 1) - zoomNow) * (following ? 1 - Math.exp(-6 * dt) : 1);
-    if (R.camDir && zoomNow !== 1) camera.position.addScaledVector(R.camDir, R.camDist * (1 - 1 / zoomNow));
+  R.minZoomForHeight = (height, pixels) => {
+    if (!R.camDist) return DUEL.VIEW.normalZoom;
+    const referenceHeight = Math.min(720, 1280 * DUEL.view.h / DUEL.view.w);   // 기준 해상도에 실제 전장 화면 높이를 맞춰요
+    const focalPixels = referenceHeight / (2 * Math.tan(camera.fov * Math.PI / 360));
+    return Math.min(DUEL.VIEW.maxZoom, pixels * R.camDist / (height * focalPixels));
+  };
+  R.fitOpponent = (dx, dy, lift, frame, minZoom) => {
+    v1.set(dx, lift, dy);
+    const offset = v1.dot(R.camDir);
+    const projection = camera.projectionMatrix.elements;
+    const x = dx * projection[0] / 2, y = -v1.dot(camUp) * projection[5] / 2;   // 화면 폭·높이에 대한 상대 위치의 분자
+    const depth = Math.max(x / (x < 0 ? frame.left : frame.right), y / (y < 0 ? frame.top : frame.bottom), camera.near);
+    const distance = depth - offset;
+    const zoom = distance > 0 ? R.camDist / distance : Infinity;
+    const farDepth = Math.max(camera.near, R.camDist / minZoom + offset);
+    const sx = x / farDepth, sy = y / farDepth;
+    return { zoom, x: clamp(sx, frame.left, frame.right) - sx, y: clamp(sy, frame.top, frame.bottom) - sy };
+  };
+
+  R.follow = (x, y, lift, zoom, shiftX, shiftY, shakeX, shakeY) => {
+    camera.position.set(x + shakeX, lift, y + shakeY).addScaledVector(R.camDir, -R.camDist / zoom);
+    const far = R.camDist / zoom + Math.hypot(arenaW, arenaH) + 600;
+    if (far > camera.far || far < camera.far - 1200) {
+      camera.far = far + 300;
+      camera.updateProjectionMatrix();
+    }
+    const projection = camera.projectionMatrix.elements;
+    projection[8] = -2 * shiftX;   // 투영 중심 이동은 화면 비율로 적용해요
+    projection[9] = 2 * shiftY;
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();   // 커서 조준도 이동한 투영 중심을 써요
     camera.updateMatrixWorld();
 
     const topNdc = v1.set(camera.position.x, WALL.h, 0).project(camera).y;
@@ -740,8 +945,13 @@
   };
   // 바닥 점(x, y, 높이 hgt) → 전장 좌표(0~viewportW, 0~H) + 그 자리에서 게임 단위 1의 크기
   const out = { x: 0, y: 0, s: 1 };
-  R.proj = (x, y, hgt = 0) => {
-    v1.set(x, hgt, y).project(camera);
+  R.proj = (x, y, hgt = 0, forArrow = false) => {
+    v1.set(x, hgt, y);
+    if (forArrow) {
+      v1.applyMatrix4(camera.matrixWorldInverse);
+      v1.z = Math.min(v1.z, -camera.near);   // 카메라 뒤 장수의 화살표가 반대쪽으로 뒤집히지 않게 해요
+      v1.applyMatrix4(camera.projectionMatrix);
+    } else v1.project(camera);
     out.x = (v1.x + 1) / 2 * viewportW; out.y = (1 - v1.y) / 2 * H;
     v2.set(x, hgt, y).addScaledVector(camUp, 10).project(camera);
     out.s = Math.hypot((v2.x - v1.x) / 2 * viewportW, (v2.y - v1.y) / 2 * H) / 10;

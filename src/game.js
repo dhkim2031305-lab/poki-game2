@@ -17,8 +17,8 @@
     context.setTransform(transform);
   }
   const R3D = Object.assign(Object.create(roomRenderer), {
-    proj(x, y, height = 0) {
-      const p = roomRenderer.proj(inRoom(x), inRoom(y), inRoom(height));
+    proj(x, y, height = 0, forArrow = false) {
+      const p = roomRenderer.proj(inRoom(x), inRoom(y), inRoom(height), forArrow);
       return { x: p.x * roomScale, y: p.y * roomScale, s: p.s };
     },
     unproj(x, y, height = 0, point = {}) {
@@ -128,14 +128,15 @@
   const SKILL_SIZE = { 'chile-1': .75, 'chile-2': .75, 'denmark-2': 1.7, 'colombia-1': 1.6 };   // 스킬 그림·판정 크기 비율 — 사용자가 조정 · 덴마크2 1.7·콜롬비아1 1.6 (게임 1 dd3e238d 사용자 2026-12-12)
   const actorScale = a => a.type === 'boss' ? 1 : ACTOR_SCALE;
   const LOUNGE = Object.create(null);   // 층 = 라운지 (맵-기준 3절, 사용자 2026-12-13): 높은 층에서 쓴 범위·장판 스킬이 그 층보다 크면 잘리지 않게 층 크기에 맞춰 줄인 비율 (쓸 때 정해요)
-  const skillSizeRatio = id => (SKILL_SIZE[id] ?? 1) * (LOUNGE[id] ?? 1);
+  const loungeRatio = id => (activeSkill?.id === id ? activeSkill?.lounge : LOUNGE[id]) ?? 1;
+  const skillSizeRatio = (id, source = activeSkill?.id === id ? activeSkill : null) =>
+    (SKILL_SIZE[id] ?? 1) * (source?.lounge ?? loungeRatio(id)) * (source?.rangeScale ?? 1);
   // 판정만 따로 (게임 1 덴마크2, 사용자 2026-12-12 "그림 1.7·범위 1.5배"): 맞는 반지름·장판·조준 고리는 이 값, 그림은 SKILL_SIZE 그대로 (라운지 비율은 같이 곱해요)
   const SKILL_HIT_SIZE = { 'denmark-2': 1.5 };
-  const hitSizeRatio = id => SKILL_HIT_SIZE[id] != null ? SKILL_HIT_SIZE[id] * (LOUNGE[id] ?? 1) : skillSizeRatio(id);
   // 스킬 그림만 작게 (사용자 "스킬 이펙트 크기좀 줄여라" 2026-12-07 → 0.7배 · 그림만 · 화면을 많이 덮는 위 20개, test/skillsize.js 잰 순서 review-6/skillsize-1207.json)
   //   맞는 범위(판정)·장판 크기는 skillSizeRatio 그대로 — 여기 값은 터짐·맞음·바닥 그림 크기에만 곱해요
   const SKILL_FX = { 'japan-1': .7, 'mexico-1': .7, 'lithuania-1': .7, 'austria-2': .7, 'switzerland-1': .7, 'netherlands-2': .7, 'israel-2': .7, 'usa-1': .7, 'denmark-1': .7, 'australia-2': .7, 'poland-2': .7, 'greece-1': .7, 'portugal-2': .7, 'spain-2': .7, 'sweden-1': .7, 'denmark-2': .7, 'finland-2': .7, 'hungary-2': .7, 'canada-2': .7, 'newzealand-2': .7 };
-  const skillFxRatio = id => skillSizeRatio(id) * (SKILL_FX[id] ?? 1);
+  const skillFxRatio = (id, source) => skillSizeRatio(id, source) * (SKILL_FX[id] ?? 1);
   // 스킬 정리 (기본, 사용자 2026-12-06 · ?fx=full 이면 끔): 30개국 모두. 한 순간 = 본 그림 + 맞는 그림 + 마지막 터짐(fx3)
   // 그림은 지우지 않고 그리기만 건너뛰어요. 피해·판정·시간표는 그대로 (그리기 함수만 막음)
   //   끄는 것: 장수 둘레 기운(aura) · 파편(debris·dust) · 잔상(after·속도선 common-line) · 총 연기(common-smoke) · 바닥 자국(ground-muted·균열·충격파·먼지·고리) · 외계인마다 상태 고리 · 원소 고리
@@ -636,7 +637,7 @@
     }
     l.push('extra/ground-crack', 'extra/shockwave-ring');   // EDDIE-57 (그려진 그림, 코드 도형 대신) · 머리 위 상태 표시는 lateArt
     l.push(...SKILL_AURAS[c.key].map(element => 'extra/particle-' + element));   // 날씨·장애물은 lateArt (EDDIE-81 A)
-    l.push(...SKILL_AURAS[c.key].map(element => 'extra/ring-' + element), 'extra/aim-fan-slice', 'extra/aim-arrow', 'extra/aim-square', 'extra/aim-diamond', 'extra/aim-cross', 'extra/aim-band');   // 조준·범위 룬 고리·부채꼴·화살표 (디자인, 코드 도형 대신)
+    l.push(...SKILL_AURAS[c.key].map(element => 'extra/ring-' + element), 'extra/aim-fan-slice', 'extra/aim-arrow', 'extra/aim-square', 'extra/aim-diamond', 'extra/aim-cross', 'extra/aim-band', 'extra/aim-cancel-ring');   // 조준·범위 룬 고리·부채꼴·화살표 (디자인, 코드 도형 대신)
     if (c.key === 'israel') l.push('extra/sand-swirl', 'extra/sand-cover');   // EDDIE-64 시범
     if (c.key === 'usa') l.push(USA_BELL, USA_BEAM);
     if (c.key === 'korea') l.push('skill/prop/korea-2-fire', ...Object.keys(KOREA_ART).map(k => 'skill/seq/' + k));
@@ -694,13 +695,11 @@
     time: 5,   // 카드 고르기 5초 (사용자 2026-12-12 "둘 다 5초로 해", GDD M-9) — 다시 뽑기도 5초
     effects: {
       atk: { rate: .08, cap: .15, icon: '⚔' },   // 화폐 등급 배율(최대 ×5) 때문에 한 장 +12~40%였어요 → 한 장 최대 +15%
-      aspd: { rate: .06, icon: '◷' },
-      small: { size: .7, move: .15, reach: .85, excludes: 'big', icon: '↓' },
-      big: { size: 1.4, reach: 1.3, push: 5, excludes: 'small', icon: '↑' },
-      move: { rate: .05, cap: .10, icon: '➟' },   // 한 장 최대 +10%
+      speed: { attack: .15, move: .10, icon: '➟' },
+      big: { size: 1.4, reach: 1.3, push: 5, icon: '↑' },
       pierce: { hits: 1, strongHits: 2, icon: '➶' },
       split: { sides: 1, damage: .5, angle: 12 * Math.PI / 180, icon: '⑂' },
-      skill: { extra: 1, icon: '✦' },
+      skill: { extra: 2, icon: '✦' },
       ranged: { icon: '➶' },   // 원거리 공격 열기 (그 라운드 동안) — 카드 그림 item/card-ranged 는 디자인팀
       // 새 카드 (기획 카드-제안.md, 사용자 2026-12-09) — 그림 이름은 디자인팀 g2-cards9 (item/card-<이름>)
       djump: { icon: '⇈', once: true },              // 이단 점프: 공중에서 한 번 더
@@ -709,7 +708,7 @@
       thorns: { rate: .3, icon: '✸' },               // 가시 갑옷: 원거리로 맞으면 쏜 상대에게 30% 돌려줌
       shield1: { icon: '⛨' },                        // 무적 +1 (이번 라운드)
       drain: { rate: .15, icon: '♥' },               // 흡혈 칼날: 치기 피해의 15% 회복
-      high: { rate: .2, icon: '▲', once: true },     // 고지대 사수: 입체 맵이 생긴 뒤에 나와요
+      skillrange: { rate: .25, icon: '◎' },
       ice: { time: .3, power: .3, icon: '❄', once: true },   // 얼음 화살: 쏘기에 맞으면 0.3초 느려짐 (원거리 연 뒤)
       cloak: { icon: '◌', once: true },              // 투명 망토: 무적 2초 동안 투명
       clone: { hp: .5, icon: '⧉', once: true },      // 분신: 그때 내 체력 50%짜리 AI 분신 (치기·쏘기만)
@@ -724,14 +723,13 @@
   const viewerSide = f => { const me = myFighter(); return !!me && (sameSide(f, me) || (isTeamMatch() && f.team === me.team)); };
   const unseenBy = f => cloaked(f) && !viewerSide(f);   // 상대 화면에서 투명
   const fighterAlpha = f => cloaked(f) ? (viewerSide(f) ? .45 : .16) : f.clone ? .6 : 1;   // 일렁임 .16: 3D 그림의 alphaTest(.12)보다 커야 보여요
-  // 카드를 고를 수 있는지 (먹은 수·짝 카드·원거리 열기·입체 맵)
+  // 카드를 고를 수 있는지 확인해요 (먹은 수·화폐 등급·원거리 카드)
   function cardOffered(h, id, m, counts = h.itemCards) {
     const e = ITEM_CARD.effects[id];
-    if ((counts[id] || 0) >= (e.once ? 1 : ITEM_CARD.limit) || counts[e.excludes]) return false;
+    if ((counts[id] || 0) >= (e.once ? 1 : ITEM_CARD.limit)) return false;
     if (id === 'skill' && m < ITEM_CARD.strong) return false;
-    if (id === 'high') return !!DUEL.landmark?.climb || !!G.run?.map?.levels;   // 올라갈 수 있는 높은 단이 있는 맵에서만
     if (id === 'ranged') return !rangedOpen(h);
-    if (id === 'pierce' || id === 'split' || id === 'ice') return rangedOpen(h);
+    if (['pierce', 'split', 'thorns', 'ice'].includes(id)) return !!counts.ranged;
     return true;
   }
   function cardDraw(h, m, rng, avoid = []) {   // 후보 3장 (원거리를 아직 못 쓰면 '원거리'는 꼭) · avoid: 다시 뽑기 때 앞 3장은 빼요
@@ -765,6 +763,7 @@
     const rng = seeded(G.run.itemSeed + Math.imul(G.run.round, 7919) + item.ordinal + 1);
     const cards = cardDraw(h, m, rng);
     const choice = { m, cards, ends: G.run.roundT + ITEM_CARD.time, ordinal: item.ordinal, rerolled: false };
+    if (!cards.length) return;
     if (h.ctrl === 'ai') applyItemCard(h, cards[Math.floor(rng() * cards.length)], m);
     else {
       G.itemPick = choice;
@@ -775,24 +774,25 @@
   function applyItemCard(h, id, m) { return withFighter(h, () => applyItemCardNow(h, id, m)); }   // 무적 수처럼 장수 문맥에 있는 값도 바뀌어요
   function applyItemCardNow(h, id, m) {
     const mods = h.itemMods, card = ITEM_CARD.effects[id];
-    h.itemCards[id] = (h.itemCards[id] || 0) + 1;
+    if (!card || cardN(h, id) >= (card.once ? 1 : ITEM_CARD.limit)) return;
+    h.itemCards[id] = cardN(h, id) + 1;
     switch (id) {
       case 'atk': mods.atk *= 1 + Math.min(card.rate * m, card.cap); break;   // 한 장 상한 (Codex 상의 2026-12-09)
-      case 'aspd': {
-        const factor = 1 - card.rate * m;
+      case 'speed': {
+        const speed = mods.attackSpeed ?? 1;
+        mods.attackSpeed = speed + card.attack;
+        const factor = speed / mods.attackSpeed;
+        mods.move += card.move;
         mods.cooldown *= factor;
         h.meleeCd *= factor;
         h.rangedCd *= factor;
         break;
       }
-      case 'small':
       case 'big':
         mods.size *= card.size;
         mods.reach *= card.reach;
         h.r *= card.size;
-        if (id === 'small') mods.move *= 1 + card.move;
         break;
-      case 'move': mods.move *= 1 + Math.min(card.rate * m, card.cap); break;
       case 'pierce': mods.pierce += m >= ITEM_CARD.strong ? card.strongHits : card.hits; break;
       case 'split': mods.split += card.sides; break;
       case 'skill': {
@@ -898,10 +898,7 @@
   // AI전: 이길수록 센 상대 (GDD 4-10, 사용자 2026-12-06): 내 승수 0 = 나보다 순위 낮은 나라(30위면 같은 나라) · 1 = 내 순위 ±3(1~30 안, 나 빼고) · 2 이상 = 1위
   function pickAiOpponent(player, wins) {
     const pick = list => list[Math.floor(Math.random() * list.length)];
-    if (wins >= 2) return COUNTRIES[0];
-    if (wins === 1) return pick(COUNTRIES.filter(c => c !== player && Math.abs(c.rank - player.rank) <= 3));
-    const lower = COUNTRIES.filter(c => c.rank > player.rank);
-    return lower.length ? pick(lower) : player;
+    return pick(COUNTRIES);   // 사용자 2026-12-13 "무조건 미국 왜 이렇게 해 뒀어, 걍 랜덤으로 바꿔": 라운드마다 30개 나라 중 무작위 (GDD 4-10 '이길수록 센 상대' 없앰, 같은 장수도 나와요 4-1)
   }
   function opponentAssets(c) {
     const names = countryAssets(c), voice = `assets/sound/shout/${String(c.no).padStart(2, '0')}-${c.key}-`;
@@ -969,7 +966,7 @@
       skillsLeft: [0, DUEL.skillUses, DUEL.skillUses],
       invuln: DUEL.invulnUses,
       itemCards: Object.create(null), itemSkills: [0, 0, 0],
-      itemMods: { atk: 1, cooldown: 1, size: 1, reach: 1, move: 1, pierce: 0, split: 0 },
+      itemMods: { atk: 1, cooldown: 1, attackSpeed: 1, size: 1, reach: 1, move: 1, pierce: 0, split: 0 },
       lastSkill: previous?.lastSkill ?? -Infinity, observations: []
     };
   }
@@ -1043,20 +1040,19 @@
       for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
       idx.slice(0, DUEL.hiddenCoins).forEach((k, n) => { G.structures[k].coin = CURRENCY_ORDER[Math.floor(rng() * CURRENCY_ORDER.length)]; G.structures[k].coinN = n; });
     }
-    roomRenderer.resetFollow();
-    cam.engT = 0; cam.engFoe = cam.pre = null;
+    if (cam.auto) cam.ready = false;
     const m3 = part => { const n = 'map3d/' + r.map.key + '-' + part; return UI.img[n]?.naturalWidth ? n : null; };   // 3D 맵 재료가 있으면 그걸로
     try { roomRenderer.setFloorMap?.(m3('ground') || 'map/' + r.map.key); } catch {}   // 단을 뺀 바닥 맵 (없으면 예전 맵 한 장)
     try { const L = DUEL.landmark, f1t = faceImg(1, 0), f1s = faceImg(1, 1), art = !!landmarkArt();
       R3D.setPlatform(L?.climb ? { x0: L.x0, y0: L.y0, x1: L.x1, y1: L.y1, h: levelLift(1), shape: L.shape, edge: DUEL.LEVEL_LINES ? levelCol(1) : null,
-      top: f1t?.name || m3('top') || 'map/' + r.map.key, topFull: !!(f1t || m3('top')), side: f1s?.name || m3('side'),
+      top: f1t?.name || m3('top') || 'map/' + r.map.key, topFull: !!(f1t || m3('top')), side: f1s?.name || m3('side'), baseTrim: L.faces?.[1]?.[1] === 'base-wall',
       ups: (L.up || []).map((u, i) => { const k = i + 2, ft = faceImg(k, 0), fs = faceImg(k, 1), cr = ft?.crop && rectOf(ft.crop);   // 층 상자: 윗면·옆면 그림 (윗면 @n = n층 네모 기준으로 잘라 씀)
         const fe = faceImg(k, 2), roof = L.faces?.[k]?.[3] === 'roof', below = rectOf(k - 1), ins = .5, sideDef = !fs && k === 2 ? m3('side') : null;   // 처마 띠 · 경사 지붕(아래 = 아래층 네모 쪽으로 넓게)
-        return { x0: u.x0, y0: u.y0, x1: u.x1, y1: u.y1, h0: levelLift(k - 1), h1: levelLift(k), show: !art || landmarkArt()?.deco || k < (L.artLevel || 2), top: ft?.name || (k === 2 && m3('top') ? m3('top') : undefined), side: fs?.name || sideDef || undefined, edge: DUEL.LEVEL_LINES ? levelCol(k) : null, eave: fe?.name,
+        return { x0: u.x0, y0: u.y0, x1: u.x1, y1: u.y1, h0: levelLift(k - 1), h1: levelLift(k), show: !art || landmarkArt()?.deco || k < (L.artLevel || 2), top: ft?.name || (k === 2 && m3('top') ? m3('top') : undefined), side: fs?.name || sideDef || undefined, edge: DUEL.LEVEL_LINES ? levelCol(k) : null, eave: fe?.name, pillars: faceImg(k, 4)?.name,
           base: roof && below ? { x0: u.x0 - (u.x0 - below.x0) * (1 - ins), y0: u.y0 - (u.y0 - below.y0) * (1 - ins), x1: u.x1 + (below.x1 - u.x1) * (1 - ins), y1: u.y1 + (below.y1 - u.y1) * (1 - ins) } : null,
           crop: cr ? [(u.x0 - cr.x0) / (cr.x1 - cr.x0), (u.y0 - cr.y0) / (cr.y1 - cr.y0), (u.x1 - cr.x0) / (cr.x1 - cr.x0), (u.y1 - cr.y0) / (cr.y1 - cr.y0)] : null }; }),
         ramps: rampsOf().map(q => ({ ...q, h0: levelLift(q.from), h1: levelLift(q.to), tex: m3(q.kind) })),
-        ledge: m3('ledge'), rail: m3('rail-side'), eaveUnder: m3('eave-under'), eaveTile: m3('eave-tile') } : null); } catch {}   // 입체 면 그림 (디자인 174cce8, 맵-기준 4절)   // 2층부터 돌 상자 (건물 그림이 서는 층부터는 안 보이는 높이만)   // 진짜 3D 단: 윗면·옆면 그림이 있으면 그걸로
+        solidTrim: r.map.key === 'korea', ledge: m3('ledge'), rail: m3('rail-side'), eaveUnder: m3('eave-under'), eaveTile: m3('eave-tile') } : null); } catch {}   // 입체 면 그림 (디자인 174cce8, 맵-기준 4절)   // 2층부터 돌 상자 (건물 그림이 서는 층부터는 안 보이는 높이만)   // 진짜 3D 단: 윗면·옆면 그림이 있으면 그걸로
     r.roundT = 0;
     r.coin = { spawn: DUEL.coins.first, ordinal: 0 };
     r.lastHurtT = 0; r.stall = 0; r.stallAt = null;
@@ -1072,7 +1068,7 @@
     const r = G.run;
     if (winner !== 1) r.wins[0]++;
     if (winner !== 0) r.wins[1]++;
-    if (winner !== 1 && r.mode === 'ai') {   // 내가 이긴(또는 비긴) 라운드: 다음 상대를 바꾸고 그림을 미리 받아요 (GDD 4-10)
+    if (r.mode === 'ai') {   // 라운드마다 상대를 무작위로 바꾸고 그림을 미리 받아요 (사용자 2026-12-13 "걍 랜덤으로")
       const next = pickAiOpponent(r.countries[0], r.wins[0]);
       if (next !== r.countries[1]) { r.nextOpponent = next; r.nextLoad = opponentAssets(next); }
     }
@@ -1191,14 +1187,26 @@
   const toV = e => { const b = cv.getBoundingClientRect(); return { x: (e.clientX - b.left) / U, y: (e.clientY - b.top) / U }; };
   let drag = null;
 
-  function toGround(p, out) {
+  function toGround(p, out, lift = 0) {
     const fb = fieldBox, x = (p.x - fb.x) / fb.s, y = (p.y - fb.y) / fb.s;
-    return R3D.unproj(x, y, 0, out) ?? { x, y };
+    return R3D.unproj(x, y, lift, out) ?? { x, y };
   }
-  const AIM_HOLD = .2, AIM_JOY = 60, AIM_RANGE = DUEL.skillReach, AIM_AUTO = 10;
-  function clampAim(x, y) {
+  const AIM_JOY = 60, AIM_AUTO = 10;
+  function skillSurface(p) {
+    for (let k = maxLvl(); k > 0; k--) {
+      const q = toGround(p, undefined, levelLift(k));
+      if (topLevelAt(q.x, q.y) === k) return q;
+    }
+    return toGround(p);
+  }
+  function aimEdge(x, y, dx, dy) {
     const f = FIELD.floor;
-    return { x: clamp(x, f.x0 + 12, f.x1 - 12), y: clamp(y, f.y0 + 22, f.y1) };
+    return Math.max(0, Math.min(dx ? ((dx > 0 ? f.x1 : f.x0) - x) / dx : Infinity,
+      dy ? ((dy > 0 ? f.y1 : f.y0) - y) / dy : Infinity));
+  }
+  function clampAim(x, y, local = false) {
+    const f = FIELD.floor;
+    return { x: clamp(x, f.x0 + (local ? 12 : 0), f.x1 - (local ? 12 : 0)), y: clamp(y, f.y0 + (local ? 22 : 0), f.y1) };
   }
 
   function aimPoint(a) {
@@ -1206,18 +1214,25 @@
       const target = autoTarget();
       return clampAim(target.x, target.y);
     }
-    const h = G.hero, origin = G.dbgField(h.x, h.y);
+    const h = G.hero, sk = skillOf(h.country, a.n), fb = fieldBox;
+    if (isAreaSkill(sk) && !skillAtHero(sk) && sk.mod?.k !== 'half') {
+      return { ...skillSurface({ x: a.p0.x + a.dp.x, y: a.p0.y + a.dp.y }), pointer: true };
+    }
+    const lift = h.platLift || 0, projected = R3D.proj(h.x, h.y, lift);
+    const origin = { x: fb.x + projected.x * fb.s, y: fb.y + projected.y * fb.s };
     const { x: vx, y: vy } = a.dp;
     const distance = Math.hypot(vx, vy);
     if (!distance) return clampAim(h.x, h.y);
-    const probe = toGround({ x: origin.x + vx / distance * 40, y: origin.y + vy / distance * 40 });
+    const probe = toGround({ x: origin.x + vx / distance * 40, y: origin.y + vy / distance * 40 }, undefined, lift);
     const dx = probe.x - h.x, dy = probe.y - h.y, length = Math.hypot(dx, dy) || 1;
-    const reach = AIM_RANGE * Math.min(1, distance * U / AIM_JOY);
-    return clampAim(h.x + dx / length * reach, h.y + dy / length * reach);
+    const local = sk.type === 'dash' || skillAtHero(sk);
+    const maxReach = local ? DUEL.dashSkillReach : aimEdge(h.x, h.y, dx / length, dy / length);
+    const reach = maxReach * Math.min(1, distance * U / AIM_JOY);
+    return clampAim(h.x + dx / length * reach, h.y + dy / length * reach, local);
   }
 
   G.dbgDirArt = (name, ang) => dirArt(name, ang); G.dbgSkillAng = () => SKILL_ANG;   // 게임 1 EDDIE-77 시험용: 각도 → 방향 칸 · 시전 각도
-  G.dbgField = (x, y) => { const fb = fieldBox; if (R3D.built) { const q = R3D.proj(x, y); return { x: fb.x + q.x * fb.s, y: fb.y + q.y * fb.s }; } return { x: fb.x + x * fb.s, y: fb.y + y * fb.s }; };
+  G.dbgField = (x, y, lift = 0) => { const fb = fieldBox; if (R3D.built) { const q = R3D.proj(x, y, lift); return { x: fb.x + q.x * fb.s, y: fb.y + q.y * fb.s }; } return { x: fb.x + x * fb.s, y: fb.y + y * fb.s }; };
   G.dbgAction = id => action(id);   // 시험용: 버튼 누르기
   G.dbgAct = a => localActs.push(a);   // 시험용: 내 장수 동작 (무적·점프·대시)
   G.dbgCloaked = i => cloaked(G.fighters[i]);
@@ -1228,11 +1243,16 @@
   G.dbgArtMid = (name, frame) => artMid(name, frame); G.dbgMarkR = id => markR(id);   // 점검용: 그림 가운데 높이
   G.dbgLounge = () => ({ ...LOUNGE });   // 시험용: 층 맞춤 스킬 크기 비율
   roomRenderer.autoLift = (rx, ry) => inRoom(groundAt(rx * roomScale, ry * roomScale));   // 높이를 안 준 효과 그림은 그 자리 층 높이에 (방 단위 ↔ 대전 단위, 2026-12-13)
-  // 자유 카메라 (사용자 2026-12-13 "화면 고정 풀어", GDD 3-3 D-2 — LoL 화면 고정 풀기처럼): 기본 = 풀림.
-  //   PC: 화면 가장자리 20px에 마우스 → 그쪽으로 · 휠 줌 0.85~1.8 · Y 고정/풀기 · C 누르는 동안 내 장수 가운데 / 폰: 두 손가락 끌기·벌리기 · 구석 자물쇠 단추
-  //   고정(locked) = 예전 두 장수 자동 카메라. 싸움 전(3·2·1)엔 자동 카메라를 따라가다가 싸움이 시작되면 그 자리에서 풀려요.
-  const cam = { free: true, x: 0, y: 0, zoom: DUEL.VIEW.normalZoom, center: false, touch: new Map(), EDGE: 20, SPEED: 1500, engT: 0, engFoe: null, pre: null, manualAt: -9 };   // engT: 근거리 싸움 줌인 남은 시간 (사용자 2026-12-13 "근거리 싸움할 때 줌인")
-  const camManual = () => { cam.manualAt = performance.now() / 1000; };   // 휠·끌기·가장자리 이동 = 사용자 조작 우선
+  const { minActorPx, normalZoom, maxZoom } = DUEL.VIEW;
+  const minCameraZoom = h => roomRenderer.minZoomForHeight?.(inRoom(70 * heroScale(h)), minActorPx) ?? normalZoom;   // 머리 표시와 같은 장수 기준 키
+  const cam = { auto: true, ready: false, tracking: false, x: 0, y: 0, zoom: normalZoom, lift: 0,
+    shiftX: 0, shiftY: 0, returnX: 0, returnY: 0, center: false, touch: new Map(), EDGE: 20, SPEED: 1500, manualAt: -Infinity };
+  const camManual = () => { cam.manualAt = performance.now() / 1000; cam.tracking = false; };
+  function toggleCamAuto() {
+    cam.auto = !cam.auto;
+    cam.manualAt = -Infinity;
+    cam.tracking = false;
+  }
   G.cam = cam;   // 시험용
   cv.addEventListener('pointerdown', e => {
     e.preventDefault(); AUDIO.unlock();
@@ -1264,7 +1284,7 @@
     for (const k of ['melee', 'skill', 'skill2', 'invuln']) {
       const b = B[k];
       if (Math.abs(p.x - b.x) < b.r + 4 * UIK && Math.abs(p.y - b.y) < b.r + 4 * UIK) {
-        if (k === 'skill' || k === 'skill2') { const n = k === 'skill' ? 1 : 2; if (sLeft(n) > 0 && !aim && !(n === 2 && G.hero?.skillBattery?.firing())) aim = { n, id: e.pointerId, b, drag: false, cancel: false, left: false, t: null, t0: e.timeStamp / 1000, p0: { x: p.x, y: p.y }, dp: { x: 0, y: 0 } }; }   // 끌어서 자리 고르기 (GDD 0-17)
+        if (k === 'skill' || k === 'skill2') { const n = k === 'skill' ? 1 : 2; if (!aim) aim = { n, id: e.pointerId, b, drag: true, cancel: false, left: false, t: null, p0: { x: p.x, y: p.y }, dp: { x: 0, y: 0 } }; }   // 끌어서 자리 고르기 (GDD 0-17)
         else if (k === 'invuln') localActs.push({ k: 'invuln' });
         else if (!normalAttackLocked() && mArrow.id == null) { mArrow.id = e.pointerId; mArrow.x0 = p.x; mArrow.y0 = p.y; mArrow.dir = null; held.melee.add(e.pointerId); input.melee = true; buf.melee = 0.1; }
         return;
@@ -1305,7 +1325,7 @@
     if (normalAttackLocked()) { MC.mute |= bit; return; }
     MC.pend = { bit, t: now };
   }
-  const cursorTarget = () => (mouse.on && !G.touchUI ? { x: mouse.gx, y: mouse.gy, pc: true } : null);   // PC: 커서 자리가 곧 조준 (GDD 0-17)
+  const cursorTarget = () => (mouse.on && !G.touchUI ? { ...skillSurface({ x: mouse.sx, y: mouse.sy }), pc: true } : null);   // PC: 커서 자리가 곧 조준 (GDD 0-17)
   function mouseHeld() {
     const ok = bit => !!(MC.b & bit) && !(MC.mute & bit) && !(MC.pend && MC.pend.bit === bit);
     input.mMelee = ok(1); input.mRanged = ok(2);
@@ -1356,8 +1376,11 @@
       if (cam.touch.size >= 2 && acceptsCamInput()) {
         const now = [...cam.touch.values()].slice(0, 2), mid = a => ({ x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 }), dist = a => Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1;
         const g0 = toGround(mid(old)), g0x = g0.x, g0y = g0.y, g1 = toGround(mid(now));
-        cam.free = true; camManual(); cam.x += g0x - g1.x; cam.y += g0y - g1.y;
-        cam.zoom = clamp(cam.zoom * dist(now) / dist(old), .85, 1.8);
+        camManual();
+        const f = FIELD.floor;
+        cam.x = clamp(cam.x + g0x - g1.x, f.x0, f.x1);
+        cam.y = clamp(cam.y + g0y - g1.y, f.y0, f.y1);
+        cam.zoom = clamp(cam.zoom * dist(now) / dist(old), minCameraZoom(myFighter()), maxZoom);
         return;
       }
     }
@@ -1386,6 +1409,7 @@
     }
   });
   const release = (e, tap) => {
+    if (cam.touch.size === 2 && cam.touch.has(e.pointerId) && acceptsCamInput()) camManual();
     cam.touch.delete(e.pointerId);
     AUDIO.unlock();   // iOS 사파리는 손을 뗄 때(터치 끝)에야 소리를 켜 주기도 해요
     if (e.pointerType === 'mouse') { MC.b = e.buttons & 3; MC.mute &= MC.b; mouseHeld(); }
@@ -1407,10 +1431,8 @@
     if (aim && aim.id === e.pointerId) {
       const a = aim;
       aim = null;
-      if (tap && acceptsCombatInput() && !a.cancel) {
-        const target = aimPoint(a);
-        localActs.push({ k: 'skill', n: a.n, target });
-      }
+      if (tap && acceptsCombatInput()) releaseSkillAim(a, aimPoint(a));
+      else aimHeld = null;
     }
     for (const k of ['melee', 'ranged']) { held[k].delete(e.pointerId); input[k] = held[k].size > 0; }
   };
@@ -1425,14 +1447,14 @@
     MC.b = MC.mute = 0; MC.pend = null;
     MC.last[1] = MC.last[2] = MC.down[1] = MC.down[2] = -9;
     buf.melee = buf.ranged = 0;
-    keys.clear(); drag = null; aim = null; tapP = null; moveTo = null; joy.id = null; joy.x = joy.y = 0; rstick.id = null; rstick.x = rstick.y = 0; mArrow.id = null; mArrow.dir = null;
+    keys.clear(); drag = null; aim = null; aimHeld = null; tapP = null; moveTo = null; joy.id = null; joy.x = joy.y = 0; rstick.id = null; rstick.x = rstick.y = 0; mArrow.id = null; mArrow.dir = null;
     held.melee.clear(); held.ranged.clear(); input.melee = input.ranged = input.mMelee = input.mRanged = false; input.mx = input.my = 0;
   }
   window.addEventListener('orientationchange', clearInput);
   cv.addEventListener('wheel', e => {
     if (G.scene === 'select') G.selScroll = clamp(G.selScroll + e.deltaY * .5, 0, selMaxScroll());
     else if (G.scene === 'map') G.mapScroll = clamp(G.mapScroll + (e.deltaX || e.deltaY) / U, 0, mapMaxScroll());
-    else if (acceptsCamInput()) { cam.free = true; camManual(); cam.zoom = clamp(cam.zoom * Math.exp(-e.deltaY * .0015), .85, 1.8); }   // 휠 줌 (자유 카메라)
+    else if (acceptsCamInput()) { camManual(); cam.zoom = clamp(cam.zoom * Math.exp(-e.deltaY * .0015), minCameraZoom(myFighter()), maxZoom); }   // 휠 줌 (자유 카메라)
     else return;
     e.preventDefault();
   }, { passive: false });
@@ -1523,8 +1545,8 @@
     if (R3D.lost || G.scene === 'ad' || portrait()) return;
     AUDIO.unlock();
     if (G.scene === 'play') {
-      if (e.code === 'KeyY' && !e.repeat && acceptsCamInput()) cam.free = !cam.free;   // 화면 고정/풀기
-      if (e.code === 'KeyC') cam.center = true;   // 누르는 동안 내 장수 가운데
+      if (e.code === 'KeyY' && !e.repeat && acceptsCamInput()) toggleCamAuto();   // 자동 카메라 켜기·끄기
+      if (e.code === 'KeyC' && acceptsCamInput()) { cam.center = true; camManual(); }   // 누르는 동안 내 장수 가운데
       if (e.code === 'Escape' && !e.repeat) {
         if (G.surrenderOpen) action('surrender:no');
         else setPause(!G.paused);
@@ -1551,7 +1573,8 @@
       if (e.code === 'KeyR') return rerollItemCards();   // 다시 뽑기 (PC 단축키 R)
     }
     if (G.scene === 'play') {   // [제안] L = 1번 스킬 · ; = 2번 스킬 · Space = 무적 (ESC·P = 일시정지)
-      if (!G.paused) { if (e.code === 'KeyL') localActs.push({ k: 'skill', n: 1, target: cursorTarget() }); if (e.code === 'Semicolon') localActs.push({ k: 'skill', n: 2, target: cursorTarget() }); if (e.code === 'Space') localActs.push({ k: 'jump' }); }   // Space = 점프 (사용자 2026-12-09) · 무적은 마우스 양쪽 동시만
+      if (!aim && (e.code === 'KeyL' || e.code === 'Semicolon')) aim = { n: e.code === 'KeyL' ? 1 : 2, key: e.code, drag: true };
+      if (e.code === 'Space') localActs.push({ k: 'jump' });
       if (e.code === 'KeyJ') buf.melee = 0.1; if (e.code === 'KeyK') buf.ranged = 0.1;
     }
     else if (G.scene === 'title') { if (ok) action('start'); }
@@ -1584,8 +1607,17 @@
       if (ok) action('confirm');
     } else if (G.scene === 'result' && G.result.t > 0.6) { if (ok) action('restart'); if (e.code === 'Escape') action('quit'); }
   });
-  window.addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'KeyC') cam.center = false; });
-  function releaseFocusInput() { clearInput(); mouse.on = false; cam.center = false; cam.touch.clear(); }
+  window.addEventListener('keyup', e => {
+    keys.delete(e.code);
+    if (e.code === 'KeyC' && cam.center) { cam.center = false; camManual(); }
+    if (aim?.key === e.code) {
+      const a = aim;
+      aim = null;
+      if (acceptsCombatInput()) releaseSkillAim(a, cursorTarget() || autoTarget());
+      else aimHeld = null;
+    }
+  });
+  function releaseFocusInput() { if (cam.center || cam.touch.size >= 2) camManual(); clearInput(); mouse.on = false; cam.center = false; cam.touch.clear(); }
   window.addEventListener('blur', releaseFocusInput);
   document.addEventListener('visibilitychange', () => {
     if (G.scene === 'play') {
@@ -1696,7 +1728,7 @@
         if (id.startsWith('boost:') && acceptsCombatInput()) chooseItemCard(+id.slice(6));
         if (id === 'reroll' && acceptsCombatInput()) rerollItemCards();
         if (id === 'pause') setPause(!G.paused);
-        if (id === 'camlock') cam.free = !cam.free;
+        if (id === 'camlock') toggleCamAuto();
         if (id === 'resume') setPause(false);
         if (id === 'surrender' && G.paused) { G.surrenderOpen = true; G.langOpen = false; }
         if (id === 'surrender:no') G.surrenderOpen = false;
@@ -1790,7 +1822,7 @@
     }
     return bestA;
   }
-  const atkMul = () => (G.run.itemMods?.atk ?? 1) * (berserkOn(G.hero) ? 1 + ITEM_CARD.effects.berserk.rate : 1) * (G.hero?.high && cardN(G.hero, 'high') ? 1 + ITEM_CARD.effects.high.rate : 1);   // 고지대 사수: 높은 단 위 공격 +20%
+  const atkMul = () => (G.run.itemMods?.atk ?? 1) * (berserkOn(G.hero) ? 1 + ITEM_CARD.effects.berserk.rate : 1);
   const berserkOn = h => !!h && cardN(h, 'berserk') > 0 && h.hp > 0 && h.hp <= h.maxHp * ITEM_CARD.effects.berserk.hp;   // 광폭화 카드
   const atkSpd = () => (G.hero.boostT > 0 ? BAL.INVULN_ATK_SPEED : 1) / (G.run.itemMods?.cooldown ?? 1);   // 무적 중 공격 속도 2.5배
   function melee() {
@@ -1973,7 +2005,6 @@
         if (finisher) G.fx.push({ kind: 'hit3', x: o.a.x, y: o.a.y, lift: o.a.platLift || 0, t: 0, life: .36 });   // 3타 큰 불꽃 (디자인 fx/hit3, A-3)
       }
     });
-    if (finisher) G.camPulse = .3;   // 3타: 카메라 살짝 다가감
     const t0 = hits[0];
     // 히트스톱: 한 번만, 무기별 차등 · 보스 결정타는 길게 + 잠깐 느리게
     G.hitstop = finisher ? Math.max(P.stop * 1.8, MELEE_FEEL.stop3) : Math.max(P.stop, MELEE_FEEL.stop);   // 멈칫: 1·2타 0.06초 · 3타 0.12초 (GDD 3-3 [제안])
@@ -2070,21 +2101,15 @@
     projectile: 48 / 2, bigBoomer: 1.1, bigLast: 1.6,
     axe: 30 * 1.5 / 2, seed: 16 * 1.5 / 2, print: 20 * 1.5 / 2,
   };
-  const zoneRadius = id => RANGE.zone * hitSizeRatio(id);
-  const zoneCenter = (x, y) => {
-    const f = FIELD.floor;
-    return [clamp(x, f.x0 + 40, f.x1 - 40), clamp(y, f.y0 + 30, f.y1 - 10)];
-  };
   const dashRadius = k => RANGE[k === 'dashInv' || k === 'turtle' || k === 'blink' ? k : 'dash'];
   const shotRadius = shot => RANGE.projectile * (shot.big || 1);
   function onSkillFloor(a) {
     const f = FIELD.floor, { x, y } = a;
     return x >= f.x0 && x <= f.x1 && y >= f.y0 && y <= f.y1 && skillLevelOk(a);
   }
-  // 고유 스킬은 같은 층에만 맞아요 (사용자 2026-12-12 "같은층에서만 맞게 해줘 원거리 공격제외", GDD 3-2) — 쏘기(원거리 기본 공격)는 따로: 위→아래 맞음·아래→위 단 벽에 막힘
-  function skillLevelOk(a) {
-    if (!activeSkill || !DUEL.landmark?.climb || a.type !== 'hero') return true;
-    return lvl(a) === lvl(activeSkill.hero || G.hero);
+  function skillLevelOk(a, source = activeSkill) {
+    if (!source || !DUEL.landmark?.climb || a.type !== 'hero') return true;
+    return lvl(a) === ((source === activeSkill ? landingLevel : undefined) ?? source.impactLevel ?? lvl(source.hero || G.hero));
   }
   // 바닥을 휩쓰는 스킬(장판·충격파·균열·물결 고리)은 점프 중이면 안 맞아요 — 치기·쏘기는 맞음 (사용자 2026-12-09, GDD 3-1)
   const GROUND_SKILLS = new Set(['usa-2', 'canada-1', 'israel-1', 'japan-2', 'slovakia-2', 'germany-1', 'spain-2', 'slovakia-1', 'czechia-1']);
@@ -2116,9 +2141,13 @@
   // o = { sk, n(1·2번), dmg(= 80×F), ang, dx, dy, mod }
   // 원 안 외계인 맞히기 → 맞힌 수 (o.test로 거르고, o.each로 맞은 외계인마다 넉백 등)
   const reachMul = id => DUEL.shortReach.ids.includes(id) ? DUEL.shortReach.mul : 1;   // 짧은 스킬 7개 넓힘
+  function legacyCircleRadius(id, radius, minimum = DUEL.shortReach.reach - 4) {
+    const r = radius * reachMul(id);
+    return reachMul(id) !== 1 && r >= 150 ? Math.max(r, minimum) : r;
+  }
   function hitCircle(x, y, r, dmg, o = {}) {
     const source = activeSkill;
-    if (reachMul(source?.id) !== 1) { r *= DUEL.shortReach.mul; if (r >= 150) r = Math.max(r, DUEL.shortReach.reach - 4); }   // 짧은 스킬: 큰 범위는 상대 몸 끝까지 220 · 창 한 자루 같은 작은 착탄은 배율만 (Codex 검토)
+    if (!source?.rangeScale || o.projectile) r = legacyCircleRadius(source?.id, r);
     if (source?.type === 'area') extendAreaBody(source);
     const blast = source && (source.type === 'area' || source.type === 'zone');
     const motion = SKILL_MOTION[source?.id];
@@ -2194,6 +2223,7 @@
     return n;
   }
   let activeSkill = null;
+  let landingLevel;
   function withSkill(source, fn) {
     const previous = activeSkill;
     activeSkill = source;
@@ -2318,7 +2348,7 @@
   // 장수 효과: 이동 속도 배율 · 받는 피해 배율
   function heroSpd() {
     const h = G.hero; let k = G.run.itemMods?.move ?? 1;
-    for (const z of G.zones) if (z.source?.hero === h && z.t >= 0 && z.k === 'speedZone' && Math.hypot(h.x - z.x, h.y - z.y) < RANGE.zone) k *= 1.5;   // 뉴질랜드 1
+    for (const z of G.zones) if (z.source?.hero === h && z.t >= 0 && z.k === 'speedZone' && skillLevelOk(h, z.source) && Math.hypot(h.x - z.x, h.y - z.y) < z.r) k *= 1.5;   // 뉴질랜드 1
     return k;
   }
   const basicFx = (type, x, y, life, extra, h = G.hero) => G.fx.push({ kind: 'basic', owner: h, type, x, y, t: 0, life, ...extra });
@@ -2662,7 +2692,7 @@
     AUDIO.play('midThud');
   }
   // 큰 급 전 맵 특수효과 8개 (EDDIE-58, skill-extra 3) — 0.8초에 한 번, 판정·피해 없음
-  const BIG_FX = { cd: .8, stop: .08, slow: .3, slowRate: .4, zoom: .06, zoomIn: .1, zoomOut: .15, dark: .4, darkA: .35,
+  const BIG_FX = { cd: .8, stop: .08, slow: .3, slowRate: .4, dark: .4, darkA: .35,
     ring: .5, weather: .6, weatherA: .5, crack: 2.5, crackGrow: .25, flinch: .15, shake: 3, shakeT: .2, vibrate: 40 };
   function bigSkillFx(source, a, nx, ny) {
     if (cleanTime < (G.bigFxNext ?? -Infinity)) return;   // 그 안의 두 번째 큰 스킬은 그 스킬 그림·소리만
@@ -2677,12 +2707,6 @@
     if (layerFx()) { sfx('skillShake', x, y, BIG_FX.shakeT, { amount: BIG_FX.shake }); G.kick = { x: nx || 0, y: ny || 0, t: 0, amount: 3 }; }
     AUDIO.play('bigThud');
     if (settings.shake) try { navigator.vibrate?.(BIG_FX.vibrate); } catch {}   // 진동: 지금은 '화면 흔들림' 설정을 따라요 (진동 설정 줄은 디자인 후)
-  }
-  function bigZoom() {
-    const b = G.bigFx; if (!b || reduceMotion) return 1;
-    const t = cleanTime - b.t0, Z = BIG_FX;
-    const k = t < Z.zoomIn ? t / Z.zoomIn : Math.max(0, 1 - (t - Z.zoomIn) / Z.zoomOut);
-    return 1 + Z.zoom * k;
   }
   // 바닥 쪽(균열·충격파 고리·어둠) — 2D 겹치기 좌표(전장 보기 단위)에서 그려요
   function drawBigFxGround() {
@@ -2806,8 +2830,8 @@
   const BLINK_PREP = .16;   // 네덜란드2 순간이동 준비 0.06 → 0.16초 (Codex 상의, 사용자 "반영" 2026-12-09): 사람이 볼 수 있게, 시전감 설정과 상관없이
   const FEEL_T = { BOW_REL: .15, BOW_FLY: .30, BOW_BACK: .10, THROW_PREP: .10, THROW_REL: .15, THROW_BACK: .10, DASH_PREP: .06, DASH_BACK: .12, AREA_PREP: .10, AREA_HIT: .05, AREA_BACK: .10, AIM_PREP: .08 };
   // 조준한 자리에서 그림도 판정도 나오는 스킬 (사용자 2026-12-06 "전부 프랑스처럼" · "맞는 범위도 같이 옮김"): 예전엔 장수 자리에서 나가던 것. 연결체는 그대로 없어요(바로 발동)
-  const AIM_ORIGIN = new Set();   // 게임 2: 판정 자리는 그대로(장수 자리) — 게임 1 12-06 '조준한 자리에서'(fear·orbit·pole·arcs8·phalanx)는 판정이 바뀌어 안 가져와요   // 룩셈부르크2 · 튀르키예1 · 폴란드2 · 헝가리1 · 그리스1 (+ 체코1 포대는 startSkillBattery에서)
-  const AREA_AT_HERO = ['orbit', 'spinMove', 'fear', 'phalanx', 'crack', 'pole', 'chain3'];   // 장수 자리에서 터지는 범위 (연결체 없음)
+  const HERO_SKILL_ORIGINS = new Set(['orbit', 'spinMove', 'fear', 'phalanx', 'crack', 'pole', 'arcs8', 'gust', 'cone', 'pull', 'half', 'lastHit']);
+  const skillAtHero = sk => HERO_SKILL_ORIGINS.has(sk.mod?.k);
   const flyT = (x0, y0, x1, y1) => clamp(Math.hypot(x1 - x0, y1 - y0) / 900, .15, .35);   // 연결체 비행 = 거리 ÷ 900, 0.15~0.35초
   // 잔상 없애기 (사용자 "전부다 잔상 남기지마", GDD 0-20 3) 8a572da): 분신·길 복제·긁힘·그을림·스킬 탄 꼬리 없음, 효과 본체는 끝에 0.15초 페이드
   const NO_AFTER = true;
@@ -2892,7 +2916,8 @@
     return null;
   }
   const TURTLE = { PREP: .08, RISE: .14, START: .28, SMOKE: .12, END: .30, BACK: .12 };
-  const CANNON = { PREP: .10, INTERVAL: .30, COUNT: 6, FLY: .30, FADE: .30, AIM_MIN: 60, AIM_MAX: 300 };   // 조준 거리 (사용자 2026-11-28 "범위 안에서 마음대로")
+  const CANNON = { PREP: .10, INTERVAL: .30, COUNT: 6, FLY: .30, FADE: .30, AIM_MIN: 60, AIM_MAX: 300 };
+  const cannonMax = () => Math.hypot(FIELD.W, FIELD.H);   // 포 조준 거리도 맵 전체 (사용자 2026-12-13 "스킬 클릭한 자리 그대로", 기획 EDD2-42) — 예전 300   // 조준 거리 (사용자 2026-11-28 "범위 안에서 마음대로")
 
   const IMPACT_LIGHT = false;
   const KOREA_ART = {
@@ -2997,13 +3022,13 @@
     if (e.type === 'skillContact') {   // 닿는 스킬(돌진·던지기·연속 찌르기)도 맞은 자리에 hit 시트 — 47f에서 빠졌던 것 (QA EDDIE-14 ④ 2026-12-02)
       const alpha = clamp(1 - (t - scene.hitLife) / scene.hitFade, 0, 1);
       skillSheet(skillExtra(source.id, 'hit'), 'skill/seq/common-impact', SKILL_COMPONENTS.hit,
-        Math.min(SKILL_COMPONENTS.hit - 1, Math.floor(t / scene.hitFrame)), x, y + 4, scene.hit * .7 * skillFxRatio(source.id), alpha,
+        Math.min(SKILL_COMPONENTS.hit - 1, Math.floor(t / scene.hitFrame)), x, y + 4, scene.hit * .7 * skillFxRatio(source.id, source), alpha,
         { ground: y + 4, base: true, top: true, scene: true, layer: 'hit', coatHit: e, dir: SKILL_ANG[source.id] });
       return;
     }
     if (e.type === 'skillTrace') {
       const expanding = t < scene.groundSwitch;
-      const size = (expanding ? scene.ground : scene.groundRest) * skillFxRatio(source.id);
+      const size = (expanding ? scene.ground : scene.groundRest) * skillFxRatio(source.id, source);
       const alpha = clamp((scene.groundLife - t) / (scene.groundLife - scene.groundFadeAt), 0, 1);
       skillSheet(skillExtra(source.id, 'ground'), null, SKILL_COMPONENTS.ground,
         expanding ? Math.floor(t / scene.frame) : 4, x, y + 6, size, alpha,
@@ -3012,7 +3037,7 @@
     }
     const alpha = clamp(1 - (t - scene.hitLife) / scene.hitFade, 0, 1);
     skillSheet(skillExtra(source.id, 'hit'), 'skill/seq/common-impact', SKILL_COMPONENTS.hit,
-      Math.min(SKILL_COMPONENTS.hit - 1, Math.floor(t / scene.hitFrame)), x, y, scene.hit * skillFxRatio(source.id), alpha,
+      Math.min(SKILL_COMPONENTS.hit - 1, Math.floor(t / scene.hitFrame)), x, y, scene.hit * skillFxRatio(source.id, source), alpha,
       { flat: true, height: scene.hit * .65, scene: true, coatHit: e, dir: SKILL_ANG[source.id] });
   }
 
@@ -3229,7 +3254,7 @@
       r,
     });
     const battery = {
-      cleanId: id, korea, cannon, owner: cast, x, y, angle: o.ang, t: 0, mounted: true, aimDir: { x: o.dx, y: o.dy }, aimDist: korea ? 200 : clamp(Math.hypot(o.tx - x, o.ty - y), CANNON.AIM_MIN, CANNON.AIM_MAX),   // 사용자 2026-11-28: 범위 안 아무 곳이나 조준 (거리도 고름)
+      cleanId: id, korea, cannon, owner: cast, x, y, angle: o.ang, t: 0, mounted: true, aimDir: { x: o.dx, y: o.dy }, aimDist: clamp(Math.hypot(o.tx - x, o.ty - y), CANNON.AIM_MIN, cannonMax()), castTarget: { x: o.tx, y: o.ty },   // 사용자 2026-11-28: 범위 안 아무 곳이나 조준 (거리도 고름)
       firing() { return !!this.mount() && (!korea || this.t < CANNON.PREP + lastFire); },
       autoN: 0,
       syncAim() {
@@ -3241,8 +3266,8 @@
         const length = Math.hypot(dx, dy);
         if (length) this.aimDir = { x: dx / length, y: dy / length };
         // 거리: PC = 커서 자리 그대로, 폰 = 오른쪽 조이스틱을 민 만큼 (손 떼면 마지막 자리) · 최대 CANNON.AIM_MAX
-        if (stick) this.aimDist = CANNON.AIM_MIN + (CANNON.AIM_MAX - CANNON.AIM_MIN) * clamp((Math.hypot(rstick.x, rstick.y) - .3) / .65, 0, 1);
-        else if (aimed && length) this.aimDist = clamp(length, CANNON.AIM_MIN, CANNON.AIM_MAX);
+        if (stick) this.aimDist = CANNON.AIM_MIN + (cannonMax() - CANNON.AIM_MIN) * clamp((Math.hypot(rstick.x, rstick.y) - .3) / .65, 0, 1);
+        else if (aimed && length) this.aimDist = clamp(length, CANNON.AIM_MIN, cannonMax());
         this.angle = Math.atan2(this.aimDir.y, this.aimDir.x);
         h.dir = this.aimDir;
       },
@@ -3269,7 +3294,7 @@
       },
       sweep(dmg, scale = 1, basic = false) {
         const { x: dx, y: dy } = this.aimDir;
-        const r = aimR(o.sk) * scale;
+        const r = (basic ? RANGE[o.mod.k] : aimR(o.sk, id, this.source)) * scale;
         const wind = id === 'portugal-1';
         const [x, y] = wind ? [this.x, this.y]
           : coneOrigin(this.x, this.y, this.x + dx * this.aimDist, this.y + dy * this.aimDist, o.mod.back * scale);
@@ -3296,7 +3321,9 @@
           alpha: clamp(1 - (age - lastFire) / CANNON.FADE, 0, 1),
         };
       },
-      aim() { return target(this, this.aimDist, RANGE.cannonBig); },
+      aim() {
+        return korea ? { ...this.castTarget, r: RANGE.cannonBig } : target(this, this.aimDist, RANGE.cannonBig);
+      },
       ramHit: new WeakMap(),
       ramStep(dt, age) {   // 배가 조준 방향으로 나아가고(이동 입력은 그대로 더해져요), 배에 닿은 상대는 같은 상대 ram.every초마다 한 번 피해
         const nx = clamp(h.x + this.aimDir.x * ram.speed * dt, floor.x0 + 12, floor.x1 - 12), ny = clamp(h.y + this.aimDir.y * ram.speed * dt, floor.y0 + 22, floor.y1), k = lvl(h);
@@ -3312,9 +3339,12 @@
       },
       shellTarget(i, aim = this.aim()) {
         if (!korea) return { ...aim, r: RANGE.projectile * (i === count - 1 ? RANGE.bigLast : 1) };
-        if (i === CANNON.COUNT - 1) return aim;
+        const last = i === CANNON.COUNT - 1;
         const a = o.ang + i * Math.PI * 2 / (CANNON.COUNT - 1);
-        return { x: aim.x + Math.cos(a) * R * .45, y: aim.y + Math.sin(a) * R * .45, r: RANGE.cannonSmall };
+        const offset = last ? 0 : R * .45;
+        const { x, y } = clampAim(aim.x + Math.cos(a) * offset, aim.y + Math.sin(a) * offset);
+        const level = topLevelAt(x, y), r = last ? RANGE.cannonBig : RANGE.cannonSmall;
+        return { x, y, r: r * loungeScale(x, y, level, r), level };
       },
       mount() {
         if (h.dead || !this.mounted || this.t < CANNON.PREP || this.t >= CANNON.PREP + duration) return null;
@@ -3349,8 +3379,7 @@
           const i = this.autoN++, last = i === count - 1;
           if (!cannon) {
             if (id === 'czechia-1') {
-              hitCircle(this.x, this.y, RANGE.zone, o.dmg * CZECH_RIDE_TICK,   // 0.5초마다 ×0.15 = 5번 합 ×0.75 (기획 GDD 0-21 2026-11-30)
-               
+              hitCircle(this.x, this.y, aimR(o.sk, id, this.source), o.dmg * CZECH_RIDE_TICK,   // 0.5초마다 ×0.15 = 5번 합 ×0.75 (기획 GDD 0-21 2026-11-30)
                 { heavy: false, main: false, periodic: true, motionQuiet: true });
               this.pulseAt = age;
               AUDIO.play('impact');
@@ -3360,14 +3389,14 @@
             }
             continue;
           }
-          const { x: tx, y: ty, r } = this.shellTarget(i);
+          const { x: tx, y: ty, r, level } = this.shellTarget(i);
           const when = fireAt(i), p = this.pose();
           const ca = Math.cos(p.rot), sa = Math.sin(p.rot);
           const muzzle = {
             x: p.x + p.side * 36 * ca + 12 * sa,
             y: p.y - 30 + p.side * 36 * sa - 12 * ca,
           };
-          shots.push({ tx, ty, last, r, when, path: skillFlightPath(muzzle, Math.max(p.y, muzzle.y), tx, ty) });
+          shots.push({ tx, ty, last, r, level, when, path: skillFlightPath(muzzle, Math.max(p.y, muzzle.y), tx, ty) });
           AUDIO.play('impSmash');   // 발사마다 화면 흔들림 없음 (마지막 착탄 흔들림만)
         }
         for (const shot of shots) {
@@ -3388,16 +3417,22 @@
             AUDIO.play(shot.last ? 'impSmash' : 'impact');
             continue;
           }
-          hitCircle(shot.tx, shot.ty, shot.r, shot.dmg != null ? shot.dmg : o.dmg * (shot.last ? .5 : .25), { // 7차 확정 1856f3b: 발당 ×0.2→0.25 · 6번째 ×0.4→0.5
-            knock: shot.last ? 40 : 20, basicCannon: shot.basic,
-            each(a, dx, dy) {
-              a.koreaBurn = cleanEffect('korea-2', 'after', 1.6);
-              if (shot.basic) {
-                const kb = 20 * (a.type === 'boss' ? STATUS.BOSS_MUL : 1) * STATUS.KNOCK_DRAG;
-                a.kb = dx || dy ? { x: dx * kb, y: dy * kb } : { x: o.dx * kb, y: o.dy * kb };
-              }
-            },
-          });
+          const previousLevel = landingLevel;
+          landingLevel = shot.level;
+          try {
+            hitCircle(shot.tx, shot.ty, shot.r, shot.dmg ?? o.dmg * (shot.last ? .5 : .25), {
+              knock: shot.last ? 40 : 20, basicCannon: shot.basic,
+              each(a, dx, dy) {
+                a.koreaBurn = cleanEffect('korea-2', 'after', 1.6);
+                if (shot.basic) {
+                  const kb = 20 * (a.type === 'boss' ? STATUS.BOSS_MUL : 1) * STATUS.KNOCK_DRAG;
+                  a.kb = dx || dy ? { x: dx * kb, y: dy * kb } : { x: o.dx * kb, y: o.dy * kb };
+                }
+              },
+            });
+          } finally {
+            landingLevel = previousLevel;
+          }
           koreaBlast(shot.tx, shot.ty, shot.last);
           if (shot.last) koreaImpactBeat(shot.tx, shot.ty, 3, .05, true);
           AUDIO.play(shot.last ? 'impSmash' : 'impact');
@@ -3416,11 +3451,11 @@
           const frame = Math.floor(bodyAge / BODY.FRAME) % BODY.CELLS;
           drawSceneBody(id, p.x, p.y, 0, p.angle, frame, bodySize, p.alpha, true, h);
           if (id === 'czechia-1' && this.mount()) {
-            const t = age - this.pulseAt;
+            const t = age - this.pulseAt, radius = aimR(o.sk, id, this.source);
             const e = { source: this.source, x: p.x, y: p.y, t };
-            motionGround(e, p.x, p.y, RANGE.zone * 2, p.alpha * (.45 + .55 * Math.max(0, 1 - t / .3)), 0, RANGE.zone * 2);
-            motionRing(e, RANGE.zone, p.alpha * .55);
-            motionFlash(e, p.x, p.y, t, RANGE.zone);
+            motionGround(e, p.x, p.y, radius * 2, p.alpha * (.45 + .55 * Math.max(0, 1 - t / .3)), 0, radius * 2);
+            motionRing(e, radius, p.alpha * .55);
+            motionFlash(e, p.x, p.y, t, radius);
           }
         }
         const m = this.mount();   // 원소 기운 불 (디자인 52c1b9f, 한국2): 탄 장수 둘레 — 뒤 층 1 + 앞 층 0.55(2칸 어긋나게)
@@ -3504,17 +3539,19 @@
       const m = o.mod, HERO = G.hero, R = aimR(o.sk, activeSkill?.id), f = FIELD.floor;
       if (m.k === 'cannon') { startCannon(o); return false; }
       // 그 자리를 중심으로 터져요 (GDD 0-17). 장수에서 뻗는 모양(사자의 포효·팔랑크스·균열)과 장수 둘레(튀르키예 1 예외)·움직이는 회전베기는 장수 자리에서
-      const h = ['orbit', 'spinMove', 'fear', 'phalanx', 'crack'].includes(m.k) ? HERO : { x: o.tx, y: o.ty };
-      const chainTargets = hit => targetsOf(G.hero).filter(a => !a.dead && !a.entering && !hit.has(a) && onSkillFloor(a) && Math.hypot(a.x - h.x, a.y - h.y) < RANGE.chain3)
+      const h = skillAtHero(o.sk) ? HERO : { x: o.tx, y: o.ty };
+      const chainTargets = hit => targetsOf(G.hero).filter(a => !a.dead && !a.entering && !hit.has(a) && onSkillFloor(a) && Math.hypot(a.x - h.x, a.y - h.y) < R)
         .sort((p, q) => Math.hypot(p.x - h.x, p.y - h.y) - Math.hypot(q.x - h.x, q.y - h.y));
       if (m.k === 'pull') { hitCircle(h.x, h.y, R, o.dmg * m.mul, { each: (a, nx, ny) => { a.kb = { x: -nx * 320, y: -ny * 320 }; a.stun = .25; } }); }   // 아일랜드 1: 끌어당기기
       else if (m.k === 'grow') {   // 덴마크 2: 맞힌 수만큼 원이 커져 한 번 더
-        const r1 = R, n = hitCircle(h.x, h.y, r1, o.dmg * m.mul1), r2 = r1 * (1 + .15 * n);
+        const r1 = R, n = hitCircle(h.x, h.y, r1, o.dmg * m.mul1);
+        const grown = r1 * (1 + .15 * n);
+        const r2 = grown * loungeScale(h.x, h.y, activeSkill?.impactLevel ?? 0, grown);
         commonSkillFx('ring', h.x, h.y, r1 * 2, o.ang);
         after(.25, () => { hitCircle(h.x, h.y, r2, o.dmg * m.mul2); commonSkillFx('ring', h.x, h.y, r2 * 2, o.ang); });
       }
       else if (m.k === 'twoRings') {   // 오스트리아 2: 안쪽 원 → 0.3초 뒤 바깥 원
-        const r1 = RANGE.twoRingsInner, hx = h.x, hy = h.y; hitCircle(hx, hy, r1, o.dmg * m.mul);
+        const r1 = R * RANGE.twoRingsInner / RANGE.twoRingsOuter, hx = h.x, hy = h.y; hitCircle(hx, hy, r1, o.dmg * m.mul);
         commonSkillFx('ring', hx, hy, r1 * 2, o.ang);
         after(.3, () => {
           hitCircle(hx, hy, R, o.dmg * m.mul, { test: (a, ex, ey, d) => d >= (r1 - 8) });
@@ -3543,7 +3580,7 @@
             const angle = o.ang + t * 20;
             if (feelOn()) followPose(angle, .06);
             if (Math.floor(t / .20) !== Math.floor((t - dt) / .20) || t === dt) {
-              commonSkillFx('slash', x, y, RANGE.spinMove * 2, angle, 2);
+              commonSkillFx('slash', x, y, R * 2, angle, 2);
             }
             const hits = hit.size;
             hitCircle(x, y, R, dmg, { skip: hit });
@@ -3558,8 +3595,9 @@
       }
       else if (m.k === 'widen') {   // 체코 2: 사슬이 늘어나며 세 바퀴, 갈수록 넓게
         RANGE.widen.forEach((r, i) => after(i * .25 + .001, () => {
-          hitCircle(h.x, h.y, r, o.dmg * m.mul);
-          commonSkillFx('slash', h.x, h.y, r * 2, o.ang + i * Math.PI / 3);
+          const radius = r * R / RANGE.widen.at(-1);
+          hitCircle(h.x, h.y, radius, o.dmg * m.mul);
+          commonSkillFx('slash', h.x, h.y, radius * 2, o.ang + i * Math.PI / 3);
         }));
       }
       else if (m.k === 'chain3') {   // 일본 2: 타격할 때 목표점 근처에서 다음 적을 골라요
@@ -3603,7 +3641,7 @@
       else if (m.k === 'crack') {   // 슬로바키아 1: 앞으로 뻗는 지그재그 균열 (체코 충격파 = 둥근 물결과 다르게)
         const pts = crackPath(h.x, h.y, o.tx, o.ty, o.dx, o.dy), sk = new Set();
         if (activeSkill) activeSkill.crackMotionPath = pts;
-        pts.forEach((p, i) => i && after(i * .035, () => hitSeg(pts[i - 1][0], pts[i - 1][1], p[0], p[1], RANGE.crack, o.dmg * m.mul, sk)));
+        pts.forEach((p, i) => i && after(i * .035, () => hitSeg(pts[i - 1][0], pts[i - 1][1], p[0], p[1], R, o.dmg * m.mul, sk)));
         const [x, y] = pts[pts.length - 1];
         after(.28, () => commonSkillFx('impact', x, y, 120, o.ang, 1));
         AUDIO.play('impSmash');
@@ -3619,7 +3657,7 @@
             if (blades) return blades.update(dt);
             this.x = h.x; this.y = h.y;
             while (tick <= 4 && this.t + 1e-9 >= tick * .5) {
-              hitCircle(fx0, fy0, TURKIYE1.FAN_R / reachMul('turkiye-1'), o.dmg * TURKIYE1.TICK_MUL, { heavy: false, main: false, test: fanTest });   // 부채꼴 반지름 300 그대로 (짧은 스킬 넓힘 배율을 되돌려요)
+              hitCircle(fx0, fy0, R, o.dmg * TURKIYE1.TICK_MUL, { heavy: false, main: false, test: fanTest });
               tick++;
             }
             if (tick === 5) blades = turkiyeBlades({ x: fx0, y: fy0, angle: fang }, o.dmg * TURKIYE1.BLADE_MUL);   // 칼날 3갈래도 시전 자리·조준 쪽
@@ -3632,12 +3670,13 @@
         });
       }
       else if (m.k === 'lift') { hitCircle(h.x, h.y, R, o.dmg * m.mul, { heavy: false, each: a => { applyStatus(a, 'chile-1'); } }); }   // 칠레 1: 띄우기 1초 (보스 0.3초 멈춤)
-      else if (m.k === 'roar') { (G.domes ||= []).push({ x: h.x, y: h.y, r: R, t0: G.combatT, life: DOME.life, team: HERO.team, lvl: lvl(HERO) }); hitCircle(h.x, h.y, R, o.dmg * m.mul, { heavy: false, each: a => applyStatus(a, 'colombia-1') }); commonSkillFx('ring', h.x, h.y, R * 2, 0); }   // 콜롬비아 1: 1.2초 멈춤 (보스 0.3초)
+      else if (m.k === 'roar') { (G.domes ||= []).push({ x: h.x, y: h.y, r: R, t0: G.combatT, life: DOME.life, team: HERO.team, lvl: activeSkill?.impactLevel ?? lvl(HERO) }); hitCircle(h.x, h.y, R, o.dmg * m.mul, { heavy: false, each: a => applyStatus(a, 'colombia-1') }); commonSkillFx('ring', h.x, h.y, R * 2, 0); }   // 콜롬비아 1: 1.2초 멈춤 (보스 0.3초)
       else if (m.k === 'fear') {   // 룩셈부르크 2: 앞쪽 넓은 반원 → 1초 공포 (보스 0.3초 멈춤)
         hitCircle(h.x, h.y, R, o.dmg * m.mul, { heavy: false, test: (a, ex, ey) => ex * o.dx + ey * o.dy > 0, each: a => applyStatus(a, 'luxembourg-2') }); commonSkillFx('ring', h.x, h.y, 120, o.ang);
       }
       else if (m.k === 'phalanx') {   // 그리스 1: 앞쪽 직사각형을 창 5개가 동시에 → 약화 3초 (보스도)
-        hitCircle(h.x, h.y, Math.hypot(RANGE.phalanxLength, RANGE.phalanxWidth), o.dmg * m.mul, { dx: o.dx, dy: o.dy, test: (a, ex, ey) => { const u = ex * o.dx + ey * o.dy, v = Math.abs(-ex * o.dy + ey * o.dx); return u > 0 && u < RANGE.phalanxLength + a.r * .5 && v < RANGE.phalanxWidth + a.r * .5; }, each: a => { applyStatus(a, 'greece-1'); } });
+        const length = R * RANGE.phalanxLength / RANGE.phalanxWidth;
+        hitCircle(h.x, h.y, Math.hypot(length, R), o.dmg * m.mul, { dx: o.dx, dy: o.dy, test: (a, ex, ey) => { const u = ex * o.dx + ey * o.dy, v = Math.abs(-ex * o.dy + ey * o.dx); return u > 0 && u < length + a.r * .5 && v < R + a.r * .5; }, each: a => { applyStatus(a, 'greece-1'); } });
       }
       else if (m.k === 'wings') {   // 멕시코 2: 왼쪽 먼저, 0.2초 뒤 오른쪽
         const wing = side => { const H = h; hitCircle(H.x, H.y, R, o.dmg * m.mul, { wing: side, motionAngle: o.ang + side * Math.PI * .39, test: (a, ex, ey) => { const u = Math.atan2(ey, ex) - o.ang, q = Math.atan2(Math.sin(u), Math.cos(u)); return side < 0 ? q <= .15 && q > -Math.PI * .8 : q >= -.15 && q < Math.PI * .8; } }); commonSkillFx('slash', H.x, H.y, 120, o.ang); AUDIO.play('impSlash'); };
@@ -3651,7 +3690,7 @@
       const h = G.hero, body = startSkillBody(activeSkill, h.x, h.y, o.ang);
       if (body) placeSideBody(body, h, o.ang, 30, 10);
       if (m.k === 'javelin3') {   // 리투아니아 2: 하늘로 던진 창이 앞 일직선 세 곳에 차례로
-        const f = FIELD.floor; [1 / 3, 2 / 3, 1].forEach((s2, i) => { const x = clamp(h.x + (o.tx - h.x) * s2, f.x0 + 10, f.x1 - 10), y = clamp(h.y + (o.ty - h.y) * s2, f.y0 + 10, f.y1);   // 장수 → 그 자리 일직선 세 곳, 마지막이 그 자리
+        [1 / 3, 2 / 3, 1].forEach((s2, i) => { const x = h.x + (o.tx - h.x) * s2, y = h.y + (o.ty - h.y) * s2;   // 장수 → 그 자리 일직선 세 곳, 마지막이 그 자리
           const flight = .3 + i * .22;
           launchSkillArt('lithuania-2', skillTip(h), h.y, x, y, flight, {
             weapon: true, peak: 105, arrive() {
@@ -3659,7 +3698,7 @@
                 activeSkill.last = i === 2;
                 skillLanding(activeSkill, x, y, RANGE.javelin3 * 2);
               }
-              hitCircle(x, y, RANGE.javelin3, o.dmg * m.mul);
+              hitCircle(x, y, RANGE.javelin3 * loungeScale(x, y, activeSkill?.impactLevel ?? 0, RANGE.javelin3 * reachMul(activeSkill?.id)), o.dmg * m.mul);
               if (!activeSkill) commonSkillFx('impact', x, y, RANGE.javelin3 * 2, o.ang, 2);
               barrageArt(2, x, y, o.ang, 3);
               if (i === 2) endSkillBody(activeSkill);
@@ -3671,9 +3710,9 @@
       }
       G.hero.barrage = { t: 0, n: 0, source: activeSkill, skillN: o.n, N: m.k === 'boomer' || m.k === 'stick' || m.k === 'ricochet' ? 1 : m.n || SKB.BARRAGE_N, base: o.dmg, dmg: o.dmg / (m.div || SKB.BARRAGE_DIV), mod: m, ang: o.ang, tx: o.tx, ty: o.ty }; },
     zone(o) {
-      const h = G.hero, m = o.mod, [x, y] = zoneCenter(o.tx, o.ty);
+      const h = G.hero, m = o.mod, { tx: x, ty: y } = o;
       const z = {
-        x, y, r: zoneRadius(activeSkill?.id) * reachMul(activeSkill?.id), t: 0, nextTick: 0,   // 짧은 스킬 넓힘 (체코1)
+        x, y, r: aimR(o.sk, activeSkill?.id), t: 0, nextTick: 0,
         castX: h.x, castY: h.y, castAt: cleanTime,
         source: activeSkill, bodyAngle: o.ang, base: o.dmg, dmg: o.dmg / (m.div || SKB.ZONE_DIV),
         mod: m, k: m.k, rings: [], nextRing: 0, skillN: o.n,
@@ -3733,7 +3772,7 @@
         const next = Math.min(reach, travel + dt * speed);
         for (const ray of rays) {
           hitCircle(x, y, reach + WIDTH / 2, dmg, {
-            skip: hit, periodic: true, motionQuiet: true, dx: ray.dx, dy: ray.dy,
+            skip: hit, periodic: true, motionQuiet: true, projectile: true, dx: ray.dx, dy: ray.dy,
             each: a => { bursts.push({ x: a.x, y: a.y, age: 0 }); },
             test(a, ex, ey) {
               const along = ex * ray.dx + ey * ray.dy;
@@ -3893,7 +3932,7 @@
           { ...b, mode: 'beam', len: RANGE.cone, H: 72, floor: true });
       }
       const rot = k === 'gust';
-      if (k === 'pull') return sfx('art', tx, ty, .6, Object.assign(b, { mode: 'burst', flat: true, S: RANGE.pull * 2 / 1.1 }));   // 아일랜드 1 회오리: 바닥에 눕혀 범위 지름 안으로 (가장 클 때 1.1배 = 지름) · 디자인 요청
+      if (k === 'pull') return sfx('art', h.x, h.y, .6, Object.assign(b, { mode: 'burst', flat: true, S: RANGE.pull * 2 / 1.1 }));   // 아일랜드 1 회오리: 바닥에 눕혀 범위 지름 안으로 (가장 클 때 1.1배 = 지름) · 디자인 요청
       return sfx('art', k === 'pole' ? h.x : tx, k === 'pole' ? h.y : ty, .6, Object.assign(b, { mode: 'burst', rot, S: (k === 'widen' ? RANGE.widenArt * 2 : k === 'chain3' ? RANGE.chain3 * 2 : RANGE.area * 2) }));
     }
     // 연사 그림은 탄 비행과 적중을 따라 재생해요.
@@ -3908,13 +3947,37 @@
       useSkill(queued.n, queued.target);
     }
   }
+  function skillAim(h, sk, id, target) {
+    const k = sk.mod?.k, centered = skillAtHero(sk) || k === 'half';
+    const atHero = skillAtHero(sk), local = atHero || sk.type === 'dash';
+    const dx = target.x - h.x, dy = target.y - h.y, distance = Math.hypot(dx, dy);
+    const reach = local && target.pc ? Math.min(1, DUEL.dashSkillReach / (distance || 1)) : 1;
+    const { x: tx, y: ty } = clampAim(h.x + dx * reach, h.y + dy * reach, local);
+    const ang = Math.hypot(tx - h.x, ty - h.y) < (k === 'cone' ? .001 : 4)
+      ? Math.atan2(h.dir.y, h.dir.x) : Math.atan2(ty - h.y, tx - h.x);
+    const [x, y] = k === 'cone' ? coneOrigin(h.x, h.y, tx, ty, sk.mod.back) : centered ? [h.x, h.y] : [tx, ty];
+    const level = centered ? lvl(h) : topLevelAt(tx, ty);
+    const impactLevel = sk.type === 'dash' || k === 'cannon' || (local && !isAreaSkill(sk)) ? undefined : level;
+    const rangeScale = skillRangeScale(h, sk), radius = aimR(sk, id, { rangeScale, lounge: 1 });
+    const orbit = ZONE_ORBIT[id]?.r ?? 0;
+    const extent = k === 'corners' ? Math.hypot(radius, radius * RANGE.zoneEdgeRatio)
+      : k === 'phalanx' ? radius * Math.hypot(1, RANGE.phalanxLength / RANGE.phalanxWidth) : radius * (1 + orbit);
+    const lounge = isAreaSkill(sk) ? loungeScale(x, y, level, extent) : 1;
+    return { x, y, tx, ty, ang, atHero, level, impactLevel, rangeScale, lounge, radius: radius * lounge };
+  }
+  function skillAimBlocked(h, n, target) {
+    const sk = skillOf(h.country, n);
+    const f = FIELD.floor, outside = (target.pc || target.pointer) && (target.x < f.x0 || target.x > f.x1 || target.y < f.y0 || target.y > f.y1);
+    return outside || (isAreaSkill(sk) && skillAim(h, sk, h.country.key + '-' + n, target).radius <= 0);
+  }
   function useSkill(n = 1, target) {
     const r = G.run, h = G.hero;
     if (h?.moveDash || activeStatus(h, 'seal') || (n === 2 && h?.skillBattery?.firing())) return;   // 탑승 공격 중에는 2번을 쓸 수 없어요.
     if (G.scene !== 'play' || r?.phase !== 'fight' || sLeft(n) <= 0 || h.dead) return;
     const tg = target || (h.ctrl !== 'local' && hasCmdAim(h) ? { x: h.cmd.aimX, y: h.cmd.aimY } : autoTarget());
+    if (skillAimBlocked(h, n, tg)) return;
     if (skillCasting(h)) {
-      h.queuedSkill = { n, target: { x: tg.x, y: tg.y, pc: tg.pc }, expires: performance.now() + 600 };
+      h.queuedSkill = { n, target: { x: tg.x, y: tg.y, pc: tg.pc, pointer: tg.pointer }, expires: performance.now() + 600 };
       return;
     }
     h.queuedSkill = null;
@@ -3928,33 +3991,16 @@
     uses[slot]--;
     h.skillDebit = { uses, slot };
     const itemAtk = atkMul(), sk = skillOf(h.country, n), dmg = SKB.DMG * h.st.F * itemAtk, m = sk.mod || {};
-    const reach = tg.pc ? Math.min(1, AIM_RANGE / (Math.hypot(tg.x - h.x, tg.y - h.y) || 1)) : 1;
-    let { x: tx, y: ty } = clampAim(h.x + (tg.x - h.x) * reach, h.y + (tg.y - h.y) * reach);
-    { const id0 = h.country.key + '-' + n, LK = DUEL.landmark?.climb ? lvl(h) : 0, LR = LK >= 1 ? rectOf(LK) : null;   // 층 = 라운지: 내가 선 층 안에 그림·판정 전체가 들어오게
-      LOUNGE[id0] = 1;
-      if (LR && (sk.type === 'area' || sk.type === 'zone')) {
-        const r0 = aimR(sk, id0), atHero = LAND_AT_HERO.includes(m.k) || AREA_AT_HERO.includes(m.k) || ['blast', 'grow', 'widen', 'roar', 'gust'].includes(m.k);   // 장수 자리에서 터지는 범위 (areaMotionPose와 같게)
-        const fit = atHero ? Math.min(h.x - LR.x0, LR.x1 - h.x, h.y - LR.y0, LR.y1 - h.y) : Math.min(LR.x1 - LR.x0, LR.y1 - LR.y0) / 2;
-        if (r0 > 0) LOUNGE[id0] = clamp(fit * .96 / r0, .3, 1);
-        if (!atHero) { const r = r0 * LOUNGE[id0]; tx = LR.x1 - LR.x0 > 2 * r ? clamp(tx, LR.x0 + r, LR.x1 - r) : (LR.x0 + LR.x1) / 2; ty = LR.y1 - LR.y0 > 2 * r ? clamp(ty, LR.y0 + r, LR.y1 - r) : (LR.y0 + LR.y1) / 2; }
-        const NR = rectOf(LK + 1);   // 위층이 가운데 솟은 고리 층(한국 1~3층): 위층 벽까지 거리도 재서 넘치지 않게
-        if (NR && !atHero && tx > NR.x0 && tx < NR.x1 && ty > NR.y0 && ty < NR.y1) {   // 위층 위를 겨누면 내 층(고리)의 가장 가까운 쪽 가운데로 당겨요
-          const side = [[tx - NR.x0, 'x', (LR.x0 + NR.x0) / 2], [NR.x1 - tx, 'x', (NR.x1 + LR.x1) / 2], [ty - NR.y0, 'y', (LR.y0 + NR.y0) / 2], [NR.y1 - ty, 'y', (NR.y1 + LR.y1) / 2]].sort((a, b) => a[0] - b[0])[0];
-          if (side[1] === 'x') tx = side[2]; else ty = side[2];
-        }
-        const px = atHero ? h.x : tx, py = atHero ? h.y : ty;
-        if (NR && r0 > 0) { const dIn = Math.hypot(Math.max(NR.x0 - px, 0, px - NR.x1), Math.max(NR.y0 - py, 0, py - NR.y1)), edge = Math.min(px - LR.x0, LR.x1 - px, py - LR.y0, LR.y1 - py);
-          if (dIn > 0) LOUNGE[id0] = Math.min(LOUNGE[id0], clamp(Math.min(dIn, edge) * .96 / r0, .3, 1)); }
-      }
-    }
-    let ang = Math.atan2(ty - h.y, tx - h.x); if (Math.hypot(tx - h.x, ty - h.y) < (m.k === 'cone' ? .001 : 4)) ang = Math.atan2(h.dir.y, h.dir.x);
-    if (m.k !== 'orbit') h.dir = { x: Math.cos(ang), y: Math.sin(ang) };   // 고른 쪽을 바라봐요 (튀르키예 1은 예외)
-    const hx0 = h.x, hy0 = h.y, oo = { sk, n, dmg, ang, x0: hx0, y0: hy0, dx: Math.cos(ang), dy: Math.sin(ang), tx, ty, mod: m };
     const id = h.country.key + '-' + n;
+    const { tx, ty, ang, atHero, impactLevel, lounge, rangeScale } = skillAim(h, sk, id, tg);
+    LOUNGE[id] = lounge;
+    if (m.k !== 'orbit') h.dir = { x: Math.cos(ang), y: Math.sin(ang) };
+    const hx0 = h.x, hy0 = h.y, oo = { sk, n, dmg, ang, x0: hx0, y0: hy0, dx: Math.cos(ang), dy: Math.sin(ang), tx, ty, mod: m };
     const source = h.country.key === 'korea' ? { id, hero: h, itemAtk } : { id, hero: h, n, type: sk.type, itemAtk, sceneStart: cleanTime };
+    Object.assign(source, { impactLevel, lounge, rangeScale: isAreaSkill(sk) ? rangeScale : undefined });
     SKILL_ANG[id] = ang;   // 16방향 그림 고르기 (게임 1 EDDIE-77)
     // 끝 큰 터짐(fx3) 자리 (게임 1 EDDIE-66): 목표에 떨어지는 범위·장판은 첫 맞은 상대 대신 조준한 자리에서
-    if ((sk.type === 'area' || sk.type === 'zone') && (!AREA_AT_HERO.includes(m.k) || AIM_ORIGIN.has(m.k)) && m.k !== 'cone') source.fx3At = id === 'chile-2' ? zoneCenter(tx, ty) : [tx, ty];
+    if ((sk.type === 'area' || sk.type === 'zone') && !atHero && m.k !== 'cone') source.fx3At = [tx, ty];
     if (SKILL_MOTION[id]) source.motionCast = oo;
     const battery = n === 1 && SKILL_BATTERIES.has(id);
     if (!battery && (source?.type === 'dash' || BODY_RIDEABLE.has(id))) {
@@ -3981,7 +4027,7 @@
     const previousCast = h.cast;
     if (battery) withSkill(source, () => startSkillBattery(oo, id));
     else if (m.k !== 'cannon' && feelOn() && (sk.type === 'area' || sk.type === 'barrage')) {   // 연결체는 도착하는 프레임에 판정과 그림을 발동해요
-      const area = sk.type === 'area', link = area && !AREA_AT_HERO.includes(m.k), strike = area ? FEEL_T.AREA_PREP + FEEL_T.AREA_HIT : FEEL_T.AIM_PREP, fly = link ? flyT(h.x, h.y, tx, ty) : 0;
+      const area = sk.type === 'area', link = area && !atHero, strike = area ? FEEL_T.AREA_PREP + FEEL_T.AREA_HIT : FEEL_T.AIM_PREP, fly = link ? flyT(h.x, h.y, tx, ty) : 0;
       if (source && link) source.sceneFlight = strike + fly;
       if (source.motionCast && area) source.motionLead = strike + fly;
       castStart(area ? 'area' : 'aim', area ? strike + FEEL_T.AREA_BACK : FEEL_T.AIM_PREP, ang, { pending: true });
@@ -4008,8 +4054,8 @@
         }[h.cast.k];
       }
     }
-    if (!battery && tg.pc && m.k !== 'orbit' && m.k !== 'cone' && m.k !== 'cannon') {
-      const [x, y] = id === 'chile-2' ? zoneCenter(tx, ty) : [tx, ty];
+    if (!isAreaSkill(sk) && !battery && tg.pc && m.k !== 'orbit' && m.k !== 'cone' && m.k !== 'cannon') {
+      const [x, y] = [tx, ty];
       sfx('aimFlash', x, y, .35, { r: aimR(sk, id) });
     }   // PC: 쓰는 순간만 커서 자리에 목표 원
     // 외침: 그 나라에서 유명한 말 (번역 안 함) + 스킬 이름(설정 언어)
@@ -4177,10 +4223,11 @@
       while (b.n < b.N && b.t >= b.n * BT / b.N) {
         const last = b.n === b.N - 1;
         if (b.source) b.source.last = last;
-        const a = b.ang + (b.N > 1 ? ((b.n % 3) - 1) * .06 : 0), dx = Math.cos(a), dy = Math.sin(a);
+        const baseAngle = Math.hypot(b.tx - h.x, b.ty - h.y) > 1 ? Math.atan2(b.ty - h.y, b.tx - h.x) : b.ang;
+        const a = baseAngle + (b.N > 1 ? ((b.n % 3) - 1) * .06 : 0), dx = Math.cos(a), dy = Math.sin(a);
         if (m.k === 'arcs8') {   // 헝가리 1: 둘레 사방으로 빠르게 여덟 번 베기
           const q = b.ang + b.n * Math.PI / 4;
-          hitCircle(h.x, h.y, RANGE.arcs8, b.base * m.mul, { motionAngle: q, test: (al, ex, ey) => { const u = Math.atan2(ey, ex) - q; return Math.abs(Math.atan2(Math.sin(u), Math.cos(u))) < Math.PI / 6; } });
+          hitCircle(h.x, h.y, aimR(skillOf(h.country, b.skillN), b.source?.id), b.base * m.mul, { motionAngle: q, test: (al, ex, ey) => { const u = Math.atan2(ey, ex) - q; return Math.abs(Math.atan2(Math.sin(u), Math.cos(u))) < Math.PI / 6; } });
           barrageArt(b.skillN, h.x, h.y, q);
           commonSkillFx('slash', h.x, h.y, 120, q); h.atkT = .1; if (feelOn()) followPose(q, .1, 1); b.n++; AUDIO.play('swing'); continue;
         }
@@ -4191,7 +4238,7 @@
         else if (m.k === 'lastHit') { const last = b.n === b.N - 1; kind = last ? 'star' : 'streak'; dmg = b.base * (last ? m.last : m.mul); }   // 네덜란드 1: 마지막 3배
         else if (m.k === 'boomer') { kind = 'boomerang'; extra.hits = new Set(); extra.big = m.big || RANGE.bigBoomer; dmg = b.base * m.out; extra.dmgBack = b.base * m.back; sp = TEMP.SHOT_SPEED; }   // 호주 1: 부메랑 5개 부채꼴 (기획 2026-11-25), 하나당 가고 오며
         else if (m.k === 'stick') { kind = 'axe'; dmg = b.base * m.mul; extra.stick = b.base / m.div; extra.life = .45; sp = TEMP.SHOT_SPEED * .9; }   // 캐나다 1: 바닥에 박혀 2초
-        else if (m.k === 'lob') { kind = 'sling'; extra.lob = b.base * m.mul; dmg = 0; sp = 300; extra.life = clamp(Math.hypot(b.tx - h.x, b.ty - h.y) / sp, .12, 2.5); extra.noHit = true; }   // 이스라엘 1: 포물선으로 떨어진 자리
+        else if (m.k === 'lob') { kind = 'sling'; extra.lob = b.base * m.mul; dmg = 0; sp = 300; extra.life = Math.max(.12, Math.hypot(b.tx - h.x, b.ty - h.y) / sp); extra.noHit = true; }   // 이스라엘 1: 포물선으로 떨어진 자리
         else if (m.k === 'splash') { kind = 'streak'; extra.seekMark = true; extra.onHit = a2 => { hitCircle(a2.x, a2.y, 46, b.base / m.sdiv, { skip: new Set([a2]), heavy: false, main: false }); }; }   // 포르투갈 2: 옆으로 튀는 물방울
         else if (m.k === 'ricochet') { kind = 'axe'; dmg = b.base * m.mul; extra.bounces = m.n; extra.chain = new Set(); extra.onHit = ricochet; sp = TEMP.SHOT_SPEED; }   // 슬로바키아 2
         else if (kind === 'boomerang') extra.hits = new Set();
@@ -4207,12 +4254,18 @@
         if (m.k === 'pierce') extra.heroShot = m.k;
         if (m.k === 'lastHit' && b.n === b.N - 1) extra.big = RANGE.bigLast;
         for (const q of angs) {
-          const sh = fromTip(Object.assign({ volley, kind, source: b.source, last, x: h.x + Math.cos(q) * 16, y: h.y + Math.sin(q) * 16, vx: Math.cos(q) * sp, vy: Math.sin(q) * sp, dmg, life: 1.4, age: 0, skill: true, skillN: b.skillN }, extra, m.k === 'boomer' ? { hits: new Set() } : null), weaponTip(q, 0, h), false, h);
+          const sh = fromTip(Object.assign({ volley, kind, source: b.source, last, x: h.x + Math.cos(q) * 16, y: h.y + Math.sin(q) * 16, vx: Math.cos(q) * sp, vy: Math.sin(q) * sp, dmg, life: Math.max(1.4, Math.hypot(b.tx - h.x, b.ty - h.y) / sp + .15), age: 0, skill: true, skillN: b.skillN }, extra, m.k === 'boomer' ? { hits: new Set() } : null), weaponTip(q, 0, h), false, h);
           if (sh.lob != null) {
-            sh.lobR = m.r;
-            sh.landX = clamp(sh.x + sh.vx * sh.life, f.x0, f.x1);
-            sh.landY = clamp(sh.y + sh.vy * sh.life, f.y0, f.y1);
+            sh.lobR = m.r * loungeScale(b.tx, b.ty, b.source?.impactLevel ?? 0, m.r);
+            sh.landX = b.tx;
+            sh.landY = b.ty;
             sh.vx = (sh.landX - sh.x) / sh.life; sh.vy = (sh.landY - sh.y) / sh.life;
+          }
+          if (m.k === 'boomer') sh.turnAt = Math.max(.42, Math.hypot(b.tx - sh.x, b.ty - sh.y) / sp);
+          if (m.k === 'stick') {
+            sh.life = Math.max(.12, Math.hypot(b.tx - sh.x, b.ty - sh.y) / sp);
+            sh.vx = (b.tx - sh.x) / sh.life;
+            sh.vy = (b.ty - sh.y) / sh.life;
           }
           sh.motionPort = b.n;
           if (sh.source?.id === 'canada-1') {
@@ -4244,6 +4297,7 @@
     G.ents = G.ents.filter(e => withSkill(e.source, () => e.update(dt)) !== false);
     for (const z of G.zones) withSkill(z.source, () => {   // 설치: 지름 180 구역 3초
       z.t += dt;
+      const scale = (z.source?.lounge ?? 1) * (z.source?.rangeScale ?? 1);
       if (z.orbit) { const u = clamp(z.t / (z.life || SKB.ZONE_TIME), 0, 1), a = z.orbit.a0 + u * Math.PI * 2;   // 시계 방향(화면에서 y가 아래라 각도가 커지는 쪽) 1바퀴 (게임 1 호주2)
         z.x = z.orbit.cx + Math.cos(a) * z.orbit.R; z.y = z.orbit.cy + Math.sin(a) * z.orbit.R;
         // 돌면서 안쪽으로 끌어당기기 (게임 1 호주2, 사용자 2026-12-12): 소환진 전체(가운데 cx·cy, 반지름 z.r) 안 상대를 회오리 자리로 — 피해·간격 그대로
@@ -4265,15 +4319,15 @@
           body.zone = z;
           if (BODY_AT_HERO.has(body.id)) endSkillBody(z.source);
         }
-        if (z.source && !['trap', 'gather'].includes(z.k)) skillBlast(z.source, z.x, z.y, SKB.ZONE_D / 2);
+        if (z.source && !['trap', 'gather'].includes(z.k)) skillBlast(z.source, z.x, z.y, z.r);
         applyLinkHits(z);
         z.showArt?.();
         if (z.launch) AUDIO.play('impact');
-        if (z.k === 'ring6') motionImpact(z.source, z.x, z.y, RANGE.zone);
+        if (z.k === 'ring6') motionImpact(z.source, z.x, z.y, z.r);
         if (z.k === 'ring6') {   // QA 고침 2026-11-27: 도착 안쪽 피해는 경계 횟수와 별도예요.
           for (const a of targetsOf(G.hero)) {
             if (a.dead || a.entering || !onSkillFloor(a)) continue;
-            const inside = Math.hypot(a.x - z.x, (a.y - z.y) / RANGE.ring6Ratio) < RANGE.zone;
+            const inside = Math.hypot(a.x - z.x, (a.y - z.y) / RANGE.ring6Ratio) < z.r;
             z.inside.set(a, inside);
             if (inside) {
               damage(a, z.base * z.mod.inner, 0, 0, false, { skill: true, afterX: z.x, afterY: z.y });
@@ -4291,8 +4345,8 @@
           AUDIO.play('tink');
         }
         for (const rg of z.rings) { const r = (z.t - rg.t0) / .6 * RANGE.zonePulse; if (r > RANGE.zonePulse + RANGE.ringTravelExtra) continue;
-          hitCircle(z.x, z.y, r + RANGE.ringOuter, z.base / z.mod.div, {
-            skip: rg.hit, heavy: false, main: false, periodic: true, ground: true, test: (a, ex, ey, d) => d > r - RANGE.ringInner,
+          hitCircle(z.x, z.y, (r + RANGE.ringOuter) * scale, z.base / z.mod.div, {
+            skip: rg.hit, heavy: false, main: false, periodic: true, ground: true, test: (a, ex, ey, d) => d > (r - RANGE.ringInner) * scale,
             each: z.source && rg === z.rings[0] ? (a, nx, ny) => skillRecoil(a, nx, ny, z.source.blast?.beat) : undefined,
           }); }
         return;
@@ -4300,15 +4354,15 @@
       if (z.k === 'trap') {   // 스위스 1: 처음 들어온 외계인에게 창이 한 번 크게 → 구역 사라짐
         if (z.t <= .2) return;
         const a = targetsOf(G.hero).find(alien => !alien.dead && !alien.entering &&
-          onSkillFloor(alien) && Math.abs(alien.x - z.x) / RANGE.zone + Math.abs(alien.y - z.y) / (RANGE.zone * RANGE.zoneEdgeRatio) < 1);
+          onSkillFloor(alien) && Math.abs(alien.x - z.x) / z.r + Math.abs(alien.y - z.y) / (z.r * RANGE.zoneEdgeRatio) < 1);
         if (!a) return;
         if (z.source && !swissSpikesReady()) skillBlast(z.source, a.x, a.y, 50);   // 솟는 창 판: 흰 터짐 없음
-        if (swissSpikesReady()) { motionImpact(z.source, z.x, z.y, RANGE.zone, { hitX: a.x, hitY: a.y }); withSkill(z.source, () => swissSpikes(z)); z.t = 99; return; }   // 솟는 창 다섯 번 (게임 1 SWISS_SPIKES)
+        if (swissSpikesReady()) { motionImpact(z.source, z.x, z.y, z.r, { hitX: a.x, hitY: a.y }); withSkill(z.source, () => swissSpikes(z)); z.t = 99; return; }   // 솟는 창 다섯 번 (게임 1 SWISS_SPIKES)
         damage(a, z.base * z.mod.mul, 0, 1, true, { finisher: true, skill: true, afterX: z.x, afterY: z.y });
         if (z.source) skillRecoil(a, a.x - z.x, a.y - z.y, z.source.blast?.beat);
         // QA 고침 2026-11-27: 발동시킨 적 주위 50px에 추가 피해.
-        motionImpact(z.source, z.x, z.y, RANGE.zone, { hitX: a.x, hitY: a.y });
-        hitCircle(a.x, a.y, RANGE.trapBurst, z.base * .5, { skip: new Set([a]), motionQuiet: true, test: (other, ex, ey) => Math.hypot(ex, ey) <= RANGE.trapBurst });
+        motionImpact(z.source, z.x, z.y, z.r, { hitX: a.x, hitY: a.y });
+        hitCircle(a.x, a.y, RANGE.trapBurst * scale, z.base * .5, { skip: new Set([a]), motionQuiet: true, test: (other, ex, ey) => Math.hypot(ex, ey) <= RANGE.trapBurst * scale });
         if (!z.source) commonSkillFx('impact', a.x, a.y, 120, 0, 1);
         AUDIO.play('impSmash');
         z.t = 99;
@@ -4316,7 +4370,7 @@
       }
       if (z.k === 'ring6') {   // 스웨덴 2: 활성 원진의 경계 피해 (한 마리 최대 3번)
         if (z.t < 0) return;
-        for (const a of targetsOf(G.hero)) { if (a.dead || a.entering || !onSkillFloor(a)) continue; const inn = Math.hypot(a.x - z.x, (a.y - z.y) / RANGE.ring6Ratio) < RANGE.zone, was = z.inside.get(a);
+        for (const a of targetsOf(G.hero)) { if (a.dead || a.entering || !onSkillFloor(a)) continue; const inn = Math.hypot(a.x - z.x, (a.y - z.y) / RANGE.ring6Ratio) < z.r, was = z.inside.get(a);
           if (was != null && was !== inn && (z.cnt.get(a) || 0) < z.mod.max) { motionImpact(z.source, a.x, a.y, 30, { local: true }); z.cnt.set(a, (z.cnt.get(a) || 0) + 1); damage(a, z.base * z.mod.mul, 0, 0, false, { skill: true, afterX: z.x, afterY: z.y }); AUDIO.play('impSlash'); }
           z.inside.set(a, inn); }
         return;
@@ -4328,17 +4382,17 @@
         for (const a of targetsOf(G.hero)) {
           if (a.dead || fighterProtected(a) || a.entering || a.type !== 'hero' || !onSkillFloor(a)) continue;
           const ex = z.x - a.x, ey = z.y - a.y, d = Math.hypot(ex, ey);
-          if (d <= 8 || d >= RANGE.zone) continue;
+          if (d <= 8 || d >= z.r) continue;
           const distance = Math.min(d, effect.power * gatherDt);
           moveFighter(a, ex / d * distance, ey / d * distance);
           a.stun = effect.time;
           applyStatus(a, 'canada-2');
         }
-        if (z.t >= z.life && !z.boom) { z.boom = true; hitCircle(z.x, z.y, RANGE.zone, z.base * z.mod.mul); AUDIO.play('impSmash'); }
+        if (z.t >= z.life && !z.boom) { z.boom = true; hitCircle(z.x, z.y, z.r, z.base * z.mod.mul); AUDIO.play('impSmash'); }
         return;
       }
       if (z.k === 'corners') {   // 이탈리아 1: 네 모서리에서 짧은 창이 가운데로 동시에
-        if (!z.boom) { z.boom = true; const sk = new Set(); hitCircle(z.x, z.y, RANGE.corners, z.base * z.mod.mul, { skip: sk, motionQuiet: true }); hitCircle(z.x, z.y, Math.hypot(RANGE.zone, RANGE.zone * RANGE.zoneEdgeRatio), z.base * z.mod.edge, { skip: sk, test: (a, ex, ey) => Math.abs(ex) < RANGE.zone && Math.abs(ey) < RANGE.zone * RANGE.zoneEdgeRatio }); AUDIO.play('impact'); }
+        if (!z.boom) { z.boom = true; const sk = new Set(); hitCircle(z.x, z.y, RANGE.corners * scale, z.base * z.mod.mul, { skip: sk, motionQuiet: true }); hitCircle(z.x, z.y, Math.hypot(z.r, z.r * RANGE.zoneEdgeRatio), z.base * z.mod.edge, { skip: sk, test: (a, ex, ey) => Math.abs(ex) < z.r && Math.abs(ey) < z.r * RANGE.zoneEdgeRatio }); AUDIO.play('impact'); }
         return;
       }
       if (z.t + 1e-9 >= z.nextTick && z.nextTick < (z.life || SKB.ZONE_TIME)) {
@@ -4411,24 +4465,13 @@
   }
   // ---- 스킬 그림과 조준 UI ----
   const SKW = '#FFFFFF', SKS = '#C9CED6', SKG = '#E8D9A8';
-  function coneShape(x, y, r, angle, stroke, halfAngle = Math.PI / 3) {
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    // 예비 도형 (그림이 없을 때만 — EDDIE-60): coneShape
-    ctx.arc(x, y, r, angle - halfAngle, angle + halfAngle);
-    ctx.closePath();
-    ctx.strokeStyle = stroke;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  }
-
   // 룬 고리 (디자인 ring-<원소>, 6칸 0.1초 반복, 가산): 그림 속 타원(칸 폭 463·높이 247/512)이 바닥의 반지름 r 원이 되게 늘려요
-  function runeRing(x, y, r, element, alpha = 1, ratio = 1, deco = false, order = 94) {   // deco: 꾸밈 고리(맞은 자리·외계인 발밑) — 스킬 정리(fxLite)에서는 안 그려요. 조준·사거리·장판 범위는 늘 그려요
+  function runeRing(x, y, r, element, alpha = 1, ratio = 1, deco = false, order = 94, lift) {   // deco: 꾸밈 고리(맞은 자리·외계인 발밑) — 스킬 정리(fxLite)에서는 안 그려요. 조준·사거리·장판 범위는 늘 그려요
     const name = 'extra/ring-' + element;
     if (!UI.img[name]?.naturalWidth) return false;
     if (deco && fxLite()) return true;
     const tex = R3D.cellTex(name, null, 6, Math.floor(G.t / .1) % 6);
-    R3D.decal(tex, x, y, 2 * r * 512 / 463, 2 * r * ratio * 512 / 247, { alpha: alpha * .8, add: true, order, effect: true });   // 금빛 고리가 외계인을 덮어 20% 낮춤
+    R3D.decal(tex, x, y, 2 * r * 512 / 463, 2 * r * ratio * 512 / 247, { alpha: Math.min(1, alpha * .8), add: true, order, lift, effect: true });   // 금빛 고리가 외계인을 덮어 20% 낮춤
     return true;
   }
   // 바닥에 눕힌 그림(이미 2:1로 눕혀 그린 칸)을 바닥의 반지름 rx·ry 모양에 맞춰 늘려요 — 그림 속 모양 크기(512칸 기준) 표
@@ -4438,66 +4481,55 @@
     const full = 'extra/' + name;
     if (!UI.img[full]?.naturalWidth) return false;
     const [bw, bh] = FLOOR_FIT[name.replace(/-(stun|slow|root|knock|lift|flinch|stagger|mark|pull|radial|fear|dot|weaken|seal|gather|wall|confuse|shotSlow|fire|water|earth|wind|ice|lightning|nature|gold)$/, '')] || [460, 240];
-    R3D.decal(R3D.cellTex(full, null, 6, frame), x, y, 2 * rx * 512 / bw, 2 * ry * 512 / bh,
-      { alpha: o.alpha ?? 1, add: o.add ?? true, color: o.color, angle: o.angle || 0, order: o.order ?? 94, effect: true });
+    const tex = o.still ? R3D.tex(full) : R3D.cellTex(full, null, 6, frame);
+    R3D.decal(tex, x, y, 2 * rx * 512 / bw, 2 * ry * 512 / bh,
+      { alpha: o.alpha ?? 1, add: o.add ?? true, color: o.color, angle: o.angle || 0, order: o.order ?? 94, lift: o.lift, effect: true });
     return true;
   }
   const loopFrame = (step = .1) => Math.floor(G.t / step) % 6;
   // 조준 부채꼴 (디자인 aim-fan-slice: 꼭짓점 = 칸 왼쪽 가운데, 바깥 호 x 479/512 · 반높이 71.5): 15°마다 한 장씩 돌려 붙여요. 가산·원소 색
-  function aimFan(x, y, R, ang, half, element, alpha = 1) {
+  function aimFan(x, y, R, ang, half, element, alpha = 1, lift) {
     const name = 'extra/aim-fan-slice';
     if (!UI.img[name]?.naturalWidth) return false;
     const n = Math.max(1, Math.ceil(2 * half / (Math.PI / 12))), step = 2 * half / n, W = R * 512 / 479;
     const D = 512 * R * Math.tan(step / 2 * 1.1) / 71.5, tex = R3D.cellTex(name, null, 6, Math.floor(G.t / .1) % 6);
     for (let i = 0; i < n; i++) {
       const a = ang - half + step * (i + .5);
-      R3D.decal(tex, x + Math.cos(a) * W / 2, y + Math.sin(a) * W / 2, W, D, { angle: a, add: true, color: PREP_ELEMENT_COLOR[element], alpha, order: 94, effect: true });
+      R3D.decal(tex, x + Math.cos(a) * W / 2, y + Math.sin(a) * W / 2, W, D, { angle: a, add: true, color: PREP_ELEMENT_COLOR[element], alpha, order: 94, lift, effect: true });
     }
     return true;
   }
   // 조준 화살표 (디자인 aim-arrow: 윗줄 1 시작·2 가운데·3 끝 / 아랫줄 4·5·6, 0.15초씩 번갈아): 가운데 조각을 이어 붙여 거리만큼, 끝 화살촉이 목표에. 띠 높이 = 칸 12%
-  function aimArrow(x0, y0, x1, y1, band, element, alpha = 1, name = 'extra/aim-arrow') {
+  function aimArrow(x0, y0, x1, y1, band, element, alpha = 1, name = 'extra/aim-arrow', lift) {
     if (!UI.img[name]?.naturalWidth) return false;
     const L = Math.hypot(x1 - x0, y1 - y0); if (L < 8) return true;
     const a = Math.atan2(y1 - y0, x1 - x0), c = Math.cos(a), sn = Math.sin(a), row = Math.floor(G.t / .15) % 2 * 3;
     let P = band / .12; const ends = Math.min(P, L / 2);
     const put = (frame, u0, u1) => R3D.decal(R3D.cellTex(name, null, 6, row + frame), x0 + c * (u0 + u1) / 2, y0 + sn * (u0 + u1) / 2, u1 - u0, P,
-      { angle: a, add: true, color: PREP_ELEMENT_COLOR[element], alpha, order: 95, effect: true });
+      { angle: a, add: true, color: PREP_ELEMENT_COLOR[element], alpha, order: 95, lift, effect: true });
     put(0, 0, ends);
     const mid = L - 2 * ends;
     if (mid > 1) { const m = Math.ceil(mid / P); for (let i = 0; i < m; i++) put(1, ends + mid * i / m - .5, ends + mid * (i + 1) / m + .5); }
     put(2, L - ends, L);
     return true;
   }
-  function floorRing(x, y, r, col, alpha = ctx.globalAlpha, ratio = 1) {
-    ctx.save();
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = alpha * .55;
-    ctx.strokeStyle = col;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    // 예비 도형 (그림이 없을 때만 — EDDIE-60): floorRing
-    ctx.ellipse(x, y, r, r * ratio, 0, Math.PI, Math.PI * 2);
-    ctx.stroke();
-    ctx.globalAlpha = alpha;
-    ctx.strokeStyle = SKW;
-    ctx.lineWidth = 3.5;
-    ctx.beginPath();
-    ctx.ellipse(x, y, r, r * ratio, 0, 0, Math.PI);
-    ctx.stroke();
-    ctx.restore();
-  }
-  // 목표 원 크기 = 실제 범위 (style-guide "조준 표시")
-  function aimR(sk, id) {
+  const isAreaSkill = sk => sk.mod?.k === 'arcs8' ||
+    sk.type === 'zone' || (sk.type === 'area' && sk.mod?.k !== 'cannon');
+  const skillRangeScale = (h, sk) => isAreaSkill(sk) ? 1.3 * (1 + ITEM_CARD.effects.skillrange.rate * cardN(h, 'skillrange')) : 1;
+  function aimR(sk, id, source = activeSkill?.id === id ? activeSkill : null) {
     const k = sk.mod?.k;
-    if (sk.type === 'zone') return k === 'rings' ? RANGE.zonePulse + RANGE.ringTravelExtra + RANGE.ringOuter : zoneRadius(id);
-    if (sk.type === 'area') {
-      if (k === 'widen') return RANGE.widen[2];
-      if (k === 'twoRings') return RANGE.twoRingsOuter;
-      if (k === 'phalanx') return RANGE.phalanxWidth;
-      if (k === 'cannon') return RANGE.cannonBig;
-      return (RANGE[k] ?? RANGE.area) * hitSizeRatio(id);
+    if (isAreaSkill(sk)) {
+      let r = sk.type === 'zone' ? RANGE.zone : RANGE[k] ?? RANGE.area;
+      if (k === 'rings') r = RANGE.zonePulse + RANGE.ringTravelExtra + RANGE.ringOuter;
+      if (k === 'widen') r = RANGE.widen.at(-1);
+      if (k === 'twoRings') r = RANGE.twoRingsOuter;
+      if (k === 'phalanx') r = RANGE.phalanxWidth;
+      if (k === 'orbit') r = TURKIYE1.FAN_R;
+      r *= SKILL_HIT_SIZE[id] ?? SKILL_SIZE[id] ?? 1;
+      if (k !== 'orbit') r = legacyCircleRadius(id, r, DUEL.shortReach.reach);
+      return r * (source?.rangeScale ?? skillRangeScale(G.hero, sk)) * (source?.lounge ?? 1);
     }
+    if (k === 'cannon') return RANGE.cannonBig;
     if (sk.type === 'dash') return k === 'turtle' ? sk.mod.r
       : k === 'leap' || k === 'endSmash' ? RANGE[k] : dashRadius(k);
     if (k === 'lob') return sk.mod.r;
@@ -4517,153 +4549,81 @@
   }
   // 폰 끌기 조준 표시 (바닥 층, 캐릭터 아래)
   // 스킬 그림이 나오는(터지는) 자리: 장수 자리에서 쓰는 스킬은 장수(또는 장수 앞 방패진 가운데), 리투아니아1은 목표 너머 끝, 그 밖은 목표 자리
-  const AIM_MARK_R = 34, LAND_AT_HERO = ['orbit', 'spinMove', 'fear', 'pole', 'arcs8', 'gust'];   // 게임 2: 장수 자리에서 터지는 스킬(포르투갈1 바람 포함)은 그림도 장수 자리
+  const AIM_MARK_R = 34, LAND_AT_HERO = ['orbit', 'spinMove', 'fear', 'pole', 'arcs8', 'gust', 'pull'];   // 게임 2: 장수 자리에서 터지는 스킬(포르투갈1 바람 포함)은 그림도 장수 자리
   function landPoint(id, k, hx, hy, tx, ty, ang) {
     if (STAGED_AT[id]) return STAGED_AT[id](hx, hy, Math.cos(ang), Math.sin(ang));
     if (LAND_AT_HERO.includes(k)) return [hx, hy];
-    if (id === 'chile-2') return zoneCenter(tx, ty);
     if (k === 'crack') return crackPath(hx, hy, tx, ty, Math.cos(ang), Math.sin(ang))[8];   // 슬로바키아1: 균열이 실제로 끝나는 자리 (최소 240, 세로 ×.85)
     if (k === 'long') { const f = FIELD.floor; return [clamp(hx + (tx - hx) * 2, f.x0 + 12, f.x1 - 12), clamp(hy + (ty - hy) * 2, f.y0 + 22, f.y1)]; }
     return [tx, ty];
   }
-  // 바닥에 눕힌 반지름 r 마법진의 '화면에 보이는 가운데'가 좌표 가운데보다 바닥에서 얼마나 아래(카메라 쪽)인지 (원근 때문에 큰 마법진일수록 커요)
-  const ringDrop = (x, y, r) => { if (!R3D.built || !(r > 0)) return 0; const p0 = { ...R3D.proj(x, y) }, g = (R3D.proj(x, y + 10).y - p0.y) / 10, dy = (R3D.proj(x, y - r).y + R3D.proj(x, y + r).y) / 2 - p0.y; return g > .05 ? dy / g : 0; };
-  let aimHeld = null;   // 마지막 조준 마법진: 손 뗀 뒤 스킬이 터질 때까지 옅게(U9) · 점검용 ?aimhold=1이면 2.5초 진하게 + 가운데 +
-  function drawAim(at, h = G.hero) {
-    if (!aim || !aim.drag || !aim.t || G.scene !== 'play') {
-      if (window.DATA.TRIAL?.aimHold && aimHeld && G.scene === 'play' && G.t - aimHeld.t < 2.5) { for (const q of aimHeld.rings) { runeRing(q.x, q.y, q.r, aimHeld.el, q.solid ? 1.25 : .6, q.ratio, false, 5000); floorFit('aim-cross', loopFrame(), q.x, q.y + ringDrop(q.x, q.y, q.r * (q.ratio || 1)), 26, 26, { color: '#ff40ff', alpha: 1, order: 5001 }); }}   // + = 화면에 보이는 마법진의 정가운데   // 스킬 그림 위에 겹쳐 보이게
-      // U9 (사용자 "추천대로" 2026-12-06): 손을 뗀 뒤에도 조준 마법진을 스킬이 터질 때까지(첫 피해·단계 그림 fx2, 길어야 1.2초) 옅게 남겨요. 취소했으면 안 남김
-      else if (aimHeld && G.scene === 'play' && !G.paused && G.t - aimHeld.t < 1.2) {
-        const s = h?.heroSkill, src = s?.source;
-        const landed = src && (src.firstHitAt != null || G.stageFx?.some(e => e.source === src && e.show != null && cleanTime >= e.show));
-        if (s && s.start >= aimHeld.ct - .05 && !landed) for (const q of aimHeld.rings) runeRing(q.x, q.y, q.r, aimHeld.el, (q.solid ? .5 : .28) * (1 - (G.t - aimHeld.t) / 1.2 * .5), q.ratio);
-      }
+  let aimHeld = null;
+  function aimCancelled(h, a, target) {
+    return a.cancel || h.dead || sLeft(a.n, h) <= 0 || h.moveDash || activeStatus(h, 'seal') ||
+      (a.n === 2 && h.skillBattery?.firing()) || skillAimBlocked(h, a.n, target);
+  }
+  function releaseSkillAim(a, target) {
+    const h = myFighter();
+    if (!h || aimCancelled(h, a, target)) {
+      aimHeld = null;
       return;
     }
-    const sk = skillOf(h.country, aim.n), k = (sk.mod || {}).k, f = FIELD.floor;
-    const id = h.country.key + '-' + aim.n;
-    const marker = R3D.proj(aim.t.x, aim.t.y);   // 게임 2 조준점
-    ctx.save();
-    ctx.globalAlpha = aim.cancel ? .25 : .9;
-    UI.circ(marker.x, marker.y, 7, null, SKW, 1.5);
-    UI.circ(marker.x, marker.y, 2, SKW);
-    ctx.restore();
-   // 플레이 점검 7: 화면에 보이는 호가 또렷하게   // 조준 중 장수 둘레 최대 사거리 원 (EDDIE-76, 화포 최대 거리 원과 같은 룬 고리 그림)
-    if (aim.n === 1 && SKILL_BATTERIES.has(id)) {
-      const angle = Math.atan2(aim.t.y - h.y, aim.t.x - h.x);
-      const distance = Math.min(CANNON.AIM_MAX, Math.hypot(aim.t.x - h.x, aim.t.y - h.y));
-      // 모든 스킬에 마법진 (사용자 2026-12-06): 포대도 떨어지는 자리에 원소 마법진 그림 + 십자, 최대 거리는 옅은 마법진. 그림이 없을 때만 아래 코드 선
-      { const el = skillElement(id), ax = h.x + Math.cos(angle) * distance, ay = h.y + Math.sin(angle) * distance, a1 = aim.cancel ? .35 : 1;
-        if (runeRing(ax, ay, AIM_MARK_R, el, a1)) { aimHeld = { rings: [{ x: ax, y: ay, r: AIM_MARK_R, solid: true, ratio: 1 }], el, t: G.t, ct: G.combatT }; floorFit('aim-cross', loopFrame(), ax, ay, 14, 14, { color: PREP_ELEMENT_COLOR[el], alpha: a1, order: 95 }); runeRing(h.x, h.y, CANNON.AIM_MAX, el, .12 * a1);
-          if (STAGED_AT[id]) { const [lx, ly] = STAGED_AT[id](h.x, h.y, Math.cos(angle), Math.sin(angle)); if (Math.hypot(lx - ax, ly - ay) > 3) runeRing(lx, ly, AIM_MARK_R, el, a1); }   // 포대 그림이 나오는 자리(체코1 = 장수 자리)
-          return; } }
-      ctx.save();
-      ctx.globalAlpha = aim.cancel ? .12 : .35;
-      ctx.strokeStyle = SKS;
-      ctx.setLineDash([4, 8]);
-      drawAimOutline(h, () => CANNON.AIM_MAX);
-      ctx.setLineDash([]);
-      drawAimOutline({ x: h.x + Math.cos(angle) * distance, y: h.y + Math.sin(angle) * distance }, () => 10);
-      ctx.restore();
+    aimHeld = { h, n: a.n, target, released: G.t };
+    localActs.push({ k: 'skill', n: a.n, target });
+  }
+  function drawAim(h) {
+    if (h !== myFighter()) return;
+    const fade = aimHeld?.h === h ? 1 - (G.t - aimHeld.released) / .1 : 0;
+    const a = aim?.t ? aim : fade > 0 ? aimHeld : null;
+    if (!a || !acceptsCombatInput()) return;
+    const target = a.t || a.target, sk = skillOf(h.country, a.n), k = sk.mod?.k, id = h.country.key + '-' + a.n;
+    const { x, y, tx, ty, ang, level, radius, rangeScale, lounge } = skillAim(h, sk, id, target);
+    const R = radius * (1 + (ZONE_ORBIT[id]?.r ?? 0));
+    const lift = levelLift(level), el = skillElement(id), frame = loopFrame(), opacity = aim ? 1 : fade;
+    if (aim && aimCancelled(h, a, target)) {
+      floorFit('aim-cancel-ring', frame, x, y, Math.max(20, R), Math.max(20, R), { lift, still: true });
       return;
     }
-    const tx = clamp(aim.t.x, f.x0 + 12, f.x1 - 12), ty = clamp(aim.t.y, f.y0 + 22, f.y1), R = aimR(sk, id),
-      ang = Math.hypot(tx - h.x, ty - h.y) < (k === 'cone' ? .001 : 4) ? Math.atan2(h.dir.y, h.dir.x) : Math.atan2(ty - h.y, tx - h.x);
-    const el = skillElement(id), aimA = aim.cancel ? .35 : 1;
-    if (k === 'cone' && aimFan(...coneOrigin(h.x, h.y, tx, ty, sk.mod.back), R, ang, Math.PI / 3, el, aimA)) { /* 부채꼴 그림 */ }
-    else if (k === 'cone') {
-      const [x, y] = coneOrigin(h.x, h.y, tx, ty, sk.mod.back);
-      at(x, y, () => {
-        ctx.globalAlpha = aim.cancel ? .35 : 1;
-        coneShape(x, y, R, ang, SKW);
-      });
+    if (sk.type === 'dash' || RAM_SHIP[id]) {
+      const [ex, ey] = k === 'long' ? landPoint(id, k, h.x, h.y, tx, ty, ang) : [tx, ty];
+      if (k === 'long') aimArrow(h.x, h.y, ex, ey, 16, el, .4 * opacity);
+      aimArrow(h.x, h.y, tx, ty, 16, el, opacity);
+      return;
     }
-    const rings = [];
-    const dash = (a, b, off) => { ctx.setLineDash([a, b]); ctx.lineDashOffset = off; };
-    at(h.x, h.y, () => {
-      ctx.save(); ctx.globalAlpha = aim.cancel ? .35 : 1; ctx.lineCap = 'round';
-      const link = () => aimArrow(h.x, h.y, tx, ty + ringDrop(tx, ty, markR(id)), 12, el, aimA) || linkLine();   // 화살표 끝 = 화면에 보이는 마법진 정가운데 (큰 마법진은 원근 때문에 좌표 가운데보다 아래로 보여요)
-      const linkLine = () => { ctx.strokeStyle = 'rgba(201,206,214,.85)'; ctx.lineWidth = 2; dash(4, 8, -G.t * 60); ctx.beginPath(); ctx.moveTo(h.x, h.y); ctx.lineTo(tx, ty); ctx.stroke(); ctx.setLineDash([]); };
-      const ring = (x, y, r, solid, col = solid ? SKW : SKS, ratio = 1) => {
-        rings.push({ x, y, r, solid, col, ratio, alpha: ctx.globalAlpha });
-      };
-      if (k === 'orbit') { ring(h.x, h.y, R, true); ctx.restore(); return; }   // 튀르키예 1: 자리 지정 없음
-      if (sk.type === 'zone') {
-        link();
-        if (k === 'trap' || k === 'corners' || k === 'half') {
-          const points = k === 'trap' ? [[-R, 0], [0, -R * RANGE.zoneEdgeRatio], [R, 0], [0, R * RANGE.zoneEdgeRatio]]
-            : [[-R, -R * RANGE.zoneEdgeRatio], [R, -R * RANGE.zoneEdgeRatio], [R, R * RANGE.zoneEdgeRatio], [-R, R * RANGE.zoneEdgeRatio]];
-          if (!floorFit(k === 'trap' ? 'aim-diamond' : 'aim-square', loopFrame(), tx, ty, R, R * RANGE.zoneEdgeRatio, { color: PREP_ELEMENT_COLOR[el], alpha: aimA })) {   // 사각·마름모 마법진 (EDDIE-65 1묶음)
-          ctx.strokeStyle = SKW; ctx.lineWidth = 2; ctx.beginPath();
-          // 예비 도형 (그림이 없을 때만 — EDDIE-60): ring
-          for (const [x, y] of points) ctx.lineTo(tx + x, ty + y);
-          ctx.closePath(); ctx.stroke(); }
-          if (k === 'corners') ring(tx, ty, RANGE.corners, true, SKG);
-        } else {
-          const [x, y] = id === 'chile-2' ? zoneCenter(tx, ty) : [tx, ty];
-          ring(x, y, R, false, SKS, k === 'ring6' ? RANGE.ring6Ratio : 1);
-        }
+    if (!isAreaSkill(sk)) {
+      runeRing(tx, ty, R, el, opacity, 1, false, 94, lift);
+      return;
+    }
+    const fan = k === 'cone' ? Math.PI / 3 : k === 'orbit' ? TURKIYE1.FAN_HALF * D2R
+      : k === 'fear' || k === 'gust' ? Math.PI / 2 : k === 'wings' ? Math.PI * .8 : 0;
+    const ratio = k === 'ring6' ? RANGE.ring6Ratio : 1, edge = RANGE.zoneEdgeRatio;
+    const c = Math.cos(ang), sn = Math.sin(ang), length = R * RANGE.phalanxLength / RANGE.phalanxWidth;
+    const crack = k === 'crack' ? crackPath(h.x, h.y, tx, ty, c, sn) : null;
+    const inside = targetsOf(h).some(other => {
+      if (other.dead || other.entering || fighterProtected(other) || lvl(other) !== level ||
+          jumpDodge(other, groundSkill({ id, type: sk.type }))) return false;
+      const dx = other.x - x, dy = other.y - y, d = Math.hypot(dx, dy / ratio);
+      if (k === 'trap') return Math.abs(dx) + Math.abs(dy) / edge < R;
+      if (k === 'corners') return Math.abs(dx) < R && Math.abs(dy) < R * edge || d < RANGE.corners * rangeScale * lounge;
+      if (k === 'phalanx') {
+        const along = dx * c + dy * sn;
+        return along > 0 && along < length + other.r * .5 && Math.abs(dy * c - dx * sn) < R + other.r * .5;
       }
-      else if (sk.type === 'area' && k === 'fear') { link(); ctx.strokeStyle = SKW; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(h.x, h.y, R, R, 0, ang - Math.PI / 2, ang + Math.PI / 2); ctx.lineTo(h.x, h.y); ctx.closePath(); ctx.stroke(); }
-      else if (sk.type === 'area' && k === 'phalanx') { const L = RANGE.phalanxLength, W = RANGE.phalanxWidth, c = Math.cos(ang), s2 = Math.sin(ang), P = [[0, -W], [L, -W], [L, W], [0, W]].map(([u, v]) => [h.x + c * u - s2 * v, h.y + s2 * u + c * v]);   // 판정과 같은 바닥 좌표
-        ctx.strokeStyle = SKW; ctx.lineWidth = 2; ctx.beginPath(); P.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.stroke(); }
-      else if (k === 'crack' && aimArrow(h.x, h.y, ...crackPath(h.x, h.y, tx, ty, Math.cos(ang), Math.sin(ang))[8], 22, el, aimA, 'extra/aim-band')) { /* 균열 길 = 띠 마법진, 균열이 실제로 끝나는 자리까지 */ }
-      else if (k === 'crack') {
-        const points = crackPath(h.x, h.y, tx, ty, Math.cos(ang), Math.sin(ang));
-        ctx.beginPath();
-        for (const [x, y] of points) ctx.lineTo(x, y);
-        ctx.strokeStyle = 'rgba(201,206,214,.25)';
-        ctx.lineWidth = R * 2; ctx.lineJoin = 'round'; ctx.stroke();
-      }
-      else if (sk.type === 'area' && k === 'cone') link();
-      else if (sk.type === 'area' && k !== 'spinMove') {
-        if (!AREA_AT_HERO.includes(k)) link();
-        if (k === 'pole') ring(h.x, h.y, R, true);
-        else ring(tx, ty, R, true);
-        if (k === 'widen') for (const r of RANGE.widen.slice(0, -1)) ring(tx, ty, r, false);
-        if (k === 'twoRings') ring(tx, ty, RANGE.twoRingsInner, false);
-      }
-      else if (sk.type === 'dash' || k === 'spinMove') {
-        let ex = tx, ey = ty; if (k === 'long') { ex = clamp(h.x + (tx - h.x) * 2, f.x0 + 12, f.x1 - 12); ey = clamp(h.y + (ty - h.y) * 2, f.y0 + 22, f.y1); }
-        const band = (x1, y1, a, w = k === 'spinMove' ? R : dashRadius(k)) => { const L = Math.hypot(x1 - h.x, y1 - h.y), c = (x1 - h.x) / (L || 1), s2 = (y1 - h.y) / (L || 1);
-          if (aimArrow(h.x, h.y, x1, y1, 16, el, aimA * a)) return L;   // 돌진 띠 = 화살표 그림
-          const P = [[0, -w], [L, -w], [L, w], [0, w]].map(([u, v]) => [h.x + c * u - s2 * v, h.y + s2 * u + c * v]);
-          ctx.globalAlpha = (aim.cancel ? .35 : 1) * a;
-          ctx.strokeStyle = SKS; ctx.lineWidth = 1.5; dash(6, 6, -G.t * 40); for (const [i, j] of [[0, 1], [3, 2]]) { ctx.beginPath(); ctx.moveTo(P[i][0], P[i][1]); ctx.lineTo(P[j][0], P[j][1]); ctx.stroke(); } ctx.setLineDash([]); return L; };
-        if (k === 'long') band(ex, ey, .4);   // 리투아니아 1: 목표 너머까지 옅게 (40%, 디자인 463e6b5)
-        const L = k === 'leap' ? Math.hypot(tx - h.x, ty - h.y) : band(tx, ty, 1);
-        if (!UI.img['extra/aim-arrow']?.naturalWidth) { ctx.strokeStyle = SKW; ctx.lineWidth = 2.5; } else ctx.globalAlpha = 0;   // 화살표 그림이 있으면 코드 꺾쇠 안 그림
-        for (let i = 0; i < 3; i++) { const u = ((G.t * 120 + i * L / 3) % Math.max(1, L)), x = h.x + Math.cos(ang) * u, y = h.y + Math.sin(ang) * u;
-          ctx.beginPath(); ctx.moveTo(x - Math.cos(ang - .6) * 7, y - Math.sin(ang - .6) * 7 * .6); ctx.lineTo(x, y); ctx.lineTo(x - Math.cos(ang + .6) * 7, y - Math.sin(ang + .6) * 7 * .6); ctx.stroke(); }
-        ctx.globalAlpha = aimA;
-        if (k === 'iai') band(tx, ty, .4, RANGE.iai);
-        if (k === 'turtle') { if (!aimFan(tx, ty, R, ang, Math.PI / 4, el, aimA)) coneShape(tx, ty, R, ang, SKW, Math.PI / 4); }
-        else ring(k === 'long' ? ex : tx, k === 'long' ? ey : ty, R, true);
-      }
-      else if (k === 'javelin3') { link(); [1 / 3, 2 / 3, 1].forEach((q, i) => { const on = Math.floor(G.t * 3) % 3 === i; ctx.globalAlpha = (aim.cancel ? .35 : 1) * (on || i === 2 ? 1 : .5); ring(h.x + (tx - h.x) * q, h.y + (ty - h.y) * q, R, i === 2); }); }
-      else if (k === 'lob') { link(); ring(tx, ty, R, true); }
-      else if (k === 'arcs8') ring(h.x, h.y, R, true);   // 게임 2: 헝가리1은 장수 둘레 (판정 그대로)
-      else if (aimFan(h.x, h.y, Math.hypot(tx - h.x, ty - h.y) + 30, ang, 12 * Math.PI / 180, el, aimA * .8)) {   // 연사: 부채꼴 + 목표 십자 마법진
-        ring(tx, ty, R, true); floorFit('aim-cross', loopFrame(), tx, ty, 26, 26, { color: PREP_ELEMENT_COLOR[el], alpha: aimA, order: 95 });
-      }
-      else {   // 연사(쏘기): ±12° 부채꼴 + 목표 십자 원
-        const L = Math.hypot(tx - h.x, ty - h.y) + 30, sp = 12 * Math.PI / 180; ctx.strokeStyle = SKS; ctx.lineWidth = 1.5; dash(6, 6, -G.t * 40);
-        ctx.beginPath(); ctx.moveTo(h.x, h.y); ctx.lineTo(h.x + Math.cos(ang - sp) * L, h.y + Math.sin(ang - sp) * L); ctx.lineTo(h.x + Math.cos(ang + sp) * L, h.y + Math.sin(ang + sp) * L); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
-        ring(tx, ty, R, true); ctx.strokeStyle = SKW; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(tx - 26, ty); ctx.lineTo(tx + 26, ty); ctx.moveTo(tx, ty - 26 * SKILL_FLOOR_RATIO); ctx.lineTo(tx, ty + 26 * SKILL_FLOOR_RATIO); ctx.stroke();
-      }
-      ctx.restore();
+      if (crack) return crack.some(([px, py], i) => i > 0 &&
+        distSeg(other.x, other.y, crack[i - 1][0], crack[i - 1][1], px, py) < R + other.r * .5);
+      const padding = k === 'ring6' || k === 'chain3' ? 0 : other.r * .5;
+      return d < R + padding && (!fan || d === 0 || dx * c + dy * sn >= d * Math.cos(fan));
     });
-    // 모든 스킬에 마법진 (사용자 2026-12-06 "모든 스킬에 마법진을 넣어야 정중앙에서 나오는지 판단할 수 있어"): 스킬 그림이 나오는 자리(landPoint)에 마법진이 없으면 원소 마법진을 하나 더 놓아요
-    { const [lx, ly] = landPoint(id, k, h.x, h.y, tx, ty, ang); if (!rings.some(q => Math.hypot(q.x - lx, q.y - ly) < 3)) rings.push({ x: lx, y: ly, r: AIM_MARK_R, solid: true, col: SKW, ratio: 1, alpha: aimA }); }
-    aimHeld = { rings, el, t: G.t, ct: G.combatT };
-    for (const { x, y, r, solid, col, alpha, ratio } of rings) if (!runeRing(x, y, r, el, alpha * (solid ? 1 : .55), ratio)) at(x, y, () => {
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.lineCap = 'round';
-      if (!solid) dash(10, 6, -G.t * Math.PI * r * .5);
-      floorRing(x, y, r, col, alpha, ratio);
-      ctx.restore();
-    });
+    const alpha = opacity * (inside ? .94 + .06 * (.5 + .5 * Math.cos(G.t * Math.PI * 8)) : .8);
+    if (fan) aimFan(x, y, R, ang, fan, el, alpha, lift);
+    else if (k === 'phalanx') floorFit('aim-square', frame, x + c * length / 2, y + sn * length / 2,
+      length / 2, R, { color: PREP_ELEMENT_COLOR[el], angle: ang, alpha, lift });
+    else if (crack) aimArrow(x, y, ...crack.at(-1), R * 2, el, alpha, 'extra/aim-band', lift);
+    else if (k === 'corners' || k === 'trap') floorFit(k === 'trap' ? 'aim-diamond' : 'aim-square', frame,
+      x, y, R, R * edge, { color: PREP_ELEMENT_COLOR[el], alpha, lift });
+    else runeRing(x, y, R, el, alpha / .8, ratio, false, 94, lift);
+    if (k === 'spinMove') aimArrow(x, y, tx, ty, 16, el, opacity, 'extra/aim-arrow', lift);
+    floorFit('tap-target', frame, x, y, 20, 20, { alpha, lift, order: 95 });
   }
   function drawAimOutline(center, radiusAt) {
     ctx.beginPath();
@@ -4681,7 +4641,7 @@
 
   function drawBatteryRange(h = G.hero) {
     const c = h?.skillBattery;
-    if (!c?.firing() || G.scene !== 'play') return;
+    if (!c?.firing() || G.scene !== 'play' || h !== myFighter()) return;
     const aim = c.aim(), basic = c.basicTarget();
     const shells = c.korea ? Array.from({ length: CANNON.COUNT - 1 }, (_, i) => c.shellTarget(i, aim)) : [];
     {   // 룬 고리로 (EDDIE-65): 큰 탄착 범위 · 가운데 십자 · 기본 포탄 · 옅은 최대 거리
@@ -4692,7 +4652,7 @@
       if (runeRing(aim.x, aim.y, reach, el, dim)) {
         floorFit('aim-cross', loopFrame(), aim.x, aim.y, 14, 14, { color: PREP_ELEMENT_COLOR[el], alpha: dim, order: 95 });
         if (c.cannon) runeRing(basic.x, basic.y, basic.r, el, .8 * dim);
-        runeRing(c.x, c.y, CANNON.AIM_MAX, el, .12 * dim);   // 최대 사거리는 아주 옅게 — 조준 고리만 또렷하게 (팀장 결정 2026-12-03)
+        /* 최대 사거리 옅은 원은 맵 전체라 안 그려요 (2026-12-13) */   // 최대 사거리는 아주 옅게 — 조준 고리만 또렷하게 (팀장 결정 2026-12-03)
         return;
       }
     }
@@ -4719,7 +4679,7 @@
     ctx.lineWidth = 1.5;
     if (c.cannon) drawAimOutline(basic, () => basic.r);   // 작은 원: 기본 포탄
     ctx.globalAlpha *= .35; ctx.setLineDash([4, 8]); ctx.lineWidth = 1.5;
-    drawAimOutline(c, () => CANNON.AIM_MAX);   // 옅은 큰 원: 조준할 수 있는 최대 거리 (화포 둘레)
+    /* 최대 사거리 옅은 원은 맵 전체라 안 그려요 (2026-12-13) */   // 옅은 큰 원: 조준할 수 있는 최대 거리 (화포 둘레)
     ctx.restore();
   }
   const SKILL_FRAME = .06, SKILL_FADE = .30;
@@ -5221,11 +5181,11 @@
       if (zone.k === 'corners' || zone.k === 'ring6') {
         if (a.entering || !onSkillFloor(a) || zone.t < 0 || zone.t >= (zone.life || SKB.ZONE_TIME)) return false;
         const dx = a.x - zone.x, dy = a.y - zone.y;
-        return zone.k === 'corners' ? Math.abs(dx) < RANGE.zone && Math.abs(dy) < RANGE.zone * RANGE.zoneEdgeRatio :
-          Math.hypot(dx, dy / RANGE.ring6Ratio) < RANGE.zone;
+        return zone.k === 'corners' ? Math.abs(dx) < zone.r && Math.abs(dy) < zone.r * RANGE.zoneEdgeRatio :
+          Math.hypot(dx, dy / RANGE.ring6Ratio) < zone.r;
       }
       if (!inStatusZone(a, zone)) return false;
-      if (zone.k === 'trap') return Math.abs(a.x - zone.x) + Math.abs(a.y - zone.y) / RANGE.zoneEdgeRatio < RANGE.zone;
+      if (zone.k === 'trap') return Math.abs(a.x - zone.x) + Math.abs(a.y - zone.y) / RANGE.zoneEdgeRatio < zone.r;
       return true;
     });
     if (!z && !root) return;
@@ -5320,7 +5280,7 @@
 
   function drawSkillShot(s) {
     const id = s.source?.id ?? G.hero.country.key + '-' + s.skillN;
-    const duration = s.kind === 'boomerang' ? .42 : s.age + s.life;
+    const duration = s.kind === 'boomerang' ? s.turnAt ?? .42 : s.age + s.life;
     const q = clamp(s.age / duration, 0, 1);
     const blend = Math.max(0, 1 - s.age / .12);
     const ground = s.gy ?? s.y;
@@ -5539,12 +5499,12 @@
     let target = null, pull = 0;
     for (const h of G.fighters) {
       const source = h.heroSkill?.source;
-      if (h.team === a.team || source?.id !== 'ireland-1' || !h.cast?.pending || source.motionStarted) continue;
-      const strength = clamp((cleanTime - source.sceneStart) / source.motionLead, 0, 1);
+      if (h.team === a.team || source?.id !== 'ireland-1' || !skillLevelOk(a, source) || !h.cast?.pending || source.motionStarted) continue;
+      const strength = clamp((cleanTime - source.sceneStart) / Math.max(.01, source.motionLead ?? FEEL_T.AREA_PREP), 0, 1);
       if (!target || strength > pull) { target = areaMotionPose(source); pull = strength; }
     }
     for (const z of G.zones) {
-      if (z.source?.hero.team === a.team || !PULL_SKILLS.has(z.source?.id) || z.boom) continue;
+      if (z.source?.hero.team === a.team || !PULL_SKILLS.has(z.source?.id) || !skillLevelOk(a, z.source) || z.boom) continue;
       const time = z.source.id === 'canada-2' ? z.life - z.t : z.nextTick - z.t;
       const strength = clamp(1 - time / .40, 0, 1);
       if (strength > pull && Math.hypot(a.x - z.x, a.y - z.y) < z.r) {
@@ -5735,13 +5695,13 @@
     name: last => 'skill/seq/switzerland-1-' + (last ? 'spike3' : 'spike1') };
   const swissSpikesReady = () => SWISS_SPIKES.ART && UI.img[SWISS_SPIKES.name(false)]?.naturalWidth && UI.img[SWISS_SPIKES.name(true)]?.naturalWidth;
   function swissSpikes(z) {
-    const S = SWISS_SPIKES, R = RANGE.zone * S.outer, per = z.base * z.mod.mul / S.counts.length, N = S.counts.length;
+    const S = SWISS_SPIKES, R = z.r * S.outer, per = z.base * z.mod.mul / S.counts.length, N = S.counts.length;
     S.counts.forEach((n, k) => after(k * S.gap + .001, () => {
       const last = k === N - 1, rr = R * (S.inner + (1 - S.inner) * k / (N - 1)), off = k * .45 - Math.PI / 2;
-      const hitR = Math.max(S.minHit, Math.PI * rr / n), hit = new Set();
+      const hitR = Math.max(S.minHit * z.r / RANGE.zone, Math.PI * rr / n), hit = new Set();
       for (let i = 0; i < n; i++) {
         const q = off + i * Math.PI * 2 / n, x = z.x + Math.cos(q) * rr, y = z.y + Math.sin(q) * rr * RANGE.zoneEdgeRatio;
-        (G.spikes ||= []).push({ x, y, t0: cleanTime, last });
+        (G.spikes ||= []).push({ x, y, t0: cleanTime, last, scale: z.r / RANGE.zone });
         hitCircle(x, y, hitR, per, { skip: hit, heavy: last, main: false, motionQuiet: true, noBlast: true });
       }
       AUDIO.play(last ? 'impSmash' : 'impSlash');
@@ -5751,7 +5711,7 @@
     if (!G.spikes?.length) return;
     const S = SWISS_SPIKES; G.spikes = G.spikes.filter(e => cleanTime - e.t0 < 6 * S.step);
     for (const e of G.spikes) {
-      const name = S.name(e.last), size = (e.last ? S.sizeLast : S.size) * heroScale() / ACTOR_SCALE;
+      const name = S.name(e.last), size = (e.last ? S.sizeLast : S.size) * e.scale * heroScale() / ACTOR_SCALE;
       skillSheet(name, null, 6, Math.min(5, Math.floor((cleanTime - e.t0) / S.step)), e.x, e.y, size, 1,
         { ground: e.y, base: true, scene: true, add: false, lift: -size * .2 + groundAt(e.x, e.y), renderOrder: 100 + e.y + 40 });   // 그림이 없으면 skillSheet가 안 그려요
     }
@@ -5837,7 +5797,7 @@
     G.fx3 = G.fx3.filter(e => cleanTime - e.t0 < FX3.step * 5 + FX3.fade);
     for (const e of G.fx3) {
       const q = cleanTime - e.t0, alpha = (q > FX3.step * 5 ? 1 - (q - FX3.step * 5) / FX3.fade : 1) * sandPullDim(e.id);
-      const size3 = FX3.size * (e.id.startsWith('korea-') ? 1.4 : 1) * skillFxRatio(e.id) * heroScale() / ACTOR_SCALE, f3 = Math.min(5, Math.floor(q / FX3.step)), [x3, y3] = centerAt(stageArt(e.id, 'fx3'), e.x, e.y, size3, false, f3, markR(e.id));   // 한국 = 기준 스킬, 가장 크게
+      const size3 = FX3.size * (e.id.startsWith('korea-') ? 1.4 : 1) * skillFxRatio(e.id, e.source) * heroScale() / ACTOR_SCALE, f3 = Math.min(5, Math.floor(q / FX3.step)), [x3, y3] = centerAt(stageArt(e.id, 'fx3'), e.x, e.y, size3, false, f3, markR(e.id));   // 한국 = 기준 스킬, 가장 크게
       skillSheet(stageArt(e.id, 'fx3'), null, 6, f3, x3, y3, size3, alpha,
         { ground: y3, base: true, scene: true, add: false, renderOrder: 100 + e.y + 60 });
     }
@@ -5868,7 +5828,7 @@
       if (e.hit == null && cleanTime - e.t0 >= e.lead) e.hit = e.t0 + e.lead;   // 아무도 안 맞아도 제때 fx2
       if (e.hit != null && e.show == null) e.show = Math.max(e.hit, e.t0 + STAGE_PLAY.fx1Min + introLen(e), STAGE_FLY[e.id] ? e.t0 + flyDur(e) : 0);   // fx2를 보여 주기 시작하는 때 (STAGE_FLY: 돌이 떨어진 뒤에 2단계)
       if (e.show != null && cleanTime >= e.show && !e.source.fx3Done) startFx3(e.source, e.x, e.y);   // fx2가 터지는 순간 끝 큰 터짐 (FX3_OFF 스킬은 안 그려요)
-      const [add1, add2] = STAGED[e.id], size = STAGE_PLAY.size * skillFxRatio(e.id) * heroScale() / ACTOR_SCALE;
+      const [add1, add2] = STAGED[e.id], size = STAGE_PLAY.size * skillFxRatio(e.id, e.source) * heroScale() / ACTOR_SCALE;
       const order = stageFront(e, 100 + e.y + 40);   // 장수·상대보다 앞에 (+ 겹쳐도 남는 대열)
       const FI = FLY_IN[e.id], hero = e.source?.hero ?? G.hero;
       if (ZONE_ORBIT[e.id]) { const z = e.zone ||= G.zones.find(q => q.source === e.source && q.orbit); if (z && G.zones.includes(z)) { e.x = z.x; e.y = z.y; } }   // 그림이 움직이는 구역을 따라가요 (끝나면 마지막 자리에서 돌아옴)
@@ -5928,7 +5888,7 @@
   function motionRise(e) {
     const { x, y, t, r, source, angle } = e;
     if (source.id === 'chile-1' && hasStageFx(source.id)) {
-      const size = 240 * skillFxRatio(source.id);
+      const size = 240 * skillFxRatio(source.id, source);
       if (t < 0) drawStageFx(source.id, 'fx1', x, y, size, t + .48, .08);
       else drawStageFx(source.id, 'fx2', x, y, size, t, .13, .3);
       return;
@@ -5937,7 +5897,7 @@
     const rim = !e.local && ['twoRings', 'ring6', 'lift'].includes(source.motionCast.mod.k);
     const centerX = line && e.x0 != null ? (e.x0 + x) / 2 : x;
     const centerY = line && e.y0 != null ? (e.y0 + y) / 2 : y;
-    const scale = skillFxRatio(source.id);
+    const scale = skillFxRatio(source.id, source);
     const fade = clamp(1 - (t - 1.29) / .5, 0, 1);
     const crack = e.waiting ? e.prep : clamp((t + .46) / .35, 0, 1);
     motionGround(e, centerX, centerY, 200 * scale, .9 * crack * fade, angle, 90 * scale);
@@ -6352,20 +6312,20 @@
     const frame = t < -.1 ? Math.floor(Math.max(0, t + S.run) / .08) % 3 : t < 0 ? 3 : t < .1 ? 4 : 5;
     for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
       const R = Math.max(r, 60), bx = x + dx * R * reach, by = y + dy * R * reach * RANGE.zoneEdgeRatio;
-      skillSheet(art, null, 6, frame, bx, by, S.size * skillFxRatio(source.id), alpha, { ground: by, base: true, add: false, scene: true, flip: dx > 0, layer: 'body' });
+      skillSheet(art, null, 6, frame, bx, by, S.size * skillFxRatio(source.id, source), alpha, { ground: by, base: true, add: false, scene: true, flip: dx > 0, layer: 'body' });
     }
   }
   function motionVortex(e) {
     const { x, y, t, r, source } = e;
-    const scale = skillFxRatio(source.id);
+    const scale = skillFxRatio(source.id, source);
     if (source.id === 'italy-1' && italyShield()) { drawItalyShield(e); motionFlash(e, x, y, t, 230 * scale); return; }   // 옛 방패벽 소용돌이(italy-1-motion)는 안 써요
     const fade = t < 0 ? e.prep : clamp(1 - t / .40, 0, 1);
     const angle = reduceMotion ? 0 : (t + MOTION_CUE.vortex) * -7;
     if (hasMotionSheet(source.id)) {
       if (source.id === 'italy-1') {
         const progress = (t + MOTION_CUE.vortex) / (MOTION_CUE.vortex + MOTION_LIFE.vortex);
-        motionSheet(source.id, progress, x, y, RANGE.zone * 2, fade,
-          { height: RANGE.zone * 2 * RANGE.zoneEdgeRatio });
+        motionSheet(source.id, progress, x, y, r * 2, fade,
+          { height: r * 2 * RANGE.zoneEdgeRatio });
       }
       motionFlash(e, x, y, t, 230 * scale);
       return;
@@ -6392,10 +6352,7 @@
   function areaMotionPose(source) {
     const { sk, mod, x0, y0, tx, ty, ang } = source.motionCast;
     const h = source.hero ?? G.hero, k = mod.k;
-    let [x, y] = AREA_AT_HERO.includes(k) ? [h.x, h.y] : [tx, ty];
-    if (['blast', 'grow', 'widen', 'roar', 'gust'].includes(k) || (k === 'wings' && !hasStageFx(source.id))) {
-      [x, y] = [h.x, h.y];
-    }
+    let [x, y] = skillAtHero(sk) ? [h.x, h.y] : [tx, ty];
     if (k === 'cone') [x, y] = coneOrigin(x0, y0, tx, ty, mod.back);
     if (k === 'chain3') {
       const target = targetsOf(h).filter(a => !a.dead && !a.entering && onSkillFloor(a))
@@ -6408,7 +6365,7 @@
       return { source, x, y, x0: h.x, y0: h.y, r: RANGE.crack, angle: ang };
     }
     if (k === 'widen') return { source, x, y, r: RANGE.widen[0], angle: ang };
-    return { source, x, y, r: aimR(sk, source.id), angle: k === 'wings' ? ang - Math.PI * .39 : ang };
+    return { source, x, y, r: aimR(sk, source.id, source), angle: k === 'wings' ? ang - Math.PI * .39 : ang };
   }
 
   function drawTimedMotion(e, until) {
@@ -6460,14 +6417,15 @@
     let frame = t < 0 ? 0 : 1;
     for (const ring of z.rings) {
       const age = t - ring.t0;
-      const radius = age / .6 * RANGE.zonePulse;
+      const scale = z.r / (RANGE.zonePulse + RANGE.ringTravelExtra + RANGE.ringOuter);
+      const radius = age / .6 * RANGE.zonePulse * scale;
       if (!reduceMotion && age < .6) sway += 7 * Math.sin(age * 22) * Math.exp(-age * 6);
-      if (radius <= RANGE.zonePulse + RANGE.ringTravelExtra) {
+      if (radius <= (RANGE.zonePulse + RANGE.ringTravelExtra) * scale) {
         frame = Math.min(4, 2 + Math.floor(age / .18));
         const art = usaBellFrame(frame);
         if (art && radius > 0) {
           const size = radius * 2;
-          const edge = RANGE.zonePulse + RANGE.ringTravelExtra;
+          const edge = (RANGE.zonePulse + RANGE.ringTravelExtra) * scale;
           R3D.decal(art.ring, x, y, size, size * SKILL_FLOOR_RATIO,
             { alpha: .75 * alpha * (1 - .65 * radius / edge), order: 96, effect: true });
         }
@@ -6492,7 +6450,7 @@
       const glow = ctx.createLinearGradient(mouth.x, mouth.y, floor.x, floor.y);
       glow.addColorStop(0, `rgba(255,220,140,${.46 * alpha})`);
       glow.addColorStop(1, `rgba(255,200,110,${.12 * alpha})`);
-      const spread = (RANGE.zonePulse + RANGE.ringTravelExtra + RANGE.ringOuter) * floor.s;
+      const spread = z.r * floor.s;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.fillStyle = glow;
@@ -6526,10 +6484,9 @@
     const { id, n } = source, sk = skillOf(h.country, n), k = sk.mod.k, out = [];
     const progress = clamp((age + .01) / source.prepTime, 0, 1);
     let { tx: x, ty: y } = skill;
-    if (['blast', 'grow', 'widen', 'roar', 'gust'].includes(k)) ({ x, y } = h);
-    else if (sk.type === 'zone') [x, y] = zoneCenter(x, y);
+    if (skillAtHero(sk)) ({ x, y } = h);
     else if (source.motionLead) ({ x, y } = areaMotionPose(source));
-    out.push({ x, y, r: aimR(sk, id) * (reduceMotion ? 1 : .45 + .55 * progress) });
+    out.push({ x, y, r: aimR(sk, id, source) * (reduceMotion ? 1 : .45 + .55 * progress) });
     if (!hasRideArt(id) && showingSkillAct(source)) out.push({ x: h.x, y: h.y, r: 48 });
     if (SKILL_PREP_BODY.has(id) && hasSkillBody(id) && age > skillActTime(source)) out.push({ x: skill.x, y: skill.y, r: SCENE_SKILL.body / 2 });
     return { source, out };
@@ -6539,7 +6496,7 @@
     const { source, out } = P;
     withSkill(source, () => {
       for (const a of targetsOf(h)) {   // 게임 2: 상대 장수·구조물 (스킬 한 번 피해 한도 안에서)
-        if (a.dead || a.entering || source.prepHit.has(a) || (a.type === 'hero' && fighterProtected(a))) continue;
+        if (a.dead || a.entering || !onSkillFloor(a) || source.prepHit.has(a) || (a.type === 'hero' && fighterProtected(a))) continue;
         const s = out.find(s => Math.hypot(a.x - s.x, a.y - s.y) <= s.r + a.r * .5); if (!s) continue;
         const d = Math.hypot(a.x - s.x, a.y - s.y) || 1;
         source.prepHit.set(a, source.prepDmg);
@@ -6552,17 +6509,15 @@
     if (!source?.prepTime || h.dead || !h.cast?.pending) return;
     const age = cleanTime - source.sceneStart;
     if (age >= source.prepTime) return;
-    const { id, n } = source, sk = skillOf(h.country, n), k = sk.mod.k;
+    const { id, n } = source, sk = skillOf(h.country, n);
     const progress = clamp((age + .01) / source.prepTime, 0, 1);
     let { tx: x, ty: y } = skill;
-    if (id === 'czechia-1' || ['blast', 'grow', 'widen', 'roar', 'gust'].includes(k)) {
+    if (skillAtHero(sk)) {
       ({ x, y } = h);
-    } else if (sk.type === 'zone') {
-      [x, y] = zoneCenter(x, y);
     } else if (source.motionLead) {
       ({ x, y } = areaMotionPose(source));
     }
-    const radius = aimR(sk, id) * (reduceMotion ? 1 : .45 + .55 * progress);
+    const radius = aimR(sk, id, source) * (reduceMotion ? 1 : .45 + .55 * progress);
     const color = PREP_ELEMENT_COLOR[SKILL_AURAS[h.country.key][n - 1]];
     motionRing({ source, x, y }, radius, .25 + .55 * progress, 0, Math.PI * 2, 2, color);
     if (!hasRideArt(id) && showingSkillAct(source)) {
@@ -6611,13 +6566,13 @@
       const interval = (mod.time || SKB.BARRAGE_TIME) / mod.n;
       const elapsed = barrage?.t ?? (cleanTime - castSource.sceneStart - FEEL_T.AIM_PREP);
       for (let i = barrage?.n ?? 0; i < mod.n; i++) {
-        drawTimedMotion({ source: castSource, x: h.x, y: h.y, r: RANGE.arcs8,
+        drawTimedMotion({ source: castSource, x: h.x, y: h.y, r: aimR(skillOf(h.country, 1), castSource.id, castSource),
           angle: ang + i * Math.PI / 4 }, Math.max(.0001, i * interval - elapsed));
       }
     }
     if (source?.motionCast && !SKILL_BATTERIES.has(source.id) && SKILL_MOTION[source.id] === 'volley' && (h.cast?.pending || h.barrage)) {
       const { ang, sk } = source.motionCast;
-      drawMotionPrep({ source, x: h.x, y: h.y, angle: ang, r: aimR(sk) },
+      drawMotionPrep({ source, x: h.x, y: h.y, angle: ang, r: aimR(sk, id, source) },
         h.barrage ? 1 : clamp((cleanTime - source.sceneStart) / FEEL_T.AIM_PREP, 0, 1));
     }
   }
@@ -6626,7 +6581,7 @@
     for (const f of G.fighters) drawSkillMotionPrep(f);
     for (const z of G.zones) {
       if (!z.source?.motionCast) continue;
-      const radius = z.k === 'rings' ? RANGE.zonePulse : z.r;
+      const radius = z.r;
       if (z.source.id === 'chile-2' && hasStageFx('chile-2')) {
         const size = 230 * skillFxRatio('chile-2');
         if (z.t >= 0) {
@@ -6643,7 +6598,7 @@
       for (const ring of z.rings) {
         const r = (z.t - ring.t0) / .6 * RANGE.zonePulse;
         if (r <= RANGE.zonePulse + RANGE.ringTravelExtra) {
-          motionRing(z, r, 1 - .65 * r / (RANGE.zonePulse + RANGE.ringTravelExtra));
+          motionRing(z, r * z.r / (RANGE.zonePulse + RANGE.ringTravelExtra + RANGE.ringOuter), 1 - .65 * r / (RANGE.zonePulse + RANGE.ringTravelExtra));
         }
       }
       const kind = SKILL_MOTION[z.source.id];
@@ -6663,7 +6618,7 @@
         }
       } else if (z.k === 'trap') {
         const target = targetsOf(z.source.hero ?? G.hero).some(a => !a.dead && !a.entering && onSkillFloor(a)
-          && Math.abs(a.x - z.x) / RANGE.zone + Math.abs(a.y - z.y) / (RANGE.zone * RANGE.zoneEdgeRatio) < 1);
+          && Math.abs(a.x - z.x) / z.r + Math.abs(a.y - z.y) / (z.r * RANGE.zoneEdgeRatio) < 1);
         motionRise({ ...e, t: -Math.max(.0001, time), prep: clamp((.46 - time) / .35, 0, 1), waiting: !target });
       } else if (!z.boom && time > 0) {
         if (kind === 'charge' || kind === 'rise') drawTimedMotion(e, time);
@@ -6924,7 +6879,7 @@
     const burst = !looping || !!z;
     const expansion = burst ? 1.3 - .3 * fade : 1;
     const pulse = z && !reduceMotion ? 1 + .16 * Math.sin(Math.max(0, age - .15) * 2 * Math.PI / .8) : 1;
-    const scale = skillPop(age) * expansion * pulse * skillSize(e.img.split('/').pop());
+    const scale = skillPop(age) * expansion * pulse * skillSize(e.img.split('/').pop()) * (z ? 1 : (e.source?.rangeScale ?? 1) * (e.source?.lounge ?? 1));
     const attached = (seq && e.seqDash) || mode === 'orbit' || mode === 'front' || mode === 'trail';
     const beam = mode === 'beam';
     const flat = !!z || e.flat || e.floor;
@@ -6955,26 +6910,11 @@
         layer: impact ? 'hit' : 'act', coatHit: impact ? e : undefined });
   }
 
-  function aimRangeRing(x, y, radius, alpha) {   // 게임 2 조준 사거리 고리 (게임 1 runeRing과 이름이 겹쳐 바꿈)
-    const name = 'skill/seq/common-ring';
-    // The persistent frame has a 224×108 ring within its 256×256 cell.
-    const tex = R3D.cellTex(name, null, SKILL_COMPONENTS.ground, 3);
-    if (!tex) return false;
-    R3D.decal(tex, x, y, radius * 2 * 256 / 224, radius * 2 * 256 / 108,
-      { alpha, order: 94, effect: true });
-    return true;
-  }
-
   function drawSkills(at, h = G.hero) {
     if (!h) return;
     ctx.save();
     clipSkillFloor();
-    if (aim?.drag && !aim.cancel && !aimRangeRing(h.x, h.y, AIM_RANGE, .28)) {
-      ctx.strokeStyle = 'rgba(255,255,255,.3)';
-      ctx.lineWidth = 1;
-      drawAimOutline(h, () => AIM_RANGE);
-    }
-    drawAim(at, h);
+    drawAim(h);
     for (const f of G.fighters) {
       drawBatteryRange(f);
       drawSkillPreparation(f);
@@ -6993,7 +6933,7 @@
     ctx.save();
     R3D.clipArena(ctx);
     for (const mk of G.marks) at(mk.x, mk.y, () => drawProp('austria-1', mk.x, mk.y, 0, mk.a, Math.min(.55, (mk.life - mk.t) / .3), false));
-    for (const e of G.ents) withCleanLayer(e.cleanId ?? e.source?.id, 'act', () => e.draw?.(at));
+    for (const e of G.ents) withCleanLayer(e.cleanId ?? e.source?.id, 'act', () => withSkill(e.source, () => e.draw?.(at)));
     for (const z of G.zones) {
       drawZoneCast(z);
       withCleanLayer(z.source?.id, 'act', () => drawZoneFlight(z));
@@ -7376,8 +7316,7 @@
       if (!at) startFx3(s, a.x, a.y);
       else if (cleanTime >= s.sceneStart + (s.sceneFlight || 0) - .02) startFx3(s, at[0], at[1]);   // 연결체가 날아가는 길에 맞은 건 건너뛰어요
     }
-    if (o.skill && !o.prep && activeSkill && activeSkill.firstHitAt == null) G.camPulse = .3;
-    if (o.skill && !o.status && !o.prep && a.type === 'hero' && !(a.hitPose?.name === 'down')) setHitPose(a, 'recoil', nx);   // 스킬 맞으면 젖힘 (그림만)   // 스킬 명중: 카메라 살짝 다가감 (GDD 3-3)
+    if (o.skill && !o.status && !o.prep && a.type === 'hero' && !(a.hitPose?.name === 'down')) setHitPose(a, 'recoil', nx);   // 스킬 맞으면 젖힘 (그림만)
     if (o.skill && !o.prep && activeSkill) activeSkill.firstHitAt ??= cleanTime;   // 첫 피해 시각 (조준 표시 남기는 끝 · 미국2 범위 원 사라짐)
     if (o.skill && !o.prep && activeSkill && G.stageFx) { const sf = G.stageFx.find(e => e.source === activeSkill && e.hit == null && !RAM_SHIP[e.id]); if (sf) sf.hit = cleanTime; }   // 첫 피해 = fx2 시작 (EDD2-20)
     if (o.skill && !o.status && activeSkill?.id && STAGED[activeSkill.id]) {   // 스킬 전용 파편 그림(체코1 r35)이 있으면 맞은 상대마다 한 번 (게임 1 EDDIE-47)
@@ -7415,7 +7354,7 @@
       return;
     }
     if (o.skill && !o.status && SKILL_MOTION[activeSkill?.id]) motionEnemyHit(a);
-    if (o.comboStun && a.type === 'hero' && a.hp > 0) {   // 근거리 3타 기절: 다시 맞으면 처음부터 (더하지 않음)
+    if (o.comboStun && a.type === 'hero' && a.hp > 0) {   // 근거리 3타 기절: 다시 맞으면 처음부터 (더하지 않음) · 연속 기절 가능 (사용자 2026-12-13)
       const slot = (a.statuses ??= Object.create(null)).stun ??= { left: 0, immune: 0, power: 0, elapsed: 0, tick: 0, zonePower: 0 };
       Object.assign(slot, { left: DUEL.comboStun, span: DUEL.comboStun, elapsed: 0, tick: 0, artLeft: STATUS.ART_MIN, immune: 0, id: 'combo', zone: null });
       a.moveDash = null;
@@ -7737,6 +7676,17 @@
   const maxLvl = () => { const L = DUEL.landmark; return L?.climb ? 1 + (L.up?.length || 0) : 0; };
   const rectOf = k => { const L = DUEL.landmark; return !L ? null : k === 1 ? L : L.up?.[k - 2] || null; };
   const inLevel = (k, x, y) => { if (k <= 0) return true; if (k === 1) return inLandmark(x, y); const R = rectOf(k); return !!R && x > R.x0 && x < R.x1 && y > R.y0 && y < R.y1; };
+  function loungeScale(x, y, k, radius) {
+    if (!k || radius <= 0) return 1;
+    const floor = rectOf(k), upper = rectOf(k + 1);
+    let fit = Math.min(x - floor.x0, floor.x1 - x, y - floor.y0, floor.y1 - y);
+    if (floor.shape) {
+      const edge = nearestOnPoly(floor.shape, x, y);
+      fit = Math.min(fit, Math.hypot(x - edge.x, y - edge.y));
+    }
+    if (upper) fit = Math.min(fit, Math.hypot(Math.max(upper.x0 - x, 0, x - upper.x1), Math.max(upper.y0 - y, 0, y - upper.y1)));
+    return clamp(fit * .96 / radius, 0, 1);
+  }
   const topLevelAt = (x, y) => { for (let k = maxLvl(); k >= 1; k--) if (inLevel(k, x, y)) return k; return 0; };
   const levelLift = k => { if (k <= 0) return 0; const L = DUEL.landmark, R = k === 1 ? null : rectOf(k), def = k === 1 ? L?.h1Def !== false : !R || R.hhDef; return (k === 1 ? (L?.h1 ?? .5) : (R?.hh ?? k * .5)) * 2 * PLAT_H * (def ? DUEL.LEVEL_H ?? 1 : 1); };   // × DUEL.LEVEL_H (기획 2026-12-13 "맵 높낮이가 너무 낮아" → 2배 시안)   // 층 높이 = 장수 키 배수 × 88 (1층 0.5 = 44)
   const shotBlocked = (sl, x, y) => sl < maxLvl() && inLevel(sl + 1, x, y);   // 탄은 한 층 위 단 벽에 막혀요
@@ -7872,7 +7822,7 @@
     }
     updateStatus(h, dt);
     for (const z of G.zones) {
-      if (z.slow && z.source?.hero.team !== h.team && inStatusZone(h, z)) {
+      if (z.slow && z.source?.hero.team !== h.team && skillLevelOk(h, z.source) && inStatusZone(h, z)) {
         withSkill(z.source, () => applyStatus(h, 'finland-2'));
       }
     }
@@ -7888,9 +7838,9 @@
         if (s.source) s.source.last = s.last;
         if (s.skill && !s.launched) { s.launched = true; return; }   // 놓는 프레임에는 손 위치에서 그려요.
         if (s.seekMark) seekMarked(s, dt);   // 포르투갈2: 표식 붙은 상대 쪽으로 살짝 휘어요 (게임 1 SEEK)
-        const step = s.lob != null ? Math.min(dt, s.life) : dt;
+        const step = s.lob != null || s.stick != null ? Math.min(dt, s.life) : dt;
         const dx = s.vx * step, dy = s.vy * step;
-        if (s.lob == null && !s.basic && s.life > 0 && DUEL.landmark?.climb && shotBlocked(s.lvl ?? lvl(owner), s.x + dx, s.y + dy)) { s.life = 0; return; }   // 위에서 쏜 탄도 건물 몸채에는 막혀요   // 맵 v4 높은 단: 아래에서 쏜 탄은 단 벽에 막혀요 (위에서 쏜 탄·던져 올리는 탄은 넘어가요)
+        if (s.lob == null && !s.basic && s.source?.impactLevel == null && s.life > 0 && DUEL.landmark?.climb && shotBlocked(s.lvl ?? lvl(owner), s.x + dx, s.y + dy)) { s.life = 0; return; }   // 위에서 쏜 탄도 건물 몸채에는 막혀요   // 맵 v4 높은 단: 아래에서 쏜 탄은 단 벽에 막혀요 (위에서 쏜 탄·던져 올리는 탄은 넘어가요)
         if (!s.skill && !s.noHit && s.life > 0 && s.pierced) {
           const radius = s.hits ? s.radius ?? (s.kind === 'quake' ? QUAKE.radius : 8) : 6;
           const targets = targetsOf(owner)
@@ -7940,11 +7890,11 @@
         }
         if (s.kind === 'boomerang') {   // 호주 (사용자 확정): 던지고 돌아와요 — 갈 때·올 때 모두 맞히고 같은 외계인은 왕복에서 최대 2번
           const out = s.x < f.x0 || s.x > f.x1 || s.y < f.y0 || s.y > f.y1;
-          if (!s.back && (s.age > .42 || out)) { s.back = true; s.hits = new Set(); if (s.dmgBack != null) s.dmg = s.dmgBack; }
+          if (!s.back && (s.age >= (s.turnAt ?? .42) || out)) { s.back = true; s.hits = new Set(); if (s.dmgBack != null) s.dmg = s.dmgBack; }
           if (s.back) {
             const ex = owner.x - s.x, ey = owner.y - s.y, d = Math.hypot(ex, ey) || 1, sp = TEMP.SHOT_SPEED * 1.05;
             s.vx += (ex / d * sp - s.vx) * Math.min(1, dt * 9); s.vy += (ey / d * sp - s.vy) * Math.min(1, dt * 9);
-            if (d < 20 || s.age > 3) s.life = 0; else s.life = Math.max(s.life, .1);
+            if (d < 20 || s.age > (s.turnAt ?? .42) * 2 + 2.16) s.life = 0; else s.life = Math.max(s.life, .1);
           }
           s.x = clamp(s.x, f.x0 - 10, f.x1 + 10); s.y = clamp(s.y, f.y0 - 10, f.y1 + 10);
         }
@@ -8016,23 +7966,26 @@
   const rangedWeapons = new Set(['arrow', 'beam', 'bullet', 'boomerang', 'sling', 'water']);
   function skillReach(h, n) {
     const sk = skillOf(h.country, n), id = h.country.key + '-' + n;
-    if (AREA_AT_HERO.includes(sk.mod?.k)) return aimR(sk, id);
-    if (sk.mod?.k === 'cone') return aimR(sk, id) - (sk.mod.back || 0);
-    if (sk.mod?.k === 'pull') return aimR(sk, id);
-    return DUEL.skillReach;
+    if (sk.type === 'dash') return DUEL.dashSkillReach;
+    if (skillAtHero(sk) || sk.mod?.k === 'half') {
+      const aim = skillAim(h, sk, id, h);
+      return aim.radius - (sk.mod.back || 0);
+    }
+    return Infinity;
   }
 
   function aiLeadTarget(ai, player, n, distance) {
     const sk = skillOf(ai.country, n), mod = sk.mod || {};
     let travel = FEEL_T.AIM_PREP + distance / TEMP.SHOT_SPEED;
-    if (mod.k === 'cannon' || mod.k === 'lob') travel = CANNON.PREP + CANNON.FLY;
+    if (mod.k === 'cannon') travel = CANNON.PREP + CANNON.INTERVAL + CANNON.FLY;
+    else if (mod.k === 'lob') travel = FEEL_T.AIM_PREP + distance / 300;
     else if (sk.type === 'area' || sk.type === 'zone') {
       travel = FEEL_T.AREA_PREP + FEEL_T.AREA_HIT;
-      if (!AREA_AT_HERO.includes(mod.k)) travel += flyT(ai.x, ai.y, player.x, player.y);
+      if (!skillAtHero(sk)) travel += flyT(ai.x, ai.y, player.x, player.y);
     } else if (sk.type === 'dash') travel = FEEL_T.DASH_PREP + distance / 900;
     const target = { x: player.x + player.vx * travel, y: player.y + player.vy * travel };
-    clampFighter(target);
-    return target;
+    const aim = clampAim(target.x, target.y);
+    return topLevelAt(aim.x, aim.y) === lvl(player) ? aim : { x: player.x, y: player.y };
   }
 
   function aiThreat(ai, player) {
@@ -8041,6 +7994,7 @@
       if ((shot.owner ?? shot.source?.hero) !== player || shot.life <= 0 ||
           shot.hits?.has(ai) || shot.pierced?.has(ai) || shot.chain?.has(ai) || shot.volley?.has(ai)) continue;
       if (shot.lob != null) {
+        if (!skillLevelOk(ai, shot.source)) continue;
         if (shot.life <= .4 && Math.hypot(ai.x - shot.landX, ai.y - shot.landY) < ai.r + shot.lobR) {
           return { x: shot.vx, y: shot.vy, skill: true };
         }
@@ -8063,7 +8017,7 @@
       }
     }
     for (const zone of G.zones) {
-      if (zone.source?.hero === player && Math.hypot(ai.x - zone.x, ai.y - zone.y) < zone.r + ai.r) {
+      if (zone.source?.hero === player && skillLevelOk(ai, zone.source) && Math.hypot(ai.x - zone.x, ai.y - zone.y) < zone.r + ai.r) {
         return { x: zone.x - ai.x, y: zone.y - ai.y, skill: true, ground: true };
       }
     }
@@ -8073,11 +8027,11 @@
       }
     }
     const cast = player.heroSkill;
-    if (!cast || G.combatT - cast.start > .65) return basicShot;
+    if (!cast || G.combatT - cast.start > .65 || !skillLevelOk(ai, cast.source)) return basicShot;
     const sk = skillOf(player.country, cast.n), id = player.country.key + '-' + cast.n;
-    const centered = AREA_AT_HERO.includes(sk.mod?.k);
+    const centered = skillAtHero(sk);
     const tx = centered ? cast.x : cast.tx, ty = centered ? cast.y : cast.ty;
-    const radius = aimR(sk, id) + ai.r;
+    const radius = aimR(sk, id, cast.source) + ai.r;
     const linear = sk.type === 'dash' || sk.type === 'barrage' || sk.mod?.k === 'phalanx';
     if (Math.hypot(ai.x - tx, ai.y - ty) < radius ||
         (linear && distSeg(ai.x, ai.y, cast.x, cast.y, tx, ty) < radius)) {
@@ -8207,7 +8161,7 @@
       cmd.aimX = attack.x;
       cmd.aimY = attack.y;
       cmd.melee = attackDistance <= TEMP.MELEE_RANGE * ai.itemMods.reach + (blocking ? blocking.r : player.r);
-      cmd.ranged = !cmd.melee && attackDistance <= DUEL.skillReach + 60;
+      cmd.ranged = !cmd.melee && attackDistance <= DUEL.aiRangedReach;
       if (blocking && !cover && attackDistance > TEMP.MELEE_RANGE + blocking.r && desired < 100) {
         cmd.mx = (attack.x - ai.x) / attackDistance;
         cmd.my = (attack.y - ai.y) / attackDistance;
@@ -8313,10 +8267,12 @@
       if (!inZone(ai) && lvl(ai) === lvl(goal) && distance > DUEL.zone.r && ai.dashCd <= 0 && !ai.moveDash && !skillCasting(ai)) cmd.acts.push({ k: 'dash', ...aiDashDirection(ai, x, y, false) });
       if (!inZone(ai)) return;
     }
+    const ready = [1, 2].filter(n => sLeft(n, ai) > 0 && (!skillAtHero(skillOf(ai.country, n)) || lvl(ai) === lvl(player)) && (blocking ? Math.hypot(blocking.x - ai.x, blocking.y - ai.y) : combatDistance)
+      <= skillReach(ai, n) + (blocking?.r ?? player.r));
     const dashToCover = cover && !cover.covered &&
       Math.hypot(cover.waypoint.x - ai.x, cover.waypoint.y - ai.y) >= DUEL.dash.distance;
     if (ai.dashCd <= 0 && !ai.moveDash && !skillCasting(ai) &&
-        ((threat && !threat.ground) || dashToCover || (!zc && !cover && !blocking && (lowHp || Math.abs(currentDistance - desired) > 150)))) {   // 구역으로 가는 중엔 거리 맞추기 대시 안 해요
+        ((threat && !threat.ground) || dashToCover || (!zc && !cover && !blocking && (lowHp || Math.abs(currentDistance - desired) > 150 && !(ready.length && time - ai.lastSkill >= DUEL.aiSkillGap))))) {   // 구역으로 가는 중엔 거리 맞추기 대시 안 해요
       const sign = lowHp ? -1 : Math.sign(currentDistance - desired);
       const dx = dashToCover ? cover.waypoint.x - ai.x : (player.x - ai.x) * sign;
       const dy = dashToCover ? cover.waypoint.y - ai.y : (player.y - ai.y) * sign;
@@ -8325,10 +8281,9 @@
       if (!dashToCover && (threat || Math.abs(currentDistance - desired) > 220)) cmd.acts.push({ k: 'jump' });   // 거리를 좁히거나 피할 땐 대시 점프로 멀리 (GDD 3-1)
       return;
     }
-    if (cmd.acts.length || !reacted || cover || flank || (!blocking && (zc ? fighterProtected(player) : target.protected)) || skillCasting(ai) || ai.moveDash ||
-        time - ai.lastSkill < DUEL.aiSkillGap) return;
-    const ready = [1, 2].filter(n => sLeft(n, ai) > 0 && (!DUEL.landmark?.climb || lvl(ai) === lvl(player) || (n === 1 ? ai.country.skill : ai.country.skill2)?.type === 'dash') && (blocking ? Math.hypot(blocking.x - ai.x, blocking.y - ai.y) : combatDistance)
-      <= skillReach(ai, n) + (blocking?.r ?? player.r));
+    const stunLink = player.statuses?.stun?.id === 'combo' && player.statuses.stun.left > .25;   // 3타 기절 연계 (사용자 2026-12-13 "기절되고 스킬 연계할 수 있게"): 상대가 기절 중이면 스킬 간격을 기다리지 않고 바로
+    if (cmd.acts.length || !reacted || cover || (!blocking && (zc ? fighterProtected(player) : target.protected)) || skillCasting(ai) || ai.moveDash ||
+        (!stunLink && time - ai.lastSkill < DUEL.aiSkillGap)) return;
     if (ready.length) {
       const n = ready[Math.floor(Math.random() * ready.length)];
       cmd.acts.push({ k: 'skill', n, target: blocking ? { x: blocking.x, y: blocking.y } : aiLeadTarget(ai, player, n, currentDistance) });
@@ -9222,60 +9177,83 @@
     if (!hidden) drawInvulnShield(h, ride);
   }
 
+  const cameraLift = f => 40 + (f.platLift || 0);   // 장수 몸통 높이를 중심으로 층 높이도 따라가요
+  function updateFieldCamera(player, dt) {
+    const fb = fieldBox, w = fb.w * fb.s, h = viewH * fb.s;
+    const pad = clamp((hudBottom() + 8 / U - fb.y) / h, 0, .5);
+    const active = acceptsCamInput();
+    const initial = !cam.ready;
+    if (initial) {
+      Object.assign(cam, { ready: true, tracking: true, x: player.x, y: player.y, zoom: normalZoom, lift: cameraLift(player),
+        shiftX: 0, shiftY: pad / 2, returnX: 0, returnY: 0, manualAt: -Infinity });
+    }
+    if (active && cam.center) {
+      camManual();
+      Object.assign(cam, { x: player.x, y: player.y, lift: cameraLift(player), shiftX: 0, shiftY: pad / 2 });
+    } else if (active && cam.touch.size >= 2) {
+      camManual();
+    } else if (active && mouse.on && !G.touchUI) {
+      const edge = cam.EDGE / U, speed = cam.SPEED / cam.zoom * dt;
+      const dx = mouse.sx < edge ? -speed : mouse.sx > VW - edge ? speed : 0;
+      const dy = mouse.sy < edge ? -speed : mouse.sy > VH - edge ? speed : 0;
+      if (dx || dy) {
+        camManual();
+        const f = FIELD.floor;
+        cam.x = clamp(cam.x + dx, f.x0, f.x1);
+        cam.y = clamp(cam.y + dy, f.y0, f.y1);
+      }
+    }
+    const auto = cam.auto && !player.dead && performance.now() / 1000 - cam.manualAt >= 2;
+    if (auto && (initial || active || G.run.phase !== 'fight')) {
+      let foe, distance = Infinity;
+      for (const f of G.fighters) {
+        if (f.team === player.team || f.dead || f.clone) continue;
+        const d = Math.hypot(f.x - player.x, f.y - player.y);
+        if (d < distance) { foe = f; distance = d; }
+      }
+      const frame = { left: 32 / w - .5, right: .5 - 32 / w,
+        top: pad / 2 + 32 / h - .5, bottom: .5 - pad / 2 - 42 / h };
+      const closeZoom = clamp((630 - distance) / (630 - 150), 0, 1);   // 150 이내에서 최대 확대, 630부터 평소 배율
+      let zoom = normalZoom + (maxZoom - normalZoom) * closeZoom;
+      let shiftX = 0, shiftY = pad / 2;
+      const minZoom = minCameraZoom(player);
+      if (foe && frame.left < 0 && frame.right > 0 && frame.top < 0 && frame.bottom > 0) {
+        const fit = roomRenderer.fitOpponent(inRoom(foe.x - player.x), inRoom(foe.y - player.y),
+          inRoom(cameraLift(foe) - cameraLift(player)), frame, minZoom);
+        zoom = clamp(Math.min(zoom, fit.zoom), minZoom, maxZoom);
+        shiftX = clamp(fit.x, -.2, .2);
+        shiftY += clamp(fit.y, -Math.min(.2, -frame.top), Math.min(.2, frame.bottom));
+      }
+      if (!cam.tracking) {
+        cam.returnX = cam.x - player.x;
+        cam.returnY = cam.y - player.y;
+        cam.tracking = true;
+      }
+      const follow = initial ? 1 : 1 - Math.exp(-dt * 10);   // 약 0.3초에 목표 차이의 95%를 따라가요
+      cam.returnX *= 1 - follow;
+      cam.returnY *= 1 - follow;
+      cam.x = player.x + cam.returnX;
+      cam.y = player.y + cam.returnY;
+      cam.lift += (cameraLift(player) - cam.lift) * follow;
+      cam.shiftX += (shiftX - cam.shiftX) * follow;
+      cam.shiftY += (shiftY - cam.shiftY) * follow;
+      cam.zoom += (zoom - cam.zoom) * (initial ? 1 : 1 - Math.exp(-dt * (zoom < cam.zoom ? 10 : 5)));
+    } else if (!auto) cam.tracking = false;
+    roomRenderer.follow(inRoom(cam.x), inRoom(cam.y), inRoom(cam.lift), cam.zoom, cam.shiftX, cam.shiftY, inRoom(shakeX), inRoom(shakeY));
+  }
+
   function drawField(dt) {
     const fb = fieldBox;
     sceneBodyBounds.length = 0;
     elemCoatSpots.length = 0;
     sceneFlightPrev = sceneFlightDrawn; sceneFlightDrawn = new Set();   // 주인공 판정은 그리는 순서 때문에 앞 프레임 것도 봐요
     if (!R3D.begin()) { ctx.fillStyle = COL.side; ctx.fillRect(0, 0, VW, VH); return; }
-    const me = G.fighters[0];
-    const player = !me.dead || !isTeamMatch() ? me : G.fighters.find(f => f.team === me.team && !f.dead) || me;   // 팀전에서 내가 쓰러지면 살아 있는 아군을 따라가요
+    const player = myFighter();
     updateShake();
-    let camUp = 0;   // 높은 층(지붕)에 서면 카메라도 위로 따라가요 — 장수가 화면 위로 나가지 않게 (2026-12-12)
-    if ((player.platLift || 0) > PLAT_H * 2 + 1) camUp = (player.platLift - PLAT_H) / TAN_PITCH;   // 높이만큼 화면에서 올라간 거리 = 바닥에서 뒤로 간 거리 × tan(내려다보는 각)
     if (DUEL.landmark?.climb) roomRenderer.lightLevel?.(lvl(player));
-    // 1대1 고정 모드는 두 장수 사이를 따라가고 가까워지면 최대 1.8배까지 당겨요
-    let fx = player.x, fy = player.y, zoom = DUEL.VIEW.normalZoom;
-    const foe = !isTeamMatch() && G.fighters.find(f => f.team !== player.team && !f.dead && !f.clone);
-    if (foe && G.scene === 'play') { const d = Math.hypot(foe.x - player.x, foe.y - player.y); const pull = .5 * clamp((1600 - d) / 800, 0, 1); fx += (foe.x - player.x) * pull; fy += (foe.y - player.y) * pull; zoom = Math.min(1.8, DUEL.VIEW.normalZoom + Math.max(0, (900 - d) / 800)); }
-    if (cam.free && G.scene === 'play' && G.run?.phase === 'fight') {   // 자유 카메라: 가장자리 마우스로 옮기고 휠로 줌 · C 누르는 동안 내 장수 가운데 (멈춤·카드 고르기 중엔 그 자리)
-      if (acceptsCamInput()) {
-        if (cam.center) { cam.x = player.x; cam.y = player.y; }
-        else if (mouse.on && !G.touchUI) {
-          const r = cv.getBoundingClientRect(), ex = cam.EDGE * VW / (r.width || VW), ey = cam.EDGE * VH / (r.height || VH), v = cam.SPEED / cam.zoom * dt;
-          const ddx = mouse.sx < ex ? -v : mouse.sx > VW - ex ? v : 0, ddy = mouse.sy < ey ? -v : mouse.sy > VH - ey ? v : 0;
-          if (ddx || ddy) camManual();
-          cam.x += ddx; cam.y += ddy;
-        }
-      }
-      const F = FIELD.floor; cam.x = clamp(cam.x, F.x0, F.x1); cam.y = clamp(cam.y, F.y0, F.y1);   // 맵 밖으로는 안 나가요
-      fx = cam.x; fy = cam.y; zoom = cam.zoom; if (!cam.center) camUp = 0;
-      {   // 근거리 싸움 줌인 (맵-기준 5절 [제안]): 내 장수가 상대와 150 안에서 치기·막기를 주고받으면 두 장수 가운데로 다가가 1.8배 · 2초 안 치고받거나 250 넘게 벌어지면 원래 자리·줌으로 · 사용자 조작이 우선
-        const foes = G.fighters.filter(f => f.team !== player.team && !f.dead && !f.clone).map(f => [f, Math.hypot(f.x - player.x, f.y - player.y)]).sort((a, b) => a[1] - b[1]), nf = foes[0];
-        const clash = nf && nf[1] < 150 && (player.swing || nf[0].swing || player.guarding || player.hitT > 0 || nf[0].hitT > 0);
-        const manual = performance.now() / 1000 - cam.manualAt < .6;
-        if (clash && !manual && !cam.center) { if (!(cam.engT > 0)) cam.pre = { x: cam.x, y: cam.y, zoom: cam.zoom }; cam.engT = 2; cam.engFoe = nf[0]; }
-        if (cam.engT > 0) {
-          const f = cam.engFoe, far = !f || f.dead || Math.hypot(f.x - player.x, f.y - player.y) > 250;
-          cam.engT -= dt;
-          if (manual || cam.center) { cam.x = (player.x + (f?.x ?? player.x)) / 2; cam.y = (player.y + (f?.y ?? player.y)) / 2; cam.engT = 0; cam.pre = null; }   // 조작하면 지금 자리에서 넘겨줘요
-          else if (far || cam.engT <= 0) { cam.engT = 0; if (cam.pre) { cam.x = cam.pre.x; cam.y = cam.pre.y; cam.zoom = cam.pre.zoom; cam.pre = null; } }
-          else { fx = (player.x + f.x) / 2; fy = (player.y + f.y) / 2; zoom = 1.8; camUp = (((player.platLift || 0) + (f.platLift || 0)) / 2 + 30) / TAN_PITCH; }   // 높은 층이면 그 높이만큼 카메라도 — 땅 높이 가운데로 다가가 장수가 화면 위로 나가던 것 (사용자 2026-12-13 "장수들이 안 보이고 이상한 데에 줌인")
-        }
-      }
-    } else { cam.x = fx; cam.y = fy; cam.zoom = cam.free ? DUEL.VIEW.normalZoom : zoom; }   // 자유 모드 첫 줌은 기본값으로, 고정 모드를 풀면 그 자리에서 시작
-    if (G.camPulse > 0) { zoom = Math.min(1.8, zoom * (1 + .08 * Math.sin(Math.PI * (1 - G.camPulse / .3)))); G.camPulse = Math.max(0, G.camPulse - dt); }
-    if (G.scene === 'play' && (!cam.free || cam.center || cam.engT > 0 || G.run.phase !== 'fight')) {
-      const pad = (hudBottom() + 8 / U - fb.y) / fb.s;
-      const p = R3D.proj(fx, fy, 0), depthScale = Math.max(.1, p.s * Math.sin(Math.atan(TAN_PITCH)));
-      camUp += Math.max(0, pad) / (2 * depthScale);   // 띠 아래 남은 화면의 가운데를 따라가요
-    }
-    roomRenderer.follow(inRoom(fx), inRoom(fy), dt, inRoom(shakeX), inRoom(shakeY), inRoom(Number.isFinite(camUp) ? camUp : 0), zoom);
+    updateFieldCamera(player, dt);
     updateMouseGround();
-    if (aim) {
-      if (performance.now() / 1000 - aim.t0 >= AIM_HOLD) aim.drag = true;
-      if (aim.drag) aim.t = aimPoint(aim);
-    }
+    if (aim) aim.t = aim.key ? cursorTarget() || autoTarget() : aimPoint(aim);
     for (const s of G.structures) drawStructure(s);
     drawLandmarkObject();
     drawCoinSpots();
@@ -9303,10 +9281,8 @@
     if (G.obstacles?.length) drawObstacles();   // 장애물 세우는 스킬 (게임 1 OBST)
     for (const s of G.shots) if (!s.skill) R3D.blob(s.x, s.y, 7, .3);
     for (const s of G.eshots) R3D.blob(s.x, s.y, 5, .28);
-    // 2D 겹치기: 바닥 점(x, fy)의 원근 자리·크기에 맞춰 기존 2D 그리기를 그대로 써요
-    // 큰 급 스킬 줌 펀치 (게임 1 bigZoom): 전장 가운데 기준으로 잠깐 크게 — 2D 겹치기와 3D 판을 같이
-    const zf = bigZoom(), zw = fb.w * fb.s, zh = viewH * fb.s, zx = fb.x + zw * (1 - zf) / 2, zy = fb.y + zh * (1 - zf) / 2;
-    ctx.save(); ctx.translate(zx, zy); ctx.scale(fb.s * zf, fb.s * zf);
+    const zx = fb.x, zy = fb.y, zw = fb.w * fb.s, zh = viewH * fb.s;
+    ctx.save(); ctx.translate(zx, zy); ctx.scale(fb.s, fb.s);
     R3D.clipArena(ctx);
     drawBigFxGround();
     const at = (x, fy, fn) => { const p = R3D.proj(x, fy, groundAt(x, fy)); ctx.save(); ctx.translate(p.x, p.y); ctx.scale(p.s, p.s); ctx.translate(-x, -fy); fn(); ctx.restore(); };   // 그 자리 층 높이에 (2026-12-13)
@@ -9328,10 +9304,11 @@
       if (e.type?.startsWith('korea')) { drawKoreaFloor(e); return drawKoreaEffect(e); }
       if (e.type === 'flight') return drawLaunchedSkill(e, k);
       if (e.type === 'art' && (['front', 'orbit', 'trail'].includes(e.mode) || (e.seqDash && skillSequence(e.img)))) { const h = e.owner ?? G.hero; return at(h.x, h.y, () => drawRepresentative(e, h)); }
-      if (e.type === 'aimFlash' || e.kind === 'groundRing') {
+      if (e.type === 'aimFlash') return;
+      if (e.kind === 'groundRing') {
         const size = e.r ? e.r * 2 : 16 + 32 * k;
-        // 조준 자리 번쩍·바닥 고리: 코드 회색 원 대신 원소 룬 고리·파동 그림 (다듬기 4회차 — 룩셈부르크2 회색 원호)
-        if (e.r ? runeRing(e.x, e.y, size / 2, skillElement(e.source?.id || G.country.key + '-' + (G.hero.heroSkill?.n || 1)), .6 * (1 - k), 1, e.type !== 'aimFlash')
+        // 바닥 효과는 원소 룬 고리·파동 그림으로 그려요
+        if (e.r ? runeRing(e.x, e.y, size / 2, skillElement(e.source?.id || G.country.key + '-' + (G.hero.heroSkill?.n || 1)), .6 * (1 - k), 1, true)
           : floorFit('motion-ring', Math.min(5, Math.floor(k * 6)), e.x, e.y, size / 2, size / 2, { alpha: .7 * (1 - k), color: '#cbb794', order: 95 })) return;
         R3D.decal(zoneMark(e.r ? '#d3d3c5' : '#cbb794'), e.x, e.y, size, size,
           { alpha: .75 * (1 - k), order: 95, effect: true });
@@ -9356,7 +9333,7 @@
         else if (e.kind === 'basic') drawBasicFx(e, k);
         else if (e.kind === 'ghost') drawGhost(e, k);
         else if (e.kind === 'jumpLand') drawJumpLand(e, k);
-        else if (e.kind === 'elemShot') { if (e.when === 'muzzle') elemCell(e.img, e.t < .05 ? 0 : 1, e.x, e.y, e.a, 35, 1); else FX.cell(e.img, 6, e.t < .15 ? 4 : 5, e.x, e.y, 0, 55, e.t < .15 ? 1 : 1 - (e.t - .15) / .25); }
+        else if (e.kind === 'elemShot') { if (e.when === 'muzzle') elemCell(e.img, e.t < .05 ? 0 : 1, e.x, e.y, e.a, 35, 1); else FX.cell(e.img, 6, e.t < .15 ? 4 : 5, e.x, e.y, 0, 85, e.t < .15 ? 1 : 1 - (e.t - .15) / .25); }   // 탄 맞을 때 터짐 55 → 85 (디자인 fx v2 2배 그림, 2026-12-13 "화면에서 작아 보이면 키워")
         else if (e.kind === 'alienFx') FX.cell(e.name, 6, Math.min(5, k * 6), e.x, e.y - (e.ring ? 0 : e.size * .2), 0, e.size, e.ring ? .55 + .45 * k : 1 - k * .4);   // 터짐·순간이동 그림 6칸 (도착 고리는 점점 진하게)
       });
       if (clipFx) ctx.restore();
@@ -9389,11 +9366,11 @@
     R3D.clipEffectTop(ctx);
     drawElemCoats();
     ctx.restore();
-    R3D.render(zx * U, zy * U, zw * zf * U, zh * zf * U);
+    R3D.render(zx * U, zy * U, zw * U, zh * U);
     drawBigVignette();
-    drawCoinCountdown(zx, zy, fb.s * zf);
-    drawZoneArrow(zx, zy, fb.s * zf);
-    drawOffFighters(zx, zy, fb.s * zf);
+    drawCoinCountdown(zx, zy, fb.s);
+    drawZoneArrow(zx, zy, fb.s);
+    drawOffFighters(zx, zy, fb.s);
     const hv = UI.img['extra/hurt-vignette'], hq = G.hurtAt != null ? (cleanTime - G.hurtAt) / .06 : 6;
     if (hv?.naturalWidth) {   // 게임 1 피격 빨간 테두리 그림 (r57): 화면 전체, 0.06초/칸 한 번 — 그림이 있으면 코드 테두리 대신
       if (hq < 6 && settings.flash) { const cw = hv.naturalWidth / 6, ox = VW * .05, oy = VH * .05; ctx.save(); ctx.globalAlpha *= .45; ctx.drawImage(hv, Math.floor(hq) * cw, 0, cw, hv.naturalHeight, -ox, -oy, VW + ox * 2, VH + oy * 2); ctx.restore(); }   // 피격 빨간 테두리는 옅게 (가장자리만, 맵 개선 지시 6)
@@ -9536,11 +9513,11 @@
   // 화면 밖 장수 (자유 카메라, 2026-12-13): 가장자리에 국기 + 화살표 — 내 편 하늘색, 상대 주황
   function drawOffFighters(zx, zy, k) {
     if (G.scene !== 'play') return;
-    const fb = fieldBox, me = G.fighters[0], x0 = fb.x + 30, x1 = fb.x + fb.w * fb.s - 30, y0 = Math.max(fb.y + 30, hudBottom() + 8 / U + 30), y1 = fb.y + viewH * fb.s - 40;
+    const fb = fieldBox, me = myFighter(), x0 = fb.x + 30, x1 = fb.x + fb.w * fb.s - 30, y0 = Math.max(fb.y + 30, hudBottom() + 8 / U + 30), y1 = fb.y + viewH * fb.s - 40;
     if (x0 > x1 || y0 > y1) return;
     for (const f of G.fighters) {
       if (f.dead || f.clone || unseenBy(f)) continue;
-      const p = R3D.proj(f.x, f.y, 40 + (f.platLift || 0)), sx = zx + p.x * k, sy = zy + p.y * k;
+      const p = R3D.proj(f.x, f.y, cameraLift(f), true), sx = zx + p.x * k, sy = zy + p.y * k;
       if (sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1) continue;
       const cy = clamp(sy, y0, y1), cx = clearSideX(clamp(sx, x0, x1), cy, 30, x1), a = Math.atan2(sy - (fb.y + viewH * fb.s / 2), sx - (fb.x + fb.w * fb.s / 2)), col = f.team === me.team ? '#5AC8FA' : '#FF8A3D';
       ctx.save(); ctx.translate(cx - Math.cos(a) * 8, cy - Math.sin(a) * 8);
@@ -10140,7 +10117,7 @@
       UI.hit('pause', px - pause / 2, py - pause / 2, pause, pause);
       if (touch) {
         const size = 28 / U, hit = 40 / U, cy = py + (pause + hit) / 2 + 4 / U;
-        UI.circ(px, cy, size / 2, 'rgba(10,11,15,.55)'); UI.I.lock(px, cy, 17 / U, COL.fg, cam.free);
+        UI.circ(px, cy, size / 2, 'rgba(10,11,15,.55)'); UI.I.lock(px, cy, 17 / U, COL.fg, !cam.auto);
         UI.hit('camlock', px - hit / 2, cy - hit / 2, hit, hit);
       }
     }
@@ -10167,7 +10144,7 @@
   }
 
   function drawItemPick() {
-    const pick = G.itemPick, w = 68, h = 84, step = 76;
+    const pick = G.itemPick, w = 88, h = 105, step = 96;
     const center = VW / 2, y = Math.min(VH * .88 - h / 2, VH - safeArea().b - h);
     const left = Math.max(0, pick.ends - G.run.roundT), timerX = center + step + w / 2 + 20;
     UI.circ(timerX, y + h / 2, 14, '#18161A', '#8C6B32', 2);
@@ -10196,6 +10173,10 @@
       UI.txt(String(i + 1), x + 10, y + 10, 12, COL.fg, 'center', 800);
       drawCardPips(x + w - 15, y + 10, id, 2.5, 7);   // 이미 먹은 수 (게임 1 drawCardPips)
       ctx.save(); ctx.translate(cx, y + 65); drawItemCardName(t_('item.card.' + id), 0, w - 8, 12); ctx.restore();   // 긴 이름은 두 줄 (게임 1 drawItemCardName)
+      if (id === 'skillrange' || id === 'speed' || id === 'skill') {
+        UI.txt(t_('item.card.' + id + '.desc'), cx, y + 85, 9, COL.gold, 'center', 700, w - 6);
+        if (id === 'speed') UI.txt(t_('item.card.speed.move'), cx, y + 97, 9, COL.gold, 'center', 700, w - 6);
+      }
       ctx.restore();
       UI.hit('boost:' + i, x, y, w, h);
     });
@@ -10223,7 +10204,7 @@
   }
   function drawItemCardHUD() {
     if (G.scene !== 'play' || !G.run || !showSideHud()) return;
-    const me = myFighter(), cards = Object.keys(me?.itemCards ?? {}).filter(id => me.itemCards[id] > 0);
+    const me = myFighter(), cards = Object.keys(me?.itemCards ?? {}).filter(id => ITEM_CARD.effects[id] && me.itemCards[id] > 0);
     const { x, y, h } = sideHud(), cx = x + 24 / U;
     for (const [i, id] of cards.entries()) {
       const cy = y + h + (26 + i * 38) / U, icon = UI.img['item/card-' + id];
@@ -10333,9 +10314,8 @@
     const ride = turtle?.riding ? turtle : h.skillBattery?.mount() || heroBodyRide(h);
     const x = ride?.riderX ?? h.x, y = ride?.y ?? h.y, s0 = R3D.proj(x, y).s;
     const lift = (ride?.riderY != null ? ride.y - ride.riderY : 0) + (h.platLift || 0) + fighterLift(h);
-    const p = R3D.proj(x, y, lift), z = bigZoom(), scale = fb.s * z;
-    return { x: fb.x + fb.w * fb.s * (1 - z) / 2 + p.x * scale,
-      y: fb.y + viewH * fb.s * (1 - z) / 2 + (p.y - 70 * heroScale(h) * s0) * scale, s: s0 * scale };
+    const p = R3D.proj(x, y, lift), scale = fb.s;
+    return { x: fb.x + p.x * scale, y: fb.y + (p.y - 70 * heroScale(h) * s0) * scale, s: s0 * scale };
   }
   let headBars = [];
   const intersects = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
