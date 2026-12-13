@@ -1,0 +1,1 @@
+[france-walk8.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/france/france-walk8.png)를 저장했습니다. 이미지 생성으로 만든 걷기 프레임 8개를 384×384px씩 한 줄에 배치하고, 발끝 높이와 `#00FF00` 배경을 통일했습니다. 최종 PNG 크기는 3072×384px입니다.

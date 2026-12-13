@@ -1,0 +1,1 @@
+[france-dir4.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/france/france-dir4.png) 한 장을 이미지 생성으로 만들었습니다. 1536×384 PNG에 중간 방향 네 자세를 왼쪽부터 배치하고, 각 칸의 발끝 높이와 순수 초록색(`#00FF00`) 배경을 맞췄습니다.

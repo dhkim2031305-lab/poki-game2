@@ -1,0 +1,1 @@
+이미지 생성으로 만든 오른쪽 측면 반응 자세 5개를 [france-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/france/france-react.png)에 저장했습니다. 생성 원본의 배경을 `#00FF00`으로 맞추고, 384×384 다섯 칸의 바닥 접점을 같은 높이로 정렬했습니다. 최종 크기는 1920×384입니다.

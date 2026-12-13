@@ -1,0 +1,1 @@
+[france-attack-ends.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/france/france-attack-ends.png)를 생성해 저장했습니다. 1024×512 PNG 한 장에 무기 없는 공격 준비 자세와 마무리 자세를 왼쪽부터 배치했습니다. 생성본의 발끝 높이를 맞추고 배경을 `#00FF00`으로 보정했습니다.
