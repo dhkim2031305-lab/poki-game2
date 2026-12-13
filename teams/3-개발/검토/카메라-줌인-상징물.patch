@@ -1,5 +1,5 @@
 diff --git a/src/data.js b/src/data.js
-index 5a2a1aa..be77f80 100644
+index 5a2a1aa..91e03d3 100644
 --- a/src/data.js
 +++ b/src/data.js
 @@ -322,11 +322,12 @@
@@ -12,7 +12,7 @@ index 5a2a1aa..be77f80 100644
    //   표에 없는 맵은 예전 띠 0.07 · 가운데 상징물 없음. 시험용으로 window.__AW_MAPVER__ = 'v3'를 주면 v3 표를 써요
    // 3단 기본 (바닥 · 받침 = 1층 · 가운데 건물 = 2층): 디자인 3D 맵 재료가 아직 없는 나라에 써요 (한국·미국 bands-v4와 같은 크기)
 -  DUEL.map3Default = { center: [0.18, 0.12, 0.82, 0.88], body: [0.24, 0.19, 0.76, 0.81], stairs: [], climb: true };   // 가운데 건물 크게 (사용자 2026-12-12 "29곳 가운데 건물도 같은 비율로", 디자인 bands-v4)
-+  DUEL.keepArtMaps = ['france', 'italy'];   // 2층 상자 위에 상징물 정면 그림도 세우는 맵 (디자인 2026-12-12: 에펠탑은 위에서 본 윗면만으론 못 알아봐요) — 미국은 mapCenterV4에
++  DUEL.keepArtMaps = ['france', 'italy', 'canada', 'mexico', 'turkiye', 'israel', 'ireland', 'chile', 'portugal', 'finland', 'greece', 'slovakia'];   // 2층 상자 위에 상징물 정면 그림도 세우는 맵 (디자인 2026-12-12: 에펠탑은 위에서 본 윗면만으론 못 알아봐요) — 미국은 mapCenterV4에
 +  DUEL.map3Default = { center: [0.18, 0.12, 0.82, 0.88], body: [0.24, 0.19, 0.76, 0.81], stairs: [], climb: true, faces: { 2: ['roof-top', 'body-side'] } };   /* 2층 = 밟는 상자 (사용자 2026-12-12 "한국처럼 바꾸기"): 윗면 <나라>-roof-top · 옆면 <나라>-body-side — 그림이 오면 상징물 정면 그림 대신 */   // 가운데 건물 크게 (사용자 2026-12-12 "29곳 가운데 건물도 같은 비율로", 디자인 bands-v4)
    DUEL.mapVer = () => { try { if (/[?&]flat=1/.test(location.search)) return null; return window.__AW_MAPVER__ || 'v4'; } catch { return 'v4'; } };   // ?flat=1: 평평한 맵 (시험용 — 3단 없음)
    function setDuelArena(size, mapKey) {
