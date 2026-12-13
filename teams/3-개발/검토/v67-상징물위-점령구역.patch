@@ -44,7 +44,7 @@ index 862a899..b92543f 100644
    }
    // 예전 맵(띠 0.07) 기준 비율 자리 → 지금 바닥 안 같은 비율 자리 (장애물·화폐 자리 6곳이 남은 바닥 안에 점대칭 그대로)
 diff --git a/src/game.js b/src/game.js
-index 00ec925..c395173 100644
+index 00ec925..e0163e3 100644
 --- a/src/game.js
 +++ b/src/game.js
 @@ -35,7 +35,7 @@
@@ -73,7 +73,30 @@ index 00ec925..c395173 100644
          const fe = faceImg(k, 2), roof = L.faces?.[k]?.[3] === 'roof', below = rectOf(k - 1), ins = .5, sideDef = !fs && k === 2 ? m3('side') : null;   // 처마 띠 · 경사 지붕(아래 = 아래층 네모 쪽으로 넓게)
          return { x0: u.x0, y0: u.y0, x1: u.x1, y1: u.y1, h0: levelLift(k - 1), h1: levelLift(k), show: !art || landmarkArt()?.deco || k < (L.artLevel || 2), top: ft?.name || (k === 2 && m3('top') ? m3('top') : undefined), side: fs?.name || sideDef || undefined, edge: DUEL.LEVEL_LINES ? levelCol(k) : null, eave: fe?.name, pillars: faceImg(k, 4)?.name,
            base: roof && below ? { x0: u.x0 - (u.x0 - below.x0) * (1 - ins), y0: u.y0 - (u.y0 - below.y0) * (1 - ins), x1: u.x1 + (below.x1 - u.x1) * (1 - ins), y1: u.y1 + (below.y1 - u.y1) * (1 - ins) } : null,
-@@ -7542,7 +7543,9 @@
+@@ -1192,10 +1193,18 @@
+     return R3D.unproj(x, y, lift, out) ?? { x, y };
+   }
+   const AIM_JOY = 60, AIM_AUTO = 10;
+-  function skillSurface(p) {
+-    for (let k = maxLvl(); k > 0; k--) {
+-      const q = toGround(p, undefined, levelLift(k));
+-      if (topLevelAt(q.x, q.y) === k) return q;
++  function skillSurface(p) {   // 커서 광선이 처음 닿는 면 (위층부터 내려오며): 단 옆벽에 닿으면 벽 위 가장자리·벽 앞 바닥 중 화면에서 가까운 쪽 (사용자 2026-12-13 "선택한 곳 위쪽에 나가요")
++    const top = levelLift(maxLvl()); if (top <= 0) return toGround(p);
++    let prev = toGround(p, undefined, top + 1), prevH = top + 1;
++    for (let hgt = top; hgt > -6; hgt -= 6) {
++      const h = Math.max(0, hgt), q = toGround(p, undefined, h), k = topLevelAt(q.x, q.y), s = levelLift(k);
++      if (s < h - 1e-6) { prev = q; prevH = h; continue; }
++      let lo = h, hi = prevH, a = q, b = prev;   // 닿은 높이를 좁혀요 (b = 아직 위, a = 닿음)
++      for (let i = 0; i < 8; i++) { const m = (lo + hi) / 2, c = toGround(p, undefined, m); if (levelLift(topLevelAt(c.x, c.y)) >= m - 1e-6) { lo = m; a = c; } else { hi = m; b = c; } }
++      const ka = topLevelAt(a.x, a.y), sa = levelLift(ka), hitH = lo;
++      if (sa - hitH < 3) return toGround(p, undefined, sa);   // 윗면에 닿음
++      const base = levelLift(topLevelAt(b.x, b.y));   // 옆벽: 위 가장자리(sa) · 벽 앞 바닥(base) 중 가까운 쪽
++      return sa - hitH <= hitH - base ? { x: a.x, y: a.y } : { x: b.x, y: b.y };
+     }
+     return toGround(p);
+   }
+@@ -7542,7 +7551,9 @@
              if (past >= 0 && lr.to === 1 && L.shape) {   // 별 받침(뾰족한 끝)에 오르면: 받침 가운데 쪽으로 몸이 다 들어갈 때까지(최대 80) 옮겨 세워요 — 끝에서 바로 떨어지지 않게
                const cx = (L.x0 + L.x1) / 2, cy = (L.y0 + L.y1) / 2, d = Math.hypot(cx - h.x, cy - h.y) || 1;
                for (let i = 0; i <= 16; i++) { const x = h.x + (cx - h.x) * i * 5 / d, y = h.y + (cy - h.y) * i * 5 / d; if (solid(x, y)) { h.x = x; h.y = y; h.level = 1; h.high = true; h.ramp = h.lastRamp = null; return; } }
@@ -84,7 +107,7 @@ index 00ec925..c395173 100644
              h.ramp = lr; h.level = lr.from; h.high = lr.from > 0; return;
            }
          }
-@@ -7551,13 +7554,13 @@
+@@ -7551,13 +7562,13 @@
        const k = lvl(h);
        if (k >= 1) {   // 위층: 그 층 가장자리 밖으로 걸어 나가면 아래층으로 떨어져요 · 한 층 위는 점프로만 (한 번 점프에 한 층씩, 이단 점프 카드면 두 층)
          const R = rectOf(k);
@@ -102,7 +125,7 @@ index 00ec925..c395173 100644
            if (h.jumpT > 0 && (from >= k || (h.djumped && from >= k - 1))) { if (inLevel(k + 1, h.x, h.y)) h.level = k + 1; } else pushOutOf(h, N);
          }
          return;
-@@ -7628,8 +7631,9 @@
+@@ -7628,8 +7639,9 @@
    function rampsOf() {
      const L = DUEL.landmark; if (!L?.climb) return [];
      if (rampCache.has(L)) return rampCache.get(L);
@@ -114,7 +137,7 @@ index 00ec925..c395173 100644
      const roofLvl = k => L.faces?.[k]?.[3] === 'roof';
      const stair = (R, from, to, side, w, d) => {
        const cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2;
-@@ -7638,20 +7642,26 @@
+@@ -7638,20 +7650,26 @@
        return { kind: 'stair', from, to, side, ...r };
      };
      const inFloor = r => r.x0 >= F.x0 + 12 && r.x1 <= F.x1 - 12 && r.y0 >= F.y0 + 22 && r.y1 <= F.y1;
@@ -145,7 +168,7 @@ index 00ec925..c395173 100644
      rampCache.set(L, out); return out;
    }
    const rampT = (r, h) => clamp(r.side === 's' ? (r.y1 - h.y) / (r.y1 - r.y0) : r.side === 'n' ? (h.y - r.y0) / (r.y1 - r.y0) : r.side === 'w' ? (h.x - r.x0) / (r.x1 - r.x0) : (r.x1 - h.x) / (r.x1 - r.x0), 0, 1);   // 1 = 위층 가장자리
-@@ -7659,7 +7669,7 @@
+@@ -7659,7 +7677,7 @@
    const rampAt = h => { const k = lvl(h); return rampsOf().find(r => (k === r.from || k === r.to) && h.x >= r.x0 && h.x <= r.x1 && h.y >= r.y0 && h.y <= r.y1) || null; };
    const onLadder = h => h.ramp?.kind === 'ladder';
    const rampEnds = r => { const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;   // AI 길찾기: 바깥 입구 · 위층 안쪽 도착점
@@ -154,7 +177,7 @@ index 00ec925..c395173 100644
        : r.side === 'w' ? { out: { x: r.x0 - 14, y: cy }, in: { x: r.x1 + 24, y: cy } } : { out: { x: r.x1 + 14, y: cy }, in: { x: r.x0 - 24, y: cy } }; };
    function dropOffLadder(h) {   // 사다리에서 맞으면 아래층으로 떨어져요 (사다리 바깥으로 살짝)
      const r = h.ramp; if (!r || r.kind !== 'ladder') return;
-@@ -7669,26 +7679,34 @@
+@@ -7669,26 +7687,34 @@
    G.dbgRamps = () => rampsOf();   // 시험용
    G.dbgTop = (x, y) => topLevelAt(x, y);   // 시험용: 그 자리 맨 위 층
    G.dbgZoneC = () => zoneC();   // 시험용: 점령 구역 가운데
@@ -194,7 +217,7 @@ index 00ec925..c395173 100644
    const shotBlocked = (sl, x, y) => sl < maxLvl() && inLevel(sl + 1, x, y);   // 탄은 한 층 위 단 벽에 막혀요
  
    function updateFighter(dt, frozen = false) {
-@@ -8181,39 +8199,54 @@
+@@ -8181,39 +8207,54 @@
      }
  
      if (zc) {   // 구역으로 가는 중: 걸음은 구역 쪽, 치기는 붙은 상대에게만
@@ -258,7 +281,7 @@ index 00ec925..c395173 100644
            if (cost < best) { best = cost; corner = { x, y }; }
          }
          if (corner) gate = corner;   // 입구가 위층 벽 건너편이면 벽 모서리를 돌아가요
-@@ -8222,7 +8255,7 @@
+@@ -8222,7 +8263,7 @@
        const { x: gx, y: gy } = way || gate, vx = gx - ai.x, vy = gy - ai.y, l = Math.hypot(vx, vy) || 1;
        cmd.mx = vx / l; cmd.my = vy / l; cmd.melee = cmd.ranged = false;
        if (!via && edgeD < ai.r + 40 && !(ai.jumpT > 0)) cmd.acts.push({ k: 'jump' });   // 계단·사다리로 가는 중엔 점프 안 해요
@@ -267,7 +290,7 @@ index 00ec925..c395173 100644
          const dn = [1, 2].find(n => sLeft(n, ai) > 0 && (n === 1 ? ai.country.skill : ai.country.skill2)?.type === 'dash' && distance <= skillReach(ai, n) + player.r);
          if (dn) cmd.acts.push({ k: 'skill', n: dn, target: zc ? { x: zc.x, y: zc.y } : { x: player.x, y: player.y } });   // 구역으로 가는 중이면 구역으로 돌진
        }
-@@ -8264,7 +8297,7 @@
+@@ -8264,7 +8305,7 @@
      }
      // 점령 구역 우선 (사용자 2026-12-13 "AI가 피가 없으니까 시간초가 없는데도 원 안으로 안 들어와 … 죽이 되든 밥이 되든 들어와야지"): 구역으로 가는 중엔 막기·피하기 대시·새 스킬 없이 원으로 — 같은 층에서 원이 멀면 원 쪽으로 대시
      if (zc) {
@@ -276,7 +299,7 @@ index 00ec925..c395173 100644
        if (!inZone(ai)) return;
      }
      const ready = [1, 2].filter(n => sLeft(n, ai) > 0 && (!skillAtHero(skillOf(ai.country, n)) || lvl(ai) === lvl(player)) && (blocking ? Math.hypot(blocking.x - ai.x, blocking.y - ai.y) : combatDistance)
-@@ -8309,18 +8342,13 @@
+@@ -8309,18 +8350,13 @@
        notice(t_('team.enter', { name: I18N.countryName(entry.country) }), 'team', 4);
      }
    }
@@ -300,7 +323,7 @@ index 00ec925..c395173 100644
    // AI: 남은 밖 시계가 '4초 + 가는 데 걸릴 어림 시간'보다 적으면 구역으로, 다시 가득 찰 때까지 (먼 구석·높은 층이면 구역이 켜지기 전에도 출발해요)
    const zoneTrip = f => { const c = zoneC(); return Math.hypot(f.x - c.x, f.y - c.y) / (DUEL.BASE.speed * .8) + Math.max(0, topLevelAt(c.x, c.y) - lvl(f)) * 1.5; };
    const zoneSeek = (f, r, on) => {
-@@ -9394,19 +9422,35 @@
+@@ -9394,19 +9430,35 @@
      }
      return a;
    }
@@ -349,7 +372,7 @@ index 00ec925..c395173 100644
      }
    }
    function drawLandmarkObject() {
-@@ -9439,12 +9483,24 @@
+@@ -9439,12 +9491,24 @@
    function drawZone() {
      const r = G.run, Z = DUEL.zone; if (!Z || G.scene !== 'play' || !r || r.phase !== 'fight') return;
      const soon = r.roundT + 1e-9 >= Z.start - Z.warn; if (!soon) return;

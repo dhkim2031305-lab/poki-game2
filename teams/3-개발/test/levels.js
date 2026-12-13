@@ -24,7 +24,8 @@ const key = process.argv[2] || 'korea', shots = process.argv[3];
     await p.keyboard.down('KeyW'); await p.waitForTimeout(40); await p.keyboard.press('Space'); await p.waitForTimeout(450); await p.keyboard.up('KeyW');
     await p.waitForTimeout(500);
     const r = await p.evaluate(() => ({ lvl: G.hero.level || 0, lift: Math.round(G.hero.platLift || 0) }));
-    const st = { from: k, walk, jump: r.lvl, lift: r.lift, ok: (walk === k && r.lvl === k + 1) || (stairCol && r.lvl >= k + 1) }; if (!st.ok) fail++; out.steps.push(st);
+    const art = await p.evaluate(k => !!DATA.DUEL.landmark.up[k - 1]?.artSurface, k);   // 상징물 윗면(맵-기준 6-3)은 사다리로만: 걸어도 점프해도 그대로면 정상 (사다리는 ramps.js)
+    const st = { from: k, walk, jump: r.lvl, lift: r.lift, art, ok: art ? walk === k && r.lvl === k : (walk === k && r.lvl === k + 1) || (stairCol && r.lvl >= k + 1) }; if (!st.ok) fail++; out.steps.push(st);
     if (shots) await p.screenshot({ path: `${shots}/levels-${key}-${k + 1}.png` });
   }
   // AI가 맨 위 층까지 올라와요
