@@ -1,0 +1,1 @@
+[sweden-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/sweden/sweden-react.png) 한 장을 저장했습니다. 참조 장수의 오른쪽 옆모습을 기준으로 약한 피격, 강한 피격, 일어나기 두 단계, 방어 자세를 순서대로 생성했습니다. 생성본을 1920×384 PNG로 정리해 384×384 칸 5개에 배치하고, 발끝 높이와 `#00FF00` 배경을 맞췄습니다.

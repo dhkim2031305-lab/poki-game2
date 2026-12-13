@@ -1,0 +1,1 @@
+이미지 생성으로 [newzealand-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/newzealand/newzealand-react.png) 한 장을 저장했습니다. 오른쪽을 향한 다섯 자세를 지시서 순서대로 배치하고, 1920×384 크기와 순수 초록(`#00FF00`) 배경을 확인했습니다.

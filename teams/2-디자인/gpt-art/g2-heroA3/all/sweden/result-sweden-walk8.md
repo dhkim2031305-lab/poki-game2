@@ -1,0 +1,1 @@
+[sweden-walk8.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/sweden/sweden-walk8.png)를 저장했습니다. 내장 이미지 생성 도구로 중간 4방향의 왼발·오른발 걷기 자세를 그린 뒤, 384×384 크기의 8칸으로 정렬하고 배경을 `#00FF00`으로 맞췄습니다. 최종 크기는 3072×384입니다.

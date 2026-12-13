@@ -1,0 +1,1 @@
+[newzealand-attack-ends.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/newzealand/newzealand-attack-ends.png)를 저장했습니다. 참조 이미지의 장수를 바탕으로 왼쪽에는 치기 준비 자세, 오른쪽에는 치기 마무리 자세를 무기 없이 생성했습니다. 생성본을 1024×512로 조정하고, 발끝 높이를 맞춘 뒤 배경을 `#00FF00`으로 정리했습니다.

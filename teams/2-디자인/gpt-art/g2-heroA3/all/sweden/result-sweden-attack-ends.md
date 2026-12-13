@@ -1,0 +1,1 @@
+[sweden-attack-ends.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/sweden/sweden-attack-ends.png)를 저장했습니다. 이미지 생성 도구로 무기 없는 공격 준비와 마무리 자세를 그린 뒤, 1024×512 크기로 맞추고 배경을 `#00FF00`으로 보정했습니다.

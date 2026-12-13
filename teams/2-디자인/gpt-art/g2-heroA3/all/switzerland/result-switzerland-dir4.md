@@ -1,0 +1,1 @@
+이미지 생성으로 [switzerland-dir4.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/switzerland/switzerland-dir4.png) 한 장을 저장했습니다. 참조 장수의 중간 4방향 서기 자세를 왼쪽부터 배치하고, 1536×384 크기와 순수 초록 배경, 발끝 높이를 맞췄습니다.
