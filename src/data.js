@@ -305,7 +305,11 @@
     const low = [...list.filter(k => LOW.includes(k)), ...LOW.filter(k => !list.includes(k))].slice(0, 2);
     return { tall, low };
   };
+  // 사용자 2026-12-13 "게임 2 맵에서 장애물 자체를 빼기" (기획 GDD 2-13·4-7·M-3 고침): 30개 맵 모두 장애물(상자·통·바위·대포·돌기둥·성가퀴) 없음.
+  //   같이 없어지는 것: 장애물 부수면 화폐 · AI 구조물 뒤 숨기 (화폐는 주기적·교착 화폐로 그대로). 다시 켜려면 false
+  DUEL.noStructures = true;
   DUEL.structureLayout = (size, mapKey) => {
+    if (DUEL.noStructures) return [];
     const S = DUEL.structures, { tall, low } = DUEL.mapKinds(mapKey);
     const spots = [...S.layout, ...S.ring, ...(size >= 2 ? S.team : []), ...(size >= 3 ? S.team3 : [])]
       .map(([, u, v]) => [u, v]).filter(([u, v]) => !(Math.abs(v - .5) < .01 && (Math.abs(u - .33) < .02 || Math.abs(u - .67) < .02)));

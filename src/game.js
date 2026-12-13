@@ -936,7 +936,7 @@
       for (const n of [1, 2, 'inv']) AUDIO.load(voice + n + '.mp3');
     }
     AUDIO.preload('battle');
-    for (const type of DUEL.mapStructs[map.key] || DUEL.structureKinds) assets.add('struct/' + type);   // 이 맵 구조물만
+    if (!DUEL.noStructures) for (const type of DUEL.mapStructs[map.key] || DUEL.structureKinds) assets.add('struct/' + type);   // 이 맵 구조물만 (장애물 뺀 뒤로는 안 불러요, 2026-12-13)
     assets.add('map/' + map.key);
     const cover = DUEL.mapCenterV4[map.key]?.cover; if (cover) assets.add(cover);   // 맵 덮개 그림
     for (const part of MAP3D_PARTS) assets.add('map3d/' + map.key + '-' + part);
@@ -5010,7 +5010,7 @@
     const tex = count === 1 ? R3D.tex(textureName, textureVariant) :
       R3D.cellTex(textureName, textureVariant, count, frame);
     if (!tex || alpha <= 0) return;
-    const coatId = layer !== 'after' && !COAT_HERO_ART.test(name) ? elemCoatArt.exec(name)?.[1] : undefined;
+    const coatId = layer !== 'after' ? elemCoatArt.exec(name)?.[1] : undefined;   // 장수 그림에도 원소 빛 (게임 1 e308a82b, 사용자 2026-12-13 "장수 그림 원소 빛 가져와") — 그 그림을 그리는 같은 호출에서만이라 숨긴 그림엔 빛도 없어요
     const coat = ELEM_COAT.skills[coatId];
     if (flat) {
       const opacity = .75 * Math.min(alpha, 1);
@@ -9533,7 +9533,7 @@
         const pose = { flip: Math.cos(skill.a) < 0, alpha: mo.alpha, white: mo.white, castOutline: mo.castOutline };
         const frame = Math.min(5, Math.floor(age / .1 + 1e-9));
         const height = 60 / .75, width = height * UI.img[name].naturalWidth / (6 * UI.img[name].naturalHeight);
-        if (ELEM_COAT.skills[stage] && !COAT_HERO_ART.test(name)) {   // 장수 그림에는 빛 안 씌움 (EDDIE-5)
+        if (ELEM_COAT.skills[stage]) {   // 장수 단계 그림에도 빛 (게임 1 EDDIE-5 2026-12-12, 게임 2 2026-12-13) — 장수를 그리는 바로 이 자리에만
           const glow = elemCoatGlow(name, 6, frame, width, height, stage, false);
           const cy = 2.5 - height * (.5 - .03125);
           if (glow) {
