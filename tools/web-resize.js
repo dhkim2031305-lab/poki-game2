@@ -2,7 +2,7 @@
 //   웹 사이트 빌드·미리보기는 용량 한도(사이트 ZIP·첫 판 20MB·아티팩트 256MB) 때문에 원래 크기로 줄여 묶어요.
 //   기준 크기 = tools/web-sizes.json (2배 교체 전 src/assets 실측, 경로 → [가로, 세로]). 그보다 큰 그림만 줄여요.
 //   WEB_FULL=1 이면 줄이지 않아요(Steam 빌드용). 결과는 .cache/web-resize/<sha1>.webp 에 저장해 다음 빌드에서 다시 써요.
-const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process');
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync, spawnSync } = require('child_process');
 const ROOT = path.join(__dirname, '..');
 const SIZES = JSON.parse(fs.readFileSync(path.join(__dirname, 'web-sizes.json'), 'utf8'));
 const CACHE = path.join(ROOT, '.cache', 'web-resize');
@@ -46,16 +46,23 @@ function webBuf(rel, buf) {
   shrunk++;
   return fs.readFileSync(out);
 }
-function requalify(rel, buf, q) {   // 크기는 그대로, 품질만 (작아질 때만 바꿔요)
-  const key = crypto.createHash('sha1').update(buf).update('q' + q + 'pil').digest('hex'), out = path.join(CACHE, key + '.webp');
+function requalify(rel, buf, q, cacheScope = '') {   // 크기는 그대로, 품질만 (작아질 때만 바꿔요)
+  const key = crypto.createHash('sha1').update(buf).update('q' + q + 'pil').digest('hex');
+  const out = path.join(CACHE, (cacheScope ? cacheScope + '-' : '') + key + '.webp');
   if (!fs.existsSync(out)) {
     fs.mkdirSync(CACHE, { recursive: true });
-    const tmp = path.join(CACHE, key + '.in.webp'); fs.writeFileSync(tmp, buf);
-    try { execFileSync('python3', [path.join(__dirname, 'web-q.py'), tmp, out, String(q)]); } catch { fs.copyFileSync(tmp, out); }   // PIL (convert는 webp 품질을 무시해요)
-    fs.unlinkSync(tmp);
-    if (fs.statSync(out).size >= buf.length) fs.writeFileSync(out, buf);
+    const tmp = fs.mkdtempSync(path.join(CACHE, 'q-'));
+    try {
+      const input = path.join(tmp, 'in.webp'), candidate = path.join(tmp, 'out.webp');
+      fs.writeFileSync(input, buf);
+      const result = spawnSync('python3', [path.join(__dirname, 'web-q.py'), input, candidate, String(q)]);   // PIL 종료 상태로 다시 저장 성공 여부를 확인해요
+      if (result.status !== 0 || !fs.existsSync(candidate)) return buf;
+      fs.renameSync(fs.statSync(candidate).size < buf.length ? candidate : input, out);   // 동시 빌드에서도 완성된 파일만 캐시에 올려요
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   }
   const b = fs.readFileSync(out); if (b.length < buf.length) requal++;
   return b;
 }
-module.exports = { webBuf, shrunkCount: () => shrunk, requalCount: () => requal };
+module.exports = { webBuf, requalify, shrunkCount: () => shrunk, requalCount: () => requal };

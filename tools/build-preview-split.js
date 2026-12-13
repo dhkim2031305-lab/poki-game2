@@ -5,15 +5,22 @@
 //       <img>.src·fetch('assets/...') 가 그 나라 파일을 처음 찾을 때 a/<나라>.json 을 받아 채운 뒤 넣어요.
 const fs = require('fs');
 const path = require('path');
-const { webBuf } = require('./web-resize');
+const { webBuf, requalify } = require('./web-resize');
 const { renderIndex, adapterPath, ROOT } = require('./platforms');
-const SRC = path.join(ROOT, 'src'), OUT = path.join(ROOT, 'dist', 'preview-split');
+const SRC = path.join(ROOT, 'src');
+const OUT = process.env.PREVIEW_OUT ? path.resolve(process.env.PREVIEW_OUT) : path.join(ROOT, 'dist', 'preview-split');
 const LIMIT_MB = 16;
+const ARTIFACT_LIMIT = 256 * 1048576;
+const STEAM = process.env.PREVIEW_STEAM === '1';
+const STEAM_Q = process.env.PREVIEW_STEAM_Q || '85';
 
 const MIME = { '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.glb': 'model/gltf-binary' };
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 const keys = [...fs.readFileSync(path.join(SRC, 'data.js'), 'utf8').matchAll(/C\('(\w+)', '\w+'/g)].map(m => m[1]);
 if (keys.length !== 30) throw new Error('나라 30개를 못 찾았어요: ' + keys.length);
+const only = process.env.PREVIEW_ONLY == null ? null : [...new Set(process.env.PREVIEW_ONLY.split(',').map(k => k.trim()).filter(Boolean))];
+if (only && (!only.length || only.some(k => !keys.includes(k)))) throw new Error('PREVIEW_ONLY에 올바른 나라 키를 넣어 주세요.');
+const selectedKeys = only ? keys.filter(k => only.includes(k)) : keys;
 // 고르기 화면에 모든 나라가 쓰는 그림(장수 얼굴·국기)과 여러 나라가 같이 쓰는 그림은 공통
 const SHARED = new Set(['skill/seq/korea-debris.webp', 'weapon/korea-ranged.webp', 'weapon/israel-ranged.webp', 'skill/prop/israel-1.webp']);
 const ownerOf = rel => {
@@ -30,14 +37,22 @@ const EXTRA_DEF = path.join(ROOT, 'teams', '3-개발', '미리보기-덮어쓰�
 const EXTRA = process.env.PREVIEW_EXTRA ? path.resolve(process.env.PREVIEW_EXTRA) : fs.existsSync(EXTRA_DEF) ? EXTRA_DEF : null;
 const extraOf = f => { if (!EXTRA) return null; const e = path.join(EXTRA, path.relative(SRC, f)); return fs.existsSync(e) ? e : null; };
 const extraNew = EXTRA && fs.existsSync(path.join(EXTRA, 'assets')) ? walk(path.join(EXTRA, 'assets')).filter(e => !fs.existsSync(path.join(SRC, path.relative(EXTRA, e)))) : [];
-const common = {}, packs = Object.fromEntries(keys.map(k => [k, {}]));
+const included = rel => { const k = ownerOf(rel); return !k || selectedKeys.includes(k); };
+fs.rmSync(OUT, { recursive: true, force: true });
+fs.mkdirSync(path.join(OUT, 'a'), { recursive: true });
+
+const common = {}, packs = Object.fromEntries(selectedKeys.map(k => [k, {}]));
 for (const f0 of [...walk(path.join(SRC, 'assets')), ...extraNew.map(e => path.join(SRC, path.relative(EXTRA, e)))]) {
   const f = f0;
   const m = MIME[path.extname(f).toLowerCase()]; if (!m) continue;
   const rel = path.relative(SRC, f).split(path.sep).join('/');
   if (skip(rel.replace(/^assets\//, ''))) continue;   // 게임이 안 부르는 그림은 빼요 (tools/release-skip.js, EDD2-19)
-  const buf = webBuf(rel, fs.readFileSync(extraOf(f) || f));   // 2배 그림은 원래 크기로 (tools/web-resize.js)   // 그림은 날 바이트로 묶어요 (base64는 33% 커져 아티팩트 한 판 256MB를 넘음, 2026-12-08)
   const k = ownerOf(rel);
+  if (k && !selectedKeys.includes(k)) continue;
+  const original = fs.readFileSync(extraOf(f) || f);
+  const buf = STEAM
+    ? (m === 'image/webp' ? requalify(rel, original, STEAM_Q, 'preview-steam-v1') : original)
+    : webBuf(rel, original);
   (k ? packs[k] : common)[rel] = { buf, m };
 }
 // 공통 그림이 16MB를 넘게 커져서(게임 1 최신 그림 동기화 2026-12-06) 작은 것만 index에 넣고, 나머지는 a/common-N.json(각 약 12MB)으로 나눠 처음 쓸 때 받아요
@@ -51,7 +66,7 @@ for (const [rel, it] of Object.entries(common).sort((a, b) => a[0] < b[0] ? -1 :
 chunks.forEach((c, i) => { packs['common-' + i] = c.files; });
 // 나라 묶음도 아티팩트 한 파일 한도(16MB)를 넘으면 <나라>~1, ~2 …로 나눠요 (게임 1 그림 합치기 2026-12-08: 멕시코 25MB)
 const PACK_MAX = 14 * 1048576, splitKeys = [];
-for (const k of keys) {
+for (const k of selectedKeys) {
   const all = Object.entries(packs[k]);
   let cur = packs[k] = {}, size = 0, n = 0;
   for (const [rel, it] of all) {
@@ -59,7 +74,7 @@ for (const k of keys) {
     cur[rel] = it; size += it.buf.length;
   }
 }
-const packKeys = [...keys, ...splitKeys, ...chunks.map((_, i) => 'common-' + i)];
+const packKeys = [...selectedKeys, ...splitKeys, ...chunks.map((_, i) => 'common-' + i)];
 const owner = {}, index = {};   // 경로 → 묶음 이름 · 묶음 → [경로, 시작, 길이, 종류]
 for (const k of packKeys) {
   let off = 0; index[k] = [];
@@ -85,20 +100,23 @@ html = html.replace(/<script src="([^"]+)"><\/script>/g, (m, src) => {
   return `<script>${fs.readFileSync(file, 'utf8').replace(/<\/script/gi, '<\\/script')}</script>`;
 });
 const MAPVER = !!EXTRA && fs.existsSync(path.join(EXTRA, 'assets', 'map')) ? (process.env.PREVIEW_MAPVER || 'v4') : null;   // 맵 시안을 덮어쓰면 그 판의 바닥 띠·가운데 상징물도 켜요 (DUEL.mapVer)
-html = html.replace('</body>', `<script>if(window.ASSET_PATHS)for(const p of ${JSON.stringify(extraNew.map(e => path.relative(path.join(EXTRA, 'assets'), e).split(path.sep).join('/')))})ASSET_PATHS.add(p)</script></body>`);   // 미리보기에만 덮어쓴 새 파일(3D 모델 등)도 목록에
-html = html.replace('<head>', '<head>' + shim + '<script>window.__AW_PREVIEW__=true;' + (MAPVER ? `window.__AW_MAPVER__='${MAPVER}';` : '') + '</script>');
+const extraPaths = extraNew.map(e => path.relative(path.join(EXTRA, 'assets'), e).split(path.sep).join('/')).filter(p => included('assets/' + p));
+html = html.replace('</body>', `<script>if(window.ASSET_PATHS)for(const p of ${JSON.stringify(extraPaths)})ASSET_PATHS.add(p)</script></body>`);   // 미리보기에만 덮어쓴 새 파일(3D 모델 등)도 목록에
+html = html.replace('<head>', '<head>' + shim + '<script>window.__AW_PREVIEW__=true;' + (only ? `window.__AW_ONLY__=${JSON.stringify(only)};` : '') + (MAPVER ? `window.__AW_MAPVER__='${MAPVER}';` : '') + '</script>');
 const NOTE = path.join(ROOT, 'teams', '3-개발', '미리보기-현황.html');   // 맨 위 "들어간 것 / 아직" 표 (미리보기에만)
 if (fs.existsSync(NOTE)) html = html.replace('</body>', fs.readFileSync(NOTE, 'utf8') + '</body>');
 
-fs.rmSync(OUT, { recursive: true, force: true });
-fs.mkdirSync(path.join(OUT, 'a'), { recursive: true });
 fs.writeFileSync(path.join(OUT, 'index.html'), html);
-let total = 0;
+const formatSize = bytes => `${bytes}바이트 (${(bytes / 1000000).toFixed(2)}MB, ${(bytes / 1048576).toFixed(2)}MiB)`;
+const artifactWarning = bytes => bytes > ARTIFACT_LIMIT ? '  ⚠ 256MiB 넘음' : '';
+const indexSize = fs.statSync(path.join(OUT, 'index.html')).size;
+let total = indexSize;
 for (const k of packKeys) {
   const p = path.join(OUT, 'a', k + '.wasm');   // 이름만 .wasm (아티팩트가 받는 바이너리 종류) — 내용은 그림·소리 바이트를 이어 붙인 것
   fs.writeFileSync(p, Buffer.concat(Object.values(packs[k]).map(it => it.buf)));
-  total += fs.statSync(p).size;
+  const size = fs.statSync(p).size;
+  total += size;
+  console.log(`  a/${k}.wasm ${formatSize(size)}${artifactWarning(size)}`);
 }
-const mb = fs.statSync(path.join(OUT, 'index.html')).size / 1048576;
-console.log(`✔ dist/preview-split/index.html ${mb.toFixed(2)}MB (작은 공통 그림 ${Object.keys(inline).length}개 · 공통 묶음 ${chunks.length}개)${mb > LIMIT_MB ? '  ⚠ 16MB 넘음' : ''}`);
-console.log(`  a/<나라·common-N>.wasm ${packKeys.length}개 합 ${(total / 1048576).toFixed(1)}MB (나라별 ${Object.keys(owner).length}개)`);
+console.log(`✔ ${path.join(OUT, 'index.html')} ${formatSize(indexSize)} (작은 공통 그림 ${Object.keys(inline).length}개 · 공통 묶음 ${chunks.length}개)${indexSize > LIMIT_MB * 1048576 ? '  ⚠ 16MiB 넘음' : ''}${artifactWarning(indexSize)}`);
+console.log(`  폴더 전체 ${formatSize(total)} (묶음 ${packKeys.length}개)${artifactWarning(total)}`);

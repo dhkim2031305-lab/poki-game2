@@ -1,5 +1,5 @@
 diff --git a/src/data.js b/src/data.js
-index 2836f1b..c558887 100644
+index 2836f1b..97128de 100644
 --- a/src/data.js
 +++ b/src/data.js
 @@ -308,6 +308,10 @@
@@ -13,6 +13,17 @@ index 2836f1b..c558887 100644
    DUEL.structureLayout = (size, mapKey) => {
      if (DUEL.noStructures) return [];
      const S = DUEL.structures, { tall, low } = DUEL.mapKinds(mapKey);
+@@ -373,6 +377,10 @@
+   const moneyByRank = COUNTRIES.map(c => c.money);
+   COUNTRIES.splice(0, COUNTRIES.length, ...RANK_2026.map(([key, gdp], i) =>
+     Object.assign(countryByKey.get(key), { gdp, rank: i + 1, money: moneyByRank[i] })));
++  if (Array.isArray(window.__AW_ONLY__)) {
++    const selected = COUNTRIES.filter(c => window.__AW_ONLY__.includes(c.key));
++    COUNTRIES.splice(0, COUNTRIES.length, ...selected);   // 원래 순위와 스킬을 연결한 뒤 미리보기 나라만 남겨요
++  }
+ 
+   // 화면 품질 (사용자 2026-12-06 "장수 확대는 빼고 버튼 줄이기·스킬 정리만 가져가기")
+   //   조작 버튼 85%·진하기 .7 = 기본 (조절 ?ui=1&uia=1)
 diff --git a/src/game.js b/src/game.js
 index add61e3..508c2c1 100644
 --- a/src/game.js
