@@ -1,0 +1,1 @@
+[card-skillrange.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-cards2/card-skillrange.png) 한 장을 생성해 저장했습니다. 생성본의 크기와 여백을 조정해 1024×1024 투명 PNG로 맞췄습니다.

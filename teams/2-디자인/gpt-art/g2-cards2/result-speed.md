@@ -1,0 +1,1 @@
+[card-speed.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-cards2/card-speed.png) 한 장을 생성해 저장했습니다. 1024×1024 PNG이며, 투명 배경과 약 6% 여백을 확인했습니다.
