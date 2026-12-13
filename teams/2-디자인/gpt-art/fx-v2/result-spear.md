@@ -1,0 +1,1 @@
+[spear-v2.png](</home/user/poki-game2/teams/2-디자인/gpt-art/fx-v2/spear-v2.png>) 한 장을 저장했습니다. 이미지 생성 도구로 오른쪽을 향해 곧게 뻗는 금빛 창 찌르기와 잔불을 그린 뒤, 3072×512 PNG에 6프레임을 배치하고 배경을 `#00FF00`으로 맞췄습니다.
