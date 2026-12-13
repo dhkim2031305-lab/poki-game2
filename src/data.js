@@ -182,7 +182,7 @@
     denmark: [{ k: 'mark', mul: .8, t: 2, x: 1.35 },   // 표식 다음 피해 ×2 → ×1.35 (Codex 상의, 사용자 "반영" 2026-12-09)
       { k: 'grow', mul1: .6, mul2: .4 }],   // 수치 조정 2026-11-27 (41ee110): 1번 mul 0.6 → 0.8 · 기획 after-effect 889b3c7   // 7차 확정 1856f3b: 맞은 뒤 보정 취소 (사용자 "추천대로" 2026-11-29)
     austria: [{ k: 'prints', mul: .63, div: 8 }, { k: 'twoRings', mul: .5 }],   // 기획 after-effect 889b3c7
-    australia: [{ k: 'boomer', out: .2, back: .2, fan: .22 }, { k: 'cross', div: 7 }],   // 수치 조정 2026-11-27 3차: 2번 div 5 → 6   // 6차 확정 9b3fc6e (사용자 "추천대로" 2026-11-29)
+    australia: [{ k: 'boomer', out: .5, back: .5, big: 2.5 }, { k: 'cross', div: 7 }],   // 게임 1 dd3e238d: 큰 부메랑 하나(폭 약 120 = 반지름 24×2.5, 사용자 2026-12-12 "0.8배 폭 120"), 갈 때·올 때 각 ×0.5 — 한 번 총합은 게임 2 상한(30×배율)·skillScale로 맞춰요 · 전: 작은 부메랑 5개 부채꼴 ×0.2   // 수치 조정 2026-11-27 3차: 2번 div 5 → 6   // 6차 확정 9b3fc6e (사용자 "추천대로" 2026-11-29)
     germany: [{ k: 'blast', mul: .9 }, { k: 'endSmash', mul: .5, smash: .45 }],   // 기획 after-effect 889b3c7
     sweden: [{ k: 'clones', mul: .7 }, { k: 'ring6', mul: .285, inner: .57, max: 3 }],   // 수치 조정 2026-11-27 2차: 안쪽 피해 ×0.6 · 기획 after-effect 889b3c7
     canada: [{ k: 'stick', mul: .7, div: 5 }, { k: 'gather', mul: .75, life: 1 }],   // 수치 조정 2026-11-27 (41ee110): 1번 div 8 → 5, 2번 mul 0.9 → 0.75 · QA 고침 2026-11-27   // 6차 확정 9b3fc6e (사용자 "추천대로" 2026-11-29)
@@ -266,8 +266,8 @@
     // 고유 스킬 피해 = 스킬 한 번 쓸 때 상대 한 명에게 총합 30 × 순위 배율 (balance.md 1-4, 사용자 2026-12-06 "추천대로")
     //   skillScale: 여러 번 맞히는 스킬을 나눠 주는 비율 — 개발팀 실측(멈춘 상대·거리 150, 2026-12-06)에서 30×배율을 10% 넘은 스킬만
     //   그래도 넘으면 상한(30×배율)에서 멈춰요.
-    skillScale: { 'usa-1': .48, 'germany-1': .82, 'italy-2': .38, 'mexico-2': .66, 'australia-1': .83, 'spain-1': .67, 'netherlands-1': .72,
-      'switzerland-1': .67, 'switzerland-2': .63, 'israel-1': .41, 'ireland-1': .9, 'austria-1': .9, 'denmark-2': .77, 'czechia-2': .74,
+    skillScale: { 'usa-1': .48, 'germany-1': .82, 'italy-2': .38, 'mexico-2': .66, 'australia-1': 1, 'spain-1': .67, 'netherlands-1': 2.8,
+      'switzerland-1': 1.3, 'australia-2': 1.37, 'switzerland-2': .63, 'israel-1': .41, 'ireland-1': .9, 'austria-1': .9, 'denmark-2': .77, 'czechia-2': .74,   // 2026-12-13 게임 1 dd3e238d 연출 맞춤 뒤 다시 잼(skilldmg.js, 멈춘 상대·거리 150): 호주1 큰 부메랑 하나 26→31 (전 .83) · 네덜란드1 배 돌진 8→31 (전 .72) · 스위스1 솟는 창 다섯 번 16→31 (전 .67) · 호주2 도는 회오리 23→31 — 상한(30×배율) 그대로
       'chile-2': .78, 'portugal-2': .75,
       'hungary-1': 4 },   // 헝가리1: 8갈래 중 하나만 맞아도 한 번 총 30×배율 (사용자 2026-12-09, balance 1-6) — 상한이 30×배율에서 막아요
   };
@@ -318,15 +318,21 @@
   // 맵 v4 (사용자 2026-12-12 "맵 안에 집어 넣으면 어때?" → "제안대로"): 테두리는 얇게, 상징물은 맵 가운데 낮고 넓게.
   //   가운데 상징물 [x0, y0, x1, y1](맵 비율)은 몸·탄을 막아요 (입체 맵에서는 높은 단). 디자인 g2-maps-v4/bands.json
   DUEL.mapBandsV4 = { korea: [0.14, 0.08, 0.06, 0.06], usa: [0.07, 0.07, 0.045, 0.045] };
-  DUEL.highRange = [1, 1.2, 1.4];   // 높은 단 위에서 쏘면 사거리 1층 +20% · 2층 +40% (기획 GDD 3-2)
+  DUEL.highRange = [1, 1.2, 1.4, 1.6, 1.8];   // 높은 단 위에서 쏘면 사거리 한 층마다 +20%, 최대 +80% (맵-기준 3절)
   //   center = 상징물 전체 · body = 못 올라가는 건물 몸채 · stairs = 계단 자리 · climb = 올라갈 수 있는 단인지 (평면 맵 15곳은 false = 전체를 막아요)
   //   shape = 막는 모양 다각형(있으면 네모 대신, 시계 방향) · cover = 장수보다 앞에 그리는 덮개 그림(맵과 같은 크기)
-  DUEL.mapCenterV4 = { korea: { center: [0.18, 0.12, 0.82, 0.88], body: [0.24, 0.19, 0.76, 0.81], stairs: [], climb: true, h1: 0.35, levels: [[0.21, 0.15, 0.79, 0.85, 0.7], [0.24, 0.19, 0.76, 0.81, 1.05], [0.31, 0.28, 0.69, 0.72, 1.4]],   /* 모든 층 가운데 = 맵 정중앙 (사용자 2026-12-12 "궁궐 중앙으로 옮겨", 디자인 bands-v4) */ artLevel: 3, roof: [[0.5, 0.6], [0.9, 1.0]],   /* 층 높이 낮춤 0.35·0.7·1.05·1.4 (디자인 제안 2026-12-12, 꼭대기 장수 커 보임) */
-    faces: { 1: ['wd-top', 'wd-side'], 2: ['wd2-top', 'wd-side'], 3: ['roof-top', 'hall-side', 'eave-side'], 4: ['roof4-top', 'roof-slope', 'eave-side', 'roof'] } }   /* [윗면, 옆면, 처마 띠, 'roof' = 아래가 넓은 경사 지붕] (GDD 3-3 E) */   /* 층 상자 윗면·옆면 그림 (디자인 2026-12-12: 세운 근정전 그림 대신) — 그림이 오면 korea-hall 안 써요 */, usa: { faces: { 1: [null, 'star-side'] }, center: [0.18, 0.12, 0.82, 0.88], body: [0.385, 0.30, 0.615, 0.70],   /* 여신상 받침 그림 폭에 맞춤 (그림이 세로로 길어 맵 높이 80%로 줄인 크기, 2026-12-12) */ stairs: [], climb: true, shape: [[0.288, 0.192], [0.404, 0.226], [0.5, 0.12], [0.595, 0.222], [0.718, 0.192], [0.685, 0.324], [0.82, 0.43], [0.725, 0.536], [0.75, 0.737], [0.627, 0.665], [0.502, 0.88], [0.382, 0.66], [0.258, 0.74], [0.284, 0.541], [0.18, 0.435], [0.317, 0.324]] } };   // 한국 근정전 크게 (사용자 2026-12-12 "너무 작아", 디자인 bands-v4 body)
+  DUEL.mapCenterV4 = { korea: { center: [0.18, 0.12, 0.82, 0.88], body: [0.24, 0.19, 0.76, 0.81], stairs: [], climb: true, h1: 0.875, levels: [[0.21, 0.15, 0.79, 0.85, 1.75], [0.24, 0.19, 0.76, 0.81, 2.625], [0.31, 0.28, 0.69, 0.72, 3.5]],   /* 모든 층 가운데 = 맵 정중앙 (사용자 2026-12-12 "궁궐 중앙으로 옮겨", 디자인 bands-v4) */ artLevel: 3, roof: [[0.5, 0.6], [0.9, 1.0]],   /* 층 높이 낮춤 0.35·0.7·1.05·1.4 (디자인 제안 2026-12-12, 꼭대기 장수 커 보임) */
+    faces: { 1: ['wd-top', 'wd-wall'], 2: ['wd2-top', 'wd-wall'], 3: ['roof-top', 'pillar-side', 'eave-side'], 4: ['roof4-top', 'roof-slope', 'eave-side', 'roof'] } }   /* [윗면, 옆면, 처마 띠, 'roof' = 아래가 넓은 경사 지붕] (GDD 3-3 E) */   /* 층 상자 윗면·옆면 그림 (디자인 2026-12-12: 세운 근정전 그림 대신) — 그림이 오면 korea-hall 안 써요 */, usa: { artMode: 'deco', keepArt: true, rampShiftY: .02 /* 별 받침(shape)을 .02 올려 쓴 만큼 계단·사다리도 */, ramps: [   /* 계단·사다리 (디자인 bands-v4.json usa fd8a81e: box 맵 비율 · side = 받침의 붙은 변) */
+      { kind: 'stair', box: [0.47, 0.88, 0.535, 0.95], from: 0, to: 1, side: 's' }, { kind: 'stair', box: [0.47, 0.05, 0.53, 0.12], from: 0, to: 1, side: 'n' }, { kind: 'stair', box: [0.11, 0.40, 0.18, 0.47], from: 0, to: 1, side: 'w' }, { kind: 'stair', box: [0.82, 0.40, 0.89, 0.47], from: 0, to: 1, side: 'e' },
+      { kind: 'ladder', box: [0.25, 0.81, 0.29, 0.85], from: 0, to: 2, side: 's', noShift: true }, { kind: 'ladder', box: [0.71, 0.81, 0.75, 0.85], from: 0, to: 2, side: 's', noShift: true }],   /* 사다리: 2층 상자 앞면 양쪽 모서리, 바닥 → 상자 위 (디자인 8e0bf21 — 상자는 안 올렸으니 그대로) */
+    faces: { 1: [null, 'base-wall'], 2: ['roof-top', 'body-side'] }, center: [0.18, 0.12, 0.82, 0.88], body: [0.24, 0.19, 0.76, 0.81],   /* 2층 = 대좌 상자(디자인 usa-roof-top·body-side, 공통 크기) 위에 여신상을 세워요 (디자인 2026-12-12) */ stairs: [], climb: true, shape: [[0.288, 0.192], [0.404, 0.226], [0.5, 0.12], [0.595, 0.222], [0.718, 0.192], [0.685, 0.324], [0.82, 0.43], [0.725, 0.536], [0.75, 0.737], [0.627, 0.665], [0.502, 0.88], [0.382, 0.66], [0.258, 0.74], [0.284, 0.541], [0.18, 0.435], [0.317, 0.324]] } };   // 한국 근정전 크게 (사용자 2026-12-12 "너무 작아", 디자인 bands-v4 body)
   //   v4 그림이 들어간 맵(한국·미국, 디자인 src/assets/map/bands-v4.json과 같은 값)은 기본으로 켜요 (사용자 2026-12-12 "직접 플레이할 수 있게 적용해 줘").
   //   표에 없는 맵은 예전 띠 0.07 · 가운데 상징물 없음. 시험용으로 window.__AW_MAPVER__ = 'v3'를 주면 v3 표를 써요
   // 3단 기본 (바닥 · 받침 = 1층 · 가운데 건물 = 2층): 디자인 3D 맵 재료가 아직 없는 나라에 써요 (한국·미국 bands-v4와 같은 크기)
-  DUEL.map3Default = { center: [0.18, 0.12, 0.82, 0.88], body: [0.24, 0.19, 0.76, 0.81], stairs: [], climb: true };   // 가운데 건물 크게 (사용자 2026-12-12 "29곳 가운데 건물도 같은 비율로", 디자인 bands-v4)
+  DUEL.LEVEL_LINES = false;   // 층 가장자리 색 띠 선 (사용자 2026-12-13 "선으로 구분 짓는 게 … 이것도 저것도 아니야", GDD 3-3 E-2 [제안]): 끄고 높이·턱·빛·그림자·접지 어둠으로 구분 — true면 예전 색 띠
+  DUEL.LEVEL_H = 2.5;   // 층 높이 배수 — 높이 값이 없는 맵(기본 1층 0.5·2층 1.0 장수 키)에만 곱해요 (사용자 2026-12-13 2.5배 확정, 맵-기준 3절). 한국은 디자인 bands-v4.json 값(0.875·1.75·2.625·3.5)이 이미 2.5배라 그대로 (디자인 39f427d)
+  DUEL.keepArtMaps = ['france', 'italy', 'canada', 'mexico', 'turkiye', 'israel', 'ireland', 'chile', 'portugal', 'finland', 'greece', 'slovakia'];   // 2층 상자 위에 상징물 정면 그림도 세우는 맵 (디자인 2026-12-12: 에펠탑은 위에서 본 윗면만으론 못 알아봐요) — 미국은 mapCenterV4에
+  DUEL.map3Default = { center: [0.18, 0.12, 0.82, 0.88], body: [0.24, 0.19, 0.76, 0.81], stairs: [], climb: true, faces: { 2: ['roof-top', 'body-side'] } };   /* 2층 = 밟는 상자 (사용자 2026-12-12 "한국처럼 바꾸기"): 윗면 <나라>-roof-top · 옆면 <나라>-body-side — 그림이 오면 상징물 정면 그림 대신 */   // 가운데 건물 크게 (사용자 2026-12-12 "29곳 가운데 건물도 같은 비율로", 디자인 bands-v4)
   DUEL.mapVer = () => { try { if (/[?&]flat=1/.test(location.search)) return null; return window.__AW_MAPVER__ || 'v4'; } catch { return 'v4'; } };   // ?flat=1: 평평한 맵 (시험용 — 3단 없음)
   function setDuelArena(size, mapKey) {
     const [w, h] = DUEL.arenas[size] || DUEL.arenas[1];
@@ -338,8 +344,8 @@
     // 사용자 2026-12-12 "구조물 전체에 올라갈 수 있어야": 모든 상징물은 어느 가장자리로든 걸어 올라가요 (건물 몸채만 못 들어가요)
     //   사용자 2026-12-12 "지붕에 올라가게 해주세요" → 건물 몸채(근정전·여신상 대좌) = 2층: 단 위에서 한 번 더 점프하면 올라가요
     //   층 (사용자 2026-12-12 "한국은 층이 5개"): up = 2층부터 [맵 비율 네모 + hh(장수 키 배수 높이)] · 1층(받침) 높이 = 장수 키 0.5 · 없으면 2층 = 건물 몸채(장수 키 1.0)
-    const up = m?.levels ? m.levels.map(r => ({ ...box(r), hh: r[4] })) : m?.body ? [{ ...box(m.body), hh: 1 }] : [];
-    DUEL.landmark = c ? { ...box(c), climb: true, body: up[0] || null, up, h1: m.h1 ?? .5, faces: m.faces || null, artLevel: m.artLevel || 2, roof: m.roof || null, stairs: m.stairs.map(box),
+    const up = m?.levels ? m.levels.map(r => ({ ...box(r), hh: r[4] })) : m?.body ? [{ ...box(m.body), hh: 1, hhDef: true }] : [];   // hhDef = 기본 높이 (LEVEL_H를 곱해요)
+    DUEL.landmark = c ? { ...box(c), mapKey, ramps: m.ramps ? m.ramps.map(q => ({ ...box([q.box[0], q.box[1] - (q.noShift ? 0 : m.rampShiftY || 0), q.box[2], q.box[3] - (q.noShift ? 0 : m.rampShiftY || 0)]), kind: q.kind, from: q.from, to: q.to, side: q.side })) : null, climb: true, body: up[0] || null, up, h1: m.h1 ?? .5, h1Def: m.h1 == null, faces: m.faces || null, keepArt: !!m.keepArt || DUEL.keepArtMaps.includes(mapKey), artMode: m.artMode || 'deco', artLevel: m.artLevel || 2, roof: m.roof || null, stairs: m.stairs.map(box),
       shape: m.shape ? m.shape.map(([u, v]) => ({ x: w * u, y: h * v })) : null, cover: m.cover || null } : null;   // 가운데 상징물 (전장 좌표)
   }
   // 예전 맵(띠 0.07) 기준 비율 자리 → 지금 바닥 안 같은 비율 자리 (장애물·화폐 자리 6곳이 남은 바닥 안에 점대칭 그대로)

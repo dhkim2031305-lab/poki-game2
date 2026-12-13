@@ -88,7 +88,12 @@
   // 그래픽 카드가 받는 텍스처 최대 폭(iOS는 흔히 4096)보다 넓은 시트(보스 5760)는 칸 하나씩 잘라 올려요 — 쓰는 칸만 올라가 메모리도 아껴요
   const TEST_MAX = (() => { try { const m = /[?&]maxtex=(\d+)/.exec(location.search); return m ? +m[1] : 4096; } catch { return 4096; } })();   // 시험용: ?maxtex=2048
   const maxTex = () => Math.min(TEST_MAX, renderer.capabilities.maxTextureSize || 4096);
+  // 칸 수를 그림에서 읽기 (게임 1 EDDIE-93 ⑧, 58078283): 부르는 쪽이 6칸이라 해도 그림이 11·12칸(가로÷세로)이면
+  //   그 칸 수로 잘라요. 정수 칸 i(0~5)는 같은 순간 칸으로(i × 10/5 = 0,2,4…10), 소수 칸(재생 시간 그대로의 진행 0~6)은 촘촘한 칸으로 — 전체 재생 시간은 그대로
+  R.cellN = (name, n) => { const im = UI.img[name]; if (n !== 6 || !im?.naturalWidth) return n; const m = Math.round(im.naturalWidth / im.naturalHeight); return m === 11 || m === 12 ? m : n; };
+  R.cellOf = (name, n, i) => { const m = R.cellN(name, n); if (m === n) return Math.floor(i); return Number.isInteger(i) ? Math.round(i * (m - 1) / (n - 1)) : Math.min(m - 1, Math.max(0, Math.floor(i * m / n))); };
   R.cellTex = (name, variant, n, i) => {
+    { const m = R.cellN(name, n); if (m !== n) { i = R.cellOf(name, n, i); n = m; } else i = Math.floor(i); }
     if (variant === 'lit' && UI.img[name + '-lit']?.naturalWidth) return R.cellTex(name + '-lit', null, n, i);   // 디자인 빛 받은 시트 (EDDIE-60)
     const key = name + '|' + (variant || '') + '#' + i;
     if (texCache[key]) return texCache[key];
@@ -213,6 +218,89 @@
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
     const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: new T.Color(col), side: T.DoubleSide, transparent: true, opacity: .9 })); m.renderOrder = 40; return m;
   }
+  // 입체 구분 (사용자 2026-12-13 "선 말고 입체감", GDD 3-3 E-2): 색 띠 대신 ① 단 밑 접지 어둠(AO) ② 윗면 가장자리 돌 턱(살짝 내민 처마돌) — 빛·그림자가 모서리를 또렷하게
+  const insetTex = () => {};   // (윗면 색 테두리 자르기는 뺐어요 — 디자인이 테두리 없는 그림으로 바꿈 174cce8)
+  const aoTexCache = new Map();
+  function aoTex(fx, fy) {   // 네모 둘레가 부드럽게 어두운 그림 (가운데는 상자 밑이라 안 보여요) · fx·fy = 둘레 폭 비율
+    const key = fx.toFixed(2) + ',' + fy.toFixed(2); if (aoTexCache.has(key)) return aoTexCache.get(key);
+    const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+    const ix = 256 * fx, iy = 256 * fy, blur = Math.min(ix, iy) * .9;
+    x.shadowColor = 'rgba(0,0,0,1)'; x.shadowBlur = blur; x.shadowOffsetX = 1000; x.fillStyle = '#000';
+    x.fillRect(ix * .55 - 1000, iy * .55, 256 - ix * 1.1, 256 - iy * 1.1);
+    const t = new T.CanvasTexture(c); aoTexCache.set(key, t); return t;
+  }
+  function aoPlane(r, h, m, alpha) {   // 단 r(x0..y1) 밑 높이 h 바닥에 둘레 m 만큼 어둠
+    const w = r.x1 - r.x0 + m * 2, d = r.y1 - r.y0 + m * 2, g = new T.PlaneGeometry(w, d); g.rotateX(-Math.PI / 2); g.translate((r.x0 + r.x1) / 2, h + .7, (r.y0 + r.y1) / 2);
+    const mat = new T.MeshBasicMaterial({ map: aoTex(m / w, m / d), color: 0x000000, transparent: true, opacity: alpha, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    const o = new T.Mesh(g, mat); o.renderOrder = 2; return o;
+  }
+  const lipMat = new T.MeshLambertMaterial({ color: 0xD8CDBE });
+  function lipRing(r, h, k, tex) {   // 윗면 둘레 돌 턱: 높이 lh, 안쪽 폭 lw, 바깥으로 lo 내밀어요 — 위는 해를 받아 밝고 아래로 그림자 한 줄 · tex = 디자인 턱 그림(korea-ledge)
+    const lh = Math.max(4, arenaW * .0022) * (k > 1 ? 1.15 : 1), lw = Math.max(6, arenaW * .0035), lo = Math.max(2, arenaW * .0012), grp = new T.Group(), im = tex && UI.img[tex];
+    for (const [x0, z0, x1, z1] of [[r.x0 - lo, r.y1 - lw, r.x1 + lo, r.y1 + lo], [r.x0 - lo, r.y0 - lo, r.x1 + lo, r.y0 + lw], [r.x0 - lo, r.y0 + lw, r.x0 + lw, r.y1 - lw], [r.x1 - lw, r.y0 + lw, r.x1 + lo, r.y1 - lw]]) {
+      const g = new T.BoxGeometry(x1 - x0, lh, z1 - z0); g.translate((x0 + x1) / 2, h + lh / 2, (z0 + z1) / 2);
+      let mat = lipMat;
+      if (im?.naturalWidth) { const t = texOf(im, tex).clone(); t.wrapS = T.RepeatWrapping; t.repeat.set(Math.max(1, Math.round(Math.max(x1 - x0, z1 - z0) / (lh * 6))), 1); t.needsUpdate = true; mat = new T.MeshLambertMaterial({ map: t }); }
+      const o = new T.Mesh(g, mat); o.castShadow = true; o.receiveShadow = true; grp.add(o);
+    }
+    return grp;
+  }
+  function railRing(r, h, tex, gaps = []) {   // 돌 난간 (디자인 korea-rail-side, 투명 — 난간 사이 비침): 윗면 둘레에 세워요 · 계단·사다리 자리(gaps)는 비워요
+    const im = UI.img[tex], grp = new T.Group(); if (!im?.naturalWidth) return grp;
+    const rh = Math.max(20, arenaW * .009), ins = 3, base = texOf(im, tex);
+    const sides = [['s', r.x0, r.x1, r.y1 - ins], ['n', r.x0, r.x1, r.y0 + ins], ['w', r.y0, r.y1, r.x0 + ins], ['e', r.y0, r.y1, r.x1 - ins]];
+    for (const [side, a0, a1, c] of sides) {
+      const cut = gaps.filter(g => g.side === side).map(g => side === 's' || side === 'n' ? [g.x0 - 4, g.x1 + 4] : [g.y0 - 4, g.y1 + 4]).sort((p, q) => p[0] - q[0]);
+      const segs = []; let a = a0; for (const [g0, g1] of cut) { if (g0 > a) segs.push([a, Math.min(g0, a1)]); a = Math.max(a, g1); } if (a < a1) segs.push([a, a1]);
+      for (const [s0, s1] of segs) {
+        const len = s1 - s0; if (len < 8) continue;
+        const t = base.clone(); t.wrapS = T.RepeatWrapping; t.repeat.set(Math.max(1, Math.round(len / (rh * 3))), 1); t.needsUpdate = true;
+        const g = new T.PlaneGeometry(len, rh); const m = new T.Mesh(g, new T.MeshLambertMaterial({ map: t, transparent: true, alphaTest: .4, side: T.DoubleSide }));
+        if (side === 's' || side === 'n') m.position.set((s0 + s1) / 2, h + rh / 2, c); else { m.rotation.y = Math.PI / 2; m.position.set(c, h + rh / 2, (s0 + s1) / 2); }
+        m.castShadow = true; grp.add(m);
+      }
+    }
+    return grp;
+  }
+  // 계단·사다리 (맵-기준 3절, 2026-12-13): q = { kind, side(s·n·w·e = 붙은 위층 변), x0..y1, h0(아래층 높이), h1(위층 높이), tex }
+  const stepMat = new T.MeshLambertMaterial({ color: 0xCDBFAE }), riserMat = new T.MeshLambertMaterial({ color: 0x8E8172 }), woodMat = new T.MeshLambertMaterial({ color: 0x8A5A2B });
+  function rampMesh(q) {
+    const grp = new T.Group(), dh = q.h1 - q.h0, ns = q.side === 's' || q.side === 'n';
+    const len = ns ? q.y1 - q.y0 : q.x1 - q.x0, wid = ns ? q.x1 - q.x0 : q.y1 - q.y0;
+    const at = (u, v, y) => { // u = 위층 쪽으로 0..len, v = 폭 방향 0..wid → 세상 좌표
+      if (q.side === 's') return [q.x0 + v, y, q.y1 - u]; if (q.side === 'n') return [q.x0 + v, y, q.y0 + u];
+      if (q.side === 'w') return [q.x0 + u, y, q.y0 + v]; return [q.x1 - u, y, q.y0 + v]; };
+    if (q.kind === 'stair') {
+      const im = q.tex && UI.img[q.tex];
+      if (im?.naturalWidth) {   // 디자인 계단 정면 그림: 경사면 한 장(위쪽 = 위층) + 양옆 삼각 벽
+        const t = texOf(im, q.tex).clone(); t.repeat.set(1, 1); t.needsUpdate = true;   // 계단 정면 그림 한 장 (디자인 1024×1024)
+        const P = [...at(0, 0, q.h0), ...at(0, wid, q.h0), ...at(len, wid, q.h1), ...at(len, 0, q.h1)], g = new T.BufferGeometry();
+        g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals();
+        const m = new T.Mesh(g, new T.MeshLambertMaterial({ map: t, side: T.DoubleSide })); m.receiveShadow = true; grp.add(m);
+        for (const v of [0, wid]) { const W = [...at(0, v, q.h0), ...at(len, v, q.h0), ...at(len, v, q.h1)], wg = new T.BufferGeometry(); wg.setAttribute('position', new T.Float32BufferAttribute(W, 3)); wg.computeVertexNormals(); const wm = new T.Mesh(wg, riserMat); wm.material.side = T.DoubleSide; grp.add(wm); }
+      } else {   // 그림이 없으면 돌계단 상자 (디딤판 밝게 · 챌판 어둡게 — 빛으로 단이 보여요)
+        const n = Math.max(3, Math.round(dh / 16)), sl = len / n;
+        for (let i = 0; i < n; i++) {
+          const y1 = q.h0 + dh * (i + 1) / n, a = at(i * sl, 0, 0), b = at((i + 1) * sl, wid, 0);
+          const g = new T.BoxGeometry(Math.abs(b[0] - a[0]) || 1, y1 - q.h0, Math.abs(b[2] - a[2]) || 1); g.translate((a[0] + b[0]) / 2, (q.h0 + y1) / 2, (a[2] + b[2]) / 2);
+          const m = new T.Mesh(g, [riserMat, riserMat, stepMat, riserMat, riserMat, riserMat]); m.castShadow = true; m.receiveShadow = true; grp.add(m);
+        }
+      }
+    } else {   // 사다리: 위층 옆면에 붙여 세움 — 디자인 그림(세로 반복, 투명)이 있으면 그걸, 없으면 나무 기둥 2개 + 가로대
+      const im = q.tex && UI.img[q.tex], wv = wid * .9, v0 = (wid - wv) / 2, u = len - wv * .04, rt = Math.max(1, wv * .09), gap = Math.max(4, wv * .32);   // 크기는 사다리 폭 비율로 (방 단위)
+      if (im?.naturalWidth) {
+        const t = texOf(im, q.tex).clone(); t.wrapT = T.RepeatWrapping; t.repeat.set(1, Math.max(1, Math.round(dh / (wv * 2)))); t.needsUpdate = true;
+        const P = [...at(u, v0, q.h0), ...at(u, v0 + wv, q.h0), ...at(u, v0 + wv, q.h1 + gap * .6), ...at(u, v0, q.h1 + gap * .6)], g = new T.BufferGeometry();
+        g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
+        const m = new T.Mesh(g, new T.MeshBasicMaterial({ map: t, transparent: true, alphaTest: .3, side: T.DoubleSide })); grp.add(m);
+      } else {
+        const top = dh + gap * .6, rail = v => { const a = at(u - rt, v, 0), b = at(u, v + rt, 0), g = new T.BoxGeometry(Math.abs(b[0] - a[0]) || rt, top, Math.abs(b[2] - a[2]) || rt); g.translate((a[0] + b[0]) / 2, q.h0 + top / 2, (a[2] + b[2]) / 2); const m = new T.Mesh(g, woodMat); m.castShadow = true; grp.add(m); };
+        rail(v0); rail(v0 + wv - rt);
+        for (let y = q.h0 + gap * .7; y < q.h1 + gap * .3; y += gap) { const a = at(u - rt * .8, v0, 0), b = at(u - rt * .2, v0 + wv, 0), g = new T.BoxGeometry(Math.abs(b[0] - a[0]) || rt * .6, rt * .7, Math.abs(b[2] - a[2]) || rt * .6); g.translate((a[0] + b[0]) / 2, y, (a[2] + b[2]) / 2); grp.add(new T.Mesh(g, woodMat)); }
+      }
+    }
+    return grp;
+  }
   // 경사 지붕 (GDD 3-3 E): 아래 네모 b(넓음, 높이 h0) → 위 네모 t(높이 h1). 옆면 4장(무리 0) + 윗면(무리 1)
   function frustumGeo(b, t, h0, h1) {
     const P = [], UV = [], idx = [], add = (x, y, z, u, v) => { P.push(x, y, z); UV.push(u, v); return P.length / 3 - 1; };
@@ -239,7 +327,7 @@
     let topMat;
     if (im?.naturalWidth) {   // 맵 그림에서 단 자리만 잘라 윗면에 (v는 그림 위쪽 = 1)
       const t = texOf(im, p.top).clone(); t.needsUpdate = true;
-      if (p.topFull) { t.repeat.set(1, 1); t.offset.set(0, 0); }   // 디자인 윗면 그림(단 크기 한 장)
+      if (p.topFull) { t.repeat.set(1, 1); t.offset.set(0, 0); if (!p.shape) insetTex(t); }   // 디자인 윗면 그림(단 크기 한 장)
       else { t.repeat.set(w / arenaW, d / arenaH); t.offset.set(p.x0 / arenaW, 1 - p.y1 / arenaH); }   // 임시: 맵 그림에서 단 자리 잘라 붙임
       topMat = new T.MeshLambertMaterial({ map: t, color: 0xF2EEE8 });
     } else topMat = new T.MeshLambertMaterial({ color: 0x9A9086 });
@@ -263,12 +351,13 @@
     sideMat.color.multiplyScalar(.62);   // 옆면은 어둡게 — 높이가 읽히게
     R.platTops = [null, topMat];
     if (p.edge) m.add(edgeStrip(p.shape || [{ x: p.x0, y: p.y0 }, { x: p.x1, y: p.y0 }, { x: p.x1, y: p.y1 }, { x: p.x0, y: p.y1 }], p.h, p.edge));
+    else if (!p.shape) { m.add(aoPlane(p, 0, Math.min(120, Math.max(30, p.h * .7)), .5)); m.add(p.rail ? railRing(p, p.h, p.rail, (p.ramps || []).filter(q => q.to === 1)) : lipRing(p, p.h, 1, p.ledge)); }   // 색 띠 대신 접지 어둠 + 돌 턱(또는 디자인 난간) (E-2)
     for (const b of p.ups || []) {   // 2층부터(건물 몸채·한국 위 월대 등): 아래층 위에 한 단씩 — 건물 그림이 서는 층부터는 보이지 않는 높이만, 아니면 돌 상자
       const hh = Math.max(1, b.h1 - b.h0), bw = b.x1 - b.x0, bd = b.y1 - b.y0, bg = new T.BoxGeometry(bw, hh, bd); bg.translate((b.x0 + b.x1) / 2, b.h0 + hh / 2, (b.y0 + b.y1) / 2);
       const faceMat = (name, top) => {   // 층 상자 면 그림 (디자인 2026-12-12): 윗면 = 네모 한 장(crop이면 그 부분만) · 옆면 = 가로로 반복
         const im = name && UI.img[name]; if (!im?.naturalWidth) return null;
         const t = texOf(im, name).clone(); t.needsUpdate = true;
-        if (top) { const c = b.crop; if (c) { t.repeat.set(c[2] - c[0], c[3] - c[1]); t.offset.set(c[0], 1 - c[3]); } }
+        if (top) { const c = b.crop; if (c) { t.repeat.set(c[2] - c[0], c[3] - c[1]); t.offset.set(c[0], 1 - c[3]); } else insetTex(t); }
         else { t.wrapS = T.RepeatWrapping; t.repeat.set(Math.max(1, Math.round(Math.max(bw, bd) / (hh * 4))), 1); }
         return new T.MeshLambertMaterial({ map: t });
       };
@@ -283,13 +372,27 @@
         const R0 = b.base || b, y = b.base ? b.h0 : b.h1, th = Math.max(4, (b.h1 - b.h0) * .45), o = Math.max(3, arenaW * .006);
         em.color.setScalar(.85); if (em.map) em.map.repeat.set(Math.max(1, Math.round((R0.x1 - R0.x0) / (th * 3))), 1);
         for (const [x0, z0, x1, z1] of [[R0.x0 - o, R0.y1, R0.x1 + o, R0.y1 + o], [R0.x0 - o, R0.y0 - o, R0.x1 + o, R0.y0], [R0.x0 - o, R0.y0, R0.x0, R0.y1], [R0.x1, R0.y0, R0.x1 + o, R0.y1]]) {
-          const eg = new T.BoxGeometry(x1 - x0, th, z1 - z0); eg.translate((x0 + x1) / 2, y - th / 2, (z0 + z1) / 2); m.add(new T.Mesh(eg, em));
+          const eg = new T.BoxGeometry(x1 - x0, th, z1 - z0); eg.translate((x0 + x1) / 2, y - th / 2, (z0 + z1) / 2);
+          const um = faceMat(p.eaveUnder, false); if (um) { um.color.setScalar(.8); if (um.map) um.map.repeat.set(Math.max(1, Math.round(Math.max(x1 - x0, z1 - z0) / (th * 3))), 1); }   // 처마 밑 단청 (아랫면)
+          m.add(new T.Mesh(eg, um ? [em, em, em, um, em, em] : em));
+        }
+        const tim = p.eaveTile && UI.img[p.eaveTile];
+        if (tim?.naturalWidth) {   // 처마 끝 기와 (투명): 처마 띠 바깥 위쪽에 한 줄
+          const tt = th * .55;
+          for (const [side, a0, a1, c] of [['s', R0.x0 - o, R0.x1 + o, R0.y1 + o + .8], ['n', R0.x0 - o, R0.x1 + o, R0.y0 - o - .8], ['w', R0.y0 - o, R0.y1 + o, R0.x0 - o - .8], ['e', R0.y0 - o, R0.y1 + o, R0.x1 + o + .8]]) {
+            const len = a1 - a0, t = texOf(tim, p.eaveTile).clone(); t.wrapS = T.RepeatWrapping; t.repeat.set(Math.max(1, Math.round(len / (tt * 6))), 1); t.needsUpdate = true;
+            const pm = new T.Mesh(new T.PlaneGeometry(len, tt), new T.MeshLambertMaterial({ map: t, transparent: true, alphaTest: .4, side: T.DoubleSide }));
+            if (side === 's' || side === 'n') pm.position.set((a0 + a1) / 2, y - tt / 2 + 1, c); else { pm.rotation.y = Math.PI / 2; pm.position.set(c, y - tt / 2 + 1, (a0 + a1) / 2); }
+            m.add(pm);
+          }
         }
       }
       bm.castShadow = b.show; bm.receiveShadow = true; m.add(bm);
       R.platTops.push(tm || (b.show ? plain : null));
       if (b.edge && (b.show || tm)) m.add(edgeStrip([{ x: b.x0, y: b.y0 }, { x: b.x1, y: b.y0 }, { x: b.x1, y: b.y1 }, { x: b.x0, y: b.y1 }], b.h1, b.edge));
+      else if (!b.edge && (b.show || tm) && !b.base) { m.add(aoPlane(b, b.h0, Math.min(110, Math.max(26, hh * .6)), .55)); const kb = 2 + (p.ups || []).indexOf(b); if (!em) m.add(p.rail ? railRing(b, b.h1, p.rail, (p.ramps || []).filter(q => q.to === kb)) : lipRing(b, b.h1, 2, p.ledge)); }   // 색 띠 대신 접지 어둠 + 돌 턱 (처마 띠가 있으면 턱 없이)
     }
+    for (const q of p.ramps || []) m.add(rampMesh(q));   // 계단·사다리
   }
   function build() {
     const roomImg = UI.img.room; if (!roomImg || !roomImg.naturalWidth) return false;
@@ -326,8 +429,8 @@
     ];
 
     // 조명: 은은한 환경광 + 왼쪽 위 앞에서 오는 따뜻한 빛 (그림자는 오른쪽 뒤로)
-    room.add(new T.HemisphereLight(0xC9C2DC, 0x3A3346, .55));   // 입체감: 해를 조금 세게, 환경광은 조금 약하게 → 그림자가 또렷 (2026-12-12)
-    sun = new T.DirectionalLight(0xFFE6C4, .74);
+    room.add(new T.HemisphereLight(0xC9C2DC, 0x3A3346, .42));   // E-2 (2026-12-13): 환경광 더 약하게 · 해 더 세게 → 윗면 밝고 옆면 확실히 어둡게   // 입체감: 해를 조금 세게, 환경광은 조금 약하게 → 그림자가 또렷 (2026-12-12)
+    sun = new T.DirectionalLight(0xFFE6C4, .95);
     sun.position.set(arenaW * .5 - 260, 520, arenaH * .5 + 180); sun.target.position.set(arenaW / 2, 0, arenaH / 2);
     room.add(sun); room.add(sun.target);
     sun.castShadow = !R.low;
@@ -375,6 +478,7 @@
     groundCenter.set(center.x, center.y);
     const farLeft = R.unproj(0, 0), farRight = R.unproj(viewportW, 0);
     const near = R.unproj(viewportW, H);
+    R.viewHalf = { w: (farRight.x - farLeft.x) / 2, d: (near.y - farLeft.y) / 2 };   // 기본 줌에서 보이는 바닥 반폭·반깊이 (줌인할 때 맵 끝 제한을 그만큼 풀어요)
     cameraBounds.left = -farLeft.x;
     cameraBounds.right = arenaW - farRight.x;
     if (cameraBounds.left > cameraBounds.right) {
@@ -410,15 +514,16 @@
   // up = 높은 층에 선 장수의 높이를 바닥 거리로 바꾼 값 (2026-12-12): 그만큼 카메라가 뒤로 따라가요 (맵 끝 제한도 그만큼 풀어요)
   let zoomNow = 1;
   R.follow = (x, y, dt, shakeX = 0, shakeY = 0, up = 0, zoom = 1) => {   // zoom > 1: 카메라가 보는 쪽으로 다가가요 (1대1 두 장수 가까우면·명중 순간)
-    const tx = clamp(x - groundCenter.x, cameraBounds.left, cameraBounds.right);
-    const ty = clamp(y - up - groundCenter.y, cameraBounds.back - up, cameraBounds.front);
+    const zk = Math.max(0, 1 - 1 / Math.max(1, zoomNow)), ex = (R.viewHalf?.w || 0) * zk, ed = (R.viewHalf?.d || 0) * zk;   // 줌인한 만큼 맵 끝 제한을 풀어요 — 맵 가장자리에서 장수가 화면 밖으로 나가던 것 (2026-12-12)
+    const tx = clamp(x - groundCenter.x, cameraBounds.left - ex, cameraBounds.right + ex);
+    const ty = clamp(y - up - groundCenter.y, cameraBounds.back - up - ed, cameraBounds.front + ed);
     const weight = following ? 1 - Math.exp(-12 * dt) : 1;
     follow.x += (tx - follow.x) * weight;
     follow.y += (ty - follow.y) * weight;
     following = true;
     camera.position.copy(baseCamera);
-    camera.position.x += clamp(follow.x + shakeX, cameraBounds.left, cameraBounds.right);
-    camera.position.z += clamp(follow.y + shakeY, cameraBounds.back - up, cameraBounds.front);
+    camera.position.x += clamp(follow.x + shakeX, cameraBounds.left - ex, cameraBounds.right + ex);
+    camera.position.z += clamp(follow.y + shakeY, cameraBounds.back - up - ed, cameraBounds.front + ed);
     zoomNow += ((zoom || 1) - zoomNow) * (following ? 1 - Math.exp(-6 * dt) : 1);
     if (R.camDir && zoomNow !== 1) camera.position.addScaledVector(R.camDir, R.camDist * (1 - 1 / zoomNow));
     camera.updateMatrixWorld();
@@ -527,7 +632,7 @@
   R.sprite = (tex, x, y, hgt, mo = {}, o = {}) => {
     if (!tex || !R.built) return;
     const s = getSprite(), m = s.m, img = tex.image, asp = o.aspect || tex.userData.aspect || img.width / img.height;
-    s.g.position.set(x, o.lift || 0, y);
+    s.g.position.set(x, o.lift ?? (R.autoLift?.(x, y) || 0), y);   // 높이를 안 주면 그 자리 층 높이 (스킬 효과가 높은 층에서 바닥 높이에 그려지던 것, 2026-12-13)
     if (o.upright != null) s.g.rotation.set(-o.upright * Math.PI / 180, 0, 0);   // 카메라보다 덜 눕혀 세워요 (원근이 판에 걸려 입체감)
     else s.g.quaternion.copy(camera.quaternion);
     m.position.set(mo.ox || 0, -(mo.oy || 0) - (o.below || 0), 0);
@@ -577,7 +682,7 @@
     s.material.depthTest = !o.top && !o.effect;   // 스킬 효과 바닥 그림은 단·건물 상자에 가려지지 않게 (2026-12-12) · top: 장수 그림보다 앞에 (맵 덮개 — 여신상 윗부분)   // 흰 그림을 원소 색으로 물들이기 (충격파 고리 EDDIE-58)
     s.rotation.y = -(o.angle || 0);
     s.material.side = o.flipX ? T.DoubleSide : T.FrontSide;   // 좌우 뒤집은 바닥 그림 (EDDIE-77 16방향 왼쪽) — 음수 크기면 뒷면이 보여요
-    s.position.set(x, .6 + (o.lift || 0), y); s.scale.set(o.flipX ? -w : w, 1, d); s.renderOrder = o.order != null ? o.order : 50;
+    s.position.set(x, .6 + (o.lift ?? (R.autoLift?.(x, y) || 0)), y); s.scale.set(o.flipX ? -w : w, 1, d); s.renderOrder = o.order != null ? o.order : 50;
   };
   // 발밑 접촉 그림자 (해 그림자와 별개로 발이 바닥에 붙어 보이게)
   let blobTex = null;
