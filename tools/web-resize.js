@@ -9,6 +9,8 @@ const CACHE = path.join(ROOT, '.cache', 'web-resize');
 let shrunk = 0, requal = 0;
 // 웹 품질 다시 저장 (사용자 2026-12-13 웹 용량 (가) "제안대로"): 웹 빌드·미리보기에서만 이 폴더 webp를 품질 Q로 다시 저장 — 해상도 그대로, 작아질 때만. 원본·Steam(WEB_FULL=1)은 그대로
 const WEB_Q = [[/^skill\/seq\//, 72], [/^map3d\//, 80], [/^(attack|fx|extra)\//, 75]];
+// 목록(web-sizes.json)에 없는 새 2배 그림도 폴더별 원래 높이로 (디자인 A-3 장수 그림이 나라별로 계속 들어와요, 2026-12-13): 높이가 이보다 크면 비율 그대로 줄여요
+const MAX_H = { dir: 384, walk: 384, react: 384, attack: 512, fallen: 384, pose: 384 };
 const webQ = rel => { if (process.env.WEB_Q_OFF === '1') return null; const r = rel.replace(/^assets\//, ''); for (const [re, q] of WEB_Q) if (re.test(r)) return q; return null; };
 function imgSize(buf) {   // webp(VP8/VP8L/VP8X)·png 머리에서 크기 읽기
   if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') {
@@ -24,7 +26,9 @@ function imgSize(buf) {   // webp(VP8/VP8L/VP8X)·png 머리에서 크기 읽기
 function webBuf(rel, buf) {
   if (process.env.WEB_FULL === '1') return buf;
   const q = path.extname(rel).toLowerCase() === '.webp' ? webQ(rel) : null;
-  let want = SIZES[rel.replace(/^assets\//, '')]; if (!want) return q ? requalify(rel, buf, q) : buf;
+  let want = SIZES[rel.replace(/^assets\//, '')];
+  if (!want) { const mh = MAX_H[rel.replace(/^assets\//, '').split('/')[0]], hv = mh && imgSize(buf); if (hv && hv[1] > mh) want = [Math.round(hv[0] * mh / hv[1]), mh]; }
+  if (!want) return q ? requalify(rel, buf, q) : buf;
   const have = imgSize(buf); if (!have || (have[0] <= want[0] && have[1] <= want[1])) return q ? requalify(rel, buf, q) : buf;
   if (Math.abs(have[0] / have[1] - want[0] / want[1]) > .02 * want[0] / want[1]) {   // 기준 뒤 그림 모양이 바뀜(예: 근정전 다시 그림): 비율 지켜 기준 넓이 안으로만 줄여요
     const k = Math.sqrt(want[0] * want[1] / (have[0] * have[1])); if (k >= 1) return buf;
