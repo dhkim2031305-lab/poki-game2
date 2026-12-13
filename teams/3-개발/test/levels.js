@@ -17,7 +17,7 @@ const key = process.argv[2] || 'korea', shots = process.argv[3];
   for (let k = 0; k < max; k++) {
     await p.evaluate(k => { const L = DATA.DUEL.landmark, R = k === 0 ? L : L.up[k - 1], h = G.hero; h.x = (R.x0 + R.x1) / 2; h.y = R.y1 + 28; h.level = k; h.high = k > 0; h.jumpT = 0; h.jumpCd = 0; G.__k = k; }, k);
     // 다음 층(k+1) 앞 가장자리 바로 앞에 세우기: 다음 층 네모의 아래 변 + 28
-    await p.evaluate(k => { const L = DATA.DUEL.landmark, N = k === 0 ? L : L.up[k - 1], h = G.hero; h.x = N.x0 + (N.x1 - N.x0) * (L.shape ? .5 : .3); h.y = N.y1 + 28; /* 앞 가운데 계단(2026-12-13)을 피해 30% 자리 — 점프 오르기만 시험 */ }, k);
+    await p.evaluate(k => { const L = DATA.DUEL.landmark, N = k === 0 ? L : L.up[k - 1], h = G.hero; h.x = N.lanes ? (N.lanes[0].x0 + N.lanes[0].x1) / 2 : N.x0 + (N.x1 - N.x0) * (L.shape ? .5 : .3); h.y = N.y1 + 28; /* 상징물 윗면(맵-기준 6-3)은 밟는 통로 가운데에서 */ /* 앞 가운데 계단(2026-12-13)을 피해 30% 자리 — 점프 오르기만 시험 */ }, k);
     await p.waitForTimeout(300);
     await p.keyboard.down('KeyW'); await p.waitForTimeout(600); await p.keyboard.up('KeyW');
     const walk = await p.evaluate(() => G.hero.level || 0), stairCol = await p.evaluate(k => G.dbgRamps?.().some(r => r.side === 's' && r.from === k && G.hero.x >= r.x0 - 20 && G.hero.x <= r.x1 + 20), k);   // 계단 앞이면 걸어서 올라가도 정상
