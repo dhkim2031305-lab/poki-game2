@@ -1,0 +1,1 @@
+이미지 생성으로 만든 월대 돌 난간 한 장을 [korea-rail-side.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/korea-rail-side.png)로 저장했습니다. 난간 사이의 투명도를 유지하면서 지시서 규격인 1536×512로 맞췄습니다.
