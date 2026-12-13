@@ -1,0 +1,1 @@
+[czechia-dir4.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/czechia/czechia-dir4.png) 한 장을 저장했습니다. 참조 장수의 네 중간 방향을 이미지 생성으로 그린 뒤, 1536×384 PNG에 384×384 네 칸으로 배치하고 발끝 높이와 `#00FF00` 배경을 맞췄습니다.

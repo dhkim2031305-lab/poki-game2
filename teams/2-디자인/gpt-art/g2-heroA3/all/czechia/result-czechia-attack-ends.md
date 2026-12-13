@@ -1,0 +1,1 @@
+[czechia-attack-ends.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/czechia/czechia-attack-ends.png)를 저장했습니다. 두 참고 이미지로 무기 없는 공격 준비 자세와 마무리 자세를 생성한 뒤, 1024×512 크기와 `#00FF00` 배경에 맞췄습니다. 두 칸의 발끝 높이가 같은 것도 확인했습니다.

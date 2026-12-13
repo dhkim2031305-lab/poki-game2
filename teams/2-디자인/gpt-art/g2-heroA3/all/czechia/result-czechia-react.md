@@ -1,0 +1,1 @@
+[czechia-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/czechia/czechia-react.png) 한 장을 저장했습니다. 이미지 생성 도구에 오른쪽을 보는 피격 2컷, 기상 2컷, 방어 1컷을 요청했습니다. 생성된 자세를 순수 초록 배경의 384×384 다섯 칸에 발끝 높이를 맞춰 배치하고, 최종 크기 1920×384를 확인했습니다.
