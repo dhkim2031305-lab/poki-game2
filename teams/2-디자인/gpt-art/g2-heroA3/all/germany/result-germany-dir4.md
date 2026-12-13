@@ -1,0 +1,1 @@
+[germany-dir4.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/germany/germany-dir4.png) 한 장을 저장했습니다. 이미지 생성으로 만든 네 방향을 384×384 칸에 배치하고, 발끝 높이와 순수 초록 배경을 맞췄습니다. 최종 크기는 1536×384입니다.

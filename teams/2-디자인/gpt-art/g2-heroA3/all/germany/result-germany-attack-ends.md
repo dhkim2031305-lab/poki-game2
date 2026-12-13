@@ -1,0 +1,1 @@
+[germany-attack-ends.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/germany/germany-attack-ends.png) 한 장을 저장했습니다. 참고 이미지의 기사를 바탕으로 무기 없는 공격 준비 자세와 마무리 자세를 이미지 생성으로 만들고, 1024×512 크기와 `#00FF00` 배경으로 맞췄습니다.

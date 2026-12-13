@@ -1,0 +1,1 @@
+[germany-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/germany/germany-react.png)을 저장했습니다. 이미지 생성으로 만든 오른쪽 옆모습 5자세를 384×384 칸에 배치하고, 배경을 `#00FF00`으로 맞췄습니다. 전체 크기는 1920×384입니다.
