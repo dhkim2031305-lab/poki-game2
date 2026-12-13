@@ -1,0 +1,1 @@
+[slovakia-react2.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-react2/slovakia/slovakia-react2.png)를 저장했습니다. 이미지 생성 도구로 지시서의 여섯 동작을 그린 뒤, 384×384 셀 여섯 칸으로 정렬하고 배경을 `#00FF00`으로 맞췄습니다. 최종 크기는 2304×384입니다.

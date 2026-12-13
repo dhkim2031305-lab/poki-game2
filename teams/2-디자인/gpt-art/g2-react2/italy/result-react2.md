@@ -1,0 +1,1 @@
+[italy-react2.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-react2/italy/italy-react2.png) 한 장을 저장했습니다. 이미지 생성으로 만든 여섯 자세를 384×384 칸에 배치했고, 전체 크기는 2304×384입니다. 5번째 회전 자세의 각도는 지시서의 약 240°와 차이가 있습니다.

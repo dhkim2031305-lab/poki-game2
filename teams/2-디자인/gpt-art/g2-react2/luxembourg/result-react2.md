@@ -1,0 +1,1 @@
+이미지 생성으로 만든 [luxembourg-react2.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-react2/luxembourg/luxembourg-react2.png) 한 장을 저장했습니다. 여섯 포즈를 384×384 칸에 배치하고 배경을 `#00FF00`으로 정리했습니다. 최종 크기는 2304×384입니다.

@@ -1,0 +1,1 @@
+[newzealand-react2.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-react2/newzealand/newzealand-react2.png)를 저장했습니다. 두 참조 이미지와 지시서의 여섯 포즈를 바탕으로 이미지 생성 도구를 사용했으며, 결과를 순수 초록 배경의 2304×384 PNG 한 장으로 정리했습니다.

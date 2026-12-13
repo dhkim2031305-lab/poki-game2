@@ -1,0 +1,1 @@
+[sweden-react2.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-react2/sweden/sweden-react2.png)를 저장했습니다. 이미지 생성으로 만든 장수 포즈 6개를 384×384 칸에 배치하고, 배경을 `#00FF00`으로 맞췄습니다. 전체 크기는 2304×384입니다.

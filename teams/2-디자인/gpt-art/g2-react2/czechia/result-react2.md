@@ -1,0 +1,1 @@
+이미지 생성으로 만든 [czechia-react2.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-react2/czechia/czechia-react2.png)를 저장했습니다. 두 레퍼런스를 바탕으로 여섯 반응 자세를 생성하고, 순수 초록 배경 위에 384×384 크기의 6칸으로 배치했습니다. 최종 크기는 2304×384입니다.

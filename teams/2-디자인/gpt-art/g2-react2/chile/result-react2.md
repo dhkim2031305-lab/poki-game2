@@ -1,0 +1,1 @@
+[chile-react2.png](</home/user/poki-game2/teams/2-디자인/gpt-art/g2-react2/chile/chile-react2.png>) 한 장을 저장했습니다. 기본 이미지 생성 도구에 참고 이미지 두 장과 지시서의 여섯 자세를 전달했습니다. 생성된 자세를 384×384 칸 여섯 개로 가로 배치하고, 배경을 `#00FF00`으로 맞췄습니다. 최종 크기는 2304×384입니다.

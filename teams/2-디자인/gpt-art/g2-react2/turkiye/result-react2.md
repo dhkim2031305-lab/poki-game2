@@ -1,0 +1,1 @@
+이미지 생성으로 만든 6칸 스프라이트 시트를 [turkiye-react2.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-react2/turkiye/turkiye-react2.png)에 저장했습니다. 각 칸은 384×384px이고 전체는 2304×384px입니다. 배경을 `#00FF00`으로 맞추고, 다섯 번째 자세는 회오리 각도를 맞추기 위해 회전했습니다.

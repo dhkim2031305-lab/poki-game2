@@ -1,0 +1,1 @@
+이미지 생성으로 만든 [lithuania-react2.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-react2/lithuania/lithuania-react2.png) 한 장을 저장했습니다. 384×384 픽셀 6칸으로 구성된 2304×384 PNG이며, 배경은 `#00FF00`입니다. 4·5번 회전 각도는 배치 과정에서 보정했습니다. 4번 포즈에는 생성 과정에서 발이 하나 더 보이는 오류가 남아 있습니다.

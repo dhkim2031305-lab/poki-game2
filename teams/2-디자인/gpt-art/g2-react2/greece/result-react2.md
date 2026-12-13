@@ -1,0 +1,1 @@
+두 참고 이미지를 바탕으로 여섯 가지 피격 자세를 이미지 생성으로 그려 [greece-react2.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-react2/greece/greece-react2.png)에 저장했습니다. 생성본을 384×384 칸 6개로 배치하고 배경을 `#00FF00`으로 통일했습니다. 최종 크기는 2304×384입니다.

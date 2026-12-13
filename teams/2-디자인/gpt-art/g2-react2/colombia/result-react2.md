@@ -1,0 +1,1 @@
+[colombia-react2.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-react2/colombia/colombia-react2.png) 한 장을 저장했습니다. 이미지 생성으로 그린 여섯 포즈를 384×384 칸에 배치하고, 전체 크기 2304×384와 배경색 `#00FF00`을 확인했습니다.

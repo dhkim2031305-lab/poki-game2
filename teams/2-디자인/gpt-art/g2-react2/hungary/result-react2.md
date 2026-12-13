@@ -1,0 +1,1 @@
+[hungary-react2.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-react2/hungary/hungary-react2.png) 한 장을 저장했습니다. 두 참조 이미지와 지시서의 여섯 자세를 바탕으로 내장 이미지 생성 도구를 사용했고, 생성본을 384×384 칸 6개로 정렬해 전체 크기 2304×384를 확인했습니다. ⑤번 회전 자세는 지정한 240°보다 덜 돌아간 형태입니다.

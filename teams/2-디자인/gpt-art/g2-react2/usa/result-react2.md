@@ -1,0 +1,1 @@
+[usa-react2.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-react2/usa/usa-react2.png) 한 장을 저장했습니다. 이미지 생성으로 만든 여섯 포즈를 384×384 칸에 배치하고, 전체 크기를 2304×384로 맞췄습니다. 배경은 `#00FF00`입니다.
