@@ -1,0 +1,1 @@
+[switzerland-ladder.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/switzerland-ladder.png) 한 장을 저장했습니다. 이미지 생성으로 알프스 산장의 황갈색 목재와 철제 이음쇠를 살린 정면 사다리를 그렸습니다. 세로로 반복했을 때 가로대 간격이 일정하도록 위아래 여백을 잘라내고, 투명 배경을 유지한 채 512×1024로 맞췄습니다.

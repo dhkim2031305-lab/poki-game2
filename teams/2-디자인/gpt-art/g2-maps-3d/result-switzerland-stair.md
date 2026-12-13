@@ -1,0 +1,1 @@
+[switzerland-stair.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/switzerland-stair.png) 한 장을 저장했습니다. 첨부 벽면과 같은 회갈색 석재로 넓은 계단과 양옆 돌난간을 생성하고, 왼쪽 위 조명과 단마다 드리운 그림자로 높낮이를 표현했습니다. 생성 원본은 지시서 규격인 1024×1024로 조정했습니다.
