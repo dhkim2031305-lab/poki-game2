@@ -1,0 +1,1 @@
+이미지 생성 결과가 네 방향 모두에서 앞발이 교대하는 조건을 충족하지 못했습니다. [result-canada-walk8.md](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/canada/result-canada-walk8.md)에 `실패`라고만 기록했습니다.

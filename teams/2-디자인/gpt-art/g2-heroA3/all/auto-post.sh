@@ -3,7 +3,8 @@
 D="$(cd "$(dirname "$0")" && pwd)"; R=/home/user/poki-game2; cd $R
 for k in $(cat $D/countries.txt); do
   [ -f $D/$k/.posted ] && continue
-  while [ ! -f $D/$k/$k-attack-ends.png ]; do pgrep -f "g2-heroA3/all/run.sh" >/dev/null || { echo "$k 대기중 생성 멈춤"; exit 0; }; sleep 30; done
+  while [ ! -f $D/$k/$k-attack-ends.png ]; do pgrep -f "run.sh australia" >/dev/null || { echo "$k 4장 안 됨(생성 멈춤) 건너뜀"; continue 2; }; sleep 30; done
+  for j in dir4 walk8 react; do [ -f $D/$k/$k-$j.png ] || { echo "$k $j 없음 건너뜀(나중에 다시)"; continue 2; }; done
   python3 $D/post.py $k || { echo "$k post 실패"; continue; }
   touch $D/$k/.posted
   git add src/assets/dir/$k.webp src/assets/walk/$k.webp src/assets/react/$k.webp src/assets/attack/$k-ends.webp backup/assets.orig.20261213-heroA3 $D/$k teams/2-디자인/preview 2>/dev/null
