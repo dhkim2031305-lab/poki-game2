@@ -1,0 +1,1 @@
+[lithuania-top3.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-floor4/lithuania-top3.png) 한 장을 이미지 생성 도구로 만들어 저장했습니다. 붉은 기와 지붕과 중앙의 넓고 평평한 나무판 망루 바닥을 수직 탑뷰로 그렸으며, 1536×1024 PNG 규격을 확인했습니다.

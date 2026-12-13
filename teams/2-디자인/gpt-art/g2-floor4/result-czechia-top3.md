@@ -1,0 +1,1 @@
+이미지 생성 도구로 체코 탑 꼭대기 테라스의 윗면을 그려 [czechia-top3.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-floor4/czechia-top3.png) 한 장을 저장했습니다. 1536×1024 RGB PNG입니다.

@@ -1,0 +1,1 @@
+내장 이미지 생성 도구로 돔 받침 벽을 그려 [hungary-side3.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-floor4/hungary-side3.png) 한 장을 저장했습니다. 크림색 석벽에 뾰족한 고딕 창과 작은 첨탑 장식을 배치했으며, 생성본을 1536×512 픽셀로 축소해 불투명 PNG로 저장했습니다.

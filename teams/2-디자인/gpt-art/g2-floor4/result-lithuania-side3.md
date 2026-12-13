@@ -1,0 +1,1 @@
+[lithuania-side3.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-floor4/lithuania-side3.png) 한 장을 저장했습니다. 첨부 레퍼런스를 바탕으로 붉은 벽돌 벽, 작은 아치 창 2개, 짧은 붉은 기와 처마가 있는 정면 텍스처를 이미지 생성 도구로 그린 뒤, 지시서 규격인 1536×512로 맞췄습니다.

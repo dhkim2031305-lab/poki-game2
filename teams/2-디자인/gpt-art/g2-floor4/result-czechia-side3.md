@@ -1,0 +1,1 @@
+[czechia-side3.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-floor4/czechia-side3.png) 한 장을 저장했습니다. 내장 이미지 생성 도구에 참고 이미지 세 장을 넣고, 황토색 석벽과 뾰족한 고딕 창 세 개, 상단 돌 처마를 정면에서 그리도록 요청했습니다. 생성본을 1536×512 불투명 PNG로 저장했습니다.
