@@ -1,0 +1,1 @@
+[usa-attack-ends.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/usa/usa-attack-ends.png) 한 장을 저장했습니다. 왼쪽은 치기 준비, 오른쪽은 치기 마무리 자세입니다. 생성본을 1024×512로 맞추고, 발끝 높이를 참조 이미지에 맞춰 배경을 `#00FF00`으로 정리했습니다.

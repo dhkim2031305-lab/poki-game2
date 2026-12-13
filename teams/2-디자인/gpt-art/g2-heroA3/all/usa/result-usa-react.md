@@ -1,0 +1,1 @@
+[usa-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/usa/usa-react.png) 한 장을 저장했습니다. 이미지 생성 도구로 오른쪽을 보는 피격 2종, 기상 2종, 막기 1종을 그린 뒤, 발끝 높이와 배경색(`#00FF00`)을 맞춰 1920×384 스프라이트 시트로 정리했습니다.
