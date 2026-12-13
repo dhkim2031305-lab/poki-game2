@@ -1,0 +1,1 @@
+[australia-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/australia/australia-react.png) 한 장을 저장했습니다. 두 참조 이미지와 지시서의 오른쪽 옆모습 다섯 자세를 바탕으로 이미지 생성 도구를 사용했습니다. 생성본의 배경을 `#00FF00`으로 맞추고, 발끝 높이를 정렬해 384×384 다섯 칸으로 구성된 1920×384 PNG로 저장했습니다.

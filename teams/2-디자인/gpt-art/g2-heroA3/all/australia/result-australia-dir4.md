@@ -1,0 +1,1 @@
+[australia-dir4.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/australia/australia-dir4.png) 한 장을 저장했습니다. 생성된 네 자세를 1536×384 PNG에 배치하고, 발끝 높이를 맞춘 뒤 배경을 `#00FF00`으로 정리했습니다.

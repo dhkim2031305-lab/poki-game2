@@ -1,0 +1,1 @@
+[australia-attack-ends.png](< /home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/australia/australia-attack-ends.png>)를 저장했습니다. 이미지 생성으로 만든 치기 준비와 마무리 자세를 왼쪽부터 배치하고, 1024×512 크기와 순수 초록색(`#00FF00`) 배경에 맞췄습니다.
