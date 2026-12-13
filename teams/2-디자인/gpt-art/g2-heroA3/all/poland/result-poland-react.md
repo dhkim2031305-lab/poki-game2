@@ -1,0 +1,1 @@
+[poland-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/poland/poland-react.png) 한 장을 저장했습니다. 참고 이미지의 장수를 오른쪽 옆모습으로 유지해 피격 2컷, 일어나기 2컷, 막기 1컷을 생성했습니다. 생성본은 1920×384 규격에 맞춰 발 기준선을 정렬하고 배경을 `#00FF00`으로 통일했습니다.

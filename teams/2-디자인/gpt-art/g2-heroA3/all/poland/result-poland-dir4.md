@@ -1,0 +1,1 @@
+내장 이미지 생성 도구로 폴란드 장수의 중간 방향 서기 4컷을 그려 [poland-dir4.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/poland/poland-dir4.png)로 저장했습니다. 생성본을 384×384 네 칸으로 배치하고, 발끝 높이와 배경색(`#00FF00`)을 맞췄습니다. 전체 크기는 1536×384입니다.

@@ -1,0 +1,1 @@
+[poland-attack-ends.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/poland/poland-attack-ends.png) 한 장을 저장했습니다. 왼쪽은 치기 준비, 오른쪽은 치기 마무리 자세입니다. 두 자세 모두 무기 없이 생성했으며, 시트를 1024×512 크기와 순수 초록색(`#00FF00`) 배경으로 맞췄습니다.
