@@ -1,3 +1,1 @@
-[italy-walk8.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/italy/italy-walk8.png)를 이미지 생성으로 제작해 저장했습니다. 3072×384 PNG 한 장에 384×384 걷기 프레임 8개를 배치했고, 배경은 `#00FF00`으로 맞췄습니다.
-
-첫 번째와 네 번째 방향은 A·B에서 어느 발이 앞서는지 구분이 다소 흐립니다.
+이미지 생성 도구로 [italy-walk8.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/italy/italy-walk8.png) 한 장을 만들어 저장했습니다. 참조 장수의 초록 망토와 네 방향별 교대 보행을 반영하고, 생성된 8컷을 384×384 한 줄로 배치해 3072×384 크기와 발끝 높이를 확인했습니다. 방향 각도는 시각적으로 맞췄습니다.

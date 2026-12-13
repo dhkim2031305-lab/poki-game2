@@ -1,1 +1,1 @@
-이미지 생성으로 [italy-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/italy/italy-react.png) 한 장을 저장했습니다. 생성된 오른쪽 방향 반응 자세 5개를 384×384 칸에 배치하고, 발끝 높이와 `#00FF00` 배경을 맞췄습니다. 최종 크기는 1920×384입니다.
+[italy-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/italy/italy-react.png) 한 장을 저장했습니다. 이미지 생성으로 만든 오른쪽 측면 자세 5개를 384×384 칸에 배치하고, 발끝 높이와 배경색(`#00FF00`)을 맞췄습니다. 최종 크기는 1920×384입니다.

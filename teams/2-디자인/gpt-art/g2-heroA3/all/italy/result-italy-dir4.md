@@ -1,1 +1,1 @@
-[italy-dir4.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/italy/italy-dir4.png)를 저장했습니다. 이미지 생성 도구로 참조 장수의 중간 방향 네 컷을 만들고, 1536×384 PNG에 384×384 칸 네 개로 배치했습니다. 네 컷의 발끝 높이를 맞추고 배경을 순수 초록(`#00FF00`)으로 통일했습니다.
+[italy-dir4.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/italy/italy-dir4.png) 한 장을 저장했습니다. 두 참조 이미지를 바탕으로 초록 망토를 유지한 네 중간 방향을 이미지 생성으로 그렸습니다. 생성본을 1536×384 PNG로 정리하고, 384×384 네 칸의 발끝 높이와 배경색 `#00FF00`을 맞췄습니다. 회전 각도는 생성 이미지에서 시각적으로 근사한 값입니다.
