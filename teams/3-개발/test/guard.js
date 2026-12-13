@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
   for (let i=0;i<10 && !(await p.evaluate(()=>G.scene==='select')); i++){ await p.keyboard.press('Enter'); await p.waitForTimeout(500); }
   await p.evaluate(() => { G.sel = DATA.COUNTRIES.findIndex(c=>c.key==='germany'); }); await p.keyboard.press('Enter');
   for (let i=0;i<150;i++){ if (await p.evaluate(()=>G.scene==='play'&&G.run.phase==='fight')) break; if (await p.evaluate(()=>G.scene==='map')) await p.keyboard.press('Enter'); await p.waitForTimeout(200); }
-  await p.evaluate(() => { G.dbgFreezeAi = true; G.structures.forEach(s => { s.dead = true; }); for (const f of G.fighters) { f.hp = f.maxHp = 1e6; f.dashJump = f.moveDash = null; } }); await p.waitForTimeout(800);
+  await p.evaluate(() => { G.dbgFreezeAi = true; if (G.cam) G.cam.free = false; /* 자유 카메라면 커서 바닥 자리가 장수와 멀어 바라보는 쪽이 커서로 돌아가요 */ G.structures.forEach(s => { s.dead = true; }); for (const f of G.fighters) { f.hp = f.maxHp = 1e6; f.dashJump = f.moveDash = null; } }); await p.waitForTimeout(800);
   const place = () => p.evaluate(() => { const h = G.hero, a = G.fighters[1]; h.x = 1200; h.y = 900; a.x = h.x + 45; a.y = h.y; a.dir = { x: -1, y: 0 }; h.hp = 1e6; h.combo = a.combo = 0; h.hitPose = null; h.blockN = 0; h.guardBreak = 0; a.hitStun = 0; });
   const swing = async () => { await p.evaluate(() => { const h = G.hero, a = G.fighters[1]; a.x = h.x + 45; a.y = h.y; a.dir = { x: -1, y: 0 }; a.meleeCd = 0; a.swing = null; G.dbgMelee(1); }); await p.waitForTimeout(260); };
   const out = {};
