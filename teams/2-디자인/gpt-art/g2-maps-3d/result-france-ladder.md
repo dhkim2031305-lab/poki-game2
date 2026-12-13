@@ -1,0 +1,1 @@
+이미지 생성으로 프랑스 맵의 철제 사다리 한 장을 만들고, 투명 배경의 512×1024 PNG로 저장했습니다. [france-ladder.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/france-ladder.png)

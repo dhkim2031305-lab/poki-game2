@@ -1,0 +1,1 @@
+[japan-stair.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/japan-stair.png) 한 장을 이미지 생성 도구로 만들고 1024×1024 PNG로 저장했습니다. 히메지성 돌담의 황갈색 석재를 참고해 양옆에 난간돌을 두고, 왼쪽 위에서 들어오는 빛과 각 단의 그림자로 높낮이를 표현했습니다.

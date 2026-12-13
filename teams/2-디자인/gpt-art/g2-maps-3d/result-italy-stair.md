@@ -1,0 +1,1 @@
+이미지 생성으로 만든 [italy-stair.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/italy-stair.png) 한 장을 지시서 규격인 1024×1024 PNG로 저장했습니다. 콜로세움의 황금빛 사암과 양옆 난간돌을 반영하고, 각 단의 높이는 디딤면의 밝기와 아래쪽 그림자로 표현했습니다.

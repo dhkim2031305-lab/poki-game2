@@ -1,0 +1,1 @@
+[italy-ladder.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/italy-ladder.png) 한 장을 이미지 생성으로 제작해 저장했습니다. 콜로세움의 황금빛 석재에 어울리는 철제 사다리이며, 세로로 반복할 때 발판 간격이 고르게 이어지도록 잘라 512×1024 투명 PNG로 맞췄습니다.
