@@ -1,0 +1,1 @@
+이미지 생성으로 황금빛 사암 계단을 그려 [australia-stair.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/australia-stair.png)에 저장했습니다. 생성 원본을 지시서 규격인 1024×1024로 맞췄습니다.
