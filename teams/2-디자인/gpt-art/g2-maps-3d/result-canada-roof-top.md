@@ -1,1 +1,1 @@
-기본 이미지 생성 도구로 나이아가라 강물 위의 젖은 회색 돌다리를 수직 탑뷰로 그려 [canada-roof-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/canada-roof-top.png)에 저장했습니다. 1536×1024 PNG 한 장입니다.
+[canada-roof-top.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/canada-roof-top.png)를 저장했습니다. 1536×1024 정수직 평면으로, 회색 판석과 짙은 통나무 데크가 이어지는 바닥에 얇은 물보라 무늬를 가장자리에 둘렀습니다.
