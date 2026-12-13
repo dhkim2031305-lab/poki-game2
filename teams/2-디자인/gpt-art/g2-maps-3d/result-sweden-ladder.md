@@ -1,0 +1,1 @@
+[sweden-ladder.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/sweden-ladder.png)를 저장했습니다. 내장 이미지 생성 도구로 왼쪽 위 조명을 받는 스톡홀름 구시가지풍 연철 사다리를 정면에서 그렸습니다. 세로 반복 배치에 맞춰 양쪽 기둥을 위아래 끝까지 이어 그렸고, 생성본을 지시서 규격인 512×1024 투명 PNG로 맞췄습니다.

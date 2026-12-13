@@ -1,0 +1,1 @@
+[australia-ladder.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/australia-ladder.png) 한 장을 저장했습니다. 내장 이미지 생성으로 왼쪽 위 조명을 받은 청동빛 철제 사다리 정면을 그렸고, 투명 배경을 유지해 512×1024로 저장했습니다.

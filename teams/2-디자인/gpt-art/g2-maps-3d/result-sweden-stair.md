@@ -1,0 +1,1 @@
+[sweden-stair.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/sweden-stair.png) 한 장을 저장했습니다. 기본 이미지 생성 도구로 스톡홀름 구시가지의 황토빛 석재와 양옆 난간돌, 단마다 드리운 그림자를 표현한 정면 계단을 그렸습니다. 생성본은 지시서 규격인 1024×1024로 맞췄습니다.
