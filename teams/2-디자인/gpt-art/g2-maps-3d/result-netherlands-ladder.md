@@ -1,0 +1,1 @@
+[netherlands-ladder.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/netherlands-ladder.png) 한 장을 저장했습니다. 첨부 벽면의 목재와 철제 못을 참고해 기본 이미지 생성 도구로 투명 배경의 정면 사다리를 그렸습니다. 세로로 반복할 때 발판 간격이 일정하도록 자른 뒤 512×1024로 맞췄습니다.

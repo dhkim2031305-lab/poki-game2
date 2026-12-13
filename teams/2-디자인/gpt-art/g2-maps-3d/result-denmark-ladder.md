@@ -1,0 +1,1 @@
+[denmark-ladder.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/denmark-ladder.png) 한 장을 저장했습니다. 기본 이미지 생성 도구로 뉘하운 벽면의 목재 색감과 철제 못을 살린 정면 사다리를 그렸습니다. 세로로 반복할 때 발판 간격이 일정하도록 잘라 512×1024 투명 PNG로 맞췄습니다.
