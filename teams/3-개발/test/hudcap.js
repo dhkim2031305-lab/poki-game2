@@ -17,7 +17,9 @@ const height = p => p.evaluate(() => { const h = G.hero, a = G.dbgField(h.x, h.y
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const out = {};
   { const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
-    await toPlay(p, 'korea'); await waitFight(p); await setup(p); await p.waitForTimeout(1200);
+    await toPlay(p, 'korea'); await waitFight(p); await p.waitForTimeout(600); await p.screenshot({ path: SHOTS + '/hud-pc-start.png' });   // 라운드 시작 카메라 (내 장수 가운데 쪽)
+    await p.evaluate(() => { G.run.roundT = 4.5; }); await p.waitForTimeout(700); await p.screenshot({ path: SHOTS + '/hud-pc-coin.png' });   // 화폐 예고 문구 + 땅 위 3·2·1
+    await setup(p); await p.waitForTimeout(1200);
     out.pc = { ...(await height(p)), errs: errs.slice(0, 2) }; await p.screenshot({ path: SHOTS + '/hud-pc-1v1.png' }); await p.close(); }
   { const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.goto('http://localhost:8080/web/');

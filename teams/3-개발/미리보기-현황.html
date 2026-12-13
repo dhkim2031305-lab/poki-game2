@@ -1,8 +1,8 @@
 <!-- 미리보기에만 붙는 "들어간 것 / 아직" 표 (tools/build-preview-split.js가 넣어요). 바뀔 때마다 이 파일을 고치고 다시 올려요 -->
 <div id="pv-note" style="position:fixed;left:8px;top:8px;z-index:99999;font:12px/1.45 system-ui,sans-serif;color:#eee">
-<button id="pv-btn" style="background:#18161a;color:#e8d9a8;border:1px solid #8c6b32;border-radius:6px;padding:4px 9px;font:700 12px system-ui;cursor:pointer">미리보기 v61 · 들어간 것 / 아직 ▾</button>
+<button id="pv-btn" style="background:#18161a;color:#e8d9a8;border:1px solid #8c6b32;border-radius:6px;padding:4px 9px;font:700 12px system-ui;cursor:pointer">미리보기 v62 · 들어간 것 / 아직 ▾</button>
 <div id="pv-box" style="display:none;margin-top:6px;max-width:min(560px,92vw);max-height:70vh;overflow:auto;background:rgba(16,15,18,.96);border:1px solid #8c6b32;border-radius:8px;padding:10px 12px">
-<b style="color:#e8d9a8">v61 · 2026-12-13</b> (원본 main c20f4bb = v58까지 반영 + 아래 v59~v61) · <b>스팀 화질(원본 그림 그대로)</b> · 아티팩트 한도(256MB) 때문에 순위 10개국씩 세 묶음: 1~10위 / 11~20위 / 21~30위 — 한 묶음 안 나라끼리만 싸워요
+<b style="color:#e8d9a8">v62 · 2026-12-13</b> (원본 main c20f4bb = v58까지 반영 + 아래 v59~v62) · <b>스팀 화질(원본 그림 그대로)</b> · 아티팩트 한도(256MB) 때문에 순위 10개국씩 세 묶음: 1~10위 / 11~20위 / 21~30위 — 한 묶음 안 나라끼리만 싸워요
 <table style="border-collapse:collapse;margin-top:6px;width:100%">
 <tr><th style="text-align:left;color:#e8d9a8;padding:2px 6px">들어간 것</th></tr>
 <tr><td style="padding:2px 6px">점프: Space · 폰 조이스틱 두 번 톡톡, 쿨 없음, 낮은 장애물 넘기, 공중에선 바닥 스킬(장판·충격파) 안 맞음, AI도 예고 보면 점프</td></tr>
@@ -11,7 +11,8 @@
 <tr><td style="padding:2px 6px">원거리는 카드로 열기 · 새 카드 12종 · 다시 뽑기(⟳ / R, 5초)</td></tr>
 <tr><td style="padding:2px 6px">3타·스킬 기절 표시(금별 + "기절!" + 노란 테두리)</td></tr>
 <tr><td style="padding:2px 6px">짧은 스킬 7개 범위 220 · 팀전 AI 아군 정식</td></tr>
-<tr><td style="padding:2px 6px">v61 새로: ① 평소 카메라 1.2배 가깝게(장수가 더 크게 보여요, 휠로 예전처럼 멀리도) ② 화면 정보 새로 — 위는 얇은 띠(국기·이름·이긴 점·구역 시계)만, 체력은 장수 머리 위 막대(내 편 하늘·상대 주황, 깎인 부분 흰 잔상), 남은 스킬·무적·카드는 왼쪽 세로(폰은 왼쪽 위) ③ 스킬1·2 라운드마다 5번으로 다시 채움</td></tr>
+<tr><td style="padding:2px 6px">v62 새로: ① AI 점령 구역 우선 — 체력이 낮아도 시계가 모자라면 막기·피하기 없이 원으로(멀면 원 쪽 대시), 원 안에서 시계를 채운 뒤에만 다시 싸움 ② 안내 문구는 한 번에 하나, 늘 위 가운데(무조작 경고 > 구역 > 화폐 > 그 밖 순서, 폰도 위) — 3·2·1은 땅 위 화폐 자리에만 ③ 라운드 시작 때 내 장수가 화면 가운데 쪽(맵 끝을 조금 더 비춰요)</td></tr>
+<tr><td style="padding:2px 6px">v61: ① 평소 카메라 1.2배 가깝게(장수가 더 크게 보여요, 휠로 예전처럼 멀리도) ② 화면 정보 새로 — 위는 얇은 띠(국기·이름·이긴 점·구역 시계)만, 체력은 장수 머리 위 막대(내 편 하늘·상대 주황, 깎인 부분 흰 잔상), 남은 스킬·무적·카드는 왼쪽 세로(폰은 왼쪽 위) ③ 스킬1·2 라운드마다 5번으로 다시 채움</td></tr>
 <tr><td style="padding:2px 6px">v60: 스팀 화질(2배 원본 그림 그대로) · 점령 구역 고침 — AI가 계단으로 꼭대기에 빨리(한국 22~30초 → 약 14초), 켜지기 전에도 일찍 출발, 원 그림 크기 = 판정, 같은 층에서만 안, 다 차기 전엔 숫자(가득 차면 ✓), 카드 고르는 중에도 시계 감, 팀전 마지막 KO가 구역으로 잘못 나오던 것, 폰에서 화살표가 버튼·체력 칸에 안 가리게</td></tr>
 <tr><td style="padding:2px 6px">v59: 점령 구역 — 라운드 10초부터 맵 가운데 금색 원(3초 전 예고) · 사람마다 밖 시계 10초, 안에 1초 있으면 다시 가득 · 0이면 그 라운드 패배(둘 다면 무승부, 팀전은 그 장수만) · 체력 칸 아래 시계(5초 아래 빨강+소리) · 화면 밖이면 가장자리 금색 화살표 · AI는 남은 시간이 모자라면 구역으로. 입체 맵은 가운데가 꼭대기라 원도 꼭대기에(한국 4층 지붕), 상징물 그림이 가운데를 막는 13곳은 그림 앞쪽으로</td></tr>
 <tr><td style="padding:2px 6px">v58: ① 장애물 뺌 — 30개 맵 모두 상자·통·바위·대포·돌기둥·성가퀴 없음 (부수면 나오던 화폐·AI 숨기도 같이 없음, 화폐는 시간마다·교착 화폐로) ② 장수 그림 원소 빛 — 스킬 쓸 때 장수 몸에도 그 스킬 원소 빛 (게임 1 규칙, 예: 미국1 주황 불빛)</td></tr>
