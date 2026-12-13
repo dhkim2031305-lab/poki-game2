@@ -24,7 +24,7 @@ const key = process.argv[2] || 'korea', SHOTS = process.argv[3] || require('os')
     await p.waitForTimeout(300);
     const t0 = Date.now(); await p.keyboard.down(keyFor[r.side]);
     let mid = null, top = null;
-    for (let i = 0; i < 40; i++) { await p.waitForTimeout(100); const s = await st(); if (s.ramp && !mid) mid = s; if (s.lvl >= r.to && (!s.ramp || s.lvl > r.to || s.lift >= 0)) { if (s.lvl === r.to && s.ramp) continue; top = { ...s, ms: Date.now() - t0 }; break; } }
+    for (let i = 0; i < 130; i++) { await p.waitForTimeout(30); const s = await st(); if (s.ramp && !mid) mid = s; if (s.lvl >= r.to && (!s.ramp || s.lvl > r.to || s.lift >= 0)) { if (s.lvl === r.to && s.ramp) continue; top = { ...s, ms: Date.now() - t0 }; break; } }
     await p.keyboard.up(keyFor[r.side]);
     res.push({ ...r, mid, top });
   }
