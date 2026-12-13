@@ -1,0 +1,1 @@
+[finland-walk8.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/finland/finland-walk8.png)를 저장했습니다. 이미지 생성으로 만든 걷기 자세 8개를 384×384 칸에 한 줄로 배치하고, 최종 PNG가 3072×384인지 확인했습니다.

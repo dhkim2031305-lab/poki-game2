@@ -1,0 +1,1 @@
+기본 이미지 생성 도구로 무기 없는 치기 준비·마무리 자세를 그려 [finland-attack-ends.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/finland/finland-attack-ends.png)에 저장했습니다. 생성 결과를 1024×512로 조정하고 배경을 `#00FF00`으로 보정했습니다.

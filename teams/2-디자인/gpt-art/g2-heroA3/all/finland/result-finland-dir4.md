@@ -1,0 +1,1 @@
+이미지 생성 도구로 중간 방향의 서기 자세 4개를 그려 [finland-dir4.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/finland/finland-dir4.png) 한 장으로 저장했습니다. 1536×384 PNG에 384×384 네 칸을 배치하고, 발끝 높이와 배경색 `#00FF00`을 맞췄습니다.
