@@ -1,0 +1,1 @@
+이미지 생성으로 월대 장대석 돌벽 한 장을 그려 [korea-wd-wall.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/korea-wd-wall.png)로 저장했습니다. 생성본은 지시서 규격인 1536×512로 축소했으며, 좌상단 빛과 하단의 이끼 낀 접지 그림자로 돌벽의 깊이를 표현했습니다.

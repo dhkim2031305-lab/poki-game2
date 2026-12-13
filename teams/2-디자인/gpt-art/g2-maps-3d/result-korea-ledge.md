@@ -1,0 +1,1 @@
+이미지 생성으로 월대의 화강암 턱을 그렸습니다. 밝은 윗면과 어두운 앞면의 명암으로 입체감을 표현하고, 생성본을 1536×256으로 조정해 [korea-ledge.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/korea-ledge.png) 한 장으로 저장했습니다.
