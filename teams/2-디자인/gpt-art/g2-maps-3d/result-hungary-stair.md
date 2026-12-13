@@ -1,0 +1,1 @@
+[hungary-stair.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/hungary-stair.png) 한 장을 이미지 생성으로 만들고, 지시서 규격인 1024×1024 PNG로 저장했습니다. 외벽과 같은 황금빛 석회암을 사용하고, 양옆에 돌난간을 두고, 각 단의 높이 차를 그림자로 표현했습니다.

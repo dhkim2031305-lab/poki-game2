@@ -1,0 +1,1 @@
+이미지 생성으로 만든 나무 사다리 한 장을 512×1024 투명 PNG로 저장했습니다. 세로로 반복 배치할 수 있도록 양쪽 기둥을 캔버스 끝까지 이어 그렸으며, 위아래 가장자리의 나뭇결에는 미세한 차이가 있습니다. [israel-ladder.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/israel-ladder.png)

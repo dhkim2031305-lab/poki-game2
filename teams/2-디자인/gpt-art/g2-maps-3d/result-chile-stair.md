@@ -1,0 +1,1 @@
+[chile-stair.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/chile-stair.png) 한 장을 이미지 생성으로 만들고 1024×1024로 저장했습니다. `chile-body-side.png`의 화강암 질감을 참고해 양옆 난간돌을 두고, 각 단의 높낮이는 왼쪽 위 조명과 그림자로 표현했습니다.

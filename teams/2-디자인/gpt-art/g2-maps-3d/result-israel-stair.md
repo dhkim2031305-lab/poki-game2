@@ -1,0 +1,1 @@
+이미지 생성 도구로 황금빛 석회암 계단을 그려 [israel-stair.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/israel-stair.png)에 저장했습니다. 생성 원본은 지시서에 맞춰 1024×1024로 조정했습니다. 좌우로 반복 배치하면 난간돌 접합부에 이음새가 보일 수 있습니다.

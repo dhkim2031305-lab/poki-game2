@@ -1,0 +1,1 @@
+이미지 생성으로 만든 [poland-ladder.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/poland-ladder.png)를 저장했습니다. 투명 배경의 512×1024 PNG이며, 세로로 반복할 때 발판 간격이 이어지도록 위아래 여백을 맞췄습니다.

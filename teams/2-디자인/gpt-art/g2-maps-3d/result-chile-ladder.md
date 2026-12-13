@@ -1,0 +1,1 @@
+이미지 생성으로 나무와 철제 이음쇠를 쓴 정면 사다리 한 장을 만들었습니다. 세로로 이어 붙일 때 디딤대 간격이 고르게 유지되도록 위아래를 잘라 512×1024 투명 PNG로 저장했습니다. [chile-ladder.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/chile-ladder.png)

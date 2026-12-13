@@ -1,0 +1,1 @@
+[hungary-ladder.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/hungary-ladder.png) 한 장을 이미지 생성으로 만들었습니다. 세로로 이어 붙일 때 발판 간격이 일정하도록 위아래를 다듬고, 512×1024 투명 PNG로 저장했습니다.

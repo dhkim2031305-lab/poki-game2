@@ -1,0 +1,1 @@
+[slovakia-stair.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/slovakia-stair.png) 한 장을 이미지 생성으로 만들고, 지시서에 맞춰 1024×1024 PNG로 저장했습니다. 스피시 성벽의 밝은 석회암과 이끼를 참고해 양옆에 돌난간을 두고, 왼쪽 위에서 들어오는 빛과 디딤면 아래 그림자로 단차를 표현했습니다.

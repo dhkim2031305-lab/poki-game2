@@ -1,0 +1,1 @@
+이미지 생성으로 만든 과나후아토풍 단철 사다리 한 장을 512×1024 투명 PNG로 저장했습니다. 세로로 반복 배치하면 이음부의 발판 간격이 다른 구간보다 넓습니다. [mexico-ladder.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/mexico-ladder.png)

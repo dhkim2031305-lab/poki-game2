@@ -1,0 +1,1 @@
+이미지 생성으로 카파도키아풍 목재 사다리 한 장을 만들고, 512×1024 투명 PNG로 저장했습니다. [turkiye-ladder.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/turkiye-ladder.png)

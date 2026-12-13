@@ -1,0 +1,1 @@
+[poland-stair.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/poland-stair.png) 한 장을 이미지 생성 도구로 만들고, 지시서 규격인 1024×1024 PNG로 저장했습니다. `poland-body-side.png`의 황금빛 사암을 바탕으로 양옆 돌난간과 단마다 드리운 그림자를 표현했습니다.

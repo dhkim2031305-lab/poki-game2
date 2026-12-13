@@ -1,0 +1,1 @@
+[colombia-ladder.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/colombia-ladder.png) 한 장을 저장했습니다. 내장 이미지 생성 도구에 카르타헤나 발코니의 목재 질감, 왼쪽 위 조명, 세로 반복 구조를 지정했고, 생성본을 지시서 규격인 512×1024 투명 PNG로 저장했습니다.

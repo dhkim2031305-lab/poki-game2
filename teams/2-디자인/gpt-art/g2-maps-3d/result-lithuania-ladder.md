@@ -1,0 +1,1 @@
+투명 배경의 512×1024 PNG 한 장을 생성해 [lithuania-ladder.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/lithuania-ladder.png)로 저장했습니다. 세로로 반복 배치할 때 발판 간격이 일정하도록 위아래 여백을 조정했습니다.

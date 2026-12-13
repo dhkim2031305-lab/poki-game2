@@ -1,0 +1,1 @@
+[slovakia-ladder.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/slovakia-ladder.png) 한 장을 생성해 저장했습니다. 생성본을 지시서 규격인 512×1024로 축소했고, 투명 배경을 확인했습니다.

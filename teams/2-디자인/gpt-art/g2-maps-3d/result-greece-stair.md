@@ -1,0 +1,1 @@
+이미지 생성으로 [greece-stair.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/greece-stair.png) 한 장을 만들고, 지시서 규격인 1024×1024로 저장했습니다. 참고 이미지의 밝은 석재와 양옆 돌 난간을 반영하고, 디딤면의 빛과 단마다 드리운 그림자로 높낮이를 표현했습니다.

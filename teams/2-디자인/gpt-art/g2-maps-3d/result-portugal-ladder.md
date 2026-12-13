@@ -1,0 +1,1 @@
+[portugal-ladder.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/portugal-ladder.png) 한 장을 저장했습니다. 왼쪽 위 조명과 세로 반복 구조를 적용한 목재·쇠 사다리를 이미지 생성 도구로 그렸으며, 지시서 규격인 512×1024로 맞추고 투명 배경을 확인했습니다.

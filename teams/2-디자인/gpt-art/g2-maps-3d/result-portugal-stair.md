@@ -1,0 +1,1 @@
+[portugal-stair.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-maps-3d/portugal-stair.png) 한 장을 이미지 생성으로 만들고, 지시서 규격인 1024×1024 PNG로 저장했습니다.
