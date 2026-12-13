@@ -1,1 +1,1 @@
-이미지 생성 도구로 [ireland-dir4.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/ireland/ireland-dir4.png) 한 장을 만들었습니다. 참조 장수의 네 중간 방향을 요청해 생성한 뒤, 1536×384 크기와 발 높이, 순수 초록 배경(`#00FF00`)을 맞췄습니다. 네 번째 컷은 요청한 중간 각도보다 정후면에 가깝습니다.
+이미지 생성 도구로 장수의 중간 방향 4컷을 그려 [ireland-dir4.png](</home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/ireland/ireland-dir4.png>) 한 장으로 저장했습니다. 각 컷의 발끝 높이를 맞추고 배경을 `#00FF00`으로 정리했으며, 최종 크기는 1536×384입니다.
