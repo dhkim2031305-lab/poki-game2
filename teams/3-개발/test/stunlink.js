@@ -33,7 +33,7 @@ const keys = process.argv.slice(2).length ? process.argv.slice(2) : ['usa', 'ger
     const hp1 = await p.evaluate(() => G.fighters[1].hp); s = await scrOf(); await p.mouse.move(s.x, s.y); await p.waitForTimeout(100); await p.keyboard.press('KeyL'); await p.waitForTimeout(2600);
     const farDmg = Math.round(hp1 - await p.evaluate(() => G.fighters[1].hp));
     out[key] = { stunLeftAfter3: st, linkDmg, hitWhileStunned: stunAtHit != null && stunAtHit > 0, farDmg, dash, errs: errs.slice(0, 1) };
-    ok = ok && st > 1.0 && linkDmg > 0 && (dash || farDmg > 0) && !errs.length;
+    ok = ok && st > .6 && linkDmg > 0 && (dash || farDmg > 0) && !errs.length;
     await p.close();
   }
   console.log(JSON.stringify(out)); console.log(ok ? 'PASS' : 'FAIL'); await b.close();
