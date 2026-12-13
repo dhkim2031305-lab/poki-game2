@@ -1,0 +1,1 @@
+이미지 생성으로 만든 [mexico-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/mexico/mexico-react.png) 한 장을 저장했습니다. 1920×384 PNG에 오른쪽을 향한 다섯 자세를 지시서 순서대로 배치하고, 발끝 높이와 `#00FF00` 배경을 맞췄습니다. ④번 자세는 지시서의 ‘거의 선 자세’보다 무릎을 조금 더 굽히고 있습니다.
