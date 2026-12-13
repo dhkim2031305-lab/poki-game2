@@ -1,0 +1,1 @@
+[netherlands-attack-ends.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/netherlands/netherlands-attack-ends.png)를 저장했습니다. 이미지 생성으로 만든 1024×512 PNG 한 장에 왼쪽은 공격 준비, 오른쪽은 공격 마무리 자세를 넣었습니다. 두 자세의 발끝 높이를 맞추고 배경을 `#00FF00`으로 보정했습니다.

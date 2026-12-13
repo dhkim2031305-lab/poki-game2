@@ -1,0 +1,1 @@
+[netherlands-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/netherlands/netherlands-react.png) 한 장을 저장했습니다. 오른쪽을 보는 피격 2단계, 기상 2단계, 방어 자세를 이미지 생성으로 그린 뒤, 1920×384 PNG에 384×384 크기의 다섯 칸으로 배치했습니다. 발끝 높이를 맞추고 배경을 `#00FF00`으로 정리했습니다.

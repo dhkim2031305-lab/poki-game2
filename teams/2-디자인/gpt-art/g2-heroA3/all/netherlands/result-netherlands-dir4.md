@@ -1,0 +1,1 @@
+[netherlands-dir4.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/netherlands/netherlands-dir4.png) 한 장을 저장했습니다. 생성된 이미지를 1536×384로 정리하고, 네 칸의 발끝 높이와 배경색(`#00FF00`)을 맞췄습니다.

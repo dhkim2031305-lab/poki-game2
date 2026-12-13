@@ -1,0 +1,1 @@
+[netherlands-walk8.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/netherlands/netherlands-walk8.png)를 저장했습니다. 이미지 생성 도구로 그린 8개 프레임을 3072×384 PNG에 배치하고, 발끝 높이와 `#00FF00` 배경을 맞췄습니다. 일부 방향에서는 두 프레임의 발 교대가 뚜렷하지 않습니다.
