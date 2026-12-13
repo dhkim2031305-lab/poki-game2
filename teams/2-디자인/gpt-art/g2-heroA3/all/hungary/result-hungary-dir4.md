@@ -1,0 +1,1 @@
+기본 이미지 생성 도구로 [hungary-dir4.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/hungary/hungary-dir4.png) 한 장을 만들었습니다. 참조 장수의 중간 방향 서기 포즈 4개를 왼쪽부터 배치하고, 1536×384 크기와 발끝 높이, 순수 초록(`#00FF00`) 배경을 맞췄습니다.

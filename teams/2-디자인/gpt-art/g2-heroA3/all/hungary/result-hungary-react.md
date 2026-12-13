@@ -1,0 +1,1 @@
+[hungary-react.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/hungary/hungary-react.png)를 저장했습니다. 내장 이미지 생성 도구에 참고 이미지와 지시서의 다섯 자세를 입력해 한 장으로 생성한 뒤, 384×384 칸 5개로 배치하고 발끝 높이와 배경색 `#00FF00`을 맞췄습니다. 최종 크기는 1920×384입니다.

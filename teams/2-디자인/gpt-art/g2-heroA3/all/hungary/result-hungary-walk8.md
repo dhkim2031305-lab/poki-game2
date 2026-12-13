@@ -1,0 +1,1 @@
+[ hungary-walk8.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-heroA3/all/hungary/hungary-walk8.png)를 저장했습니다. 두 참조 이미지를 바탕으로 내장 이미지 생성 도구에서 네 방향의 걷기 자세를 두 장씩 생성하고, 3072×384 크기와 발끝 높이, `#00FF00` 배경을 맞췄습니다. 일부 방향에서는 왼발과 오른발이 번갈아 앞서는 차이가 뚜렷하지 않습니다.
