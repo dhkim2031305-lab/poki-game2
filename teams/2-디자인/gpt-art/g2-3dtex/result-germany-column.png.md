@@ -1,0 +1,1 @@
+내장 이미지 생성 도구로 세로 홈이 반복되는 연한 사암 기둥 텍스처를 만들고, 512×1024 PNG 한 장으로 저장했습니다. [germany-column.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/germany-column.png)

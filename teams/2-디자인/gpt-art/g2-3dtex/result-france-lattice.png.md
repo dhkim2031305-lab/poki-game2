@@ -1,0 +1,1 @@
+[france-lattice.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/france-lattice.png)를 저장했습니다. 첨부 그림의 손그림 질감에 맞춰 리벳이 박힌 갈색 X자 철골 격자를 이미지 생성으로 만들었습니다. 반복 경계에 맞춰 잘라 1024×1024로 조정하고, 격자 사이를 `#00FF00`으로 보정했습니다.

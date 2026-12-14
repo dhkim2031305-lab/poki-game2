@@ -1,0 +1,1 @@
+[germany-frieze.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/germany-frieze.png) 한 장을 저장했습니다. 첨부 이미지의 따뜻한 사암 질감에 맞춰 트리글리프와 사각 장식이 반복되는 띠를 이미지 생성으로 그렸습니다. 생성본의 위아래 여백을 잘라내고 1024×256 PNG로 맞췄습니다.

@@ -1,0 +1,1 @@
+[japan-rooftile.png](</home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/japan-rooftile.png>) 한 장을 저장했습니다. 첨부 그림의 색감과 손그림 질감에 맞춰 짙은 회색 둥근 기와가 세로로 반복되도록 내장 이미지 생성 도구로 그렸습니다. 반복 경계가 맞는 구간을 잘라 1024×1024 PNG로 저장했습니다.

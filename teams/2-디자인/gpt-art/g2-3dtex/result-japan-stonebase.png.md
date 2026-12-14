@@ -1,0 +1,1 @@
+이미지 생성으로 만든 일본 성 돌담 텍스처 한 장을 1024×512 PNG로 저장했습니다. [japan-stonebase.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/japan-stonebase.png)

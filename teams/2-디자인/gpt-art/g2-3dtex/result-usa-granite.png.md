@@ -1,0 +1,1 @@
+내장 이미지 생성으로 회색 바탕에 옅은 분홍 기가 도는 손그림풍 화강암 블록 벽을 만들었습니다. 생성본을 1024×1024로 조정해 [usa-granite.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/usa-granite.png) 한 장으로 저장했습니다.

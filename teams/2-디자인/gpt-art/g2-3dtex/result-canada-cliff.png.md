@@ -1,0 +1,1 @@
+[canada-cliff.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/canada-cliff.png) 한 장을 저장했습니다. 내장 이미지 생성 도구에 첨부 그림의 화풍을 참고해 가로 지층이 이어지는 회갈색 절벽 텍스처를 요청했고, 생성본을 1024×1024 PNG로 줄였습니다. 반복 배치에서 이음매가 보이는지는 확인하지 못했습니다.

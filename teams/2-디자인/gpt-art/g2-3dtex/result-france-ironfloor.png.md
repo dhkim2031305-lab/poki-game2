@@ -1,0 +1,1 @@
+[france-ironfloor.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/france-ironfloor.png) 한 장을 저장했습니다. 첨부 그림의 색감과 선 굵기를 참고해 갈색 철판, 나무 판자, 리벳이 반복되는 전망대 바닥을 이미지 생성으로 그렸습니다. 상하 반복 경계에 맞춰 잘라낸 뒤 1024×1024 PNG로 저장했습니다.
