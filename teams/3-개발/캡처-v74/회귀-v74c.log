@@ -1,0 +1,21 @@
+== skilllevel
+{"netherlands-1:shot":{"same":{"dmg":31,"hl":0,"al":0},"down":{"dmg":31,"hl":0,"al":0},"up":{"dmg":31,"hl":1,"al":1},"ok":true},"germany-1:floor":{"same":{"dmg":32,"hl":0,"al":0},"down":{"dmg":24,"hl":1,"al":0},"up":{"dmg":32,"hl":0,"al":1},"ok":true},"israel-1:sky":{"same":{"dmg":22,"hl":0,"al":0},"down":{"dmg":22,"hl":1,"al":0},"up":{"dmg":22,"hl":0,"al":1},"ok":true}}
+PASS
+== skilldash
+{"ground→1":{"lvl":1,"dmg":0,"x":677,"ok":true},"1→2":{"lvl":2,"dmg":0,"x":829,"ok":true},"errs":[],"ai":{"skipped":"portugal 돌진 스킬 없음"},"aiErrs":[]}
+PASS
+== stunlink
+{"usa":{"stunLeftAfter3":0.72,"linkDmg":34,"hitWhileStunned":true,"farDmg":14,"dash":false,"errs":[]},"germany":{"stunLeftAfter3":0.77,"linkDmg":32,"hitWhileStunned":true,"farDmg":32,"dash":false,"errs":[]},"korea":{"stunLeftAfter3":0.73,"linkDmg":32,"hitWhileStunned":true,"farDmg":32,"dash":true,"errs":[]}}
+PASS
+== lounge
+{"germany-1":{"L4":{"s":1},"L1":{"s":0.06},"errs":[]},"usa-2":{"L4":{"s":1},"L1":{"s":0.08},"errs":[]},"austria-2":{"L4":{"s":1},"L1":{"s":0.06},"errs":[]},"denmark-2":{"L4":{"s":1},"L1":{"s":0.05},"errs":[]}}
+PASS
+== guard
+{"block1":{"lost":0,"fx":true,"aiStun":0.03,"guarding":false},"break3":{"broke":true,"lost":0},"hit":{"lost":32,"pose":"recoil"},"third":{"pose":"down"},"errs":[]}
+PASS
+== skillreact
+{"knockback":{"started":true,"tries":1,"dx":120,"lift":0,"locked":true,"ended":true,"seen":6,"ok":true},"down":{"started":true,"tries":1,"dx":160,"lift":21,"locked":true,"ended":true,"seen":9,"ok":true},"launch":{"started":true,"tries":3,"dx":20,"lift":47,"locked":true,"ended":true,"seen":8,"ok":true},"spin":{"started":true,"tries":1,"dx":140,"lift":35,"locked":true,"ended":true,"seen":16,"ok":tru
+PASS
+{"scene":"result","round":3,"wins":[0,3],"t":19.9,"f":[{"k":"korea","rk":7,"team":"A","hp":0,"max":319,"dead":true,"s":[0,4,3],"dash":0},{"k":"switzerland","rk":13,"team":"B","hp":282,"max":306,"dead":false,"s":[0,4,4],"dash":11}]}
+{"n":36,"last":0,"rounds":2,"t":19.200000000000138}
+errors 0
