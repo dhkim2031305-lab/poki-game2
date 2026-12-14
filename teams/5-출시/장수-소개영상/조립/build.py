@@ -9,7 +9,7 @@
 import sys,os,json,math,random,subprocess,re,argparse,glob
 from PIL import Image,ImageDraw,ImageFont,ImageEnhance
 ap=argparse.ArgumentParser();ap.add_argument('key');ap.add_argument('lang');ap.add_argument('out')
-ap.add_argument('--w',type=int,default=1920);ap.add_argument('--fonts',default=os.environ.get('G2_FONTS',''));ap.add_argument('--sub',action='store_true');ap.add_argument('--crf',type=int,default=20);ap.add_argument('--skill',default='')
+ap.add_argument('--w',type=int,default=1920);ap.add_argument('--fonts',default=os.environ.get('G2_FONTS',''));ap.add_argument('--sub',action='store_true');ap.add_argument('--crf',type=int,default=20);ap.add_argument('--skill',default='');ap.add_argument('--skzoom',type=float,default=1.8)
 a=ap.parse_args()
 R=os.path.abspath(os.path.join(os.path.dirname(__file__),'../../../..'));A=R+'/src/assets/';V=R+'/teams/5-출시/장수-소개영상/'
 W=a.w;H=W*9//16;FPS=30;T=30;S=W/1280
@@ -55,7 +55,7 @@ _sp=lambda n:next((q for q in [R+f'/teams/2-디자인/gpt-art/g2-opening/{key}/s
 SKP=a.skill or R+f'/teams/3-개발/녹화/{key}-skill.mp4'
 SK=None;SKN=5*FPS;_skl=None
 if os.path.exists(SKP):
-    SK=subprocess.Popen(['ffmpeg','-loglevel','error','-i',SKP,'-vf',f'fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}','-frames:v',str(SKN),'-f','rawvideo','-pix_fmt','rgb24','-'],stdout=subprocess.PIPE)
+    SK=subprocess.Popen(['ffmpeg','-loglevel','error','-i',SKP,'-vf',f'fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},crop=iw/{a.skzoom}:ih/{a.skzoom}:(iw-iw/{a.skzoom})/2:(ih-ih/{a.skzoom})*0.62,scale={W}:{H}:flags=lanczos','-frames:v',str(SKN),'-f','rawvideo','-pix_fmt','rgb24','-'],stdout=subprocess.PIPE)
 def skframe():
     global _skl
     b=SK.stdout.read(W*H*3)
