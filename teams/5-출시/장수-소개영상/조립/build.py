@@ -50,7 +50,8 @@ def text(d,xy,t,size,fill=(255,255,255),stroke=4):
 mp=Image.open(A+f'map/{key}.webp').convert('RGB')
 hero=Image.open(A+f'hero/{key}-cutin.webp').convert('RGBA')
 fx=[Image.open(A+f'skill/fx-{n}.webp').convert('RGBA') for n in fxn]
-SC={n:(Image.open(p).convert('RGB') if os.path.exists(p) else None) for n in (1,3,4) for p in [R+f'/teams/2-디자인/gpt-art/g2-opening/{key}/scene{n}.png']}
+_sp=lambda n:next((q for q in [R+f'/teams/2-디자인/gpt-art/g2-opening/{key}/scene{n}.png',R+f'/teams/2-디자인/gpt-art/g2-opening/{key}/{key}-scene{n}.png'] if os.path.exists(q)),None)
+SC={n:(Image.open(_sp(n)).convert('RGB') if _sp(n) else None) for n in (1,3,4)}
 def cover(img,z,cx=.5,cy=.5):
     w,h=img.size;s=max(W/w,H/h)*z;nw,nh=max(W,int(w*s)),max(H,int(h*s));im=img.resize((nw,nh))
     x=int((nw-W)*cx);y=int((nh-H)*cy);return im.crop((x,y,x+W,y+H))
