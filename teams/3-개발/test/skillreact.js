@@ -26,13 +26,13 @@ const key = process.argv[2] || 'germany', SHOTS = process.argv[3];
     for (const kind of ['knockback', 'down', 'launch', 'spin']) {
       await p.evaluate(() => { const F = DATA.DUEL_FIELD.floor, h = G.hero, a = G.fighters[1]; h.x = F.x0 + 420; h.y = F.y1 - 220; a.x = h.x - 170; a.y = h.y; a.inv = 0; a.react = null; G.run.idleT = 0; });
       await p.waitForTimeout(300);
-      const x0 = await p.evaluate(k => { const a = G.fighters[1]; G.dbgFreezeAi = k === 'knockback'; /* 짧은 밀림은 AI를 멈춰 거리만 */ G.__r = { x0: a.x, y0: a.y, maxLift: 0, dx: 0, locked: true, seen: 0, k: k === 'knockback' }; G.__r.started = G.dbgHitReact(1, { kind: k }, -1, 0);
-        G.__iv = setInterval(() => { const a = G.fighters[1], r = a.react; if (!r) return; G.__r.seen++; G.__r.dx = Math.max(G.__r.dx, Math.round(G.__r.x0 - a.x)); G.__r.maxLift = Math.max(G.__r.maxLift, Math.round((r.t < r.air ? (r.kind === 'launch' ? 4 * (r.t / r.air) * (1 - r.t / r.air) * r.height : r.kind === 'spin' ? Math.sin(Math.PI * r.t / r.air) * r.height : 0) : 0)));
+      const x0 = await p.evaluate(k => { const a = G.fighters[1]; G.dbgFreezeAi = true; /* 2026-12-14: AI가 스킬 쓰는 중이면 반응 안 걸려요(기획 원칙 5) — 걸 때는 멈춰요 */ /* 짧은 밀림은 AI를 멈춰 거리만 */ G.__r = { x0: a.x, y0: a.y, maxLift: 0, dx: 0, locked: true, seen: 0, k: k === 'knockback' }; G.__r.started = G.dbgHitReact(1, { kind: k }, -1, 0); G.__r.tries = 1; if (!G.__r.started) G.__retry = setInterval(() => { if (G.__r.started || G.__r.tries > 40) return clearInterval(G.__retry); G.__r.tries++; G.fighters[1].inv = 0; G.__r.started = G.dbgHitReact(1, { kind: k }, -1, 0); }, 50);   /* 스킬 쓰는 중·무적이면 끝날 때까지 다시 걸어요 */
+        G.__iv = setInterval(() => { const a = G.fighters[1], r = a.react; if (!r) return; G.__r.seen++; G.__r.dx = Math.max(G.__r.dx, Math.round(G.__r.x0 - a.x)); G.__r.maxLift = Math.max(G.__r.maxLift, Math.round(G.dbgReactLift(1)));
           if (a.cmd && (a.cmd.mx || a.cmd.my || a.cmd.melee || a.cmd.ranged)) G.__r.locked = false; }, 16); return G.fighters[1].x; }, kind);
       for (let i = 0; i < 5 && SHOTS; i++) { await p.waitForTimeout(140); await p.screenshot({ path: `${SHOTS}/react-${key}-${kind}-${i}.png` }); }
       await p.waitForTimeout(2200);
-      const r = await p.evaluate(() => { clearInterval(G.__iv); const a = G.fighters[1]; G.dbgFreezeAi = false; return { dx: Math.max(G.__r.dx, G.__r.k ? Math.round(G.__r.x0 - a.x) : 0), lift: G.__r.maxLift, locked: G.__r.locked, ended: !a.react, seen: G.__r.seen }; });
-      const want = { knockback: [90, 0], down: [40, 0], launch: [25, 80], spin: [100, 40] }[kind];
+      const r = await p.evaluate(() => { clearInterval(G.__iv); const a = G.fighters[1]; G.dbgFreezeAi = false; return { started: G.__r.started, tries: G.__r.tries, dx: Math.max(G.__r.dx, G.__r.k ? Math.round(G.__r.x0 - a.x) : 0), lift: G.__r.maxLift, locked: G.__r.locked, ended: !a.react, seen: G.__r.seen }; });
+      const want = { knockback: [90, 0], down: [40, 0], launch: [15, 35], spin: [60, 25] }[kind];   // 2026-12-14 기획 10가지: launch=②띄움(20·높이49) · spin=④회오리(140·높이35, 원 궤적)
       r.ok = r.dx >= want[0] && r.lift >= want[1] && r.locked && r.ended; if (!r.ok) fail++; out[kind] = r;
     }
     out.errs = errs.slice(0, 2); if (errs.length) fail++; await p.close(); }
