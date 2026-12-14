@@ -1,15 +1,15 @@
-// 스킬 전범위 (사용자 2026-12-14 "상대는 전범위로 쓰는데 왜 나는 못 써"): 900·2000 떨어진 상대를 커서로 클릭해 스킬 1·2 → 피해·화면 안 여부 (scratchpad head/*.js = HEAD 코드, 평평한 맵)
+// 스킬 전범위 (사용자 2026-12-14 "상대는 전범위로 쓰는데 왜 나는 못 써"): 900·2000 떨어진 상대를 커서로 클릭해 스킬 1·2 → 피해·화면 안 여부 (기본 = 작업 트리 코드, HEADSRC=1이면 scratchpad head/*.js, 평평한 맵)
 // 사용: node farskill.js <나라,나라,…> [거리들=900,2000]
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const fs = require('fs');
-const S = '/tmp/claude-0/-home-user-poki-game2/672722ad-b513-5ce7-87db-ee4ceee0e9ed/scratchpad';
+const OUT = process.env.OUT; const S = '/tmp/claude-0/-home-user-poki-game2/672722ad-b513-5ce7-87db-ee4ceee0e9ed/scratchpad';
 const KEYS = (process.argv[2] || 'usa').split(','), DISTS = (process.argv[3] || '900,2000').split(',').map(Number);
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const out = {};
   for (const key of KEYS) {
     const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
-    await p.route(/\/web\/(game|data|render3d|i18n|ui)\.js$/, r => { const n = r.request().url().match(/(game|data|render3d|i18n|ui)\.js$/)[1]; r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(S + '/head/' + n + '.js', 'utf8') }); });
+    if (process.env.HEADSRC) await p.route(/\/web\/(game|data|render3d|i18n|ui)\.js$/, r => { const n = r.request().url().match(/(game|data|render3d|i18n|ui)\.js$/)[1]; r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(S + '/head/' + n + '.js', 'utf8') }); });
     await p.goto('http://localhost:8080/web/?flat=1');
     for (let i = 0; i < 150; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }
     await p.evaluate(() => { DATA.DUEL.zone = null; });
@@ -32,6 +32,6 @@ const KEYS = (process.argv[2] || 'usa').split(','), DISTS = (process.argv[3] || 
     out[key] = r; console.log(key, JSON.stringify(r), errs.slice(0, 1).join(''));
     await p.close();
   }
-  fs.writeFileSync(S + '/farskill-' + KEYS[0] + '.json', JSON.stringify(out));
+  fs.writeFileSync((OUT || S) + '/farskill-' + KEYS[0] + '.json', JSON.stringify(out));
   await b.close();
 })();
