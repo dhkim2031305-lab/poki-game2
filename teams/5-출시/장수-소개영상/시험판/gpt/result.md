@@ -1,0 +1,1 @@
+이미지 생성 도구의 사용량 한도에 도달해 `korea-scene1.png`를 생성하지 못했습니다. 사유는 [result.md](/home/user/poki-game2/teams/5-출시/장수-소개영상/시험판/gpt/result.md)에 기록했습니다.
