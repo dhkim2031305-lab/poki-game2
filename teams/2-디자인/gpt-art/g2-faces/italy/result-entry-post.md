@@ -1,0 +1,1 @@
+[italy-entry-post.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-faces/italy/italy-entry-post.png) 한 장을 저장했습니다. 첨부 레퍼런스에 맞춰 황토색 석회암 기둥과 주황·금색 화로를 내장 이미지 생성 도구로 그렸습니다. 생성본을 1024×1024로 맞추고 배경을 `#00FF00`으로 통일했습니다.

@@ -1,0 +1,1 @@
+[italy-side3.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-faces/italy/italy-side3.png) 한 장을 저장했습니다. 첨부 레퍼런스의 황토색 석회암과 손그림 질감을 바탕으로, 가로로 반복 배치할 수 있는 최상층 판의 옆면 띠를 이미지 생성 도구로 그렸습니다. 생성본은 지시서 규격인 1536×512로 축소했습니다.

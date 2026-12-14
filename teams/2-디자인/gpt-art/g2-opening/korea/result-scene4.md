@@ -1,0 +1,1 @@
+[korea-scene4.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-opening/korea/korea-scene4.png) 한 장을 요청하신 폴더에 저장했습니다. 이미지 생성 도구로 그린 1672×941 원본을 1920×1080(16:9)으로 확대해 저장했습니다.

@@ -1,0 +1,1 @@
+[italy-pillar-side.png](</home/user/poki-game2/teams/2-디자인/gpt-art/g2-faces/italy/italy-pillar-side.png>) 한 장을 이미지 생성으로 만들고, 지시서 규격인 1536×512로 축소해 이 폴더에 저장했습니다.

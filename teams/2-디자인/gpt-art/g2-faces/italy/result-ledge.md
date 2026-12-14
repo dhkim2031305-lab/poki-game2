@@ -1,1 +1,1 @@
-이미지 생성 사용량 한도에 도달해 [result-ledge.md](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-faces/italy/result-ledge.md)에 `실패`만 적었습니다.
+이미지 생성 도구로 만든 [italy-ledge.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-faces/italy/italy-ledge.png) 한 장을 저장했습니다. 생성 이미지의 여백을 잘라 1536×256으로 맞췄습니다.

@@ -1,0 +1,1 @@
+[italy-eave-tile.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-faces/italy/italy-eave-tile.png) 한 장을 저장했습니다. 이미지 생성 도구로 콜로세움의 황토색 석회암과 공용 처마 레퍼런스의 반복 구도를 반영해 그렸습니다. 생성본을 1536×256으로 맞추고 배경을 `#00FF00`으로 보정한 뒤 좌우 연결부를 확인했습니다.

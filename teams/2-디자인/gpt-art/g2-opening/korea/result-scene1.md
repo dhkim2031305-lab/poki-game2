@@ -1,0 +1,1 @@
+[korea-scene1.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-opening/korea/korea-scene1.png) 한 장을 저장했습니다. 내장 이미지 생성 도구로 참조 이미지의 제독이 폭풍 속 거북선 뱃머리에서 전방을 가리키는 장면을 그렸고, 생성 원본을 1920×1080(16:9)으로 확대해 저장했습니다.
