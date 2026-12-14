@@ -1,1 +1,1 @@
-이미지 생성 한도에 도달해 [result-ledge.md](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-faces/italy/result-ledge.md)에 `실패`라고만 적었습니다.
+이미지 생성 한도에 도달해 [result-ledge.md](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-faces/italy/result-ledge.md)에 `실패`만 적었습니다.
