@@ -1,0 +1,15 @@
+<!doctype html><html><body style="margin:0;background:#3a3a3e"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const q=new URLSearchParams(location.search), W=1280,H=720;
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(W,H); r.shadowMap.enabled=true; document.body.appendChild(r.domElement);
+const s=new THREE.Scene(); s.background=new THREE.Color(0x4a4640);
+const g=new THREE.Mesh(new THREE.PlaneGeometry(60,40),new THREE.MeshLambertMaterial({color:0x6b5a44})); g.rotation.x=-Math.PI/2; g.receiveShadow=true; s.add(g);
+s.add(new THREE.HemisphereLight(0xfff4e0,0x403020,1.1)); const d=new THREE.DirectionalLight(0xffffff,2.2); d.position.set(-8,14,10); d.castShadow=true; d.shadow.mapSize.set(2048,2048); Object.assign(d.shadow.camera,{left:-20,right:20,top:20,bottom:-20}); s.add(d);
+const pitch=+(q.get('pitch')||48)*Math.PI/180, dist=+(q.get('dist')||30), yaw=+(q.get('yaw')||0)*Math.PI/180;
+const c=new THREE.PerspectiveCamera(34,W/H,.1,200); c.position.set(Math.sin(yaw)*Math.cos(pitch)*dist,Math.sin(pitch)*dist,Math.cos(yaw)*Math.cos(pitch)*dist); c.lookAt(0,1.8,0);
+new GLTFLoader().load(q.get('f'),o=>{o.scene.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;}}); s.add(o.scene);
+ // 장수 키 1 막대 (크기 비교)
+ const hero=new THREE.Mesh(new THREE.BoxGeometry(.35,1,.2),new THREE.MeshLambertMaterial({color:0xd03030})); hero.position.set(0,3.75+.5,1); s.add(hero);
+ r.render(s,c); document.title='done';});
+</script></body></html>
