@@ -1,0 +1,39 @@
+== ramps.js usa
+
+PASS
+== ramps.js czechia
+
+PASS
+== ramps.js japan
+
+PASS
+== levels.js japan
+{"key":"japan","max":3,"steps":[{"from":0,"walk":0,"jump":1,"lift":110,"art":false,"ok":true},{"from":1,"walk":1,"jump":2,"lift":220,"art":false,"ok":true},{"from":2,"walk":2,"jump":3,"lift":330,"art":false,"ok":true}],"aiMax":3,"errs":[]}
+PASS
+== levels.js hungary
+{"key":"hungary","max":3,"steps":[{"from":0,"walk":0,"jump":1,"lift":110,"art":false,"ok":true},{"from":1,"walk":1,"jump":2,"lift":220,"art":false,"ok":true},{"from":2,"walk":2,"jump":3,"lift":330,"art":false,"ok":true}],"aiMax":3,"errs":[]}
+PASS
+== airamp.js
+
+PASS
+== zone.js usa
+{"before":{"t":0.4,"left":null},"warn":{"msg":"WASD move · J strike · K shoot · L skill 1 · ; skill 2 · Space jump · E block | Zet 'm op! | Gold zone in 3s — stay out 10s and you lose!"},"on":{"me":8.47,"ai":8.47,"aiIn":false,"t":11.783333333333411,"ph":"fight"},"refill":{"mid":3.22,"full":1
+FAIL
+== zonelow.js korea
+{"res":[{"start":[520,0],"reachedSec":1.731,"minLeft":5,"dead":false},{"start":[-520,0],"reachedSec":1.626,"minLeft":5,"dead":false},{"start":[0,400],"reachedSec":1.298,"minLeft":5,"dead":false},{"start":[380,330],"reachedSec":2.056,"minLeft":4.33,"dead":false}],"errs":[]}
+PASS
+== tops.js ../캡처-v79 usa,france,italy
+{"key":"france","map":"france","lvl":2,"max":3,"zx":1474,"zy":833,"ladders":2,"lvlAfter":2,"errs":[]}
+{"key":"italy","map":"italy","lvl":2,"max":3,"zx":1474,"zy":833,"ladders":2,"lvlAfter":2,"errs":[]}
+== camfit.js usa
+{"near":{"hx":0.5,"hy":0.89,"ax":0.46,"ay":0.89,"zoom":1.8,"d":37},"mid":{"hx":0.24,"hy":0.86,"ax":0.77,"ay":0.86,"zoom":0.85,"d":900},"far":{"hx":0.15,"hy":0.87,"ax":1.58,"ay":0.87,"zoom":0.84,"d":2455},"wheel":{"wheel":{"hx":-0.38,"hy":1.38,"ax":3.29,"ay":1.38,"zoom":1.8,"d":2455},"back":{"hx":0.1
+FAIL
+== guard.js
+{"block1":{"lost":0,"fx":true,"aiStun":0.08,"guarding":true},"break3":{"broke":true,"lost":31},"hit":{"lost":31,"pose":"recoil"},"third":{"pose":"down"},"errs":[]}
+PASS
+== duel.js korea
+{"n":30,"last":0,"rounds":2,"t":18.05000000000012}
+errors 0
+== duel.js usa
+{"n":43,"last":0,"rounds":2,"t":19.45000000000014}
+errors 0
