@@ -143,7 +143,7 @@ index 862a899..46e8e56 100644
    }
    // 예전 맵(띠 0.07) 기준 비율 자리 → 지금 바닥 안 같은 비율 자리 (장애물·화폐 자리 6곳이 남은 바닥 안에 점대칭 그대로)
 diff --git a/src/game.js b/src/game.js
-index 733329e..ffb1358 100644
+index 733329e..80cec24 100644
 --- a/src/game.js
 +++ b/src/game.js
 @@ -35,7 +35,7 @@
@@ -1500,8 +1500,11 @@ index 733329e..ffb1358 100644
    }
  
    function drawModeSelect() {
-@@ -8980,7 +9331,7 @@
+@@ -8978,9 +9329,10 @@
+ 
+   // ---- 2.5D (B안, 사용자 "b안"): 바닥·벽·문은 3D, 장수·외계인·화폐는 판(빌보드), 효과·HUD는 2D를 원근에 맞춰 위에 겹쳐요 ----
    const HERO_BOX = { l: 80, t: 104, w: 160, h: 144, k: 2 };          // 장수 판: 발 기준 왼쪽 80 · 위 104 (무기 포함) · 2배 해상도
++  const CELL_BODY = new URLSearchParams(location.search).get('cellbody') !== '0';
    const GROUND_BOX = { w: 76, h: 30, k: 2, stretch: 2.1 };           // 발밑 빛·화폐 고리 (2D 납작 타원을 바닥에 맞게 세로로 늘려요)
    const FX_H0 = { gunHit: 20, melee: 26, death: 22, core: 20, hit: 20, muzzle: 24, splash: 24, ring: 20, groundRing: 0, ghost: 0, skill: 0, jumpLand: 0 };   // 효과가 뜨는 높이 (바닥에서)
 -  const fighterArt = [];
@@ -1509,7 +1512,7 @@ index 733329e..ffb1358 100644
    const mkCv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
    // 캔버스를 비우고 (cx, cy) 가 가운데 오게 해서 그려요
    function paintBox(cv2, k, ox, oy, cx, cy, fn) {
-@@ -8988,6 +9339,51 @@
+@@ -8988,6 +9340,53 @@
      c.setTransform(k, 0, 0, k, ox * k, oy * k); c.translate(-cx, -cy);
      paintTo(c, fn);
    }
@@ -1550,18 +1553,20 @@ index 733329e..ffb1358 100644
 +        localY + height * Math.abs(sy) / 2 > HERO_BOX.h - HERO_BOX.t) return false;
 +    const tex = cell.n === 1 ? R3D.tex(cell.name) : R3D.cellTex(cell.name, null, cell.n, cell.frame, true);
 +    if (!tex) return false;
-+    const a = motion.rot, x = localX * size * motion.sx, y = (localY - HERO_BOX.h / 2 + HERO_BOX.t) * size * motion.sy;
++    // 원래 판의 아래 가운데를 회전축으로 써서 칸 중심을 옮겨요.
++    const a = motion.rot, x = localX * size * motion.sx;
++    const y = (localY - (HERO_BOX.h - HERO_BOX.t)) * size * motion.sy;
 +    R3D.sprite(tex, h.x, h.y, height * size, {
 +      ...motion, ox: motion.ox + x * Math.cos(a) - y * Math.sin(a),
-+      oy: motion.oy + options.below + x * Math.sin(a) + y * Math.cos(a),
++      oy: motion.oy + x * Math.sin(a) + y * Math.cos(a),
 +      sx: motion.sx * sx, sy: motion.sy * sy, flip: mo.flip, alpha: motion.alpha * (mo.alpha ?? 1)
-+    }, { ...options, aspect, below: 0, orderOffset, renderOrder: options.renderOrder == null ? undefined : options.renderOrder + orderOffset });
++    }, { ...options, aspect, center: true, orderOffset, renderOrder: options.renderOrder == null ? undefined : options.renderOrder + orderOffset });
 +    return true;
 +  }
    let shakeX = 0, shakeY = 0;
    function updateShake() {
      let sx = 0, sy = 0;
-@@ -9118,6 +9514,48 @@
+@@ -9118,6 +9517,48 @@
    }
  
    // 장수마다 발밑과 몸 판의 캔버스가 따로 필요해요.
@@ -1610,7 +1615,7 @@ index 733329e..ffb1358 100644
    function drawFighter(h = G.hero, slot = 0) {
      const hidden = h.covered;
      const GB = GROUND_BOX;
-@@ -9127,20 +9565,32 @@
+@@ -9127,20 +9568,32 @@
        art = fighterArt[slot] = { heroCv, groundCv, heroTex: R3D.canvasTex(heroCv), groundTex: R3D.canvasTex(groundCv) };
      }
      const { heroCv, heroTex, groundCv, groundTex } = art;
@@ -1651,7 +1656,7 @@ index 733329e..ffb1358 100644
      }   // 발밑 그림자 진하게 (입체감, 2026-12-12)
      if (turtle) withCleanLayer('korea-1', 'body', () => drawTurtleArt(turtle));
      withCleanLayer(h.heroSkill?.source?.id, 'auraBack', () => drawSkillAura(h, false, ride));
-@@ -9154,38 +9604,91 @@
+@@ -9154,38 +9607,91 @@
      else {
        const hop = mount?.hop ?? dashRide?.hop ?? eagleHop(h);
        const bodyRide = mount ? null : ride;
@@ -1700,7 +1705,7 @@ index 733329e..ffb1358 100644
 +        fighterOriginY = h.y;
 +        try { heroBody(bodyRide, hop != null, h); } finally { fighterLayers = null; fighterOriginY = null; }
 +        const body = layers.find(l => l.cell);
-+        const direct = !hidden && !bodyRide && !h.cast && !h.poseFollow && !h.throwM && !h.bowM &&
++        const direct = CELL_BODY && !hidden && !bodyRide && !h.cast && !h.poseFollow && !h.throwM && !h.bowM &&
 +          body && layers.every(l => l === body || l.key[0] === 'weapon') &&
 +          (layers.length === 1 || (motion.alpha === 1 && (body.cell.mo.alpha ?? 1) === 1));
 +        const order = direct ? layers.indexOf(body) * .001 : 0;
@@ -1755,7 +1760,7 @@ index 733329e..ffb1358 100644
    function updateFieldCamera(player, dt) {
      const fb = fieldBox, w = fb.w * fb.s, h = viewH * fb.s;
      const pad = clamp((hudBottom() + 8 / U - fb.y) / h, 0, .5);
-@@ -9247,6 +9750,7 @@
+@@ -9247,6 +9753,7 @@
        cam.shiftY += (shiftY - cam.shiftY) * follow;
        cam.zoom += (zoom - cam.zoom) * (initial ? 1 : 1 - Math.exp(-dt * (zoom < cam.zoom ? 10 : 5)));
      } else if (!auto) cam.tracking = false;
@@ -1763,7 +1768,7 @@ index 733329e..ffb1358 100644
      roomRenderer.follow(inRoom(cam.x), inRoom(cam.y), inRoom(cam.lift), cam.zoom, cam.shiftX, cam.shiftY, inRoom(shakeX), inRoom(shakeY));
    }
  
-@@ -9303,6 +9807,14 @@
+@@ -9303,6 +9810,14 @@
      }
  
      function drawFieldEffect(e, k) {
@@ -1778,7 +1783,7 @@ index 733329e..ffb1358 100644
        if (e.type === 'alienImpact') {
          if (settings.flash) drawImpactSpark(e.x, e.y, e.height, e.t, e.angle,
            SKILL_COL[e.owner.country.key]?.[e.source?.n - 1]?.[1], e.size);
-@@ -9354,6 +9866,7 @@
+@@ -9354,6 +9869,7 @@
        else at(s.x, s.y, () => drawShotS(s, lift));
      }
      for (const p of G.parts) {
@@ -1786,7 +1791,7 @@ index 733329e..ffb1358 100644
        if (p.z != null) {
          const q = R3D.proj(p.x, p.y, Math.max(0, p.z + p.t * 50 - p.t * p.t * 300));
          ctx.globalAlpha = 1 - p.t / p.life;
-@@ -9402,19 +9915,41 @@
+@@ -9402,19 +9918,41 @@
      }
      return a;
    }
@@ -1841,7 +1846,7 @@ index 733329e..ffb1358 100644
      }
    }
    function drawLandmarkObject() {
-@@ -9447,17 +9982,29 @@
+@@ -9447,17 +9985,29 @@
    function drawZone() {
      const r = G.run, Z = DUEL.zone; if (!Z || G.scene !== 'play' || !r || r.phase !== 'fight') return;
      const soon = r.roundT + 1e-9 >= Z.start - Z.warn; if (!soon) return;
@@ -1877,7 +1882,7 @@ index 733329e..ffb1358 100644
      const safe = safeArea();
      const x0 = Math.max(fb.x, safe.l) + 34, x1 = Math.min(fb.x + fb.w * fb.s, VW - safe.r) - 34;
      const y0 = Math.max(fb.y + 34, hudBottom() + 8 / U + 34), y1 = Math.min(fb.y + viewH * fb.s, VH - safe.b) - 34;
-@@ -9587,7 +10134,7 @@
+@@ -9587,7 +10137,7 @@
      }
    }
  
@@ -1886,7 +1891,7 @@ index 733329e..ffb1358 100644
      const rgb = h.team === 'A' ? '143,220,206' : '252,156,140';
      // 발밑: 금빛(돈 비율, 0.25~0.9) + 보는 방향 금빛 호
      if (invulnVisible(h) && !UI.img[INVULN_RING]?.naturalWidth) { const q = Math.min(1, h.boostT / BAL.SKILL_TIME), red = h.boostT <= .5; ctx.save(); ctx.lineCap = 'round';   // 무적 남은 시간 (style-guide C안): 발밑 고리가 12시부터 시계 방향으로 남은 만큼, 0.4초 남으면 빨강
-@@ -9601,6 +10148,7 @@
+@@ -9601,6 +10151,7 @@
        const k = lvl(h), cols = [0, 1, 2, 3, 4].map(levelCol);
        ctx.save(); ctx.globalAlpha = h.jumpT > 0 ? .3 : .85; ctx.strokeStyle = cols[Math.min(k, cols.length - 1)];   /* 점프 중엔 흐리게 — 착지한 층처럼 안 보이게 (맵 개선 지시 2) */ ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(h.x, h.y, 20, 7, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
      }
@@ -1894,7 +1899,7 @@ index 733329e..ffb1358 100644
      const da = Math.atan2(h.dir.y, h.dir.x);
      ctx.strokeStyle = `rgba(${rgb},.65)`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(h.x, h.y, 26, 9, 0, da - .35, da + .35); ctx.stroke();   // 보는 방향 호: 옅게·짧게 (디자인팀)
    }
-@@ -9610,10 +10158,7 @@
+@@ -9610,10 +10161,7 @@
      if (skillPose || hopping) heroBodyPose(false, true, false, h);
      if (ride) {
        if (!skillPose) heroBodyPose(false, true, false, h);
@@ -1905,7 +1910,7 @@ index 733329e..ffb1358 100644
      } else heroBodyPose(skillPose, false, hopping, h);
    }
  
-@@ -9680,10 +10225,11 @@
+@@ -9680,10 +10228,11 @@
          const pose = { flip: Math.cos(skill.a) < 0, alpha: mo.alpha, white: mo.white, castOutline: mo.castOutline };
          const frame = Math.min(5, Math.floor(age / .1 + 1e-9));
          const height = 60 / .75, width = height * UI.img[name].naturalWidth / (6 * UI.img[name].naturalHeight);
@@ -1918,7 +1923,7 @@ index 733329e..ffb1358 100644
              ctx.save();
              ctx.globalCompositeOperation = 'lighter';
              ctx.globalAlpha = pose.alpha ?? 1;
-@@ -9692,11 +10238,14 @@
+@@ -9692,11 +10241,14 @@
              ctx.drawImage(glow.cv, -width * (.5 + glow.padX), -height * (.5 + glow.padY),
                width * (1 + 2 * glow.padX), height * (1 + 2 * glow.padY));
              ctx.restore();
@@ -1935,7 +1940,7 @@ index 733329e..ffb1358 100644
          return;
        }
      }
-@@ -9704,16 +10253,29 @@
+@@ -9704,16 +10256,29 @@
        Object.assign(mo, { ox: 0, oy: 0, rot: 0, sx: 1, sy: 1 });
        frame = 0;
      }
@@ -1970,7 +1975,7 @@ index 733329e..ffb1358 100644
      }
    }
  
-@@ -9924,9 +10486,12 @@
+@@ -9924,9 +10489,12 @@
    function throwTrail(h, c, hx, hy, a, tp, alpha) {
      const m = h.throwM, L = 60 * wLen(c);
      if (tp.ph === 'swing' && !m.released) {   // 휘두르는 0.06초: 앞 프레임 각도로 2개 더(투명도 0.35·0.17) + 무기 끝이 지나간 길 기록
@@ -1984,7 +1989,7 @@ index 733329e..ffb1358 100644
      if (!reduceMotion && m.arc.length > 1 && UI.img['extra/throw-trail']?.naturalWidth) {   // 디자인 던지기 궤적 (EDDIE-65 6묶음): 지나간 자리마다 옅게
        const last = m.arc[m.arc.length - 1], prev = m.arc[m.arc.length - 2], al = .7 * (1 - (m.t - last.t) / .1);
        if (al > 0) FX.art('throw-trail', Math.min(.99, (m.t % .3) / .3), h.x + last.x, h.y + last.y, Math.atan2(last.y - prev.y, last.x - prev.x), 46, al);
-@@ -9935,6 +10500,7 @@
+@@ -9935,6 +10503,7 @@
        for (let i = 1; i < m.arc.length; i++) { const p0 = m.arc[i - 1], p1 = m.arc[i], al = .55 * (1 - (m.t - p1.t) / .1); if (al <= 0) continue; ctx.globalAlpha = al; ctx.beginPath(); ctx.moveTo(h.x + p0.x, h.y + p0.y); ctx.lineTo(h.x + p1.x, h.y + p1.y); ctx.stroke(); }
        ctx.restore();
      }
@@ -1992,7 +1997,7 @@ index 733329e..ffb1358 100644
    }
    // 걷기 (9차 그림): 서기 → A → 서기 → B, 초당 8칸. 걷기 칸 = 방향×2 + (A 0, B 1) · 16방향이면 18칸
    function bodyFrame(h = G.hero, cell) {
-@@ -9967,7 +10533,10 @@
+@@ -9967,7 +10536,10 @@
      const body = eagleHop ? null : castBody(h.cast, c.key);
      if (!body && !UI.img['dir/' + c.key]?.naturalWidth) return false;
      const pose = cannonStill ? null : h.cast || h.poseFollow;
@@ -2004,7 +2009,7 @@ index 733329e..ffb1358 100644
      const [cell, dirFlip] = heroDir(aim, h);
      const flip = body ? body.flip : dirFlip;
      const bm = Object.assign({}, mo, { flip });
-@@ -9995,31 +10564,54 @@
+@@ -9995,31 +10567,54 @@
      const behind = hd[2];   // 오른쪽위·위를 볼 때는 몸 뒤에
      const n = h.heroSkill?.n;
      const usesLookWeapon = h.cast && (c.key === 'japan' || n === (c.key === 'luxembourg' ? 2 : c.key === 'france' ? 1 : 0));
@@ -2070,7 +2075,7 @@ index 733329e..ffb1358 100644
      if (!dead && !behind && !(cp && cp.hide)) dw();
      return true;
    }
-@@ -10316,19 +10908,19 @@
+@@ -10316,19 +10911,19 @@
    }
  
    // 장수 머리 위 화면 좌표
@@ -2093,7 +2098,7 @@ index 733329e..ffb1358 100644
      const w = Math.max(44, 60 * scale) / U, h = Math.max(G.touchUI ? 8 : 6, 7 * scale) / U;
      const cy = hd.y - 12 * scale / U - Math.max(radius, h / 2);
      const gap = radius ? 4 / U : 0, left = hd.x - (w + 2 * radius + gap) / 2;
-@@ -10367,7 +10959,7 @@
+@@ -10367,7 +10962,7 @@
      ctx.restore();
    }
    function drawStunMark(h) {
@@ -2102,7 +2107,7 @@ index 733329e..ffb1358 100644
      if (on && h.stunMarkAt == null) h.stunMarkAt = G.t;
      if (on) h.stunOffAt = null; else if (h.stunMarkAt != null && h.stunOffAt == null) h.stunOffAt = G.t;
      const fade = h.stunOffAt != null ? 1 - (G.t - h.stunOffAt) / .15 : 1;
-@@ -10520,6 +11112,26 @@
+@@ -10520,6 +11115,26 @@
      ctx.globalAlpha = 1;
    }
  
@@ -2112,7 +2117,7 @@ index 733329e..ffb1358 100644
 +    choices.forEach((level, i) => {
 +      const left = x + i * step, allowed = qualityAllowed(level), on = qualityChoice === level;
 +      UI.rr(left + 2, y, step - 4, h, 7, on ? 'rgba(217,174,79,.22)' : 'rgba(255,255,255,.04)', on ? COL.gold : null);
-+      UI.txt(t_('quality.' + level), left + step / 2, y + h / 2, 13, allowed ? (on ? COL.gold : COL.fg) : '#707079', 'center', 700, step - 8);
++      UI.txt(t_('quality.' + level), left + step / 2, y + h / 2, 14, allowed ? (on ? COL.gold : COL.fg) : '#707079', 'center', 700, step - 8);   // 글자 14 (ui.md 9절) · 못 쓰는 단계는 옅게·못 누름
 +      if (allowed) UI.hit('quality:' + level, left + 2, y, step - 4, h);
 +    });
 +  }
@@ -2129,17 +2134,31 @@ index 733329e..ffb1358 100644
    function drawPause() {
      ctx.fillStyle = 'rgba(0,0,0,.66)'; ctx.fillRect(0, 0, VW, VH);
      if (G.surrenderOpen) {
-@@ -10545,6 +11157,9 @@
+@@ -10539,11 +11154,20 @@
+     UI.I.globe(px + 34, y, 20, COL.gold); UI.txt('Language', px + 52, y, 14, COL.fg, 'left', 700);
+     UI.txt(I18N.LANG_NAMES[I18N.lang] + ' ▾', px + pw - 26, y, 14, COL.gold, 'right', 700);
+     UI.hit('lang', px + 14, y - 18, pw - 28, 36);
+-    const rows = [['sound', 'speaker', t_('x.sound'), settings.sound], ['shake', 'wave', '', settings.shake], ['flash', 'star', '', settings.flash]];
+-    rows.forEach(([id, ic, label, on], i) => {
+-      const ry = y + 50 + i * 40;
++    const rows = [['sound', 'speaker', t_('x.sound'), settings.sound], ['quality'], ['shake', 'wave', '', settings.shake], ['flash', 'star', '', settings.flash]];
++    let ry = y + 50;
++    rows.forEach(([id, ic, label, on]) => {
++      if (id === 'quality') {   // 화질 줄 (디자인 ui.md 9절 2026-12-14): 소리 바로 아래 · 이름 + 4칸 알약(칸 최소 64×44px = 42×29) · 글자 14 · 고른 칸 금색 · 자동이면 아래 작게 "지금: 보통"
++        const qh = 29, qw = Math.max(42 * 4, pw - 150), qx = px + pw - 14 - qw;
++        UI.txt(t_('quality.label'), px + 18, ry, 13, COL.muted, 'left', 700, qx - px - 22);
++        drawQualityOptions(qx, ry - qh / 2, qw, qh);
++        if (qualityChoice === 'auto') UI.txt(t_('quality.now') + ': ' + t_('quality.' + qualityLevel), qx + qw / 2, ry + qh / 2 + 8, 10, COL.muted, 'center', 600, qw);
++        ry += qualityChoice === 'auto' ? 56 : 44;
++        return;
++      }
        UI.I[ic](px + 34, ry, 20, COL.fg); if (label) UI.txt(label, px + 52, ry, 13, COL.muted, 'left', 600);
        UI.toggle(id, px + pw - 70, ry - 12, on);
++      ry += 40;
      });
-+    const qualityY = py + ph - 104;
-+    UI.txt(t_('quality.label'), px + 18, qualityY - 12, 13, COL.muted, 'left', 700);
-+    drawQualityOptions(px + 14, qualityY, pw - 28, 28);
      UI.btnWide('surrender', px + pw * .3, py + ph - 40, 132, 42, 'back', t_('duel.surrender'), 'sub');
      UI.btnMain('resume', px + pw * .68, py + ph - 40, 32, 'play');
-     if (G.langOpen) {
-@@ -10641,17 +11256,14 @@
+@@ -10641,17 +11265,14 @@
      const elapsedMs = t - lastT || 0;
      simAcc += Math.min(elapsedMs / 1000, .25);
      lastT = t;
@@ -2160,7 +2179,7 @@ index 733329e..ffb1358 100644
          }
          fpsMs = fpsFrames = 0;
        }
-@@ -10663,8 +11275,9 @@
+@@ -10663,8 +11284,9 @@
        }
        if (simAcc >= SIM_STEP) simAcc %= SIM_STEP;
        draw(Math.min(.1, elapsedMs / 1000));
@@ -2172,7 +2191,7 @@ index 733329e..ffb1358 100644
      requestAnimationFrame(loop);
    }
 diff --git a/src/i18n.js b/src/i18n.js
-index 0d11b3a..20e984b 100644
+index 0d11b3a..a18d025 100644
 --- a/src/i18n.js
 +++ b/src/i18n.js
 @@ -272,6 +272,8 @@
@@ -2184,7 +2203,7 @@ index 0d11b3a..20e984b 100644
    // 원소 반응 이름 20개 언어 (게임 1 EDDIE-17·80 번역 그대로, 2026-12-08 G1 가져오기)
    for (const [l, kv] of Object.entries({"en": {"react.firewhirl": "Fire Whirl", "react.shock": "Shock", "react.steam": "Steam Burst", "react.freeze": "Frozen", "react.sandstorm": "Sandstorm", "react.radiant": "Radiant Burst", "react.burst": "Elemental Burst"}, "ko": {"react.firewhirl": "불 회오리", "react.shock": "감전", "react.steam": "증기 폭발", "react.freeze": "얼어붙음", "react.sandstorm": "모래폭풍", "react.radiant": "빛 폭발", "react.burst": "원소 폭발"}, "fr": {"react.firewhirl": "Tourbillon de feu", "react.shock": "Électrocution", "react.steam": "Explosion de vapeur", "react.freeze": "Gelé", "react.sandstorm": "Tempête de sable", "react.radiant": "Explosion de lumière", "react.burst": "Explosion élémentaire"}, "de": {"react.firewhirl": "Feuerwirbel", "react.shock": "Schock", "react.steam": "Dampfexplosion", "react.freeze": "Eingefroren", "react.sandstorm": "Sandsturm", "react.radiant": "Lichtexplosion", "react.burst": "Elementarexplosion"}, "nl": {"react.firewhirl": "Vuurwervel", "react.shock": "Schok", "react.steam": "Stoomexplosie", "react.freeze": "Bevroren", "react.sandstorm": "Zandstorm", "react.radiant": "Lichtexplosie", "react.burst": "Elementexplosie"}, "da": {"react.firewhirl": "Ildhvirvel", "react.shock": "Elektrisk stød", "react.steam": "Dampeksplosion", "react.freeze": "Frosset", "react.sandstorm": "Sandstorm", "react.radiant": "Lyseksplosion", "react.burst": "Elementeksplosion"}, "sv": {"react.firewhirl": "Eldvirvel", "react.shock": "Elchock", "react.steam": "Ångexplosion", "react.freeze": "Infrusen", "react.sandstorm": "Sandstorm", "react.radiant": "Ljusexplosion", "react.burst": "Elementexplosion"}, "fi": {"react.firewhirl": "Tulipyörre", "react.shock": "Sähköisku", "react.steam": "Höyryräjähdys", "react.freeze": "Jäätynyt", "react.sandstorm": "Hiekkamyrsky", "react.radiant": "Valoräjähdys", "react.burst": "Elementtiräjähdys"}, "it": {"react.firewhirl": "Vortice di fuoco", "react.shock": "Scossa", "react.steam": "Esplosione di vapore", "react.freeze": "Congelato", "react.sandstorm": "Tempesta di sabbia", "react.radiant": "Esplosione di luce", "react.burst": "Esplosione elementale"}, "es": {"react.firewhirl": "Remolino de fuego", "react.shock": "Descarga", "react.steam": "Explosión de vapor", "react.freeze": "Congelado", "react.sandstorm": "Tormenta de arena", "react.radiant": "Explosión de luz", "react.burst": "Explosión elemental"}, "cs": {"react.firewhirl": "Ohnivý vír", "react.shock": "Elektrický šok", "react.steam": "Parní výbuch", "react.freeze": "Zmražení", "react.sandstorm": "Písečná bouře", "react.radiant": "Světelný výbuch", "react.burst": "Živelný výbuch"}, "he": {"react.firewhirl": "מערבולת אש", "react.shock": "התחשמלות", "react.steam": "פיצוץ קיטור", "react.freeze": "קפיאה", "react.sandstorm": "סופת חול", "react.radiant": "פיצוץ אור", "react.burst": "פיצוץ יסודות"}, "lt": {"react.firewhirl": "Ugnies sūkurys", "react.shock": "Elektros smūgis", "react.steam": "Garų sprogimas", "react.freeze": "Užšalimas", "react.sandstorm": "Smėlio audra", "react.radiant": "Šviesos sprogimas", "react.burst": "Stichijų sprogimas"}, "ja": {"react.firewhirl": "炎の竜巻", "react.shock": "感電", "react.steam": "蒸気爆発", "react.freeze": "凍結", "react.sandstorm": "砂嵐", "react.radiant": "光の爆発", "react.burst": "元素爆発"}, "pt": {"react.firewhirl": "Redemoinho de fogo", "react.shock": "Choque", "react.steam": "Explosão de vapor", "react.freeze": "Congelado", "react.sandstorm": "Tempestade de areia", "react.radiant": "Explosão de luz", "react.burst": "Explosão elemental"}, "pl": {"react.firewhirl": "Ognisty wir", "react.shock": "Porażenie", "react.steam": "Wybuch pary", "react.freeze": "Zamrożenie", "react.sandstorm": "Burza piaskowa", "react.radiant": "Wybuch światła", "react.burst": "Wybuch żywiołów"}, "hu": {"react.firewhirl": "Tűzörvény", "react.shock": "Áramütés", "react.steam": "Gőzrobbanás", "react.freeze": "Megfagyás", "react.sandstorm": "Homokvihar", "react.radiant": "Fényrobbanás", "react.burst": "Elemi robbanás"}, "sk": {"react.firewhirl": "Ohnivý vír", "react.shock": "Elektrický šok", "react.steam": "Parný výbuch", "react.freeze": "Zmrazenie", "react.sandstorm": "Piesočná búrka", "react.radiant": "Svetelný výbuch", "react.burst": "Živelný výbuch"}, "el": {"react.firewhirl": "Δίνη φωτιάς", "react.shock": "Ηλεκτροπληξία", "react.steam": "Έκρηξη ατμού", "react.freeze": "Πάγωμα", "react.sandstorm": "Αμμοθύελλα", "react.radiant": "Έκρηξη φωτός", "react.burst": "Στοιχειακή έκρηξη"}, "tr": {"react.firewhirl": "Ateş Girdabı", "react.shock": "Elektrik Çarpması", "react.steam": "Buhar Patlaması", "react.freeze": "Donma", "react.sandstorm": "Kum Fırtınası", "react.radiant": "Işık Patlaması", "react.burst": "Element Patlaması"}})) if (T[l]) Object.assign(T[l], kv);   // 번역이 있는 언어만 (없는 언어는 영어로)
  
-@@ -321,6 +323,32 @@
+@@ -321,6 +323,34 @@
    for (const lang of Object.keys(T)) if (lang !== 'en' && lang !== 'ko') delete T[lang]['ui.08'];
  
    // 설정 Language 목록 20개 (자기 표기). 번역이 아직 없는 언어는 고르면 글자가 영어로 나와요.
@@ -2213,6 +2232,8 @@ index 0d11b3a..20e984b 100644
 +  for (const [lang, labels] of Object.entries(qualityLabels)) {
 +    ['label', 'auto', 'high', 'mid', 'low'].forEach((key, i) => { T[lang]['quality.' + key] = labels[i]; });
 +  }
++  // 화질 '자동'일 때 아래 작게 "지금: 보통" (디자인 ui.md 9절, 2026-12-14)
++  for (const [lang, w] of Object.entries({"en": "Now", "ko": "지금", "fr": "Actuelle", "de": "Aktuell", "nl": "Nu", "da": "Nu", "sv": "Nu", "fi": "Nyt", "it": "Ora", "es": "Ahora", "cs": "Nyní", "he": "כעת", "lt": "Dabar", "ja": "現在", "pt": "Agora", "pl": "Teraz", "hu": "Most", "sk": "Teraz", "el": "Τώρα", "tr": "Şimdi"})) T[lang]['quality.now'] = w;
 +
    const LANG_NAMES = { en: 'English', fr: 'Français', de: 'Deutsch', nl: 'Nederlands', da: 'Dansk', sv: 'Svenska',
      fi: 'Suomi', it: 'Italiano', ko: '한국어', es: 'Español', cs: 'Čeština', he: 'עברית', lt: 'Lietuvių', ja: '日本語',
