@@ -1,0 +1,1 @@
+[btn-shield.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-shield-zone/btn-shield.png) 한 장을 저장했습니다. 왼쪽은 평소 상태, 오른쪽은 누르는 상태입니다. 생성본을 1024×512로 맞추고 배경색을 `#00FF00`으로 보정했습니다.

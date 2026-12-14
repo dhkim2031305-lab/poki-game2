@@ -1,0 +1,1 @@
+이미지 생성으로 만든 [zone-arrow.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-shield-zone/zone-arrow.png)를 저장했습니다. 오른쪽을 향하는 금색 화살표 6프레임을 3072×512 PNG로 배치하고, 프레임별 위치와 `#00FF00` 배경을 정리했습니다.
