@@ -35,8 +35,8 @@ const SHOTS = process.argv[2];
     await p.keyboard.press('Enter'); await p.waitForTimeout(400);
     const e = await state(p); out.ko.second = e;
     const okSecond = !e.video;
-    // 영상 없는 나라 → 바로 다음
-    await p.evaluate(() => { G.scene = 'select'; }); await pick(p, 'japan');
+    // 영상 없는 나라 → 바로 다음 (출시팀 시험판은 한국·일본만)
+    await p.evaluate(() => { G.scene = 'select'; }); await pick(p, 'usa');
     await p.keyboard.press('Enter'); await p.waitForTimeout(600);
     const f = await state(p); out.ko.noVideo = f;
     const okNo = !f.video && f.scene !== 'select';
@@ -49,6 +49,13 @@ const SHOTS = process.argv[2];
     await p.keyboard.press('Enter'); await p.waitForTimeout(4500);
     const a = await state(p); if (SHOTS) await p.screenshot({ path: SHOTS + '/opening-en.png' });
     out.en = { mid: a, errs: errs.slice(0, 3) }; if (!a.video || !/^[A-Za-z]/.test(a.cap || '') || errs.length) fail++;   // 설정에서 영어 고름 → 영어 자막
+    await p.close();
+  }
+  { // 일본 장수(게임 안 언어 ja) → en 영상 + 자막(ja 없으면 en)
+    const { p, errs } = await open('?video=1', null); await pick(p, 'japan');
+    await p.keyboard.press('Enter'); await p.waitForTimeout(4500);
+    const a = await state(p); if (SHOTS) await p.screenshot({ path: SHOTS + '/opening-japan.png' });
+    out.japan = { mid: a, errs: errs.slice(0, 3) }; if (!a.video || a.src !== 'japan-en.mp4' || !a.cap || errs.length) fail++;
     await p.close();
   }
   { // ?video=0 → 꺼짐

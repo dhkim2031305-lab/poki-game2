@@ -4235,7 +4235,7 @@ index 0000000..73aabdb
 +})();
 diff --git a/tools/video-sync.js b/tools/video-sync.js
 new file mode 100644
-index 0000000..1cc2e9e
+index 0000000..13b06ef
 --- /dev/null
 +++ b/tools/video-sync.js
 @@ -0,0 +1,52 @@
@@ -4256,7 +4256,7 @@ index 0000000..1cc2e9e
 +
 +function syncVideos() {
 +  const subtitleDir = path.join(release, '자막');
-+  const trialDir = path.join(release, '시험판');
++  const trialDir = path.join(release, '시험판', 'video');   // 출시팀 2026-12-14: 시험판·조립기 출력은 시험판/video/<나라>-<ko|en>.mp4
 +  const copies = new Map();
 +  const keys = new Set();
 +  for (const file of filesIn(subtitleDir)) {
