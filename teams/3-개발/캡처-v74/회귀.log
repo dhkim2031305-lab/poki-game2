@@ -1,0 +1,28 @@
+== skilldash
+{"ground→1":{"lvl":1,"dmg":0,"x":681,"ok":true},"1→2":{"lvl":2,"dmg":0,"x":829,"ok":true},"errs":[],"ai":{"key":"colombia","lvl":2,"usedDash":true},"aiErrs":[]}
+PASS
+== skilldmg
+{}
+== skilllevel
+{"netherlands-1:shot":{"same":{"dmg":31,"hl":0,"al":0},"down":{"dmg":31,"hl":0,"al":0},"up":{"dmg":31,"hl":1,"al":1},"ok":false},"germany-1:floor":{"same":{"dmg":32,"hl":0,"al":0},"down":{"dmg":24,"hl":1,"al":0},"up":{"dmg":32,"hl":0,"al":1},"ok":true},"israel-1:sky":{"same":{"dmg":22,"hl":0,"al":0},"down":{"dmg":22,"hl":1,"al":0},"up":{"dmg":22,"hl":0,"al":1},"ok":true}}
+FAIL 1
+== lounge
+{"germany-1":{"L4":{"s":1},"L1":{"s":0.06},"errs":[]},"usa-2":{"L4":{"s":1},"L1":{"s":0.08},"errs":[]},"austria-2":{"L4":{"s":1},"L1":{"s":0.06},"errs":[]},"denmark-2":{"L4":{"s":1},"L1":{"s":0.05},"errs":[]}}
+PASS
+== stunlink
+{"usa":{"stunLeftAfter3":0.75,"linkDmg":34,"hitWhileStunned":true,"farDmg":14,"dash":false,"errs":[]},"germany":{"stunLeftAfter3":0.78,"linkDmg":32,"hitWhileStunned":true,"farDmg":32,"dash":false,"errs":[]},"korea":{"stunLeftAfter3":0.73,"linkDmg":32,"hitWhileStunned":true,"farDmg":32,"dash":true,"errs":[]}}
+PASS
+== guard
+{"block1":{"lost":0,"fx":true,"aiStun":0.07,"guarding":true},"break3":{"broke":true,"lost":0},"hit":{"lost":29,"pose":"recoil"},"third":{"pose":"down"},"errs":[]}
+PASS
+== touchaim
+drag 90 0 {"dist":259,"ang":0}
+drag 0 -60 {"dist":809,"ang":-79}
+drag -30 30 {"dist":777,"ang":134}
+errors 0 
+== skillreact
+{"knockback":{"started":true,"tries":1,"dx":120,"lift":0,"locked":true,"ended":true,"seen":3,"ok":true},"down":{"started":true,"tries":1,"dx":160,"lift":21,"locked":true,"ended":true,"seen":9,"ok":true},"launch":{"started":true,"tries":2,"dx":22,"lift":49,"locked":true,"ended":true,"seen":13,"ok":true},"spin":{"started":true,"tries":1,"dx":140,"lift":35,"locked":true,"ended":true,"seen":12,"ok":true},"errs":[],"realSkill":{"spin":false,"hpLost":0}}
+FAIL 1
+{"scene":"result","round":3,"wins":[0,3],"t":19.5,"f":[{"k":"korea","rk":7,"team":"A","hp":0,"max":319,"dead":true,"s":[0,3,4],"dash":0},{"k":"japan","rk":3,"team":"B","hp":232,"max":328,"dead":false,"s":[0,2,4],"dash":8}]}
+{"n":43,"last":0,"rounds":2,"t":15.350000000000083}
+errors 0

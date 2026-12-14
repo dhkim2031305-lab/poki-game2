@@ -24,7 +24,7 @@ const KEYS = (process.argv[2] || 'usa').split(','), DISTS = (process.argv[3] || 
       await p.waitForTimeout(1200);
       const sc = await p.evaluate(() => { const a = G.fighters[1], v = G.dbgField(a.x, a.y), U = Math.min(innerWidth / 844, innerHeight / 390), bb = document.querySelector('canvas').getBoundingClientRect(); const x = bb.left + v.x * U, y = bb.top + v.y * U; return { x, y, on: x > 0 && x < innerWidth && y > 0 && y < innerHeight }; });
       await p.mouse.move(Math.max(1, Math.min(1279, sc.x)), Math.max(1, Math.min(719, sc.y))); await p.waitForTimeout(120);
-      await p.keyboard.press(n === 1 ? 'KeyL' : 'Semicolon'); await p.waitForTimeout(3500);
+      await p.keyboard.press(n === 1 ? 'KeyL' : 'Semicolon'); await p.waitForTimeout(+(process.env.WAIT || 3500));
       const res = await p.evaluate(() => { const sk2 = (n) => 0; const a = G.fighters[1]; return Math.round(G.__hp0 - a.hp); });
       const ty = await p.evaluate(n => { const c = G.hero.country, sk = n === 1 ? c.skill : c.skill2; return sk.type + (sk.mod?.k ? ':' + sk.mod.k : ''); }, n);
       r[d + '-' + n] = { dmg: res, onScreen: sc.on, type: ty };

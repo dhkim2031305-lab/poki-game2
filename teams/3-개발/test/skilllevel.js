@@ -36,7 +36,7 @@ const CASES = (process.argv[2] || 'netherlands:shot,germany:floor,israel:sky').s
       await p.keyboard.press('KeyL'); await p.waitForTimeout(5000);
       r[dir] = await p.evaluate(() => ({ dmg: Math.round(G.__hp0 - G.fighters[1].hp), hl: G.hero.level || 0, al: G.fighters[1].level || 0 }));
     }
-    const want = kind === 'shot' ? [false, false] : [true, true];   // 'shot' = 네덜란드1 배 돌진(내 몸 기준)
+    const want = [true, true];   // 'shot' = 네덜란드1 배 돌진: v74부터 클릭한 곳(다른 층 포함)까지 배가 가서 맞혀요 (사용자 2026-12-14 모두 제안대로) · 예전엔 내 몸 기준이라 [false, false]
     r.ok = r.same.dmg > 0 && (r.down.dmg > 0) === want[0] && (r.up.dmg > 0) === want[1];
     if (!r.ok) fail++;
     if (errs.length) r.errs = errs.slice(0, 2);
