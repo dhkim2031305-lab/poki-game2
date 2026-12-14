@@ -1,0 +1,42 @@
+== surehit.js usa,korea,japan
+japan {"miss-1":{"lost":33,"lvl":0},"miss-2":{"lost":33,"lvl":0},"jump":{"lost":33,"lvl":0},"level":{"lost":33,"lvl":1},"inv":{"lost":0,"lvl":0},"good":true,"errs":[]}
+PASS
+== guardskill.js germany,korea
+{"out":{"germany-1-guard":{"lost":0,"blocks":0,"broke":false,"ok":true},"germany-1-back":{"lost":32,"blocks":0,"broke":false,"ok":true},"germany-1-open":{"lost":32,"blocks":0,"broke":false,"ok":true},"germany-2-guard":{"lost":0,"blocks":0,"broke":false,"ok":tr
+PASS
+== zonelow.js korea
+{"res":[{"start":[520,0],"reachedSec":null,"minLeft":0.13,"dead":true},{"start":[-520,0],"reachedSec":null,"minLeft":5,"dead":true},{"start":[0,400],"reachedSec":null,"minLeft":5,"dead":true},{"start":[380,330],"reachedSec":null,"minLeft":5,"dead":true}],"errs
+FAIL
+== zonelow.js usa
+{"res":[{"start":[520,0],"reachedSec":5.625,"minLeft":1.08,"dead":false},{"start":[-520,0],"reachedSec":6.102,"minLeft":4.5,"dead":false},{"start":[0,400],"reachedSec":2.853,"minLeft":3.47,"dead":false},{"start":[380,330],"reachedSec":6.293,"minLeft":2.68,"dea
+PASS
+== zone.js usa
+{"before":{"t":0.7,"left":null},"warn":{"msg":"WASD move · J strike · K shoot · L skill 1 · ; skill 2 · Space jump · E block | Ik ben misschien blut, maar ik heb mijn trots! | Gold zone in 3s — stay out 10s and you lose!"},"on":{"me":8.68,"ai":10,"aiIn
+PASS
+== airamp.js
+
+PASS
+== ramps.js usa
+
+PASS
+== camfit.js usa
+{"near":{"hx":0.5,"hy":0.8,"ax":0.58,"ay":0.8,"zoom":1.8,"d":67},"mid":{"hx":0.3,"hy":0.85,"ax":0.83,"ay":0.86,"zoom":0.85,"d":905},"far":{"hx":0.13,"hy":0.86,"ax":1.59,"ay":0.86,"zoom":0.78,"d":2700},"wheel":{"wheel":{"hx":-0.22,"hy":1.54,"ax":4.07,"ay":1.54,
+PASS
+== keyhold.js
+{"focus":"game","keysWithoutClick":true,"heldThroughCountdown":137,"heldThroughPause":-69,"errs":[]}
+PASS
+== eguard.js ../캡처-v77
+{"guarding":{"g":true,"dir":[1,0]},"backstep":-59,"swingWhileGuard":false,"guardWhileWalk":false,"walk":-111,"skillLostGuard":32,"shieldBtn":{"x":775,"y":209,"r":22},"errs":[]}
+PASS
+== skilldash.js
+{"ground→1":{"lvl":1,"dmg":22,"x":680,"ok":true},"1→2":{"lvl":2,"dmg":22,"x":846,"ok":true},"errs":[],"ai":{"key":"france","lvl":1,"usedDash":false},"aiErrs":[]}
+PASS
+== levels.js japan
+{"key":"japan","max":3,"steps":[{"from":0,"walk":0,"jump":1,"lift":110,"art":false,"ok":true},{"from":1,"walk":1,"jump":2,"lift":220,"art":false,"ok":true},{"from":2,"walk":2,"jump":3,"lift":330,"art":false,"ok":true}],"aiMax":3,"errs":[]}
+PASS
+== duel.js korea
+{"n":72,"last":0,"rounds":3,"t":26.30000000000024}
+errors 0
+== duel.js usa
+{"n":69,"last":0,"rounds":2,"t":22.000000000000178}
+errors 0
