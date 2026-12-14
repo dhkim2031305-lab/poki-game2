@@ -1,0 +1,1 @@
+[switzerland-chalet.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/switzerland-chalet.png) 한 장을 저장했습니다. 내장 이미지 생성 도구로 첨부 그림의 화풍에 맞춰 가로 목재 벽과 꽃 상자 창이 반복되는 텍스처를 만들고, 1024×512 PNG로 맞췄습니다.

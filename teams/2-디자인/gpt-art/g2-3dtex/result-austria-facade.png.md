@@ -1,0 +1,1 @@
+[austria-facade.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/austria-facade.png) 한 장을 이미지 생성 도구로 만들어 1024×512 PNG로 저장했습니다. 첨부 그림의 손그림 질감과 색감을 참고해 쇤브룬 궁전의 노란 벽과 흰 창틀을 좌우로 반복되는 정면 타일로 구성했습니다.

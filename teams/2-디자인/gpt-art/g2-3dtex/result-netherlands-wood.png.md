@@ -1,0 +1,1 @@
+[netherlands-wood.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/netherlands-wood.png) 한 장을 저장했습니다. 첨부 그림의 화풍을 참고해 짙은 초록 판자와 검은 이음새가 이어지는 풍차 몸통 재질을 이미지 생성 도구로 만들고, 1024×1024 PNG로 맞췄습니다.

@@ -1,0 +1,1 @@
+이미지 생성으로 회갈색 화강암과 세로로 흘러내린 눈 줄을 그려 [chile-granite.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/chile-granite.png)에 저장했습니다. 첨부 그림의 색감과 붓결을 참고했으며, 1024×1024로 크기를 맞춘 뒤 반복 배치의 이음매를 확인했습니다.

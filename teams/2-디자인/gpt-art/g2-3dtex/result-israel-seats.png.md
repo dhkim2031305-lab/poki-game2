@@ -1,0 +1,1 @@
+[israel-seats.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/israel-seats.png) 한 장을 저장했습니다. 내장 이미지 생성 도구로 첨부 그림의 색감과 석재 질감을 참고해, 위에서 본 연한 석회암 관람석 계단을 반복 타일로 생성했습니다. 결과를 1024×1024로 조정하고 PNG 형식을 확인했습니다.

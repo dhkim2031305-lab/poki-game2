@@ -1,0 +1,1 @@
+첨부 그림의 화풍에 맞춰 크림색 석조 아치 회랑을 이미지 생성으로 제작하고, 1024×512 PNG 한 장으로 저장했습니다. 좌우 반복을 고려해 양 끝에 기둥을 배치했습니다. [poland-arcade.png](</home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/poland-arcade.png>)

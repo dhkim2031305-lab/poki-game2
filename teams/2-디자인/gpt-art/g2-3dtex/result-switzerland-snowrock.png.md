@@ -1,0 +1,1 @@
+[switzerland-snowrock.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/switzerland-snowrock.png) 한 장을 저장했습니다. 첨부 그림의 청회색 바위와 눈의 붓질을 참고해 이미지 생성 도구로 그렸습니다. 1024×1024 불투명 PNG로 맞추고, 반복 배치할 때 이음매를 줄이도록 상하·좌우 가장자리를 보정했습니다.

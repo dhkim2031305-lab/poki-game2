@@ -1,0 +1,1 @@
+[ireland-strata.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/ireland-strata.png) 한 장을 저장했습니다. 첨부 그림의 색감과 선 굵기를 참고해 모허 절벽의 어두운 사암·셰일 가로 지층을 내장 이미지 생성 도구로 만들고, 1024×1024 PNG로 크기를 맞췄습니다.

@@ -1,0 +1,1 @@
+[greece-whitewash.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/greece-whitewash.png) 한 장을 저장했습니다. 첨부 그림의 색감과 선 굵기를 참고해 산토리니 흰 회벽과 파란 문·창을 반복 타일로 생성한 뒤, 1024×512로 축소했습니다.

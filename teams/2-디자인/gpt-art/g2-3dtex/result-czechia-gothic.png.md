@@ -1,0 +1,1 @@
+[czechia-gothic.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/czechia-gothic.png) 한 장을 저장했습니다. 첨부 그림의 황토색 돌 질감과 선 굵기를 참고해 카를교 탑의 뾰족 아치 창이 반복되는 벽면을 내장 이미지 생성 도구로 만들고, 1024×512로 맞췄습니다.

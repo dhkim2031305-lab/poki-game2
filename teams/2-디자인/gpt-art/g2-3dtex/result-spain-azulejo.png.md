@@ -1,0 +1,1 @@
+[spain-azulejo.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/spain-azulejo.png) 한 장을 저장했습니다. 내장 이미지 생성 도구에 첨부 그림의 화풍과 좌우로 이어지는 파랑·노랑 아줄레주 띠를 요청했고, 생성본을 1024×512 불투명 PNG로 축소했습니다.

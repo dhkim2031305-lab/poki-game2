@@ -1,0 +1,1 @@
+첨부 그림의 따뜻한 적벽돌 색감과 손그림 질감에 맞춰, 작은 총안이 있는 성벽 텍스처 한 장을 이미지 생성으로 만들었습니다. 생성본을 1024×512로 축소해 [lithuania-brick.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/lithuania-brick.png)에 저장했습니다.

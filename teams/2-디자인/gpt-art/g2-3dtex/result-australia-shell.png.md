@@ -1,0 +1,1 @@
+[australia-shell.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/australia-shell.png) 한 장을 저장했습니다. 첨부 그림의 따뜻한 크림색과 가는 줄눈을 참고해 내장 이미지 생성 도구로 오페라하우스 지붕의 V자 타일을 그렸습니다. 상하 무늬가 이어지도록 반복 주기에 맞춰 자른 뒤 1024×1024 PNG로 저장했습니다.

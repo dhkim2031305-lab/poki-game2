@@ -1,0 +1,1 @@
+이미지 생성으로 [colombia-facade.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/colombia-facade.png) 한 장을 만들어 1024×512 PNG로 저장했습니다. 첨부 그림의 따뜻한 색감과 손그림 선을 참고해 카르타헤나의 회벽, 목조 발코니, 꽃을 그렸습니다. 상하로 반복하면 지붕과 석재 하단 사이에 이음매가 보입니다.

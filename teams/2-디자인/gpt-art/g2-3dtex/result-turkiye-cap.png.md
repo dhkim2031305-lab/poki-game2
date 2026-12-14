@@ -1,0 +1,1 @@
+[turkiye-cap.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/turkiye-cap.png) 한 장을 저장했습니다. 첨부 그림의 붓결과 따뜻한 조명을 참고해 버섯바위 갓의 짙은 갈색 현무암 표면을 생성하고, 1024×512 크기의 불투명 PNG로 맞췄습니다.

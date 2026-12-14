@@ -1,0 +1,1 @@
+이미지 생성으로 황토·베이지 세로 결의 카파도키아 응회암 텍스처 한 장을 만들고, 1024×1024 PNG로 맞춰 이 폴더에 저장했습니다. [turkiye-tuff.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/turkiye-tuff.png)

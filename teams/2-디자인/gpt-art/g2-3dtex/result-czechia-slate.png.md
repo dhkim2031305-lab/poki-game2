@@ -1,0 +1,1 @@
+이미지 생성 도구로 짙은 회색 슬레이트 지붕 텍스처 한 장을 만들어 [czechia-slate.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/czechia-slate.png)에 저장했습니다. 위아래가 기와 줄눈에서 만나도록 자른 뒤 1024×1024 PNG로 맞췄습니다.

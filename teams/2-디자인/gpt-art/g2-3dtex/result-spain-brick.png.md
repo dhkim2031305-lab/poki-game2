@@ -1,0 +1,1 @@
+[spain-brick.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/spain-brick.png) 한 장을 저장했습니다. 내장 이미지 생성으로 세비야의 붉은 벽돌 아치 회랑을 손그림 게임 타일풍으로 만들고, 1024×512 PNG로 맞춘 뒤 좌우 이음매를 확인했습니다.

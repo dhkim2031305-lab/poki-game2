@@ -1,0 +1,1 @@
+[newzealand-fjord.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/newzealand-fjord.png)를 이미지 생성으로 제작해 1024×1024 PNG로 저장했습니다. 첨부 그림의 올리브색 이끼와 짙은 회색 암벽 질감을 맞췄습니다. 반복 배치 시 가장자리 이음매가 약간 보일 수 있습니다.

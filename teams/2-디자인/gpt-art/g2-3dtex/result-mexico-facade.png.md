@@ -1,0 +1,1 @@
+이미지 생성 도구로 노랑·주황·하늘색·붉은 회반죽 벽과 작은 철제 발코니 창을 그려, 1024×512 PNG 한 장으로 저장했습니다. 좌우로 반복하면 붉은 벽과 노란 벽이 맞닿아 집 사이의 경계처럼 보입니다. [mexico-facade.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/mexico-facade.png)

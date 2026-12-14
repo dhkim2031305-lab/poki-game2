@@ -1,0 +1,1 @@
+이미지 생성 도구로 석회암 성터 벽 텍스처 한 장을 만들고, 1024×1024 크기로 조정해 [slovakia-ruin.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/slovakia-ruin.png)에 저장했습니다. 반복 미리보기에서 일부 돌줄의 이음매가 약하게 보입니다.

@@ -1,0 +1,1 @@
+[chile-lake.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/chile-lake.png) 한 장을 저장했습니다. 첨부 그림의 손그림 질감에 맞춰 청록색 빙하 호수의 잔물결을 위에서 본 모습으로 이미지 생성했습니다. 1024×1024 PNG로 크기를 맞추고, 좌우와 상하 이음매를 미리보기에서 확인했습니다.

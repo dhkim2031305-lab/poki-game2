@@ -1,0 +1,4 @@
+const {chromium}=require('playwright');(async()=>{const ks=process.argv.slice(2);const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:640,height:360}});
+const http=require('http'),fs=require('fs'),path=require('path');const srv=http.createServer((q,r)=>{const fp=path.join(process.cwd(),decodeURIComponent(q.url.split('?')[0]));fs.readFile(fp,(e,d)=>{if(e){r.writeHead(404);r.end();return}r.writeHead(200,{'Content-Type':fp.endsWith('.html')?'text/html':'application/octet-stream'});r.end(d)})}).listen(8766);
+for(const k of ks){await p.goto('http://localhost:8766/view.html?f=out/'+k+'.glb&pitch=30&dist=30&yaw=30');await p.waitForFunction(()=>document.title==='done',{timeout:180000});fs.writeFileSync('/tmp/m-'+k+'.png',await p.screenshot());}
+await b.close();srv.close();})();

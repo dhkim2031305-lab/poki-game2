@@ -1,0 +1,1 @@
+이미지 생성 도구로 만든 [denmark-facade.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/denmark-facade.png) 한 장을 1024×512 PNG로 저장했습니다. 첨부 그림의 채도와 선 굵기를 참고해 뉘하운의 좁은 집 정면을 그렸고, 좌우 반복을 위해 양 끝의 황토색 벽과 창 높이를 맞췄습니다.

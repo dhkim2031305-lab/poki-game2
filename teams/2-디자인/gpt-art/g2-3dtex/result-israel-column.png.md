@@ -1,0 +1,1 @@
+[israel-column.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/israel-column.png) 한 장을 이미지 생성으로 제작해 512×1024 PNG로 저장했습니다. 첨부 이미지의 따뜻한 석재 색감과 손그림 질감에 맞춰, 금이 간 대리석 기둥 표면을 펼친 텍스처로 만들었습니다. 반복 배치 시 이음매는 별도로 검증하지 못했습니다.

@@ -1,0 +1,1 @@
+첨부 그림의 올리브빛과 손그림 질감에 맞춰, 절벽 위 짧은 풀밭을 위에서 본 텍스처 한 장을 이미지 생성으로 만들었습니다. 1024×1024 PNG로 저장하고 상하좌우 반복 경계도 확인했습니다. [ireland-grass.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/ireland-grass.png)

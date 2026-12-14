@@ -1,0 +1,1 @@
+[ hungary-dome.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/hungary-dome.png) 한 장을 저장했습니다. 첨부 그림의 붉은 구리빛과 손그림 질감에 맞춰, 가장자리에서 비늘 무늬가 이어지는 돔 기와를 이미지 생성 도구로 만들었습니다. 생성본은 지시서에 맞게 1024×1024로 조정했습니다.

@@ -1,0 +1,1 @@
+기본 이미지 생성 도구로 첨부 그림의 황토색 석재와 손그림 선을 맞춘 성채 벽 텍스처를 만들었습니다. 좁은 총안이 가로로 반복되는 불투명 이미지이며, 1024×512 PNG로 크기를 맞춰 저장했습니다. [luxembourg-fort.png](/home/user/poki-game2/teams/2-디자인/gpt-art/g2-3dtex/luxembourg-fort.png)
