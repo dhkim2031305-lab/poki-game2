@@ -50,7 +50,7 @@ const C = '(() => { const z = G.dbgZoneC(), cx = z.stand?.x ?? z.x, cy = z.stand
     const { p, errs } = await start(b);
     await p.evaluate(() => { G.dbgFreezeAi = true; for (const f of G.fighters) f.hp = f.maxHp = 1e6; G.run.roundT = 10.1; });
     await p.waitForTimeout(300);
-    await p.evaluate(() => { for (const f of G.fighters) f.zoneLeft = .4; });
+    await p.evaluate(() => { const F = DATA.DUEL_FIELD?.floor || { x0: 60, y0: 60, x1: G.dbgZoneC().x * 2 - 60, y1: G.dbgZoneC().y * 2 - 60 }; G.fighters.forEach((f, i) => { f.x = i ? F.x1 - 40 : F.x0 + 40; f.y = i ? F.y1 - 40 : F.y0 + 40; f.level = 0; f.high = false; f.zoneLeft = .4; }); });   // 둘 다 원 밖 구석 (맵 0.9배로 시작 자리가 줄어드는 원 안에 들어와서 무승부가 안 나던 것)
     for (let i = 0; i < 40 && !(await p.evaluate(() => G.run.phase === 'ko')); i++) await p.waitForTimeout(100);
     out.draw = await p.evaluate(() => ({ reason: G.run.reason, winner: G.run.winner, wins: [...G.run.wins] }));
     out.errs2 = errs.slice(0, 2); await p.close();
