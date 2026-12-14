@@ -1,6 +1,6 @@
 #!/bin/bash
 # 사용: run.sh 나라... — 나라마다 scene1·3·4
-D="$(cd "$(dirname "$0")" && pwd)"; ACC=(/root/.codex3 /root/.codex); a=0
+D="$(cd "$(dirname "$0")" && pwd)"; ACC=(/root/.codex /root/.codex3); a=0
 for k in "$@"; do K="$D/$k"; for p in scene1 scene3 scene4; do OUT="$k-$p.png"; [ -f "$K/$OUT" ] && continue
   REFS=(-i "$K/ref-$k-cutin.png"); [ $p != scene1 ] && REFS+=(-i "$K/ref-$k-hall.png" -i "$K/ref-$k-ground.png"); [ $p = scene4 ] && REFS+=(-i "$K/ref-aliens.png")
   while :; do

@@ -1,6 +1,6 @@
 #!/bin/bash
 # 사용: run.sh "파트들" 나라...
-D="$(cd "$(dirname "$0")" && pwd)"; ACC=(/root/.codex3 /root/.codex); a=0; PARTS="$1"; shift
+D="$(cd "$(dirname "$0")" && pwd)"; ACC=(/root/.codex /root/.codex3); a=0; PARTS="$1"; shift
 for k in "$@"; do K="$D/$k"; for p in $PARTS; do OUT="$k-$p.png"; [ -f "$K/$OUT" ] && continue
   REFS=(-i "$K/ref-$k-hall.png" -i "$K/ref-$k-body-side.png")
   case $p in rail-side) REFS+=(-i "$D/ref-korea-rail-side.png");; pillar-side) REFS+=(-i "$D/ref-korea-pillar-side.png");; ledge) REFS+=(-i "$D/ref-korea-ledge.png");; eave-tile) REFS+=(-i "$D/ref-korea-eave-tile.png");; base-wall) REFS+=(-i "$D/ref-usa-base-wall.png");; *) REFS+=(-i "$K/ref-$k-roof-top.png");; esac
