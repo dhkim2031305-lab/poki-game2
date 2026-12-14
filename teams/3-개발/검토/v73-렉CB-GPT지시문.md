@@ -1,6 +1,6 @@
 # 할 일: 렉 줄이기 C·B (+ 체력바 높이) — 사용자 "게임 렉 걸리는 거 해결해 줄 수 있음?" (기획 순서 A → C → B)
 
-브라우저 게임(순수 JS, Three.js r149). 고칠 수 있는 파일: `src/game.js`, `src/render3d.js`, `src/ui.js`, `src/data.js`, `tools/web-resize.js`, `tools/build-preview-split.js`. 다른 파일·git은 건드리지 마요. 새 주석은 `//` 한국어 한 줄. 끝나면 `node --check` 바꾼 파일 모두. 브라우저 시험은 이 환경에서 안 되면 건너뛰고 result에 적어요(Claude가 `teams/3-개발/test/perf.js`로 전후를 재요).
+브라우저 게임(순수 JS, Three.js r149). 고칠 수 있는 파일: `src/game.js`, `src/render3d.js`, `src/ui.js`, `src/data.js`, `src/i18n.js`, `platforms/*`(빌드별 기본값만), `tools/web-resize.js`, `tools/build-preview-split.js`. 다른 파일·git은 건드리지 마요. 새 주석은 `//` 한국어 한 줄. 끝나면 `node --check` 바꾼 파일 모두. 브라우저 시험은 이 환경에서 안 되면 건너뛰고 result에 적어요(Claude가 `teams/3-개발/test/perf.js`로 전후를 재요).
 
 ## Claude가 이미 한 것 (A, 지우지 말고 그 위에)
 - render3d.js: `R.warmQueue(names, fns)`·`R.warmStep(ms)`·`R.warmLeft()`·`R.prewarmScene()`, `cellMade`(만든 칸 기록) — 저사양 전환(`R.lowQuality`) 때 버린 스킬 칸을 바로 다시 줄에.
@@ -22,7 +22,14 @@
 ## B. 그림 메모리 줄이기
 1. **싸우는 장수 그림만 풀어 두기**: 라운드에 안 나오는 나라의 큰 시트(walk·dir·attack·pose·react·react2·skill/seq/<나라>-…)는 `UI.img`에서 놓아 주기(다음에 필요하면 다시 불러오기). 고르기 화면에 필요한 얼굴·국기는 그대로.
 2. **큰 시트 GPU 한도 안으로**: 폭이 4096 넘는 시트는 칸 단위로만 텍스처를 만들고(지금 cellTex처럼) 통째 텍스처는 만들지 않기. 걷기 13824×768처럼 큰 그림을 캔버스로 한 번에 그리는 곳이 있으면 칸만 잘라 쓰기.
-3. **화질 단계**: 주소 `?q=low`(또는 설정)면 2배 그림을 반으로 줄여 쓰기(불러온 뒤 한 번 줄여 두고 원본은 놓아 주기). 폰(터치)은 기본 low. 스팀(웹 빌드 아님)은 기본 high 그대로. 미리보기 링크에 [제안]으로 쓸 수 있게 `?q=low`만 되면 돼요(링크 쪽은 Claude가).
+3. **화질 설정 (사용자 확정, 기획 GDD 5-0-1)**: 설정·멈춤 메뉴에 **화질: 자동 · 높음 · 보통 · 낮음**, 기기에 저장(지금 `settings`·`store`처럼). 직접 고르면 자동 낮춤(`R.lowQuality` 자동 전환) 끄고 그 값으로 고정. 판정·피해는 화질과 무관.
+   - 높음 = 2배 그림 · 실시간 그림자 · 장식(입체 난간·처마·기둥) 전부.
+   - 보통 = 1배 그림(2배 그림을 불러온 뒤 한 번 반으로 줄여 두고 원본은 놓아 주기) · 단순 그림자 · 장식 전부 · 화면 해상도(devicePixelRatio) 최대 1.5배.
+   - 낮음 = 1배 그림 · 발밑 원 그림자만 · 난간·처마 줄임 · 입자 절반 · 해상도 0.75.
+   - 자동 = 지금처럼 높음에서 시작해 느리면 낮춤(폰·터치는 보통에서 시작).
+   - 빌드별 기본·최대(기획 [제안]): Steam 판 = 높음까지 / 웹 판 = 보통까지 / Poki = 기본 낮음·최대 보통. 빌드 구분은 지금 플랫폼 값(window.Platform·platforms.config.json)을 써서, 막힌 단계는 메뉴에서 회색.
+   - 주소 `?q=high|mid|low`로도 고르기(시험·미리보기 링크용).
+   - 문구 20개 언어(i18n.js, 지금 설정 문구 옆에): 화질 · 자동 · 높음 · 보통 · 낮음.
 4. 웹 빌드(web-resize)는 지금처럼 1배.
 
 ## 체력바 높이 (디자인 2026-12-14)
