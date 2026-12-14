@@ -4,6 +4,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const KEY = process.argv[2] || 'korea', FOE = process.argv[3] || 'germany', ZOOM = +(process.argv[4] || 1.3), GAP = +(process.argv[5] || 380);
+const STOP = +(process.env.STOP || 90);
 const SHADOW = process.env.SHADOW !== '0', SHAKE = +(process.env.SHAKE || 2.5);
 const OUTDIR = path.join(__dirname, '..', '녹화'), FRAMES = path.join(require('os').tmpdir(), 'rec-' + KEY);
 (async () => {
@@ -34,9 +35,9 @@ const OUTDIR = path.join(__dirname, '..', '녹화'), FRAMES = path.join(require(
   const N = +(process.env.N || 150);
   if (process.env.N) console.log(JSON.stringify(await p.evaluate(() => ({ cam: { ...G.cam, touch: undefined }, h: [G.hero.x, G.hero.y] }))));
   for (let f = 0; f < N; f++) {
-    if (f === 0) await p.evaluate(() => { const a = G.fighters[1]; G.rec.skill(1, a.x, a.y); });
+    if (f === 3) await p.evaluate(stop => { const a = G.fighters[1], h = G.hero, d = Math.hypot(a.x - h.x, a.y - h.y) || 1; G.rec.skill(1, a.x - (a.x - h.x) / d * stop, a.y - (a.y - h.y) / d * stop); }, STOP);   // 돌진은 상대 바로 앞까지 (겹치지 않게)
     if (f === 75) await p.evaluate(() => { const a = G.fighters[1]; G.rec.skill(2, a.x, a.y); });
-    await p.evaluate(() => { const a = G.fighters[1]; if (a.x < G.hero.x + 120) { /* 돌진에 밀려도 화면 안 */ } G.rec.step(1 / 30); });
+    await p.evaluate(f => { const a = G.fighters[1], h = G.hero, tx = h.x * .55 + a.x * .45, ty = (h.y + a.y) / 2; if (f === 0) { G.cam.x = tx; G.cam.y = ty; } G.cam.x += (tx - G.cam.x) * .12; G.cam.y += (ty - G.cam.y) * .12; G.rec.step(1 / 30); }, f);   // 카메라는 두 장수 사이(한국 쪽 조금)를 부드럽게 따라가요
     await p.screenshot({ path: path.join(FRAMES, String(f).padStart(4, '0') + '.png') });
   }
   await b.close();
