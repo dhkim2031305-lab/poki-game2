@@ -14,7 +14,7 @@ async function start(b) {
   for (let i = 0; i < 200; i++) { if (await p.evaluate(() => G.scene === 'play' && G.run.phase === 'fight')) break; if (await p.evaluate(() => G.scene === 'map')) await p.keyboard.press('Enter'); await p.waitForTimeout(150); }
   return { p, errs };
 }
-const C = '(() => { const { x: cx, y: cy } = G.dbgZoneC();';
+const C = '(() => { const z = G.dbgZoneC(), cx = z.stand?.x ?? z.x, cy = z.stand?.y ?? z.y, off = z.stand ? 0 : 60;';   // stand = 가운데가 막힌 그림 윗면(미국)에서 설 자리 (2026-12-14)
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const out = {}; let ok = true;
@@ -33,7 +33,7 @@ const C = '(() => { const { x: cx, y: cy } = G.dbgZoneC();';
     await p.waitForTimeout(700);
     await p.screenshot({ path: `${SHOTS}/zone-${key}-arrow.png` });
     // 안에 들어가면 1초 뒤 다시 가득
-    await p.evaluate(C + ' const h = G.hero; h.x = cx + 60; h.y = cy; h.level = G.dbgTop(cx, cy); h.high = h.level > 0; G.cam.free = false; })()');
+    await p.evaluate(C + ' const h = G.hero; h.x = cx + off; h.y = cy; h.level = G.dbgTop(cx, cy); h.high = h.level > 0; G.cam.free = false; })()');
     await p.waitForTimeout(400); const mid = await p.evaluate(() => +(G.hero.zoneLeft ?? -1).toFixed(2));
     await p.waitForTimeout(1100); const full = await p.evaluate(() => +(G.hero.zoneLeft ?? -1).toFixed(2));
     out.refill = { mid, full };

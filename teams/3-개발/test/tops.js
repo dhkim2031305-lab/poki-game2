@@ -13,7 +13,7 @@ const SHOTS = process.argv[2] || '.', KEYS = (process.argv[3] || 'usa,france,ita
     for (let i = 0; i < 10 && !(await p.evaluate(() => G.scene === 'select')); i++) { await p.keyboard.press('Enter'); await p.waitForTimeout(400); }
     await p.evaluate(k => { G.sel = DATA.COUNTRIES.findIndex(c => c.key === k); }, key); await p.keyboard.press('Enter');
     for (let i = 0; i < 200; i++) { if (await p.evaluate(() => G.scene === 'play' && G.run.phase === 'fight')) break; if (await p.evaluate(() => G.scene === 'map')) await p.keyboard.press('Enter'); await p.waitForTimeout(150); }
-    const info = await p.evaluate(() => { G.dbgFreezeAi = true; G.run.roundT = 10.2; const { x, y } = G.dbgZoneC(), h = G.hero; h.x = x; h.y = y; h.level = G.dbgTop(x, y); h.high = h.level > 0;
+    const info = await p.evaluate(() => { G.dbgFreezeAi = true; G.run.roundT = 10.2; const z = G.dbgZoneC(), x = z.stand?.x ?? z.x, y = z.stand?.y ?? z.y, h = G.hero; /* 가운데가 막힌 윗면은 설 자리(stand) */ h.x = x; h.y = y; h.level = G.dbgTop(x, y); h.high = h.level > 0;
       const L = DATA.DUEL.landmark, a = G.dbgArt(); return { map: G.run.map?.key, lvl: h.level, max: a?.max, zx: Math.round(x), zy: Math.round(y), L: { x0: L.x0, y0: L.y0, x1: L.x1, y1: L.y1 }, ladders: G.dbgRamps().filter(r => r.landingY != null).length }; });
     await p.waitForTimeout(800);
     const lvlNow = await p.evaluate(() => G.hero.level);
