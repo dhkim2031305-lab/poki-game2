@@ -33,7 +33,8 @@ const key = process.argv[2] || 'korea', SHOTS = process.argv[3] || require('os')
   let ladder = null;
   if (lad) {
     await p.evaluate(r => { const h = G.hero; h.level = r.from; h.high = r.from > 0; h.ramp = h.lastRamp = null; h.x = (r.x0 + r.x1) / 2; h.y = (r.y0 + r.y1) / 2; }, lad);
-    await p.waitForTimeout(300);
+    await p.keyboard.down(keyFor[lad.side]); await p.waitForTimeout(80); await p.keyboard.up(keyFor[lad.side]);   // v77: 사다리는 오르는 방향 키를 눌러야 타요 (사용자 2026-12-14 미국 맵 다섯가지 ③)
+    await p.waitForTimeout(220);
     const on = await st();
     await p.keyboard.press('KeyJ'); await p.waitForTimeout(150);
     const swing = await p.evaluate(() => !!G.hero.swing);

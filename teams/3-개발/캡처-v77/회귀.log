@@ -1,0 +1,56 @@
+== camfit.js usa
+{"near":{"hx":0.5,"hy":0.8,"ax":0.35,"ay":0.8,"zoom":1.8,"d":132},"mid":{"hx":0.24,"hy":1.54,"ax":0.93,"ay":1.55,"zoom":0.85,"d":905},"far":{"hx":-0.04,"hy":1.41,"ax":1.76,"ay":1.41,"zoom":0.77,"d":2700},"wheel":{"wheel":{"hx":-1.71,"hy":5.93,"ax":9.22,"ay":5.93,"zoom":1.8,"d":2700},"back":{"hx":-0.
+FAIL
+== camfit.js korea
+{"near":{"hx":0.44,"hy":0.75,"ax":0.12,"ay":0.31,"zoom":0.91,"d":973},"mid":{"hx":0.32,"hy":0.76,"ax":0.83,"ay":0.76,"zoom":0.85,"d":900},"far":{"hx":0.08,"hy":0.61,"ax":1.35,"ay":0.61,"zoom":0.79,"d":2639},"wheel":{"wheel":{"hx":-0.21,"hy":0.72,"ax":2.76,"ay":0.72,"zoom":1.8,"d":2639},"back":{"hx":
+FAIL
+== freecam.js
+{"start":{"auto":true,"x":921,"y":1264,"zoom":0.77},"right":{"auto":true,"x":1815,"y":1188,"zoom":0.8},"up":{"auto":true,"x":1908,"y":259,"zoom":0.8},"wheelIn":{"auto":true,"x":1908,"y":259,"zoom":1.8},"wheelOut":{"auto":true,"x":1908,"y":259,"zoom":0.83},"aim":{"gx":3150,"gy":346,"back":[593,277],"
+
+PASS
+== levels.js japan
+{"key":"japan","max":3,"steps":[{"from":0,"walk":0,"jump":1,"lift":110,"art":false,"ok":true},{"from":1,"walk":1,"jump":2,"lift":220,"art":false,"ok":true},{"from":2,"walk":2,"jump":3,"lift":330,"art":false,"ok":true}],"aiMax":3,"errs":[]}
+PASS
+== levels.js hungary
+{"key":"hungary","max":3,"steps":[{"from":0,"walk":0,"jump":1,"lift":110,"art":false,"ok":true},{"from":1,"walk":1,"jump":2,"lift":220,"art":false,"ok":true},{"from":2,"walk":2,"jump":3,"lift":330,"art":false,"ok":true}],"aiMax":3,"errs":[]}
+PASS
+== ramps.js usa
+{"ramps":[{"k":"stair","s":"s","f":0,"t":1,"midLift":5,"top":{"lvl":1,"lift":110,"ms":664}},{"k":"stair","s":"n","f":0,"t":1,"midLift":87,"top":{"lvl":1,"lift":110,"ms":261}},{"k":"stair","s":"w","f":0,"t":1,"midLift":7,"top":{"lvl":1,"lift":110,"ms":1412}},{"k":"stair","s":"e","f":0,"t":1,"midLift"
+
+FAIL
+== ramps.js czechia
+{"ramps":[{"k":"stair","s":"s","f":0,"t":1,"midLift":0,"top":{"lvl":1,"lift":110,"ms":527}},{"k":"stair","s":"n","f":0,"t":1,"midLift":13,"top":{"lvl":1,"lift":110,"ms":499}},{"k":"stair","s":"w","f":0,"t":1,"midLift":0,"top":{"lvl":1,"lift":108,"ms":933}},{"k":"stair","s":"e","f":0,"t":1,"midLift":
+
+FAIL
+== airamp.js
+{"used":["stair0>1"],"aiMax":4}
+
+PASS
+== skilldash.js
+{"ground→1":{"lvl":1,"dmg":0,"x":677,"ok":true},"1→2":{"lvl":2,"dmg":0,"x":830,"ok":true},"errs":[],"ai":{"skipped":"switzerland 돌진 스킬 없음"},"aiErrs":[]}
+PASS
+== skilllevel.js
+{"netherlands-1:shot":{"same":{"dmg":31,"hl":0,"al":0},"down":{"dmg":31,"hl":0,"al":0},"up":{"dmg":31,"hl":1,"al":1},"ok":true},"germany-1:floor":{"same":{"dmg":32,"hl":0,"al":0},"down":{"dmg":24,"hl":1,"al":0},"up":{"dmg":32,"hl":0,"al":1},"ok":true},"israel-1:sky":{"same":{"dmg":22,"hl":0,"al":0},
+PASS
+== zone.js usa
+{"before":{"t":0.3,"left":null},"warn":{"msg":"WASD move · J strike · K shoot · L skill 1 · ; skill 2 · Space jump | Gold zone in 3s — stay out 10s and you lose!"},"on":{"me":8.57,"ai":10,"aiIn":true,"t":11.633333333333404,"ph":"fight"},"refill":{"mid":3.25,"full":10},"lose":{"phase":"intro",
+PASS
+== tops.js /tmp
+{"key":"finland","map":"finland","lvl":3,"max":3,"zx":1466,"zy":685,"ladders":2,"lvlAfter":3,"errs":[]}
+{"key":"greece","map":"greece","lvl":3,"max":3,"zx":1638,"zy":913,"ladders":2,"lvlAfter":3,"errs":[]}
+{"key":"slovakia","map":"slovakia","lvl":3,"max":3,"zx":1638,"zy":891,"ladders":2,"lvlAfter":3,"errs":[]}
+== guard.js
+{"block1":{"lost":0,"fx":true,"aiStun":0.08,"guarding":true},"break3":{"broke":true,"lost":0},"hit":{"lost":27,"pose":"recoil"},"third":{"pose":"down"},"errs":[]}
+PASS
+== duel.js korea
+{"scene":"result","round":3,"wins":[0,3],"t":19.6,"f":[{"k":"korea","rk":7,"team":"A","hp":0,"max":319,"dead":true,"s":[0,3,5],"dash":0},{"k":"australia","rk":9,"team":"B","hp":315,"max":315,"dead":false,"s":[0,2,3],"dash":13}]}
+{"n":35,"last":0,"rounds":2,"t":16.5500000000001}
+errors 0
+== duel.js usa
+{"scene":"result","round":3,"wins":[0,3],"t":19.7,"f":[{"k":"usa","rk":1,"team":"A","hp":0,"max":390,"dead":true,"s":[0,4,4],"dash":0},{"k":"germany","rk":2,"team":"B","hp":330,"max":330,"dead":false,"s":[0,2,1],"dash":15}]}
+{"n":52,"last":0,"rounds":2,"t":26.950000000000248}
+errors 0
+== touchaim.js
+drag 0 -60 {"dist":807,"ang":-80}
+drag -30 30 {"dist":773,"ang":133}
+errors 0 
