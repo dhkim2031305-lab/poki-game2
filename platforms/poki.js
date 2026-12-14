@@ -5,6 +5,7 @@
   let ready = false, playing = false;
   window.Platform = {
     name: 'poki',
+    qualityMax: 'mid', qualityDefault: 'low', artScale: 1,
     adsReady: () => ready,   // SDK가 막혔으면 false → 광고 버튼 숨김
     async init() {
       if (!sdk()) return console.warn('[Platform:poki] SDK 없음 → 광고 없이 진행');

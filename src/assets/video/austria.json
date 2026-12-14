@@ -1,0 +1,47 @@
+{
+ "nation": "austria",
+ "no": "07",
+ "video": {
+  "ko": "assets/video/austria-ko.mp4",
+  "en": "assets/video/austria-en.mp4"
+ },
+ "note": "초안 타이밍(장면 길이를 대사 수로 나눔). 녹음 뒤 실제 길이에 맞춰 고쳐요.",
+ "cues": [
+  {
+   "start": 0.0,
+   "end": 3.8,
+   "ko": "용기병, 칼 뽑아! …돌격!",
+   "en": "Dragoons, draw swords! …Charge!"
+  },
+  {
+   "start": 4.0,
+   "end": 7.8,
+   "ko": "작다고? 따라와 보든가!",
+   "en": "Too small, am I? Keep up, then!"
+  },
+  {
+   "start": 11.0,
+   "end": 15.8,
+   "ko": "…여긴 어디지? 강가가 아니다. 산 위의 하얀 요새다.",
+   "en": "…Where is this? Not the river. A white fortress on a mountain."
+  },
+  {
+   "start": 16.0,
+   "end": 21.8,
+   "ko": "작다고 얕보던 놈들 많았지. 다 내 먼지만 먹었다.",
+   "en": "Plenty called me too small. They all ate my dust."
+  },
+  {
+   "start": 22.0,
+   "end": 26.8,
+   "ko": "Auf geht's!",
+   "en": "Let's go!"
+  },
+  {
+   "start": 27.0,
+   "end": 29.8,
+   "ko": "Ich bin vielleicht pleite, aber ich hab meinen Stolz!",
+   "en": "I may be broke, but I've got my pride!"
+  }
+ ]
+}

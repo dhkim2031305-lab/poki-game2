@@ -165,7 +165,7 @@
   const tintCache = new WeakMap();
   // 그림 모양 그대로 한 색으로 칠한 사본 (그림자 = 검정, 외곽선 = 몸 색) — 그림·색마다 한 번만 만들어요
   // 명암은 그대로 두고 색만 바꿔요 (막대 채움 등) — 그림마다·색마다 한 번 만들어 둬요
-  const recolorCache = new Map();
+  const recolorCache = new WeakMap();
   UI.recolor = (im, color) => {
     let m = recolorCache.get(im); if (!m) recolorCache.set(im, m = {}); if (m[color]) return m[color];
     const c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height;
@@ -195,8 +195,25 @@
     }
     c.naturalWidth = c.width; c.naturalHeight = c.height; return c;
   };
+  const blitCrops = new WeakMap();
+  function cropBlit(im, x, y, w, h) {
+    let cells = blitCrops.get(im);
+    if (!cells) blitCrops.set(im, cells = new Map());
+    const key = [x, y, w, h].join('/');
+    if (cells.has(key)) return cells.get(key);
+    const c = document.createElement('canvas');
+    c.width = Math.round(w); c.height = Math.round(h);
+    c.getContext('2d').drawImage(im, x, y, w, h, 0, 0, c.width, c.height);
+    cells.set(key, c);
+    return c;
+  }
   // 한 칸 그리기: 그림자(검정)·맞음 흰 번쩍·몸 색 외곽선을 filter 있든 없든 같은 모양으로
   function blit(x, im, sx, sy, sw, sh, dx, dy, dw, dh, mo, bright = 2.4) {
+    // 필터 없는 기기에서도 큰 시트의 색칠 사본은 쓸 칸만 만들어요.
+    if (!UI.FILTER_OK && (mo.shadow || mo.white || mo.edge) && (im.naturalWidth || im.width) > 4096 && sw <= 4096) {
+      im = cropBlit(im, sx, sy, sw, sh);
+      sx = sy = 0; sw = im.width; sh = im.height;
+    }
     if (mo.shadow) { if (UI.FILTER_OK) { x.filter = 'brightness(0)'; x.drawImage(im, sx, sy, sw, sh, dx, dy, dw, dh); } else x.drawImage(UI.tinted(im, '#000'), sx, sy, sw, sh, dx, dy, dw, dh); return; }
     if (mo.white) {
       if (UI.FILTER_OK) { x.filter = `brightness(${bright})`; x.drawImage(im, sx, sy, sw, sh, dx, dy, dw, dh); }
@@ -227,7 +244,7 @@
   // folder = 'dir'(5칸, 서기) 또는 'walk'(10칸, 방향마다 걷기 A·B) · 16방향 그림은 9칸·18칸 (칸 수는 폭÷높이로 읽어요)
   UI.dirBody = (key, cell, cx, footY, h, mo = {}, folder = 'dir') => {
     const im = UI.img[folder + '/' + key]; if (!im || !im.naturalWidth) return false;
-    const x = UI.x, cols = Math.round(im.naturalWidth / im.naturalHeight), cw = im.naturalWidth / (folder === 'walk' ? (cols >= 18 ? 18 : 10) : (cols >= 9 ? 9 : 5)), ch = im.naturalHeight, k = h / (ch * 112 / 128);
+    const x = UI.x, cols = Math.round(im.naturalWidth / im.naturalHeight), cw = im.naturalWidth / (folder === 'walk' ? (cols >= 18 ? 18 : 10) : folder === 'react2' ? cols : (cols >= 9 ? 9 : 5)), ch = im.naturalHeight, k = h / (ch * 112 / 128);
     begin(x, cx, footY, mo);
     blit(x, im, cell * cw, 0, cw, ch, -cw * k / 2, -(ch - ch * 0.03125) * k, cw * k, ch * k, { shadow: mo.shadow, white: mo.white }, 2.2); x.restore();   // 발 = 칸 아래 칸 높이×0.03125
     return true;

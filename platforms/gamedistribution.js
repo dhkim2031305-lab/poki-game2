@@ -16,6 +16,7 @@
   }
   window.Platform = {
     name: 'gamedistribution',
+    qualityMax: 'mid', qualityDefault: 'auto', artScale: 1,
     adsReady: () => ready && !!sdk(),
     init() {
       // SDK_READY를 최대 1.5초 기다리고 (QA M7: 막히면 첫 화면 3.4초 → 약 1.9초), 안 오면 광고 없이 진행

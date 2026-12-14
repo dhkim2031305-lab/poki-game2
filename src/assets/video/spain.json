@@ -1,0 +1,47 @@
+{
+ "nation": "spain",
+ "no": "16",
+ "video": {
+  "ko": "assets/video/spain-ko.mp4",
+  "en": "assets/video/spain-en.mp4"
+ },
+ "note": "초안 타이밍(장면 길이를 대사 수로 나눔). 녹음 뒤 실제 길이에 맞춰 고쳐요.",
+ "cues": [
+  {
+   "start": 0.0,
+   "end": 3.8,
+   "ko": "나와라. 일대일이다.",
+   "en": "Step out. One on one."
+  },
+  {
+   "start": 4.0,
+   "end": 7.8,
+   "ko": "오늘이 지나면, 날 다르게 부르게 될 거다.",
+   "en": "After today, you'll call me something else."
+  },
+  {
+   "start": 11.0,
+   "end": 15.8,
+   "ko": "…여긴 어디냐. 끝없는 성벽, 끝없는 탑…! 바비에카는!",
+   "en": "…Where is this? Endless walls, endless towers…! Where's Babieca!"
+  },
+  {
+   "start": 16.0,
+   "end": 21.8,
+   "ko": "몇 놈이든 좋다. 전부 일대일로 받아 주마.",
+   "en": "However many. I'll take you all — one on one."
+  },
+  {
+   "start": 22.0,
+   "end": 26.8,
+   "ko": "¡Vamos!",
+   "en": "Let's go!"
+  },
+  {
+   "start": 27.0,
+   "end": 29.8,
+   "ko": "¡Estaré sin un duro, pero tengo mi orgullo!",
+   "en": "I may be broke, but I've got my pride!"
+  }
+ ]
+}

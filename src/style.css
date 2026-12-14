@@ -33,3 +33,22 @@ canvas { display: block; width: 100vw; height: 100vh; }
 /* 서브 수익 배너 칸 (EDDIE-41, 디자인 banner-spec): 광고 SDK가 그대로 그려요. 판을 따로 깔지 않아요 */
 #sub-banner { position: fixed; z-index: 3; overflow: hidden; }   /* 크기·자리는 어댑터가 정해요 */
 #sub-banner[hidden] { display: none; }
+
+/* 장수 오프닝 (사용자 2026-12-14 오프닝 영상 코드 먼저) */
+.opening-video { position: fixed; inset: 0; z-index: 10; }
+.opening-video.playing { background: #000; }
+.opening-video video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; visibility: hidden; }
+.opening-video.playing video { visibility: visible; }
+.opening-video-caption {
+  position: absolute; bottom: max(60px, 12%, calc(env(safe-area-inset-bottom) + 54px));
+  left: 50%; transform: translateX(-50%); width: max-content; max-width: 85%;
+  padding: .3em .75em; border-radius: .25em; color: #fff; background: rgba(0, 0, 0, .78);
+  font: 600 clamp(16px, 3.5vmin, 32px)/1.4 system-ui, sans-serif;
+  text-align: center; white-space: pre-line; pointer-events: none;
+}
+.opening-video-caption:empty, .opening-video:not(.playing) .opening-video-skip { display: none; }
+.opening-video-skip {
+  position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom));
+  min-height: 44px; padding: 0 16px; border: 1px solid #aaa; border-radius: 8px;
+  background: #222; color: #fff; font: 600 16px system-ui, sans-serif; cursor: pointer;
+}

@@ -1,0 +1,47 @@
+{
+ "nation": "usa",
+ "no": "04",
+ "video": {
+  "ko": "assets/video/usa-ko.mp4",
+  "en": "assets/video/usa-en.mp4"
+ },
+ "note": "초안 타이밍(장면 길이를 대사 수로 나눔). 녹음 뒤 실제 길이에 맞춰 고쳐요.",
+ "cues": [
+  {
+   "start": 0.0,
+   "end": 3.8,
+   "ko": "둘이다. …물로 온다!",
+   "en": "Two lights. …By sea!"
+  },
+  {
+   "start": 4.0,
+   "end": 7.8,
+   "ko": "일어나! 다 일어나! 놈들이 온다!",
+   "en": "Up! Everyone up! They're coming!"
+  },
+  {
+   "start": 11.0,
+   "end": 15.8,
+   "ko": "…여긴 어디야. 횃불 든 거인…? 저건 누구 동상이지?",
+   "en": "…Where am I? A giant with a torch…? Whose statue is that?"
+  },
+  {
+   "start": 16.0,
+   "end": 21.8,
+   "ko": "놈들이 온다… 이번엔 안 달린다. 여기서 막는다.",
+   "en": "They're coming… This time I don't ride. I hold."
+  },
+  {
+   "start": 22.0,
+   "end": 26.8,
+   "ko": "Let's go!",
+   "en": "Let's go!"
+  },
+  {
+   "start": 27.0,
+   "end": 29.8,
+   "ko": "I may be broke, but I've got my pride!",
+   "en": "I may be broke, but I've got my pride!"
+  }
+ ]
+}

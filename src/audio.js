@@ -87,10 +87,19 @@
     if (name === 'skill' || name === 'roundClear') A.duck();   // 큰 효과음만 덕킹 (치기·처치마다 하면 배경음이 계속 출렁여요)
   };
   // 덕킹 (sound.md): 외침·효과음이 날 때 배경음을 0.15초 동안 70%로 → 0.4초에 되돌려요
-  A.duck = () => {
-    if (!music || !ac) return; const t = ac.currentTime, g = music.gain;
-    try { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(.7, t + .15); g.setValueAtTime(.7, t + .15); g.linearRampToValueAtTime(1, t + .55); } catch {}
-  };
+  let videoDuck = false;   // (사용자 2026-12-14 오프닝 영상 코드 먼저)
+  function fadeMusic(volume, duration, recover = false) {
+    if (!music || !ac) return;
+    const t = ac.currentTime, g = music.gain;
+    try {
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(g.value, t);
+      g.linearRampToValueAtTime(volume, t + duration);
+      if (recover) g.linearRampToValueAtTime(1, t + duration + .4);
+    } catch {}
+  }
+  A.duck = () => { if (!videoDuck) fadeMusic(.7, .15, true); };
+  A.setVideoDuck = on => { videoDuck = on; fadeMusic(on ? .25 : 1, on ? .15 : .4); };
   // 녹음 파일 (외침 목소리 등): 처음 부를 때 받아서 기억 · 파일이 없거나 못 읽으면 조용히 넘어가요 (다시 받지 않음)
   const bufs = {};
   function load(path) {

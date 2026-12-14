@@ -5,13 +5,14 @@
 //       <img>.src·fetch('assets/...') 가 그 나라 파일을 처음 찾을 때 a/<나라>.json 을 받아 채운 뒤 넣어요.
 const fs = require('fs');
 const path = require('path');
-const { webBuf, requalify } = require('./web-resize');
+const { webBuf, webSize, requalify } = require('./web-resize');
 const { renderIndex, adapterPath, ROOT } = require('./platforms');
 const SRC = path.join(ROOT, 'src');
 const OUT = process.env.PREVIEW_OUT ? path.resolve(process.env.PREVIEW_OUT) : path.join(ROOT, 'dist', 'preview-split');
 const LIMIT_MB = 16;
 const ARTIFACT_LIMIT = 256 * 1048576;
 const STEAM = process.env.PREVIEW_STEAM === '1';
+const FULL_ART = STEAM || process.env.WEB_FULL === '1';
 const STEAM_Q = process.env.PREVIEW_STEAM_Q || '85';
 
 const MIME = { '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.glb': 'model/gltf-binary' };
@@ -41,15 +42,20 @@ const included = rel => { const k = ownerOf(rel); return !k || selectedKeys.incl
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'a'), { recursive: true });
 
-const common = {}, packs = Object.fromEntries(selectedKeys.map(k => [k, {}]));
+const artBase = {}, common = {}, packs = Object.fromEntries(selectedKeys.map(k => [k, {}]));
 for (const f0 of [...walk(path.join(SRC, 'assets')), ...extraNew.map(e => path.join(SRC, path.relative(EXTRA, e)))]) {
   const f = f0;
   const m = MIME[path.extname(f).toLowerCase()]; if (!m) continue;
   const rel = path.relative(SRC, f).split(path.sep).join('/');
+  if (rel.startsWith('assets/video/')) continue;   // (사용자 2026-12-14 오프닝 영상 코드 먼저)
   if (skip(rel.replace(/^assets\//, ''))) continue;   // 게임이 안 부르는 그림은 빼요 (tools/release-skip.js, EDD2-19)
   const k = ownerOf(rel);
   if (k && !selectedKeys.includes(k)) continue;
   const original = fs.readFileSync(extraOf(f) || f);
+  if (FULL_ART && m === 'image/webp') {
+    const size = webSize(rel, original);
+    if (size) artBase[rel.slice(7, -5)] = size;
+  }
   const buf = STEAM
     ? (m === 'image/webp' ? requalify(rel, original, STEAM_Q, 'preview-steam-v1') : original)
     : webBuf(rel, original);
@@ -97,12 +103,14 @@ html = html.replace(/<link rel="stylesheet" href="([^"]+)">/g, (_, href) => `<st
 html = html.replace(/<script src="([^"]+)"><\/script>/g, (m, src) => {
   if (/^https?:/.test(src)) return m;
   const file = src === 'platform.js' ? adapterPath('web') : path.join(SRC, src);
-  return `<script>${fs.readFileSync(file, 'utf8').replace(/<\/script/gi, '<\\/script')}</script>`;
+  const platform = src === 'platform.js' && FULL_ART ? `Object.assign(window.Platform, { name: 'steam', qualityMax: 'high', artScale: 2, videoBase: 'video/' });` : '';
+  return `<script>${fs.readFileSync(file, 'utf8').replace(/<\/script/gi, '<\\/script')}
+${platform}</script>`;
 });
 const MAPVER = !!EXTRA && fs.existsSync(path.join(EXTRA, 'assets', 'map')) ? (process.env.PREVIEW_MAPVER || 'v4') : null;   // 맵 시안을 덮어쓰면 그 판의 바닥 띠·가운데 상징물도 켜요 (DUEL.mapVer)
-const extraPaths = extraNew.map(e => path.relative(path.join(EXTRA, 'assets'), e).split(path.sep).join('/')).filter(p => included('assets/' + p));
+const extraPaths = extraNew.map(e => path.relative(path.join(EXTRA, 'assets'), e).split(path.sep).join('/')).filter(p => !p.startsWith('video/') && included('assets/' + p));
 html = html.replace('</body>', `<script>if(window.ASSET_PATHS)for(const p of ${JSON.stringify(extraPaths)})ASSET_PATHS.add(p)</script></body>`);   // 미리보기에만 덮어쓴 새 파일(3D 모델 등)도 목록에
-html = html.replace('<head>', '<head>' + shim + '<script>window.__AW_PREVIEW__=true;' + (only ? `window.__AW_ONLY__=${JSON.stringify(only)};` : '') + (MAPVER ? `window.__AW_MAPVER__='${MAPVER}';` : '') + '</script>');
+html = html.replace('<head>', '<head>' + shim + '<script>window.__AW_PREVIEW__=true;' + (FULL_ART ? `window.__AW_ART_BASE__=${JSON.stringify(artBase)};` : '') + (only ? `window.__AW_ONLY__=${JSON.stringify(only)};` : '') + (MAPVER ? `window.__AW_MAPVER__='${MAPVER}';` : '') + '</script>');
 const NOTE = path.join(ROOT, 'teams', '3-개발', '미리보기-현황.html');   // 맨 위 "들어간 것 / 아직" 표 (미리보기에만)
 if (fs.existsSync(NOTE)) html = html.replace('</body>', fs.readFileSync(NOTE, 'utf8') + '</body>');
 
@@ -111,6 +119,20 @@ const formatSize = bytes => `${bytes}바이트 (${(bytes / 1000000).toFixed(2)}M
 const artifactWarning = bytes => bytes > ARTIFACT_LIMIT ? '  ⚠ 256MiB 넘음' : '';
 const indexSize = fs.statSync(path.join(OUT, 'index.html')).size;
 let total = indexSize;
+// 영상·자막은 낱개 파일로 배포해요 (사용자 2026-12-14 오프닝 영상 코드 먼저)
+const videoSrc = path.join(SRC, 'assets', 'video');
+if (FULL_ART && fs.existsSync(videoSrc)) {
+  const videoOut = path.join(OUT, 'video');
+  fs.mkdirSync(videoOut, { recursive: true });
+  for (const entry of fs.readdirSync(videoSrc, { withFileTypes: true })) {
+    if (!entry.isFile() || !/\.(mp4|json)$/i.test(entry.name)) continue;
+    const dest = path.join(videoOut, entry.name);
+    fs.copyFileSync(path.join(videoSrc, entry.name), dest);
+    const size = fs.statSync(dest).size;
+    total += size;
+    console.log(`  video/${entry.name} ${formatSize(size)}${artifactWarning(size)}`);
+  }
+}
 for (const k of packKeys) {
   const p = path.join(OUT, 'a', k + '.wasm');   // 이름만 .wasm (아티팩트가 받는 바이너리 종류) — 내용은 그림·소리 바이트를 이어 붙인 것
   fs.writeFileSync(p, Buffer.concat(Object.values(packs[k]).map(it => it.buf)));

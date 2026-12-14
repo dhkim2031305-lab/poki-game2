@@ -16,6 +16,7 @@
   }
   window.Platform = {
     name: 'crazygames',
+    qualityMax: 'mid', qualityDefault: 'auto', artScale: 1,
     adsReady: () => ready,
     async init() {
       if (!sdk()) return console.warn('[Platform:crazygames] SDK 없음 → 광고 없이 진행');

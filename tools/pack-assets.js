@@ -7,7 +7,12 @@ const path = require('path');
 const { webBuf } = require('./web-resize');
 
 const MIME = { '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.json': 'application/json', '.glb': 'model/gltf-binary' };
-const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+// 장수 오프닝 에셋 제외 (사용자 2026-12-14 오프닝 영상 코드 먼저)
+const walk = (d, excluded) => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => {
+  const file = path.join(d, e.name);
+  if (file === excluded) return [];
+  return e.isDirectory() ? walk(file, excluded) : [file];
+});
 const PACK_MAX = 12 * 1048576;   // 묶음 하나 12MB 안 (한 번에 받는 양)
 // 고르기 화면에서 모든 나라가 쓰는 그림(장수 얼굴·국기)과 여러 나라가 같이 쓰는 그림은 공통
 const SHARED = new Set(['skill/seq/korea-debris.webp', 'weapon/korea-ranged.webp', 'weapon/israel-ranged.webp', 'skill/prop/israel-1.webp']);
@@ -26,7 +31,7 @@ function packAssets(SRC) {
   const groups = { boot: [], common: [] };
   for (const k of keys) groups[k] = [];
   const skip = require('./release-skip').releaseSkip(SRC); let skipped = 0;
-  for (const f of walk(path.join(SRC, 'assets')).sort()) {
+  for (const f of walk(path.join(SRC, 'assets'), path.join(SRC, 'assets', 'video')).sort()) {
     const m = MIME[path.extname(f).toLowerCase()]; if (!m || path.basename(f).startsWith('.')) continue;
     const rel = path.relative(SRC, f).split(path.sep).join('/');
     if (skip(rel.replace(/^assets\//, ''))) { skipped++; continue; }   // 게임이 안 부르는 그림 (tools/release-skip.js, EDD2-19)

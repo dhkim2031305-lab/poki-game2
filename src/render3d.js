@@ -37,7 +37,7 @@
   let renderer, scene, camera, gl, sun, impactLight;
   const camUp = new T.Vector3(), v1 = new T.Vector3(), v2 = new T.Vector3();
   let viewportW = W;
-  let pixelCap = 2, coarse = false, view = { x: 0, y: 0, w: 1, h: 1, cw: 1, ch: 1 };
+  let pixelCap = 2, view = { x: 0, y: 0, w: 1, h: 1, cw: 1, ch: 1 };
 
   R.init = gameCanvas => {
     try {
@@ -54,10 +54,6 @@
     renderer.autoClear = false;
     renderer.localClippingEnabled = true;
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
-    // 폰(작은 화면·터치)은 픽셀 배율을 1.5까지만 — 60fps 우선
-    try { if (matchMedia('(pointer: coarse)').matches) { pixelCap = 2; coarse = true; } } catch {}   // 사용자 2026-11-28 "네": 폰 화질 한도 1.5 → 2 (저사양이면 R.lowQuality가 낮춰요)
-    // 저사양 기기(DPR 1 또는 메모리 2GB 이하)는 스킬 그림을 반 크기로 올려요 (출시 용량-기준 4c1fa4a)
-    try { halfTex = (window.devicePixelRatio || 1) <= 1 || (navigator.deviceMemory && navigator.deviceMemory <= 2) || /[?&]halftex=1/.test(location.search); } catch {}
     scene = new T.Scene();
     camera = new T.PerspectiveCamera(34, W / H, 20, 4000);   // 화각 30 → 34 (GDD 3-3 D)
     R.ok = true;
@@ -66,17 +62,16 @@
 
   // ---------- 텍스처 ----------
   const texCache = {};
-  let halfTex = false;
-  // 큰 스킬 시트(높이 384 이상)를 반 크기 캔버스로 — GPU 메모리 1/4
-  function shrink(img, key) {
-    if (!halfTex || !(key.startsWith('skill/') || key.startsWith('extra/')) || !(img.naturalHeight >= 384 || img.height >= 384)) return img;
-    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, c = document.createElement('canvas');
-    c.width = Math.round(w / 2); c.height = Math.round(h / 2); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    return c;
-  }
   function texOf(img, key, mip = true) {
     if (texCache[key]) return texCache[key];
-    const t = new T.Texture(shrink(img, key)); t.needsUpdate = true; t.userData.key = key;   // 이름표 (조준 오차 점검 EDDIE-66)
+    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    if (Math.max(w, h) > maxTex()) {
+      const ratio = maxTex() / Math.max(w, h), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w * ratio)); c.height = Math.max(1, Math.round(h * ratio));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      img = c;
+    }
+    const t = new T.Texture(img); t.needsUpdate = true; t.userData.key = key;   // 이름표 (조준 오차 점검 EDDIE-66)
     t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     if (!mip) { t.generateMipmaps = false; t.minFilter = T.LinearFilter; }
     return (texCache[key] = t);
@@ -89,22 +84,59 @@
   //   그 칸 수로 잘라요. 정수 칸 i(0~5)는 같은 순간 칸으로(i × 10/5 = 0,2,4…10), 소수 칸(재생 시간 그대로의 진행 0~6)은 촘촘한 칸으로 — 전체 재생 시간은 그대로
   R.cellN = (name, n) => { const im = UI.img[name]; if (n !== 6 || !im?.naturalWidth) return n; const m = Math.round(im.naturalWidth / im.naturalHeight); return m === 11 || m === 12 ? m : n; };
   R.cellOf = (name, n, i) => { const m = R.cellN(name, n); if (m === n) return Math.floor(i); return Number.isInteger(i) ? Math.round(i * (m - 1) / (n - 1)) : Math.min(m - 1, Math.max(0, Math.floor(i * m / n))); };
-  R.cellTex = (name, variant, n, i) => {
-    { const m = R.cellN(name, n); if (m !== n) { i = R.cellOf(name, n, i); n = m; } else i = Math.floor(i); }
-    if (variant === 'lit' && UI.img[name + '-lit']?.naturalWidth) return R.cellTex(name + '-lit', null, n, i);   // 디자인 빛 받은 시트 (EDDIE-60)
-    const key = name + '|' + (variant || '') + '#' + i;
+  R.cellTex = (name, variant, n, i, exact = false) => {
+    if (!exact) { const m = R.cellN(name, n); if (m !== n) { i = R.cellOf(name, n, i); n = m; } else i = Math.floor(i); }
+    if (variant === 'lit' && UI.img[name + '-lit']?.naturalWidth) return R.cellTex(name + '-lit', null, n, i, true);   // 디자인 빛 받은 시트 (EDDIE-60)
+    const key = name + '|' + (variant || '') + '#' + n + ':' + i;
     if (texCache[key]) return texCache[key];
-    const im = UI.img[name]; if (!im || !im.naturalWidth) return null;
+    const im = UI.img[name]; if (!im || !im.naturalWidth || i < 0 || i >= n) return null;
+    cellMade.set(key, [name, variant, n, i]);   // 저사양 전환 때 다시 미리 올리려고 적어 둬요 (렉 A)
     // r149은 복제 텍스처마다 시트 전체를 따로 올려요(칸 6개 = 시트 6번·메모리 6배, 저사양 폰 2초 멈춤 — QA fps 회귀 EDDIE-65) → 늘 칸 하나씩 잘라 올려요
     {
-      const cw = Math.round(im.naturalWidth / n), ch = im.naturalHeight, c = document.createElement('canvas'); c.width = cw; c.height = ch;
-      const cc = c.getContext('2d'); cc.drawImage(im, i * cw, 0, cw, ch, 0, 0, cw, ch);
+      const sw = im.naturalWidth / n, sh = im.naturalHeight, ratio = Math.min(1, maxTex() / Math.max(sw, sh));
+      const cw = Math.max(1, Math.round(sw * ratio)), ch = Math.max(1, Math.round(sh * ratio));
+      const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+      const cc = c.getContext('2d'); cc.drawImage(im, i * sw, 0, sw, sh, 0, 0, cw, ch);
       let src = c;
       if (variant) { const v = document.createElement('canvas'); v.width = cw; v.height = ch; paintVariant(v.getContext('2d'), c, cw, ch, variant, ch / 48 * .8); src = v; }
-      const t = texOf(src, key); t.userData.aspect = cw / ch; return t;
+      const t = texOf(src, key); t.userData.aspect = sw / sh; return t;
     }
   };
   // 렉 줄이기 (사용자 2026-11-28 "왜 렉이 걸리죠?"): 처음 쓰는 순간 그래픽 카드에 그림을 올리느라 멈칫해요 → 판 시작 때 미리 올려 둬요
+  // 렉 A (사용자 2026-12-14 "렉 걸리는 거 해결", 기획 A): 미리 올리기 줄 — 한 프레임에 몇 ms씩만 나눠서 (인트로·카운트다운·싸움 중)
+  //   항목 = [그림 이름, 칸 수, 칸] 또는 [그림 이름, 0](통째) 또는 함수(그 밖의 첫 사용 준비 — 공격 발 높이 재기 등)
+  const warmQ = [], cellMade = new Map();
+  R.warmQueue = (names, fns = []) => {
+    for (const name of names) {
+      const im = UI.img[name]; if (!im || !im.naturalWidth) continue;
+      const n = Math.max(1, Math.round(im.naturalWidth / im.naturalHeight));
+      if (n > 1) for (let i = 0; i < n; i++) warmQ.push([name, n, i]); else warmQ.push([name, 0]);
+    }
+    for (const f of fns) warmQ.push(f);
+    R.warmTotal = (R.warmTotal || 0) + names.length + fns.length;
+  };
+  R.warmStep = (ms = 4) => {
+    if (!warmQ.length || !renderer) return 0;
+    const t0 = performance.now();
+    while (warmQ.length && performance.now() - t0 < ms) {
+      const it = warmQ.shift();
+      try {
+        if (typeof it === 'function') { it(); continue; }
+        const [name, n, i, variant] = it, t = n ? R.cellTex(name, variant, n, i, true) : R.tex(name);
+        if (t && renderer.initTexture) renderer.initTexture(t);
+      } catch {}
+    }
+    return warmQ.length;
+  };
+  R.warmLeft = () => warmQ.length;
+  R.prewarmScene = () => {   // 맵을 세운 뒤 장면의 모든 텍스처를 바로 올리고 셰이더도 미리 컴파일 (인트로 첫 프레임 1.8초 멈춤 → 불러오기 화면 안으로)
+    if (!renderer || !scene || (!R.built && !build())) return;
+    const seen = new Set();
+    scene.traverse(o => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+      for (const m of ms) for (const k of ['map', 'alphaMap', 'normalMap', 'emissiveMap', 'aoMap', 'bumpMap', 'roughnessMap']) { const t = m[k]; if (t && !seen.has(t)) { seen.add(t); try { renderer.initTexture(t); } catch {} } } });
+    try { if (camera) renderer.compile(scene, camera); } catch {}
+    return seen.size;
+  };
   R.warm = names => {
     if (!renderer || !renderer.initTexture) return;
     for (const name of names) {
@@ -118,6 +150,7 @@
     const key = name + '|' + (variant || '');
     if (texCache[key]) return texCache[key];
     const im = UI.img[name]; if (!im || !im.naturalWidth) return null;
+    if (im.naturalWidth > maxTex() && /^(?:walk|dir|attack|pose|react2?|sheet|skill\/(?:seq|prop))\//.test(name)) return null;
     if (!variant) return texOf(im, key);
     // 맞음 번쩍임(흰) · 몸 색 외곽선 — 처음 한 번만 만들어 둬요
     const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
@@ -125,9 +158,29 @@
     paintVariant(x, im, c.width, c.height, variant, k);
     return texOf(c, key);
   };
+  // (출시팀 부탁 2026-12-14 오프닝 싸움 장면 녹화)
+  const SHADOW_COLOR = '#151c25';
+  R.paintShadow = c => {
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = 'source-in';
+    c.fillStyle = SHADOW_COLOR;
+    c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+    c.restore();
+  };
   // 판 그림 변형: lit(림 라이트) · white(맞음 번쩍) · 색(몸 색 외곽선) — filter 없는 iOS에서도 같은 모양 (UI.blit)
   function paintVariant(x, im, w, h, variant, k) {
+    if (variant === 'ground-muted') {
+      x.filter = 'saturate(.72)'; x.drawImage(im, 0, 0, w, h); x.filter = 'none';
+      return;
+    }
     if (variant === 'lit') return litPaint(x, im, w, h);   // 예비 도형: -lit 그림이 없을 때만
+    if (variant === 'recording-shadow') {
+      x.drawImage(im, 0, 0, w, h);
+      R.paintShadow(x);
+      return;
+    }
     if (variant === 'gray') {
       x.drawImage(im, 0, 0, w, h);
       x.globalCompositeOperation = 'source-in';
@@ -505,6 +558,7 @@
   }
   function platformTrim(m, p, r, h, level) {
     const gaps = (p.ramps || []).filter(q => q.to === level);
+    if (R.low) { m.add(lipRing(r, h, level, p.ledge)); return; }
     if (p.solidTrim) {
       m.add(stoneTrim(r, h, Math.max(4, arenaW * .0028), Math.max(2, arenaW * .002), p.ledge));
       if (p.rail) m.add(solidRailRing(r, h, p.rail, gaps));
@@ -564,8 +618,8 @@
       let bm;
       if (b.base) { bg.dispose(); bm = new T.Mesh(frustumGeo(b.base, b, b.h0, b.h1), [sm || plain, tm || plain]); if (sm) { sm.side = T.DoubleSide; sm.color.setScalar(.9); if (sm.map) sm.map.repeat.set(1, 1); } }   // 경사 지붕 (UV가 변 길이만큼 이미 반복)
       else bm = new T.Mesh(bg, tm || sm ? [sm || plain, sm || plain, tm || plain, plain, sm || plain, sm || plain] : plain);
-      const em = !p.solidTrim && faceMat(b.eave, false);
-      if (p.solidTrim && b.eave) {
+      const em = !R.low && !p.solidTrim && faceMat(b.eave, false);
+      if (!R.low && p.solidTrim && b.eave) {
         const thickness = Math.max(4, hh * .45), overhang = Math.max(3, arenaW * .008);
         m.add(solidEaves(b.base || b, b.base ? b.h0 : b.h1, thickness, overhang, b.eave, p.eaveUnder, p.eaveTile));
       }
@@ -635,7 +689,7 @@
     sun = new T.DirectionalLight(0xFFE6C4, .95);
     sun.position.set(arenaW * .5 - 260, 520, arenaH * .5 + 180); sun.target.position.set(arenaW / 2, 0, arenaH / 2);
     room.add(sun); room.add(sun.target);
-    sun.castShadow = !R.low;
+    sun.castShadow = R.quality !== 'low';
     const shadowSpan = Math.hypot(arenaW, arenaH) / 2 + 260;
     const lightDir = sun.position.clone().sub(sun.target.position).normalize();
     sun.position.copy(sun.target.position).addScaledVector(lightDir, shadowSpan + 100);
@@ -645,7 +699,8 @@
     sc.near = 50;
     sc.far = 2 * shadowSpan + 150;
     sc.updateProjectionMatrix();
-    { const big = pixelCap >= 2 && !coarse; sun.shadow.mapSize.set(big ? 2048 : 1024, big ? 2048 : 1024); }   sun.shadow.bias = -0.0015; sun.shadow.normalBias = .6;   // 폰(터치)은 화질 2여도 그림자 맵 1024 유지
+    const shadowSize = R.quality === 'mid' ? 512 : pixelCap >= 2 && !(window.matchMedia?.('(pointer: coarse)').matches) ? 2048 : 1024;
+    sun.shadow.mapSize.setScalar(shadowSize); sun.shadow.bias = -0.0015; sun.shadow.normalBias = .6;
     // 불투명한 방 표면이 보이는 픽셀만 스킬 빌보드에 허용해요.
     arenaMaterials = new Set([floorMat, side, top]);
     if (!R.low) for (const mat of arenaMaterials) {
@@ -686,14 +741,27 @@
     readArena();
     setPlanes(floorPlanes, x0, y0, x1, y1);
     setPlanes(arenaPlanes, 0, 0, arenaW, arenaH);
+    resetRoom();
+  };
+  function resetRoom() {
     if (room) {
       disposePlatform();
       scene.remove(room);
-      room.traverse(o => { o.geometry?.dispose?.(); if (o.isLight && o.shadow?.map) o.shadow.map.dispose(); });
+      const materials = new Set();
+      room.traverse(o => {
+        o.geometry?.dispose?.();
+        for (const m of [o.material].flat()) if (m) materials.add(m);
+        if (o.isLight && o.shadow?.map) o.shadow.map.dispose();
+      });
+      for (const m of materials) {
+        if (Object.values(R.floorMaps ?? {}).includes(m)) continue;
+        if (m.map && !m.map.userData.key) m.map.dispose();
+        m.dispose();
+      }
       room = null;
     }
-    R.built = false; R.floorMesh = null; R.walls = []; R.platMesh = null;   // 다음 R.begin()에서 새 크기로 다시 지어요
-  };
+    R.built = false; R.floorMesh = null; R.walls = []; R.platMesh = null;
+  }
   R.setViewWidth = width => {
     if (viewportW === width) return;
     viewportW = width;
@@ -753,7 +821,7 @@
   // ---------- 판(빌보드)·바닥 무늬 풀 ----------
   const geoUp = new T.PlaneGeometry(1, 1); geoUp.translate(0, .5, 0);     // 아래 가운데가 발
   const geoFlat = new T.PlaneGeometry(1, 1); geoFlat.rotateX(-Math.PI / 2);
-  const pool = { s: [], d: [], b: [], m: [] }, used = { s: 0, d: 0, b: 0, m: 0 };
+  const pool = { s: [], d: [], a: [], b: [], m: [] }, used = { s: 0, d: 0, a: 0, b: 0, m: 0 };
   // 3D 장수 모델 (사용자 2026-12-12 "장수도 입체로", 디자인 TripoSR 시범): 작은 GLB 읽기 — 위치·꼭짓점 색·면 번호만 (뼈대·텍스처 없음, 위쪽 +z)
   const models = {}, modelMat = new T.MeshLambertMaterial({ vertexColors: true, color: 0xffffff });
   modelMat.color.setScalar(1.7);   // 꼭짓점 색이 조명에서 어둡게 나와서 밝게 (시범)
@@ -776,6 +844,8 @@
       models[name] = g;
     }).catch(() => { models[name] = false; });
   };
+  // (출시팀 부탁 2026-12-14 오프닝 싸움 장면 녹화)
+  R.modelPending = name => models[name] === null;
   R.hasModel = name => !!models[name];
   const MODEL_TILT = 0;   // 카메라 쪽 기울이기 (.42로 해 봤더니 시범 모델이 어두운 덩어리로 보여서 0)
   // 모델을 발(x, y)에 세워요: hgt = 키, o = { yaw(보는 방향 라디안, 0 = 카메라 쪽), lean(앞으로 기울기), roll, bob, lift, alpha }
@@ -791,7 +861,14 @@
     m.rotation.set(o.lean || 0, o.yaw || 0, o.roll || 0);
     m.scale.setScalar(hgt);
     const a = o.alpha ?? 1; m.material.transparent = true; m.material.opacity = a;   // 늘 투명 판 순서로 그려 구조물·건물 그림(먼저 그림) 위에 보여요 (2026-12-12)
-    m.material.emissive?.setScalar(o.flash || 0);
+    const vertexColors = !o.silhouette;
+    if (m.material.vertexColors !== vertexColors) {
+      m.material.vertexColors = vertexColors;
+      m.material.needsUpdate = true;
+      if (vertexColors) m.material.color.copy(modelMat.color);
+      else m.material.color.set(SHADOW_COLOR);
+    }
+    m.material.emissive?.setScalar(o.silhouette ? 0 : o.flash || 0);
     m.renderOrder = 100 + y;
     return true;
   };
@@ -848,7 +925,7 @@
       m.position.x += Math.sin(m.rotation.z) * half;
       m.position.y -= Math.cos(m.rotation.z) * half;
     }
-    if (m.material.map !== tex) { m.material.map = tex; m.material.needsUpdate = true; }
+    if (m.material.map !== tex) { if (!m.material.map) m.material.needsUpdate = true; m.material.map = tex; }
     m.material.opacity = mo.alpha != null ? mo.alpha : 1;
     if (mo.color != null) m.material.color.set(mo.color);
     else m.material.color.setScalar(mo.tint != null ? mo.tint : 1);
@@ -873,14 +950,43 @@
     if (o.alien) alienSprites.push(m);
     if (o.behindAliens) additiveSkillSprites.push(m);
   };
+  function groundArcMaterial() {
+    const mat = new T.MeshBasicMaterial({ transparent: true, depthWrite: false });
+    const arc = { value: new T.Vector4() };
+    mat.userData.arc = arc;
+    // 타원 텍스처에서 보는 방향에 해당하는 호만 보여요.
+    mat.onBeforeCompile = shader => {
+      shader.uniforms.groundArc = arc;
+      shader.fragmentShader = 'uniform vec4 groundArc;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
+        #include <map_fragment>
+        vec2 p = vec2(vUv.x - .5, .5 - vUv.y) * groundArc.zw;
+        float aim = dot(p, groundArc.xy) / max(length(p), .0001);
+        diffuseColor.a *= smoothstep(cos(.37), cos(.33), aim);
+      `);
+    };
+    return mat;
+  }
   // 바닥 무늬 (발밑 빛·화폐 시간 고리) — 캔버스를 바닥에 깔아요. d = 깊이 (게임 단위)
   R.decal = (tex, x, y, w, d, o = {}) => {
     if (!tex || !R.built) return;
-    let s = pool.d[used.d++];
-    if (!s) { s = new T.Mesh(geoFlat, new T.MeshBasicMaterial({ transparent: true, depthWrite: false })); scene.add(s); pool.d.push(s); }
+    const group = o.arc ? 'a' : 'd';
+    let s = pool[group][used[group]++];
+    if (!s) {
+      const mat = o.arc ? groundArcMaterial() : new T.MeshBasicMaterial({ transparent: true, depthWrite: false });
+      s = new T.Mesh(geoFlat, mat); scene.add(s); pool[group].push(s);
+    }
+    if (o.arc) {
+      const { direction, scaleX, scaleY } = o.arc;
+      s.material.userData.arc.value.set(Math.cos(direction), Math.sin(direction), scaleX, scaleY);
+    }
     s.visible = true;
-    if (s.material.map !== tex) { s.material.map = tex; s.material.needsUpdate = true; }
-    s.material.clippingPlanes = o.effect ? floorPlanes : null;
+    if (s.material.map !== tex) { if (!s.material.map) s.material.needsUpdate = true; s.material.map = tex; }
+    if (o.clip) {
+      const [x0, y0, x1, y1] = o.clip;
+      const planes = s.userData.clipPlanes ||= [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([x, z]) => new T.Plane(new T.Vector3(x, 0, z)));
+      [-x0, -y0, x1, y1].forEach((v, i) => { planes[i].constant = v; });
+      s.material.clippingPlanes = planes;   // 상징물 윗면 가장자리에서 점령 구역 그림을 잘라요
+    } else s.material.clippingPlanes = o.effect ? floorPlanes : null;
     s.material.blending = o.add ? T.AdditiveBlending : T.NormalBlending;
     s.material.opacity = o.alpha != null ? o.alpha : 1;
     s.material.color.set(o.color != null ? o.color : 0xffffff);
@@ -892,7 +998,7 @@
   // 발밑 접촉 그림자 (해 그림자와 별개로 발이 바닥에 붙어 보이게)
   let blobTex = null;
   R.blob = (x, y, r, a, effect = false, lift = 0) => {
-    if (!R.built || R.low) return;
+    if (!R.built || (R.low && effect)) return;
     if (!blobTex) blobTex = gradTex([[0, 'rgba(0,0,0,1)'], [.55, 'rgba(0,0,0,.5)'], [1, 'rgba(0,0,0,0)']]);
     R.decal(blobTex, x, y, r * 2, r * 1.2, { alpha: a, order: 40, effect, lift });
   };
@@ -965,21 +1071,44 @@
     const o = ray.ray.origin, d = ray.ray.direction; if (Math.abs(d.y) < 1e-4) return null;
     const k = (hgt - o.y) / d.y; point.x = o.x + d.x * k; point.y = o.z + d.z * k; return point;
   };
-  // 저사양 대응은 세션 안에서만 적용해요. 화면 크기가 바뀌어도 배율을 유지해요.
   R.low = false;
-  R.lowQuality = ratio => {
-    R.low = true;
-    for (const mat of Object.values(R.floorMaps ?? {})) mat.stencilWrite = false;
-    if (arenaMaterials) for (const mat of arenaMaterials) mat.stencilWrite = false;
-    for (const { m } of pool.s) m.material.stencilWrite = false;
-    pixelCap = ratio;
-    if (!halfTex) {   // 이미 올린 큰 스킬 그림은 버리고 다음에 쓸 때 반 크기로 다시 올려요
-      halfTex = true;
-      for (const k of Object.keys(texCache)) if (k.startsWith('skill/')) { try { texCache[k].dispose(); } catch {} delete texCache[k]; }
+  R.quality = 'high';
+  R.dropArt = (names, rewarm = false) => {
+    const discarded = new Set();
+    for (const key of Object.keys(texCache)) {
+      const cell = cellMade.get(key), name = cell?.[0] || key.split('|')[0];
+      if (!names.has(name)) continue;
+      const tex = texCache[key];
+      discarded.add(tex);
+      tex.dispose();
+      delete texCache[key];
+      cellMade.delete(key);
+      if (rewarm && cell) warmQ.push([cell[0], cell[2], cell[3], cell[1]]);
     }
-    if (sun) sun.castShadow = false;
-    renderer.shadowMap.enabled = false;
-    R.resize(view.cw, view.ch, window.devicePixelRatio || 1);
+    for (const group of ['s', 'd']) for (const item of pool[group]) {
+      const material = (group === 's' ? item.m : item).material;
+      if (discarded.has(material.map)) { material.map = null; material.needsUpdate = true; }
+    }
+    for (const [key, mat] of Object.entries(R.floorMaps ?? {})) {
+      if (!discarded.has(mat.map)) continue;
+      mat.dispose(); delete R.floorMaps[key];
+    }
+    if (!rewarm) for (let i = warmQ.length - 1; i >= 0; i--) if (names.has(warmQ[i][0])) warmQ.splice(i, 1);
   };
-  R.info = () => ({ maxTex: renderer.capabilities.maxTextureSize, low: R.low, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, tex: renderer.info.memory.textures, pitch: PITCH });
+  R.setQuality = (quality, changed = new Set()) => {
+    const rebuild = quality !== R.quality || [...changed].some(n => /^(room$|map3d?\/|3d\/)/.test(n));
+    if (rebuild) resetRoom();
+    if (changed.size) R.dropArt(changed, true);
+    R.quality = quality;
+    R.low = quality === 'low';
+    pixelCap = R.low ? .75 : quality === 'mid' ? 1.5 : 2;
+    if (renderer) {
+      renderer.shadowMap.enabled = !R.low;
+      renderer.shadowMap.type = quality === 'mid' ? T.BasicShadowMap : T.PCFShadowMap;
+      for (const mat of Object.values(R.floorMaps ?? {})) mat.stencilWrite = !R.low;
+      R.resize(view.cw, view.ch, window.devicePixelRatio || 1);
+    }
+  };
+  R.lowQuality = (_ratio, changed) => R.setQuality('low', changed);
+  R.info = () => ({ maxTex: renderer.capabilities.maxTextureSize, low: R.low, quality: R.quality, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, tex: renderer.info.memory.textures, pitch: PITCH });
 })();

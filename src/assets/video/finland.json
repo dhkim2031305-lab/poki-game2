@@ -1,0 +1,47 @@
+{
+ "nation": "finland",
+ "no": "12",
+ "video": {
+  "ko": "assets/video/finland-ko.mp4",
+  "en": "assets/video/finland-en.mp4"
+ },
+ "note": "초안 타이밍(장면 길이를 대사 수로 나눔). 녹음 뒤 실제 길이에 맞춰 고쳐요.",
+ "cues": [
+  {
+   "start": 0.0,
+   "end": 3.8,
+   "ko": "노래로 나한테 덤벼? …가라앉아라.",
+   "en": "You challenge me with a song? …Sink."
+  },
+  {
+   "start": 4.0,
+   "end": 7.8,
+   "ko": "잘못했다 해라. 그럼 멈춘다.",
+   "en": "Say you were wrong. Then I stop."
+  },
+  {
+   "start": 11.0,
+   "end": 15.8,
+   "ko": "…여긴 어디냐. 노래가 아직 안 끝났는데… 바다 위 요새다.",
+   "en": "…Where is this? My song isn't finished… A fortress on the sea."
+  },
+  {
+   "start": 16.0,
+   "end": 21.8,
+   "ko": "처음 보는 물건이다만… 찌르는 쪽은 안다.",
+   "en": "Never seen one of these… but I know which end is sharp."
+  },
+  {
+   "start": 22.0,
+   "end": 26.8,
+   "ko": "Tsemppiä!",
+   "en": "Hang in there!"
+  },
+  {
+   "start": 27.0,
+   "end": 29.8,
+   "ko": "Rahaa ei ole, mutta ylpeyttä on!",
+   "en": "I may be broke, but I've got my pride!"
+  }
+ ]
+}

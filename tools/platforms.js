@@ -32,6 +32,7 @@ function imagePaths(dir, prefix = '') {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     if (entry.name.startsWith('.')) return [];
     const name = prefix + entry.name;
+    if (name === 'video') return [];   // (사용자 2026-12-14 오프닝 영상 코드 먼저)
     if (entry.isDirectory()) return imagePaths(path.join(dir, entry.name), name + '/');
     return entry.isFile() && /\.(webp|svg|glb)$/.test(name) ? [name] : [];   // glb = 3D 장수 모델 (있는 나라만 불러와요)
   });

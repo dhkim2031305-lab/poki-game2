@@ -10,7 +10,7 @@ let shrunk = 0, requal = 0;
 // 웹 품질 다시 저장 (사용자 2026-12-13 웹 용량 (가) "제안대로"): 웹 빌드·미리보기에서만 이 폴더 webp를 품질 Q로 다시 저장 — 해상도 그대로, 작아질 때만. 원본·Steam(WEB_FULL=1)은 그대로
 const WEB_Q = [[/^skill\/seq\//, '66:70:6'], [/^map3d\//, 80], [/^(attack|fx|extra)\//, 75]];   // 스킬 그림: 품질 66 · 투명도 품질 70 (웹 250MB 한도, 2026-12-13 — 263.7MB → 아래로)
 // 목록(web-sizes.json)에 없는 새 2배 그림도 폴더별 원래 높이로 (디자인 A-3 장수 그림이 나라별로 계속 들어와요, 2026-12-13): 높이가 이보다 크면 비율 그대로 줄여요
-const MAX_H = { dir: 384, walk: 384, react: 384, attack: 512, fallen: 384, pose: 384 };
+const MAX_H = { dir: 384, walk: 384, react: 384, react2: 384, attack: 512, fallen: 384, pose: 384 };   // react2 = 맞는 반응 6칸 (디자인 0937b1d, 웹은 칸 384)
 const webQ = rel => { if (process.env.WEB_Q_OFF === '1') return null; const r = rel.replace(/^assets\//, ''); for (const [re, q] of WEB_Q) if (re.test(r)) return q; return null; };
 function imgSize(buf) {   // webp(VP8/VP8L/VP8X)·png 머리에서 크기 읽기
   if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') {
@@ -22,12 +22,17 @@ function imgSize(buf) {   // webp(VP8/VP8L/VP8X)·png 머리에서 크기 읽기
   if (buf.readUInt32BE(0) === 0x89504e47) return [buf.readUInt32BE(16), buf.readUInt32BE(20)];
   return null;
 }
+function webSize(rel, buf) {
+  const name = rel.replace(/^assets\//, '');
+  if (SIZES[name]) return SIZES[name];
+  const mh = MAX_H[name.split('/')[0]], hv = mh && imgSize(buf);
+  return hv && hv[1] > mh ? [Math.round(hv[0] * mh / hv[1]), mh] : null;
+}
 // rel = 'assets/dir/korea.webp' 처럼 src 기준 경로
 function webBuf(rel, buf) {
   if (process.env.WEB_FULL === '1') return buf;
   const q = path.extname(rel).toLowerCase() === '.webp' ? webQ(rel) : null;
-  let want = SIZES[rel.replace(/^assets\//, '')];
-  if (!want) { const mh = MAX_H[rel.replace(/^assets\//, '').split('/')[0]], hv = mh && imgSize(buf); if (hv && hv[1] > mh) want = [Math.round(hv[0] * mh / hv[1]), mh]; }
+  let want = webSize(rel, buf);
   if (!want) return q ? requalify(rel, buf, q) : buf;
   const have = imgSize(buf); if (!have || (have[0] <= want[0] && have[1] <= want[1])) return q ? requalify(rel, buf, q) : buf;
   if (Math.abs(have[0] / have[1] - want[0] / want[1]) > .02 * want[0] / want[1]) {   // 기준 뒤 그림 모양이 바뀜(예: 근정전 다시 그림): 비율 지켜 기준 넓이 안으로만 줄여요
@@ -65,4 +70,4 @@ function requalify(rel, buf, q, cacheScope = '') {   // 크기는 그대로, 품
   const b = fs.readFileSync(out); if (b.length < buf.length) requal++;
   return b;
 }
-module.exports = { webBuf, requalify, shrunkCount: () => shrunk, requalCount: () => requal };
+module.exports = { webBuf, webSize, requalify, shrunkCount: () => shrunk, requalCount: () => requal };
