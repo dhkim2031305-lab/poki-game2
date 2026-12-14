@@ -16,6 +16,8 @@ const SHOTS = process.argv[2] || '.';
   // 출발: 사다리·계단 바로 바깥(붙은 변 반대쪽 60) + 계단·사다리 없는 별 가장자리 몇 곳 → 받침 가운데 쪽으로 걸어요
   const KEY = { n: 'KeyW', s: 'KeyS', e: 'KeyD', w: 'KeyA' }, opp = { s: 'n', n: 's', e: 'w', w: 'e' };
   const runs = info.ramps.map((r, i) => { const mx = (r.x0 + r.x1) / 2, my = (r.y0 + r.y1) / 2; const out = { s: [mx, r.y1 + 60], n: [mx, r.y0 - 60], w: [r.x0 - 60, my], e: [r.x1 + 60, my] }[r.side]; return { name: `${r.kind}${i}-${r.side}`, x: out[0], y: out[1], key: KEY[opp[r.side]] }; });
+  // v77 ③: 사다리 칸을 옆으로 가로질러 지나가면 안 타야 해요
+  info.ramps.forEach((r, i) => { if (r.kind === 'ladder' && r.from === 0) runs.push({ name: `pass-ladder${i}`, x: r.x0 - 70, y: (r.y0 + r.y1) / 2, key: KEY.e }); });
   const L = info.L; for (const [name, x, y, k] of [['plain-sw', L.x0 + (L.x1 - L.x0) * .36, L.y1 + 40, 'n'], ['plain-se', L.x0 + (L.x1 - L.x0) * .66, L.y1 + 40, 'n'], ['plain-nw', L.x0 + (L.x1 - L.x0) * .3, L.y0 + (L.y1 - L.y0) * .12, 's']]) runs.push({ name, x, y, key: KEY[k] });
   const res = [];
   for (const run of runs) {
