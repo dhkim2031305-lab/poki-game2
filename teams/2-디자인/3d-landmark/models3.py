@@ -12,7 +12,7 @@ MAPW,MAPD=(34.2,19.3) if os.environ.get('MAPV')=='old' else (31.98,18.02)
 D0,D1,D2=1.8,1.25,1.5
 # 2026-12-15 맵-기준 6-5: 1대1은 옥상(가운데 13.6×7.33 = 1180×630)에서만 싸워요 → 옥상 판은 비우고,
 # 꼭대기 층을 뒤로만 E만큼 늘려 상징물을 그 뒤 자리에 세워요. (만들 땐 앞뒤 대칭으로 깊이 +E, 저장할 때 전체를 뒤로 E/2 밀고 맵 밖으로 나가는 뒤쪽 아래층은 눌러요)
-BACK={'usa':3.3,'japan':3.3,'greece':3.3,'hungary':3.3,'mexico':3.3,'finland':3.7,'turkiye':3.7,'slovakia':3.3,'czechia':2.8,'lithuania':3.3,'portugal':3.3,'ireland':2.2,'australia':2.7,'germany':2.7,'austria':1.8}
+BACK={'usa':3.3,'japan':4.0,'greece':3.3,'hungary':3.3,'mexico':3.3,'finland':3.7,'slovakia':3.9,'czechia':2.8,'lithuania':3.3,'portugal':3.3,'ireland':2.2,'australia':2.7,'germany':2.7,'austria':1.8,'poland':1.2,'switzerland':1.3,'luxembourg':0.7,'colombia':0.6,'turkiye':4.2}
 BACK_ON=os.environ.get('ROOF','1')!='0'
 TD0=7.6
 def setdims(four,E=0.0):
