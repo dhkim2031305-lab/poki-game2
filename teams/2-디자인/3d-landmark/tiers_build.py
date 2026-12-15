@@ -6,7 +6,7 @@ def inpoly(pts,x,z):
         x0,z0=pts[i]; x1,z1=pts[(i+1)%n]
         c_=((z0>z)!=(z1>z))&(x<(x1-x0)*(z-z0)/(z1-z0+1e-12)+x0); r^=c_
     return r
-WX,WZ=14.72,7.74; c=0.4
+WX,WZ=13.74,7.74; c=0.4
 def inside(t,x,z,grow=0.0):
     if t['shape']=='poly': return inpoly(t['pts'],x,z)
     cx,cz=t['c']; w,d=t['size']; w+=2*grow; d+=2*grow

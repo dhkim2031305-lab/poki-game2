@@ -23,7 +23,7 @@ def setdims(four,E=0.0,k=''):
     if os.environ.get('MAPV')=='old': PW,PD,BW,BD=21.8,15.0,18.0,12.0; D0,D1,D2=1.8,1.25,1.5; return
     if four: BW,BD,PW,PD=17.6,10.5,21.2,12.6          # 꼭대기 13.6×7.6 그대로, 띠 앞뒤 1.45·1.05 / 좌우 2.0·1.8
     else:    BW,BD,PW,PD=18.0,12.0,21.8,13.8          # 3층 맵 꼭대기 18×12 그대로, 앞뒤 띠 0.9 / 좌우 1.9 — 계단은 좌우 옆면
-    if k in ROUNDBIG: TW,TD,BW,BD,PW,PD=19.6,10.4,22.6,11.6,25.6,12.8   # 둥근 층: 타원이 네모 옥상 귀퉁이까지 덮음, 계단은 좌우 옆면
+    if k in ROUNDBIG: TW,TD,BW,BD,PW,PD=19.6,10.4,22.0,11.6,24.0,12.8   # 둥근 층: 타원이 네모 옥상 귀퉁이까지 덮음, 계단은 좌우 옆면
     D0=min(1.8,FRONT-PD/2-0.12); D1=min(1.25,(PD-BD)/2-0.1); D2=min(1.5,(BD-TD)/2-0.1)
     PD+=E; BD+=E; TD+=E
 def T(k,p): return A3+f'{k}-{p}.webp'
@@ -61,7 +61,7 @@ class Site:
             lv=[(0,1,0,L1,PW,PD,3.0,D0),(1,2,L1,L2,BW,BD,2.6,D1)]+([(2,3,L2,L3,TW,TD,2.2,D2)] if s.four else [])
             for a,b,y0,y1,w_,d_,sw,dep in lv:
                 if s.sidest:
-                    dep=min([1.8,1.25,1.35][a],([14.15,PW/2,BW/2][a]-w_/2)-0.25)
+                    dep=min([1.8,1.25,1.35][a],([13.2,PW/2,BW/2][a]-w_/2)-0.25)   # 2대2 걸을 바닥 좌우 끝 |x| 13.74 안에(입구 기둥까지)
                     for sx in (-1,1): s.stair_side(sx,w_/2+0.1,sw,y0,y1,dep,trim,a,b)
                 else:
                     stairs2(K,0,d_/2+0.1,sw,y0,y1,s.st,trim,depth=dep,hi=HI,posts=(a>0)); s.info['stairs'].append(dict(frm=a,to=b,dir='S',c=0.0,w=sw,top=d_/2+0.1,bottom=d_/2+0.1+dep))
