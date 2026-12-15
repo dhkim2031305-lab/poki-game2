@@ -29,7 +29,7 @@ def setdims(four,E=0.0,k=''):
 def T(k,p): return A3+f'{k}-{p}.webp'
 class Site:
     def __init__(s,k):
-        s.k=k; s.K=K=Kit(size=768 if HI else (256 if k in ('lithuania','portugal') else 320),q=84 if HI else (56 if k=='italy' else 62 if k in ('lithuania','portugal','canada','ireland') else 70)); s.four=k in FOUR
+        s.k=k; s.K=K=Kit(size=768 if HI else (256 if k in ('lithuania','portugal') else 320),q=84 if HI else (50 if k=='italy' else 62 if k in ('lithuania','portugal','canada','ireland') else 70)); s.four=k in FOUR
         s.side=K.mat('side',T(k,'side')); s.top=K.mat('top',T(k,'top')); s.roof=K.mat('roof',T(k,'roof-top')); s.wall=K.mat('wall',T(k,'body-side')); s.st=K.mat('stair',T(k,'stair'))
         s.E=BACK.get(k,0.0) if BACK_ON else 0.0; setdims(s.four,s.E,k); s.y=L3 if s.four else L2; s.w,s.d=(TW,TD) if s.four else (BW,BD)
     def m(s,key,name,alpha=False,fb=None):
