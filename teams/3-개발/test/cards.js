@@ -15,6 +15,8 @@ const { chromium } = require('/opt/node22/lib/node_modules/playwright');
     await p.evaluate(k => { G.sel = DATA.COUNTRIES.findIndex(c => c.key === k); }, key); await p.keyboard.press('Enter');
     for (let i = 0; i < 150; i++) { if (await p.evaluate(() => G.scene === 'play' && G.run.phase === 'fight')) break; if (await p.evaluate(() => G.scene === 'map')) await p.keyboard.press('Enter'); await p.waitForTimeout(200); }
     await p.evaluate(() => { G.dbgFreezeAi = true; G.run.lastHurtT = 1e9; const h = G.hero, ai = G.fighters[1]; h.x = 1200; h.y = 700; h.dir = { x: 1, y: 0 }; ai.x = h.x + 45; ai.y = h.y; for (const f of G.fighters) { f.hp = f.maxHp = 1000; f.dashJump = null; f.moveDash = null; f.jumpT = 0; } });   // 대시 점프 중이던 AI가 순간이동 뒤에도 날아가지 않게 (2026-12-12)
+    for (let i = 0; i < 60 && (await p.evaluate(() => G.dbgProtected(0) || G.dbgProtected(1) || !!G.hero.react || G.hero.stun > 0)); i++) await p.waitForTimeout(250);   // AI가 라운드 시작에 쓴 스킬(무적 = 시전 + 끝난 뒤 1초, 맞은 반응)이 다 지나갈 때까지
+    await p.evaluate(() => { const h = G.hero, ai = G.fighters[1]; h.x = 1200; h.y = 700; h.dir = { x: 1, y: 0 }; ai.x = h.x + 45; ai.y = h.y; for (const f of G.fighters) { f.hp = f.maxHp = 1000; f.jumpT = 0; } });
     await p.waitForTimeout(300);
     return p;
   };
@@ -51,12 +53,11 @@ const { chromium } = require('/opt/node22/lib/node_modules/playwright');
   await p.evaluate(() => { G.hero.hp = 1000; delete G.hero.itemCards.combo; });
   const d0 = await hitDmg(); await p.evaluate(() => { G.dbgCard(G.fighters[0], 'berserk'); G.hero.hp = 200; }); const d1 = await hitDmg();
   check('berserk', Math.abs(d1 / d0 - 1.4) < .05, { d0, d1 });
-  // 투명 망토
+  // 투명 망토는 뺐어요 (사용자 2026-12-15 "적용") — 카드를 줘도 안 들어가고 무적을 써도 투명이 안 돼요
   await p.evaluate(() => { G.dbgCard(G.fighters[0], 'cloak'); G.hero.skillT = 0; });
   await p.evaluate(() => G.dbgAct({ k: 'invuln' })); await p.waitForTimeout(150);
-  const c1 = await p.evaluate(() => G.dbgCloaked(0)); await aimAi(p); await p.keyboard.press('KeyJ'); await p.waitForTimeout(60);
-  const c2 = await p.evaluate(async () => { for (let i = 0; i < 30; i++) { if (!G.dbgCloaked(0)) return true; await new Promise(r => setTimeout(r, 15)); } return false; });   // 치는 순간 0.3초 보여요
-  check('cloak', c1 && c2, { cloaked: c1, revealOnHit: c2 });
+  const c1 = await p.evaluate(() => G.dbgCloaked(0));
+  check('cloak-removed', !c1, { cloaked: c1 });
   // 분신
   await p.waitForTimeout(2200);
   const cl = await p.evaluate(() => { G.hero.hp = 600; const n = G.fighters.length; G.dbgCard(G.fighters[0], 'clone'); const c = G.fighters[G.fighters.length - 1]; return { added: G.fighters.length - n, hp: c.hp, clone: !!c.clone, team: c.team === G.hero.team }; });
@@ -65,14 +66,12 @@ const { chromium } = require('/opt/node22/lib/node_modules/playwright');
   await p.close();
   // 가시 갑옷·얼음 화살 (원거리)
   p = await start('usa');
-  await p.evaluate(() => { G.dbgCard(G.fighters[0], 'ranged'); G.dbgCard(G.fighters[0], 'ice'); G.dbgCard(G.fighters[1], 'thorns'); const ai = G.fighters[1]; ai.x = G.hero.x + 160; ai.y = G.hero.y; ai.hp = G.hero.hp = 1000; });
+  await p.evaluate(() => { G.dbgCard(G.fighters[0], 'ranged'); G.dbgCard(G.fighters[0], 'ice'); const ai = G.fighters[1]; ai.x = G.hero.x + 160; ai.y = G.hero.y; ai.hp = G.hero.hp = 1000; });
   const scr = await p.evaluate(() => { const ai = G.fighters[1], v = G.dbgField(ai.x, ai.y), U = Math.min(innerWidth / 844, innerHeight / 390), bb = document.querySelector('canvas').getBoundingClientRect(); return { x: bb.left + v.x * U, y: bb.top + v.y * U }; });
   await p.mouse.move(scr.x, scr.y); await p.waitForTimeout(200);
   let slow = false;
   for (let i = 0; i < 6 && !slow; i++) { await p.keyboard.press('KeyK'); for (let k = 0; k < 8 && !slow; k++) { await p.waitForTimeout(40); slow = await p.evaluate(() => !!G.fighters[1].statuses?.slow?.left); } }
-  const th = await p.evaluate(() => ({ heroLost: Math.round(1000 - G.hero.hp), aiLost: Math.round(1000 - G.fighters[1].hp) }));
-  check('ice', slow, { slow });
-  check('thorns', th.heroLost > 0 && Math.abs(th.heroLost / th.aiLost - .3) < .08, th);
+  check('ice', slow, { slow });   // 가시 갑옷은 뺐어요 (2026-12-15 카드 정리 2) — 얼림·3초 규칙은 newcards.js
   // 다시 뽑기: 화폐 주워서 카드 3장 → R
   const rr = await p.evaluate(async () => { const r = G.run; G.items.push({ spawn: r.roundT, ordinal: 50, x: G.hero.x, y: G.hero.y, cur: 'KRW' }); await new Promise(res => setTimeout(res, 300)); const a = G.itemPick && [...G.itemPick.cards]; const e0 = G.itemPick?.ends - r.roundT; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyR', key: 'r' })); await new Promise(res => setTimeout(res, 100)); const bb = G.itemPick && [...G.itemPick.cards]; return { a, b: bb, rerolled: G.itemPick?.rerolled, left: +(G.itemPick?.ends - r.roundT).toFixed(1), e0: +e0.toFixed(1) }; });
   check('reroll', !!rr.a && rr.rerolled === true && rr.left > 4, rr);

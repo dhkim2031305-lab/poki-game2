@@ -14,6 +14,7 @@ const KEYS = (process.argv[2] || 'germany,korea,usa').split(',');
     for (let i = 0; i < 10 && !(await p.evaluate(() => G.scene === 'select')); i++) { await p.keyboard.press('Enter'); await p.waitForTimeout(500); }
     await p.evaluate(k => { G.sel = DATA.COUNTRIES.findIndex(c => c.key === k); }, key); await p.keyboard.press('Enter');
     for (let i = 0; i < 150; i++) { if (await p.evaluate(() => G.scene === 'play' && G.run.phase === 'fight')) break; if (await p.evaluate(() => G.scene === 'map')) await p.keyboard.press('Enter'); await p.waitForTimeout(200); }
+    await p.evaluate(() => { clearInterval(G.__idle); G.__idle = setInterval(() => { if (G.run) G.run.idleT = 0; const a = G.fighters?.[1]; if (a) { a.skillsLeft[1] = a.skillsLeft[2] = 0; a.itemSkills[1] = a.itemSkills[2] = 0; a.queuedSkill = null; } }, 200); });   // 시험이 기다리는 동안 '가만히 있으면 자동 패배'에 걸리지 않게 · 상대 AI가 스킬을 못 쓰게(쓰면 시전 + 1초 무적이라 결과가 흔들려요)
     await p.evaluate(() => { G.dbgFreezeAi = true; DATA.DUEL.zone = null; G.run.idleT = 0; G.structures.forEach(s => { s.dead = true; });
       const h = G.hero, a = G.fighters[1];
       for (const f of G.fighters) { f.hp = f.maxHp = 1e6; f.react = null; f.inv = 0; f.stun = 0; f.cast = null; f.dash = null; f.barrage = null; f.queuedSkill = null; f.castTail = 0; }
@@ -27,6 +28,8 @@ const KEYS = (process.argv[2] || 'germany,korea,usa').split(',');
         if (c.tailAt && !s.blink && !s.casting && !c.afterAt) { c.afterAt = t; c.hitTail = Math.round(c.hpTail - c.hpBlink); c.hpAfter = h.hp; }
         if (c.afterAt && c.hitAfter == null) { if (h.hp < c.hpAfter) c.hitAfter = Math.round(c.hpAfter - h.hp); else if (t - c.afterAt < 3) near(); }   // 끝난 뒤에도 쳐요 → 맞아야 해요 (첫 피해만 적어요)
       }, 30); });
+    for (let i = 0; i < 60 && (await p.evaluate(() => G.dbgProtected(0) || G.dbgProtected(1) || G.fighters.some(f => f.react || f.stun > 0 || Object.keys(f.statuses || {}).length))); i++) await p.waitForTimeout(250);   // AI가 라운드 시작에 쓴 스킬의 무적(시전 + 끝난 뒤 1초)이 풀릴 때까지
+    for (let i = 0, px = null; i < 30; i++) { const c = await p.evaluate(() => [G.cam.x, G.cam.y, G.cam.zoom]); if (px && Math.abs(c[0] - px[0]) < 1 && Math.abs(c[1] - px[1]) < 1 && Math.abs(c[2] - px[2]) < .003) break; px = c; await p.waitForTimeout(300); }   // 카메라가 내 장수 자리에 멈출 때까지 (움직이는 중엔 커서가 맵 밖을 가리켜 스킬이 취소될 수 있어요)
     await p.mouse.move(900, 400); await p.waitForTimeout(150);
     await p.keyboard.press(n === 1 ? 'KeyL' : 'Semicolon'); await p.waitForTimeout(12000);
     const r = await p.evaluate(() => { clearInterval(G.__ci); const c = G.__ct, L = c.log;
