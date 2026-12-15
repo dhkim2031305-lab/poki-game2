@@ -4,7 +4,7 @@ const SHOTS = process.argv[2] || require('os').tmpdir();
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await b.newContext({ ...devices['iPhone 13 landscape'] }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
-  await p.goto('http://localhost:8080/web/');
+  await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/');
   for (let i = 0; i < 200; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }
   await p.evaluate(() => { G.touchUI = true; });
   await p.touchscreen.tap(400, 200); await p.waitForTimeout(500);

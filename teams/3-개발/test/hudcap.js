@@ -3,7 +3,7 @@
 const { chromium, devices } = require('playwright');
 const SHOTS = process.argv[2] || '.';
 async function toPlay(p, key, touch) {
-  await p.goto('http://localhost:8080/web/');
+  await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/');
   for (let i = 0; i < 200; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }
   if (touch) { await p.evaluate(() => { G.touchUI = true; }); await p.touchscreen.tap(400, 200); } else await p.mouse.click(640, 400);
   await p.waitForTimeout(600);
@@ -22,7 +22,7 @@ const height = p => p.evaluate(() => { const h = G.hero, a = G.dbgField(h.x, h.y
     await setup(p); await p.waitForTimeout(1200);
     out.pc = { ...(await height(p)), errs: errs.slice(0, 2) }; await p.screenshot({ path: SHOTS + '/hud-pc-1v1.png' }); await p.close(); }
   { const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
-    await p.goto('http://localhost:8080/web/');
+    await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/');
     for (let i = 0; i < 150; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }
     await p.mouse.click(640, 400); await p.waitForTimeout(600);
     for (let i = 0; i < 10 && (await p.evaluate(() => G.scene)) !== 'mode'; i++) { await p.keyboard.press('Enter'); await p.waitForTimeout(400); }

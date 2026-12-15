@@ -8,7 +8,7 @@ const SHOTS = process.argv[2];
   const open = async (q, lang) => {
     const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.addInitScript(l => { try { if (l) localStorage.setItem('aw.langPick', JSON.stringify(l)); else localStorage.removeItem('aw.langPick'); } catch {} }, lang);
-    await p.goto('http://localhost:8080/web/' + q);
+    await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/' + q);
     for (let i = 0; i < 150; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }
     await p.evaluate(() => { try { for (const k of Object.keys(localStorage)) if (k.startsWith('aw.video.seen.')) localStorage.removeItem(k); } catch {} });
     await p.mouse.click(640, 400); await p.waitForTimeout(500);

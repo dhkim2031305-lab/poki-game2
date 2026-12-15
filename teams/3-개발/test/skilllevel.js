@@ -8,7 +8,7 @@ const CASES = (process.argv[2] || 'netherlands:shot,germany:floor,israel:sky').s
   for (const [key, kind] of CASES) {
     const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
     const errs = []; p.on('pageerror', e => errs.push(e.message));
-    await p.goto('http://localhost:8080/web/?roof=0');
+    await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/?roof=0');
     for (let i = 0; i < 50 && !(await p.evaluate(() => !!window.DATA)); i++) await p.waitForTimeout(100);
     await p.evaluate(() => { DATA.DUEL.zone = null; });   // 점령 구역 끔 (20초 넘게 도는 시험 — 밖 시계로 쓰러지지 않게, 2026-12-13)
     for (let i=0;i<150;i++){ if (await p.evaluate(()=>window.G&&G.scene==='title')) break; await p.waitForTimeout(200); }

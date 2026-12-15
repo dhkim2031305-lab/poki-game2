@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); const errs=[]; p.on('pageerror', e => errs.push(e.message));
-  await p.goto('http://localhost:8080/web/?flat=1'); await p.waitForFunction(() => window.G && G.scene === 'title', null, { timeout: 60000 });
+  await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/?flat=1'); await p.waitForFunction(() => window.G && G.scene === 'title', null, { timeout: 60000 });
   await p.evaluate(() => { G.scene = 'select'; G.sel = DATA.COUNTRIES.findIndex(c => c.key === 'korea'); }); await p.keyboard.press('Enter');
   for (let i = 0; i < 200; i++) { if (await p.evaluate(() => G.scene === 'play' && G.run.phase === 'fight')) break; if (await p.evaluate(() => G.scene === 'map')) await p.keyboard.press('Enter'); await p.waitForTimeout(150); }
   await p.evaluate(() => { G.dbgFreezeAi = true; G.dbgCard(G.hero, 'ranged'); }); await p.waitForTimeout(1500);

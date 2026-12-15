@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto('http://localhost:8080/web/?flat=1');
+  await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/?flat=1');
   for (let i = 0; i < 150; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }
   await p.mouse.click(640, 400); await p.waitForTimeout(500);
   for (let i = 0; i < 10 && !(await p.evaluate(() => G.scene === 'select')); i++) { await p.keyboard.press('Enter'); await p.waitForTimeout(400); }
@@ -28,7 +28,7 @@ const { chromium } = require('playwright');
   await p.keyboard.up('KeyE');
   // 폰 방패 버튼
   const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }); const q = await ctx.newPage();
-  await q.goto('http://localhost:8080/web/?flat=1');
+  await q.goto((process.env.G2 || 'http://localhost:8080') + '/web/?flat=1');
   for (let i = 0; i < 150; i++) { if (await q.evaluate(() => window.G && G.scene === 'title')) break; await q.waitForTimeout(200); }
   await q.touchscreen.tap(422, 200); await q.waitForTimeout(500);
   for (let i = 0; i < 10 && !(await q.evaluate(() => G.scene === 'select')); i++) { await q.keyboard.press('Enter'); await q.waitForTimeout(400); }

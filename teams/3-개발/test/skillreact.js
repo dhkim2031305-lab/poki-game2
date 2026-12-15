@@ -8,7 +8,7 @@ const key = process.argv[2] || 'germany', SHOTS = process.argv[3];
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const start = async q => {
     const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
-    await p.goto('http://localhost:8080/web/' + q);
+    await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/' + q);
     for (let i = 0; i < 150; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }
     await p.evaluate(() => { DATA.DUEL.zone = null; });
     await p.mouse.click(640, 400); await p.waitForTimeout(600);

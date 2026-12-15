@@ -8,7 +8,7 @@ const KEYS = (process.argv[2] || 'korea,germany,usa').split(',');
   let fail = 0; const errsAll = [];
   for (const key of KEYS) for (const [name, mx, my, n] of [['upleft-1', 380, 170, 1], ['down-2', 640, 600, 2], ['upleft-2', 380, 170, 2], ['down-1', 640, 600, 1]]) {
     const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
-    await p.goto('http://localhost:8080/web/?flat=1');
+    await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/?flat=1');
     for (let i = 0; i < 150; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }
     await p.mouse.click(640, 400); await p.waitForTimeout(600);
     for (let i = 0; i < 10 && !(await p.evaluate(() => G.scene === 'select')); i++) { await p.keyboard.press('Enter'); await p.waitForTimeout(500); }

@@ -4,13 +4,13 @@ const { chromium } = require('playwright');
 const SHOTS = process.argv[2] || '.';
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const p0 = await b.newPage(); await p0.goto('http://localhost:8080/web/?roof=0');
+  const p0 = await b.newPage(); await p0.goto((process.env.G2 || 'http://localhost:8080') + '/web/?roof=0');
   for (let i = 0; i < 150; i++) { if (await p0.evaluate(() => window.DATA && DATA.COUNTRIES)) break; await p0.waitForTimeout(200); }
   const KEYS = process.argv[3] ? process.argv[3].split(',') : await p0.evaluate(() => DATA.COUNTRIES.map(c => c.key)); await p0.close();
   const out = [];
   for (const key of KEYS) {
     const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
-    await p.goto('http://localhost:8080/web/?roof=0');
+    await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/?roof=0');
     for (let i = 0; i < 150; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }
     await p.mouse.click(640, 400); await p.waitForTimeout(500);
     for (let i = 0; i < 10 && !(await p.evaluate(() => G.scene === 'select')); i++) { await p.keyboard.press('Enter'); await p.waitForTimeout(400); }

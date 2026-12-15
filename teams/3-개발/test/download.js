@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
   for (const key of process.argv.slice(2)) {
     const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
     let bytes = 0, n = 0; p.on('response', async r => { try { const buf = await r.body(); bytes += buf.length; n++; } catch {} });
-    await p.goto('http://localhost:8080/web/');
+    await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/');
     for (let i=0;i<150;i++){ if (await p.evaluate(()=>window.G&&G.scene==='title')) break; await p.waitForTimeout(200); }
     await p.waitForTimeout(1000); const title = bytes / 1e6;
     await p.mouse.click(640,400); await p.waitForTimeout(600);

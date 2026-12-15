@@ -6,7 +6,7 @@ const shots = process.argv[2], HX = +(process.argv[3] || 40);   // HX: 내 장�
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
-  await p.goto('http://localhost:8080/web/?flat=1');
+  await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/?flat=1');
   for (let i = 0; i < 50 && !(await p.evaluate(() => !!window.DATA)); i++) await p.waitForTimeout(100);
   await p.evaluate(() => { DATA.DUEL.zone = null; });   // 점령 구역 끔 (20초 넘게 도는 시험 — 밖 시계로 쓰러지지 않게, 2026-12-13)
   for (let i = 0; i < 150; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }

@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 const SHOTS = process.argv[2] || '.';
 async function open(b) {
   const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
-  await p.goto('http://localhost:8080/web/');
+  await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/');
   for (let i = 0; i < 150; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }
   await p.mouse.click(640, 400); await p.waitForTimeout(500);
   await p.evaluate(() => { G.scene = 'mode'; }); await p.waitForTimeout(200);

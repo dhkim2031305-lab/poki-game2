@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto('http://localhost:8080/web/');
+  await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/');
   for (let i = 0; i < 150; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }
   const out = { focus: await p.evaluate(() => document.activeElement?.id || document.activeElement?.tagName) };
   await p.keyboard.press('Enter'); await p.waitForTimeout(500);   // 클릭 없이 키로 시작

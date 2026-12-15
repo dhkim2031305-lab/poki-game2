@@ -11,7 +11,7 @@ const OUTDIR = path.join(__dirname, '..', '녹화'), FRAMES = path.join(require(
   fs.mkdirSync(OUTDIR, { recursive: true }); fs.rmSync(FRAMES, { recursive: true, force: true }); fs.mkdirSync(FRAMES, { recursive: true });
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 }); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto('http://localhost:8080/web/?rec=1&video=0' + (process.env.FLAT === '0' ? '' : '&flat=1'));
+  await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/?rec=1&video=0' + (process.env.FLAT === '0' ? '' : '&flat=1'));
   for (let i = 0; i < 200; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }
   await p.mouse.click(960, 600); await p.waitForTimeout(600);
   for (let i = 0; i < 10 && !(await p.evaluate(() => G.scene === 'select')); i++) { await p.keyboard.press('Enter'); await p.waitForTimeout(400); }
