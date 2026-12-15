@@ -9,19 +9,26 @@ FOUR={'usa','france','italy','canada','mexico','turkiye','israel','ireland','chi
 # MAPV=old 이면 예전(34.2×19.3) 값으로 만들어요.
 MAPW,MAPD=(34.2,19.3) if os.environ.get('MAPV')=='old' else (27.36,15.44)
 D0,D1,D2=1.8,1.25,1.5
-def setdims(four):
-    global PW,PD,BW,BD,D0,D1,D2
+# 2026-12-15 맵-기준 6-5: 1대1은 옥상(가운데 13.6×7.33 = 1180×630)에서만 싸워요 → 옥상 판은 비우고,
+# 꼭대기 층을 뒤로만 E만큼 늘려 상징물을 그 뒤 자리에 세워요. (만들 땐 앞뒤 대칭으로 깊이 +E, 저장할 때 전체를 뒤로 E/2 밀고 맵 밖으로 나가는 뒤쪽 아래층은 눌러요)
+BACK={'usa':3.3,'japan':3.3,'greece':3.3,'hungary':3.3,'mexico':3.3,'finland':3.7,'turkiye':3.7,'slovakia':3.3,'czechia':2.8,'lithuania':3.3,'portugal':3.3,'ireland':2.2}
+BACK_ON=os.environ.get('ROOF','1')!='0'
+TD0=7.6
+def setdims(four,E=0.0):
+    global PW,PD,BW,BD,TD,D0,D1,D2
+    TD=TD0
     if os.environ.get('MAPV')=='old': PW,PD,BW,BD=21.8,15.0,18.0,12.0; D0,D1,D2=1.8,1.25,1.5; return
     if four: BW,BD,PW,PD=17.6,10.5,21.2,12.6          # 꼭대기 13.6×7.6 그대로, 띠: 좌우 2.0·1.8 / 앞뒤 1.45·1.05
     else:    BW,BD,PW,PD=18.0,12.0,21.8,13.8          # 3층 맵 꼭대기 18×12 그대로, 띠: 좌우 1.9 / 앞뒤 0.9
     if os.environ.get('TOP3')=='narrow' and not four: BW,BD,PW,PD=18.0,10.5,21.8,12.6   # 비교용: 3층 맵 꼭대기 앞뒤만 12→10.5
     D0=max(0.35,min(1.8,(MAPD-PD)/2-0.75)); D1=min(1.25,(PD-BD)/2-0.1); D2=min(1.5,(BD-TD)/2-0.1)
+    PD+=E; BD+=E; TD+=E
 def T(k,p): return A3+f'{k}-{p}.webp'
 class Site:
     def __init__(s,k):
         s.k=k; s.K=K=Kit(size=768 if HI else 320,q=84 if HI else 70); s.four=k in FOUR
         s.side=K.mat('side',T(k,'side')); s.top=K.mat('top',T(k,'top')); s.roof=K.mat('roof',T(k,'roof-top')); s.wall=K.mat('wall',T(k,'body-side')); s.st=K.mat('stair',T(k,'stair'))
-        setdims(s.four); s.y=L3 if s.four else L2; s.w,s.d=(TW,TD) if s.four else (BW,BD)
+        s.E=BACK.get(k,0.0) if BACK_ON else 0.0; setdims(s.four,s.E); s.y=L3 if s.four else L2; s.w,s.d=(TW,TD) if s.four else (BW,BD)
     def m(s,key,name,alpha=False,fb=None):
         fb=fb or T(s.k,'body-side'); src=(keyed(name) if alpha and os.path.exists(G+name) else tex(name,fb)); return s.K.mat(key,src,alpha=alpha and src.endswith('-key.png'))
     def c(s,key,rgb): return s.K._solid(key,rgb)
@@ -43,7 +50,19 @@ class Site:
             stairs2(K,0,PD/2+0.1,3.0,0,L1,s.st,trim,depth=D0,hi=HI); stairs2(K,0,BD/2+0.1,2.6,L1,L2,s.st,trim,depth=D1,hi=HI)
             if s.four: stairs2(K,0,TD/2+0.1,2.2,L2,L3,s.st,trim,depth=D2,hi=HI)
         return s.y,s.w,s.d
+    def roofshift(s):
+        E=s.E
+        if not E: return
+        zt=-TD0/2-E; lim=-MAPD/2+0.12                      # 꼭대기 층 뒤 끝 / 맵 뒤 가장자리
+        ms=list(s.K.parts)+list(s.K.extra)
+        for p in ms: p.vertices[:,2]-=E/2
+        zmin=min(p.vertices[:,2].min() for p in ms)
+        if zmin<lim:
+            f=(zt-lim)/(zt-zmin)
+            for p in ms:
+                z=p.vertices[:,2]; b=z<zt; z[b]=zt-(zt-z[b])*f; p.vertices[:,2]=z
     def save(s):
+        s.roofshift()
         p=('out-hi/' if HI else 'out/')+s.k+'.glb'; os.makedirs(os.path.dirname(p),exist_ok=True); n=s.K.export(p); print(s.k,'hi' if HI else 'web',n, sum(len(p_.faces) for p_ in s.K.parts)); return n
 def corners(w,d,i=0.8): return [(sx*(w/2-i),sz*(d/2-i)) for sx in (-1,1) for sz in (-1,1)]
 def arc_flat(K,a0,b0,a1,b1,y,m,ta,tb,n=36,u=3.0):
@@ -84,9 +103,10 @@ def mexico(S):
             x=-w/2+0.6+ww*(i+.5); h=1.25+0.35*((i*3+row)%3); box2(K,x,zz,ww*0.97,1.45,yy,yy+h,fac,None,u=ww*0.97*4,v=h,u0=0.25*((i+row*2)%4)+0.01)
             K.box(x,zz,ww*0.97+0.12,1.57,yy+h,yy+h+0.1,tile,tile,u=1,v=.2); K.box(x,zz,ww*0.97-0.1,1.35,yy+h+0.1,yy+h+0.22,stone,S.roof,u=1,v=.2)
     for sx in (-1,1):                                                                             # 광장 정자(가운데 양옆)
-        cx=sx*4.6; K.cylinder(cx,1.4,0.9,y,y+0.22,stone,top=S.top,n=8)
-        for t in np.linspace(0,2*np.pi,8,endpoint=False): K.box(cx+0.72*np.cos(t),1.4+0.72*np.sin(t),0.09,0.09,y+0.22,y+1.25,S.c('iron',(60,70,60)),None,u=.3,v=.3)
-        K.cone(cx,1.4,1.0,y+1.25,y+1.75,tile,n=8)
+        cx=sx*(TW/2+1.0); pz=S.E/2; y_=y; y=L2; K.cylinder(cx,pz,0.9,y,y+0.22,stone,top=S.top,n=8)
+        for t in np.linspace(0,2*np.pi,8,endpoint=False): K.box(cx+0.72*np.cos(t),pz+0.72*np.sin(t),0.09,0.09,y+0.22,y+1.25,S.c('iron',(60,70,60)),None,u=.3,v=.3)
+        K.cone(cx,pz,1.0,y+1.25,y+1.75,tile,n=8)
+    y=S.y
 @reg
 def turkiye(S):
     K=S.K; tuff=S.m('tuff','turkiye-tuff.png'); cap=S.m('cap','turkiye-cap.png')
@@ -380,9 +400,9 @@ def usa(S):
     n=11; pts=[]; SZ=0.69 if os.environ.get('MAPV')=='old' else 0.545   # 별 앞뒤 길이(맵 0.8배에 맞춤)
     for i in range(2*n): r=11.0 if i%2==0 else 7.8; t=np.pi*i/n-np.pi/2; pts.append((r*np.cos(t),r*np.sin(t)*SZ))
     poly_prism(K,pts,0,L1,star,S.top,u=3)                                                                                               # 별 모양 요새
-    tier(K,13.4,9.2,L1,L2,S.wall,S.roof,gran,hi=HI); tier(K,TW,TD,L2,L3,gran,S.roof,gran,u=3,hi=HI)
-    rail_rect(K,13.4,9.2,L2,gran,{'S':[(0,3.4)]},hi=HI); rail_rect(K,TW,TD,L3,gran,{'S':[(0,3.0)]},hi=HI)
-    stairs2(K,0,7.3*SZ/0.69,3.0,0,L1,S.st,gran,depth=D0,hi=HI); stairs2(K,0,4.7,2.6,L1,L2,S.st,gran,depth=D1,hi=HI); stairs2(K,0,TD/2+0.1,2.2,L2,L3,S.st,gran,depth=D2,hi=HI)
+    tier(K,13.4,9.2+S.E,L1,L2,S.wall,S.roof,gran,hi=HI); tier(K,TW,TD,L2,L3,gran,S.roof,gran,u=3,hi=HI)
+    rail_rect(K,13.4,9.2+S.E,L2,gran,{'S':[(0,3.4)]},hi=HI); rail_rect(K,TW,TD,L3,gran,{'S':[(0,3.0)]},hi=HI)
+    stairs2(K,0,7.3*SZ/0.69+S.E/2,3.0,0,L1,S.st,gran,depth=D0,hi=HI); stairs2(K,0,4.7+S.E/2,2.6,L1,L2,S.st,gran,depth=D1,hi=HI); stairs2(K,0,TD/2+0.1,2.2,L2,L3,S.st,gran,depth=D2,hi=HI)
     zc=-TD/2+2.0; frustum(K,0,zc,3.4,3.4,2.6,2.6,L3,L3+2.4,gran,S.roof,u=1.3); K.box(0,zc,3.0,3.0,L3+1.9,L3+2.1,gran,gran,u=1,v=.2)   # 받침대(위로 좁아짐)
     for sx in (-1,1):
         for sz in (-1,1): K.box(sx*1.05,zc+sz*1.05,0.3,0.3,L3+2.4,L3+2.9,gran,gran,u=.4,v=.4)
