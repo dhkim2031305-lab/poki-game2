@@ -5,9 +5,10 @@ from collections import defaultdict
 A3='/home/user/poki-game2/src/assets/map3d/'
 L1,L2,L3=1.25,2.5,3.75
 class Kit:
-    def __init__(s): s.parts=[]; s.mats={}
-    def mat(s,key,src,alpha=False,tint=None,size=384):
+    def __init__(s,size=384,q=72): s.parts=[]; s.mats={}; s.size=size; s.q=q
+    def mat(s,key,src,alpha=False,tint=None,size=None):
         if key in s.mats: return s.mats[key]
+        size=size or s.size
         im=Image.open(src).convert('RGBA' if alpha else 'RGB'); im.thumbnail((size,size))
         if tint is not None:
             a=np.array(im).astype(np.float32); a[...,:3]*=np.array(tint)[None,None,:]; im=Image.fromarray(a.clip(0,255).astype(np.uint8))
@@ -92,7 +93,8 @@ class Kit:
             yy=y0+(y1-y0)*(i+1)/steps; zz=cz+face*(depth*(1-(i+.5)/steps)-depth/2)
             s.box(cx,zz,w,depth/steps,y0,yy,m,m,u=1,v=0.5)
     # ---- 내보내기 (재질끼리 합치고, 텍스처는 JPEG로 다시 담아 가볍게) ----
-    def export(s,path,jpeg_q=72):
+    def export(s,path,jpeg_q=None):
+        jpeg_q=jpeg_q or s.q
         g=defaultdict(list)
         for p in s.parts: g[id(p.visual.material)].append(p)
         merged=[trimesh.util.concatenate(v) for v in g.values()]
@@ -122,7 +124,7 @@ def _rejpeg(path,q):
 def billboard(K,key,src,cx,cz,y0,width,crop_top=1.0,crop_bottom=0.0):
     """세운 그림(투명 PNG/webp)을 정면(+z)을 보는 판으로. crop: 그림 아래쪽을 잘라 맨 위 장식만"""
     im=Image.open(src).convert('RGBA'); W,H=im.size; im=im.crop((0,int(H*(1-crop_top)),W,int(H*(1-crop_bottom))))
-    bb=im.getbbox(); im=im.crop(bb); im.thumbnail((384,384)); w,h=im.size; ht=width*h/w
+    bb=im.getbbox(); im=im.crop(bb); im.thumbnail((K.size,K.size)); w,h=im.size; ht=width*h/w
     m=trimesh.visual.material.PBRMaterial(name=key,baseColorTexture=im,metallicFactor=0,roughnessFactor=1,alphaMode='MASK',alphaCutoff=0.4,doubleSided=True)
     K.add([[cx-width/2,y0,cz],[cx+width/2,y0,cz],[cx+width/2,y0+ht,cz],[cx-width/2,y0+ht,cz]],[[0,1,2],[0,2,3]],[[0,0],[1,0],[1,1],[0,1]],m)
     return ht

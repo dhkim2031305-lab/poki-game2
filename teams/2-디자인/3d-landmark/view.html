@@ -2,14 +2,14 @@
 <script type="module">
 import * as THREE from 'three'; import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const q=new URLSearchParams(location.search), W=innerWidth,H=innerHeight;
-const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(W,H); r.shadowMap.enabled=true; document.body.appendChild(r.domElement);
-const s=new THREE.Scene(); s.background=new THREE.Color(0x4a4640);
-const g=new THREE.Mesh(new THREE.PlaneGeometry(60,40),new THREE.MeshLambertMaterial({color:0x6b5a44})); g.rotation.x=-Math.PI/2; g.receiveShadow=true; s.add(g);
-s.add(new THREE.HemisphereLight(0xfff4e0,0x403020,1.1)); const d=new THREE.DirectionalLight(0xffffff,2.2); d.position.set(-8,14,10); d.castShadow=true; d.shadow.mapSize.set(2048,2048); Object.assign(d.shadow.camera,{left:-20,right:20,top:20,bottom:-20}); s.add(d);
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(W,H); r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap; document.body.appendChild(r.domElement);
+const s=new THREE.Scene(); s.background=new THREE.Color(0x1c1e24);
+const gm=new THREE.MeshLambertMaterial({color:0xffffff}); const g=new THREE.Mesh(new THREE.PlaneGeometry(34.2,19.3),gm); g.rotation.x=-Math.PI/2; g.receiveShadow=true; s.add(g);
+s.add(new THREE.HemisphereLight(0xfff6e6,0x4a4034,1.25)); const d=new THREE.DirectionalLight(0xfff2dc,2.4); d.position.set(-9,16,11); d.castShadow=true; d.shadow.mapSize.set(4096,4096); d.shadow.bias=-0.0006; Object.assign(d.shadow.camera,{left:-22,right:22,top:16,bottom:-16}); s.add(d);
 const pitch=+(q.get('pitch')||48)*Math.PI/180, dist=+(q.get('dist')||30), yaw=+(q.get('yaw')||0)*Math.PI/180;
-const c=new THREE.PerspectiveCamera(34,W/H,.1,200); c.position.set(Math.sin(yaw)*Math.cos(pitch)*dist,Math.sin(pitch)*dist,Math.cos(yaw)*Math.cos(pitch)*dist); c.lookAt(0,1.8,0);
-new GLTFLoader().load(q.get('f'),o=>{o.scene.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;}}); s.add(o.scene);
- // 장수 키 1 막대 (크기 비교)
- const hero=new THREE.Mesh(new THREE.BoxGeometry(.35,1,.2),new THREE.MeshLambertMaterial({color:0xd03030})); hero.position.set(0,3.75+.5,1); s.add(hero);
+const c=new THREE.PerspectiveCamera(34,W/H,.1,200); c.position.set(Math.sin(yaw)*Math.cos(pitch)*dist,Math.sin(pitch)*dist,Math.cos(yaw)*Math.cos(pitch)*dist); c.lookAt(0,+(q.get('ly')||2.2),0);
+const go=()=>new GLTFLoader().load(q.get('f'),o=>{o.scene.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true; if(m.material.map) m.material.map.anisotropy=8;}}); s.add(o.scene);
+ const hero=new THREE.Mesh(new THREE.BoxGeometry(.4,1,.25),new THREE.MeshLambertMaterial({color:0xd03030})); hero.position.set(0,+(q.get('hy')||3.75)+.5,1.2); hero.castShadow=true; s.add(hero);
  r.render(s,c); document.title='done';});
+if(q.get('g')) new THREE.TextureLoader().load(q.get('g'),t=>{t.colorSpace=THREE.SRGBColorSpace; gm.map=t; gm.needsUpdate=true; go();},undefined,go); else go();
 </script></body></html>
