@@ -1,6 +1,6 @@
 #!/bin/bash
 D="$(cd "$(dirname "$0")" && pwd)"; ACC=(/root/.codex /root/.codex3); a=0
-for J in crit execute skillup heal; do OUT="card-$J.png"; [ -f "$D/$OUT" ] && continue
+for J in crit execute skillup heal stun; do OUT="card-$J.png"; [ -f "$D/$OUT" ] && continue
   while :; do
     CODEX_HOME=${ACC[$a]} codex exec --skip-git-repo-check --color never -s workspace-write -C "$D" -i "$D/ref-cards.png" -o "$D/result-$J.md" -- \
       "이 폴더의 지시서.md 규칙에 따라 '$OUT' 한 장만 이미지 생성으로 그려 이 폴더에 저장해 주세요. 이미지 생성이 한도 등으로 실패하면 코드로 그리지 말고 result-$J.md에 실패라고만 적어 주세요." \
