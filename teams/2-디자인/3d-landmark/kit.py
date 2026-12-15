@@ -5,7 +5,7 @@ from collections import defaultdict
 A3='/home/user/poki-game2/src/assets/map3d/'
 L1,L2,L3=1.25,2.5,3.75
 class Kit:
-    def __init__(s,size=384,q=72): s.parts=[]; s.mats={}; s.size=size; s.q=q
+    def __init__(s,size=384,q=72): s.parts=[]; s.mats={}; s.size=size; s.q=q; s.extra=[]
     def mat(s,key,src,alpha=False,tint=None,size=None):
         if key in s.mats: return s.mats[key]
         size=size or s.size
@@ -98,7 +98,7 @@ class Kit:
         g=defaultdict(list)
         for p in s.parts: g[id(p.visual.material)].append(p)
         merged=[trimesh.util.concatenate(v) for v in g.values()]
-        trimesh.Scene(merged).export(path); _rejpeg(path,jpeg_q)
+        trimesh.Scene(merged+s.extra).export(path); _rejpeg(path,jpeg_q)
         import os; return os.path.getsize(path)
 def _rejpeg(path,q):
     b=open(path,'rb').read(); jl=struct.unpack('<I',b[12:16])[0]; J=json.loads(b[20:20+jl]); bin_=b[20+jl+8:]

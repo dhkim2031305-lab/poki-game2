@@ -162,3 +162,10 @@ def rocky_edges(K,m,rects,seed=0,cap=None,gap=2.4,size=(0.7,1.3),hmul=(0.55,1.05
             if r.random()<(0.82 if LITE else 0.28): continue
             sx=r.uniform(*size); K_=r.uniform(*hmul)
             rock(K,x+r.uniform(-0.3,0.3),z+r.uniform(-0.2,0.2),sx,sx*r.uniform(0.7,1.0),hh*K_,m,seed=r.randrange(9999),n=7,rows=3,taper=0.45,y0=y0,cap=cap if r.random()<0.5 else None,capf=0.67)
+
+def mesh_part(K,path,cx,cz,y0,height,yaw=0.0,gain=1.0,flip=True):
+    """그림에서 만든 3D 조각(TripoSR, 꼭짓점 색, 위쪽 +z)을 세워 넣어요. 재질 그림 없이 꼭짓점 색."""
+    m=trimesh.load(path,force='mesh'); V=np.array(m.vertices); col=np.array(m.visual.vertex_colors).astype(np.float32)
+    P=np.c_[V[:,1],V[:,2],V[:,0]]; P[:,1]-=P[:,1].min(); sc=height/P[:,1].max(); P*=sc; P[:,0]-=(P[:,0].min()+P[:,0].max())/2; P[:,2]-=(P[:,2].min()+P[:,2].max())/2
+    c,s=np.cos(yaw),np.sin(yaw); X=P[:,0]*c-P[:,2]*s; Z=P[:,0]*s+P[:,2]*c; P=np.c_[X+cx,P[:,1]+y0,Z+cz]
+    col[:,:3]=np.clip(col[:,:3]*gain,0,255); F_=np.array(m.faces)[:,::-1] if flip else np.array(m.faces); t=trimesh.Trimesh(P,F_,process=False); t.visual=trimesh.visual.ColorVisuals(t,vertex_colors=col.astype(np.uint8)); K.extra.append(t)

@@ -3,6 +3,7 @@
 import sys
 from kit2 import *
 HI='--web' not in sys.argv
+YAW=float(os.environ.get('YAW','0'))
 FOUR={'usa','france','italy','canada','mexico','turkiye','israel','ireland','chile','portugal','finland','greece','slovakia','japan','hungary','czechia','lithuania'}
 def T(k,p): return A3+f'{k}-{p}.webp'
 class Site:
@@ -240,7 +241,9 @@ def rowhouses(S,texname,n,span,start,hmin,hmax,gable_front,balcony=None,wall1=No
         rh=r.uniform(0.75,1.05)
         if gable_front:
             K.gable(x,zc,2.2,bw+0.1,y+h,rh,S.roof,rot=np.pi/2,end=fac,u=1.6)
-            for j,s_ in enumerate((0.75,0.5,0.25)): box2(K,x,zc+1.02,bw*s_,0.08,y+h,y+h+rh*(0.3+0.3*j),fac,None,u=bw/span,v=h,u0=start+span*(i%max(1,nh-1))+0.02)   # 계단 박공
+            cap_=S.c('gablecap',(236,226,200)); yy=y+h
+            for j,s_ in enumerate((1.0,0.74,0.48,0.24)):                                                                                   # 계단 박공(단마다 흰 덮개돌)
+                hh=rh*0.3; ww_=bw*s_; box2(K,x,zc+1.0,ww_,0.16,yy,yy+hh,fac,None,u=bw/span,v=h,u0=start+span*(i%max(1,nh-1))+span*(1-s_)/2,v0=0.82); K.box(x,zc+1.0,ww_+0.08,0.22,yy+hh,yy+hh+0.06,cap_,cap_,u=1,v=.2); yy+=hh+0.06
         else:
             K.gable(x,zc,bw+0.06,2.3,y+h,rh,S.roof,end=fac,u=1.6)
             for dx in ((-bw*0.22,bw*0.22) if bw>1.6 else (0,)): K.box(x+dx,zc+0.75,0.42,0.5,y+h+rh*0.18,y+h+rh*0.18+0.4,fac,None,u=3,v=3); K.gable(x+dx,zc+0.75,0.5,0.6,y+h+rh*0.18+0.4,0.2,S.roof,rot=np.pi/2)   # 지붕창
@@ -253,7 +256,7 @@ def rowhouses(S,texname,n,span,start,hmin,hmax,gable_front,balcony=None,wall1=No
 def switzerland(S):
     K=S.K; ch=S.m('ch','switzerland-chalet.png'); sr=S.m('sr','switzerland-snowrock.png'); rockc=S.m('rockm','chile-granite.png'); pineg=S.c('pine',(40,90,60)); sn=S.c('snowc',(242,246,250))
     y,w,d=S.levels(wall=ch,trim=S.side)
-    rock(K,0.3,-d/2-1.6,4.6,3.4,9.2,rockc,seed=4,n=6,rows=7,taper=0.06,y0=0,p=0.75,jit=0.1,lean=(0.045,0.01),cap=sn,u=3,capf=0.6)              # 뾰족하게 휜 봉우리
+    rock(K,0.3,-d/2-1.6,4.6,3.4,9.6,rockc,seed=4,n=7,rows=9,taper=0.03,y0=0,p=0.75,jit=0.1,lean=(0.045,0.01),cap=sn,u=3,capf=0.6)              # 뾰족하게 휜 봉우리
     rock(K,-4.6,-d/2-1.2,2.6,2.0,4.6,rockc,seed=7,n=6,rows=4,taper=0.2,y0=0,cap=sn,capf=0.75); rock(K,5.0,-d/2-1.3,2.8,2.0,4.0,rockc,seed=8,n=6,rows=4,taper=0.2,y0=0,cap=sn,capf=0.75)
     for i,(x,z,s_) in enumerate([(-5.6,-d/2+1.9,1.0),(5.4,-d/2+1.9,1.0),(-1.9,-d/2+1.5,0.85)]):                                       # 산장(넓은 처마·발코니)
         bw,bd,h=3.2*s_,2.3*s_,1.6*s_; K.box(x,z,bw+0.1,bd+0.1,y,y+0.3,S.side,None,u=1,v=.3); box2(K,x,z,bw,bd,y+0.3,y+0.3+h,ch,None,u=bw*1.0,v=h,u0=0.02+0.25*i)
@@ -296,8 +299,8 @@ def spain(S):
 def newzealand(S):
     K=S.K; fj=S.m('fj','newzealand-fjord.png'); falls=S.m('falls','canada-falls.png'); water=S.c('fjord',(60,110,120)); foam=S.c('foam',(238,246,248)); snow=S.c('snowc',(240,244,248))
     y,w,d=S.levels(wall=fj,batter=0.4,pil=0)
-    peaks=[(-7.0,-d/2-0.2,2.8,5.4,(0.03,0),0.3),(-3.2,-d/2-0.7,3.2,7.6,(0.02,0.02),0.24),(1.4,-d/2-1.0,3.4,9.4,(-0.01,0.02),0.2),(5.6,-d/2-0.5,3.0,6.6,(-0.03,0),0.28),(8.6,-d/2+0.2,2.2,4.2,(-0.04,0),0.35)]
-    for i,(x,z,rx,h,ln,tp) in enumerate(peaks): rock(K,x,z,rx,2.3,h,fj,seed=30+i,n=8,rows=7,taper=tp,y0=0,p=0.9,jit=0.12,lean=ln,cap=snow if h>7 else None,capf=0.86,u=3)
+    peaks=[(-7.0,-d/2-0.2,2.8,5.4,(0.03,0),0.14),(-3.2,-d/2-0.7,3.2,7.6,(0.02,0.02),0.08),(1.4,-d/2-1.0,3.4,9.4,(-0.01,0.02),0.05),(5.6,-d/2-0.5,3.0,6.6,(-0.03,0),0.1),(8.6,-d/2+0.2,2.2,4.2,(-0.04,0),0.16)]
+    for i,(x,z,rx,h,ln,tp) in enumerate(peaks): rock(K,x,z,rx,2.3,h,fj,seed=30+i,n=8,rows=7,taper=tp,y0=0,p=0.9,jit=0.12,lean=ln,cap=snow if h>7 else None,capf=0.72,u=3)
     for i,(x,z,rx,h,ln,tp) in enumerate(peaks[:4]):                                                                                     # 절벽 면을 타고 내려오는 폭포
         fx=x+rx*0.25; hh=h*0.62; zs=[]; N=5
         for q in range(N+1): f=(y+ (hh-y)*q/N)/h; zs.append(z+2.3*(1-(1-tp)*f**0.9)*0.92+0.12)
@@ -355,7 +358,8 @@ def germany(S):
         for z in (zc-GD/2+0.6,zc+GD/2-0.6): K.box(x,z,0.95,0.95,y,y+0.22,sand,sand,u=1,v=.3); K.cylinder(x,z,0.36,y+0.22,y+H-0.25,col,n=16,u=1.1); K.box(x,z,0.95,0.95,y+H-0.25,y+H,sand,sand,u=1,v=.3)
     for x0,x1 in zip(np.linspace(-GW/2+0.7,GW/2-0.7,6)[:-1],np.linspace(-GW/2+0.7,GW/2-0.7,6)[1:]): K.box((x0+x1)/2,zc,0.3,GD-1.6,y,y+H-0.25,sand,None,u=1,v=1) if abs((x0+x1)/2)>4 else None
     box2(K,0,zc,GW,GD,y+H,y+H+0.75,fr,S.roof,u=GW/4,v=0.75); K.box(0,zc,GW+0.4,GD+0.4,y+H+0.75,y+H+0.95,sand,sand,u=2,v=.3); box2(K,0,zc,GW*0.55,GD*0.7,y+H+0.95,y+H+1.5,fr,sand,u=GW*0.55/2,v=0.55)
-    billboard(K,'quad',T('germany','hall'),0,zc+0.3,y+H+1.45,3.4,crop_top=0.22)                                                         # 마차 조각(그림)
+    if HI: mesh_part(K,'mesh/quad-lo.glb',0,zc+0.2,y+H+1.5,1.5,gain=2.8)
+    else: billboard(K,'quad',T('germany','hall'),0,zc+0.3,y+H+1.45,3.4,crop_top=0.22)                                                         # 마차 조각(그림)
     for sx in (-1,1):                                                                                                                   # 양옆 기둥 집
         cx=sx*(GW/2+1.4); box2(K,cx,zc,2.2,3.4,y,y+2.0,S.wall,None,u=2.2,v=2.0); K.gable(cx,zc,2.5,3.7,y+2.0,0.7,S.roof,rot=np.pi/2,end=sand)
         for z in np.linspace(zc-1.3,zc+1.3,4): K.cylinder(cx-sx*1.25,z,0.16,y,y+2.0,col,n=10,u=.6)
@@ -371,7 +375,8 @@ def usa(S):
     zc=-TD/2+2.0; frustum(K,0,zc,3.4,3.4,2.6,2.6,L3,L3+2.4,gran,S.roof,u=1.3); K.box(0,zc,3.0,3.0,L3+1.9,L3+2.1,gran,gran,u=1,v=.2)   # 받침대(위로 좁아짐)
     for sx in (-1,1):
         for sz in (-1,1): K.box(sx*1.05,zc+sz*1.05,0.3,0.3,L3+2.4,L3+2.9,gran,gran,u=.4,v=.4)
-    billboard(K,'statue',T('usa','statue'),0,zc+0.1,L3+2.35,3.9,crop_top=0.74)
+    if HI: mesh_part(K,'mesh/statue-lo.glb',0,zc,L3+2.4,5.2,yaw=YAW,gain=float(os.environ.get('GAIN','2.8')))
+    else: billboard(K,'statue',T('usa','statue'),0,zc+0.1,L3+2.35,3.9,crop_top=0.74)
 @reg
 def france(S):
     K=S.K; lat=S.m('lat','france-lattice.png',alpha=True); legm=K.mat('legm',lattice_solid()); floor=S.m('floor','france-ironfloor.png',fb=T('france','roof-top')); iron=S.c('iron',(112,78,52))
