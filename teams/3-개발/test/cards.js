@@ -34,9 +34,10 @@ const { chromium } = require('/opt/node22/lib/node_modules/playwright');
   check('slam', slam >= 9 && slam <= 11, { dmg: slam });
   // 빠른 연타: 2타째 기절
   await p.evaluate(() => { G.dbgCard(G.fighters[0], 'combo'); G.hero.combo = 0; const ai = G.fighters[1]; ai.hp = 1000; ai.x = G.hero.x + 40; ai.y = G.hero.y; });
-  await melee(p); const s1 = await p.evaluate(() => !!G.fighters[1].statuses?.stun?.left); await p.keyboard.press('KeyJ'); await p.waitForTimeout(300);   // 이어치기 0.5초 안 (2026-12-12)
-  const s2 = await p.evaluate(() => G.fighters[1].statuses?.stun?.id === 'combo');
-  check('combo', !s1 && s2, { after1: s1, after2: s2 });
+  await melee(p); const s1 = await p.evaluate(() => !!G.fighters[1].statuses?.stun?.left); await p.keyboard.press('KeyJ');   // 이어치기 0.5초 안 (2026-12-12)
+  let s2 = false, c2 = null; for (let i = 0; i < 30 && !s2; i++) { await p.waitForTimeout(50); s2 = await p.evaluate(() => G.fighters[1].statuses?.stun?.id === 'combo'); }   // 프레임이 느린 환경에서도 두 번째 치기가 닿을 때까지 (최대 1.5초)
+  if (!s2) c2 = await p.evaluate(() => ({ combo: G.hero.combo, swing: !!G.hero.swing, cards: { ...G.hero.itemCards }, foe: { prot: G.dbgProtected(1), st: Object.keys(G.fighters[1].statuses || {}), d: Math.round(G.fighters[1].x - G.hero.x), hp: G.fighters[1].hp } }));
+  check('combo', !s1 && s2, { after1: s1, after2: s2, why: c2 });
   // 흡혈 칼날
   await p.evaluate(() => { G.dbgCard(G.fighters[0], 'drain'); G.hero.hp = 500; const ai = G.fighters[1]; ai.x = G.hero.x + 40; ai.y = G.hero.y; });
   await melee(p); const dr = await p.evaluate(() => Math.round(G.hero.hp - 500));
