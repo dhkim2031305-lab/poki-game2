@@ -1,0 +1,1 @@
+[switzerland-scene3.png](./switzerland-scene3.png) 한 장을 생성해 해당 폴더에 저장했습니다. 원본을 1920×1080(16:9)으로 확대했습니다.

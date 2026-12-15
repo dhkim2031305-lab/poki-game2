@@ -1,0 +1,1 @@
+[ireland-scene4.png](./ireland-scene4.png) 한 장을 생성해 현재 폴더에 저장했습니다. 지시서에 맞춰 1920×1080으로 확대했습니다.

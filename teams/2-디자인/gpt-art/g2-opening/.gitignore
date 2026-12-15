@@ -1,0 +1,4 @@
+# 원본 PNG(331MB)는 저장소에 안 올리고 JPG(q93)만 올려요. korea는 이미 PNG로 올라가 있어요.
+*/*-scene*.png
+!korea/*.png
+*/codex-*.log

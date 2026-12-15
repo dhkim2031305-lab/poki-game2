@@ -1,0 +1,1 @@
+이미지 생성에 성공했습니다. 원본을 1920×1080으로 확대해 [denmark-scene3.png](./denmark-scene3.png) 한 장만 저장했습니다.

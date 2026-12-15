@@ -1,0 +1,1 @@
+이미지 한 장을 생성하고 1920×1080으로 확대해 [lithuania-scene1.png](./lithuania-scene1.png)에 저장했습니다.

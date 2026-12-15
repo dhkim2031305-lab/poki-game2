@@ -1,0 +1,1 @@
+[australia-scene4.png](./australia-scene4.png) 한 장을 생성해 저장했습니다. 원본을 1920×1080(16:9)으로 확대하고 규격을 확인했습니다.
