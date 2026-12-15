@@ -399,7 +399,7 @@ def germany(S):
     for x in np.linspace(-GW/2+0.7,GW/2-0.7,6):
         for z in (zc-GD/2+0.6,zc+GD/2-0.6): K.box(x,z,0.95,0.95,y,y+0.22,sand,sand,u=1,v=.3); K.cylinder(x,z,0.36,y+0.22,y+H-0.25,col,n=16,u=1.1); K.box(x,z,0.95,0.95,y+H-0.25,y+H,sand,sand,u=1,v=.3)
     for x0,x1 in zip(np.linspace(-GW/2+0.7,GW/2-0.7,6)[:-1],np.linspace(-GW/2+0.7,GW/2-0.7,6)[1:]): K.box((x0+x1)/2,zc,0.3,GD-1.6,y,y+H-0.25,sand,None,u=1,v=1) if abs((x0+x1)/2)>4 else None
-    box2(K,0,zc,GW,GD,y+H,y+H+0.75,fr,S.roof,u=GW/4,v=0.75); K.box(0,zc,GW+0.4,GD+0.4,y+H+0.75,y+H+0.95,sand,sand,u=2,v=.3); box2(K,0,zc,GW*0.55,GD*0.7,y+H+0.95,y+H+1.5,fr,sand,u=GW*0.55/2,v=0.55)
+    box2(K,0,zc,GW,GD,y+H,y+H+0.75,fr,S.roof,u=GW/4,v=0.75); K.box(0,zc,GW+0.4,GD+0.4,y+H+0.75,y+H+0.95,sand,S.top,u=3,v=.3); box2(K,0,zc,GW*0.55,GD*0.7,y+H+0.95,y+H+1.5,fr,S.top,u=GW*0.55/2,v=0.55)
     if HI: mesh_part(K,'mesh/quad-lo.glb',0,zc+0.2,y+H+1.5,1.5,gain=2.8)
     else: billboard(K,'quad',T('germany','hall'),0,zc+0.3,y+H+1.45,3.4,crop_top=0.22)                                                         # 마차 조각(그림)
     for sx in (-1,1):                                                                                                                   # 양옆 기둥 집
@@ -451,7 +451,7 @@ def france(S):
     stairs2(K,0,D2D/2+0.1,2.6,L1,L2,S.st,iron,depth=D1,hi=HI); stairs2(K,0,D3D/2+0.1,2.2,L2,L3,S.st,iron,depth=D2,hi=HI)
 @reg
 def italy(S):
-    K=S.K; F_=G.replace('g2-3dtex','g2-faces/italy'); stone=K.mat('stone',F_+'italy-base-wall.png'); deck=K.mat('deck',F_+'italy-top3.png'); side=K.mat('sd',F_+'italy-side3.png'); inner=K.mat('inner',F_+'italy-pillar-side.png',tint=(.5,.45,.4)); cor=K.mat('cor',F_+'italy-eave-tile-key.png',alpha=True)
+    K=S.K; F_=G.replace('g2-3dtex','g2-faces/italy'); stone=K.mat('stone',F_+'italy-base-wall.png',tint=(.70,.70,.74),sat=.55); deck=K.mat('deck',F_+'italy-top3.png',tint=(.80,.78,.78),sat=.45); side=K.mat('sd',F_+'italy-side3.png',tint=(.62,.62,.66),sat=.55); inner=K.mat('inner',F_+'italy-pillar-side.png',tint=(.5,.45,.4)); cor=K.mat('cor',F_+'italy-eave-tile-key.png',alpha=True)
     A,B_=10.0,6.1; PAR=4.6; N=32 if HI else 24; th=0.75; KA=8 if HI else 4; gate=(N//4-1,N//4)                                           # 앞 가운데 두 칸 = 들어가는 문
     tier_round(K,A+0.9,B_+0.9,0,L1,stone,deck,stone,u=3,hi=HI); rail_ring(K,A+0.75,B_+0.75,L1,stone,gap=1.9/(A+0.9),hi=HI,n=56)
     for ti,(y0,y1) in enumerate([(L1,L1+1.15),(L1+1.15,L1+2.3),(L1+2.3,PAR)]):

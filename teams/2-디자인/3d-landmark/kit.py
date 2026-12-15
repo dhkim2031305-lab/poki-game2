@@ -6,10 +6,12 @@ A3='/home/user/poki-game2/src/assets/map3d/'
 L1,L2,L3=1.25,2.5,3.75
 class Kit:
     def __init__(s,size=384,q=72): s.parts=[]; s.mats={}; s.size=size; s.q=q; s.extra=[]
-    def mat(s,key,src,alpha=False,tint=None,size=None):
+    def mat(s,key,src,alpha=False,tint=None,size=None,sat=None):
         if key in s.mats: return s.mats[key]
         size=size or s.size
         im=Image.open(src).convert('RGBA' if alpha else 'RGB'); im.thumbnail((size,size))
+        if sat is not None:
+            a=np.array(im).astype(np.float32); l=(a[...,:3]@np.array([.299,.587,.114]))[...,None]; a[...,:3]=l+(a[...,:3]-l)*sat; im=Image.fromarray(a.clip(0,255).astype(np.uint8))
         if tint is not None:
             a=np.array(im).astype(np.float32); a[...,:3]*=np.array(tint)[None,None,:]; im=Image.fromarray(a.clip(0,255).astype(np.uint8))
         m=trimesh.visual.material.PBRMaterial(name=key,baseColorTexture=im,metallicFactor=0,roughnessFactor=1,alphaMode='MASK' if alpha else None,doubleSided=True)
