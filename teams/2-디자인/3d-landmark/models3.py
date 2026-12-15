@@ -10,6 +10,7 @@ FOUR={'usa','france','italy','canada','mexico','turkiye','israel','ireland','chi
 # 2026-12-15 고침(6-5): 0.8배는 2대2·3대3만 → 가장 작은 2대2 맵(약 2750×1550 = 31.98×18.02)에 맞춰요. 1대1(2948×1663)·3대3(3145×1775)은 바깥 바닥만 더 넓어요.
 MAPW,MAPD=(34.2,19.3) if os.environ.get('MAPV')=='old' else (31.98,18.02)
 D0,D1,D2=1.8,1.25,1.5
+FRONT=7.7   # 2대2 맵(2750×1550)에서 걸을 수 있는 바닥 앞 끝(가운데에서 666px = 7.74). 계단 아래 끝까지 이 안에.
 # 2026-12-15 맵-기준 6-5: 1대1은 옥상(가운데 13.6×7.33 = 1180×630)에서만 싸워요 → 옥상 판은 비우고,
 # 꼭대기 층을 뒤로만 E만큼 늘려 상징물을 그 뒤 자리에 세워요. (만들 땐 앞뒤 대칭으로 깊이 +E, 저장할 때 전체를 뒤로 E/2 밀고 맵 밖으로 나가는 뒤쪽 아래층은 눌러요)
 BACK={'usa':3.3,'japan':4.0,'greece':3.3,'hungary':3.3,'mexico':3.3,'finland':3.7,'slovakia':3.9,'czechia':2.8,'lithuania':3.3,'portugal':3.3,'ireland':2.2,'australia':2.7,'germany':2.7,'austria':1.8,'poland':1.2,'switzerland':1.3,'luxembourg':0.7,'colombia':0.6,'turkiye':4.2}
@@ -20,17 +21,17 @@ def setdims(four,E=0.0,k=''):
     global PW,PD,BW,BD,TW,TD,D0,D1,D2
     TD=TD0; TW=13.6
     if os.environ.get('MAPV')=='old': PW,PD,BW,BD=21.8,15.0,18.0,12.0; D0,D1,D2=1.8,1.25,1.5; return
-    if four: BW,BD,PW,PD=18.0,11.6,21.8,14.0          # 꼭대기 13.6×7.6 그대로, 띠: 좌우 2.2·1.9 / 앞뒤 2.0·1.2, 바깥 바닥 앞뒤 2.0
-    else:    BW,BD,PW,PD=18.0,12.0,21.8,14.6          # 3층 맵 꼭대기 18×12 그대로, 띠: 좌우 1.9 / 앞뒤 1.3, 바깥 바닥 앞뒤 1.7
-    if os.environ.get('TOP3')=='narrow' and not four: BW,BD,PW,PD=18.0,10.5,21.8,12.6   # 비교용: 3층 맵 꼭대기 앞뒤만 12→10.5
-    if k in ROUNDBIG and os.environ.get('MAPV')!='old': TW,TD,BW,BD,PW,PD=19.6,10.7,22.6,13.1,25.6,15.1   # 타원이 네모 옥상 귀퉁이까지 덮음(반지름 ×√2)
-    D0=max(0.35,min(1.8,(MAPD-PD)/2-0.75)); D1=min(1.25,(PD-BD)/2-0.1); D2=min(1.5,(BD-TD)/2-0.1)
+    if four: BW,BD,PW,PD=17.6,10.5,21.2,12.6          # 꼭대기 13.6×7.6 그대로, 띠 앞뒤 1.45·1.05 / 좌우 2.0·1.8
+    else:    BW,BD,PW,PD=18.0,12.0,21.8,13.8          # 3층 맵 꼭대기 18×12 그대로, 앞뒤 띠 0.9 / 좌우 1.9 — 계단은 좌우 옆면
+    if k in ROUNDBIG: TW,TD,BW,BD,PW,PD=19.6,10.4,22.6,11.6,25.6,12.8   # 둥근 층: 타원이 네모 옥상 귀퉁이까지 덮음, 계단은 좌우 옆면
+    D0=min(1.8,FRONT-PD/2-0.12); D1=min(1.25,(PD-BD)/2-0.1); D2=min(1.5,(BD-TD)/2-0.1)
     PD+=E; BD+=E; TD+=E
 def T(k,p): return A3+f'{k}-{p}.webp'
 class Site:
     def __init__(s,k):
-        s.k=k; s.K=K=Kit(size=768 if HI else (256 if k in ('lithuania','portugal') else 320),q=84 if HI else (50 if k=='italy' else 62 if k in ('lithuania','portugal','canada','ireland') else 70)); s.four=k in FOUR
+        s.k=k; s.K=K=Kit(size=768 if HI else (256 if k in ('lithuania','portugal','canada','israel') else 320),q=84 if HI else (50 if k in ('italy','canada','israel') else 62 if k in ('lithuania','portugal','ireland','luxembourg') else 70)); s.four=k in FOUR
         s.side=K.mat('side',T(k,'side')); s.top=K.mat('top',T(k,'top')); s.roof=K.mat('roof',T(k,'roof-top')); s.wall=K.mat('wall',T(k,'body-side')); s.st=K.mat('stair',T(k,'stair'))
+        s.info={'tiers':[],'stairs':[]}; s.sidest=(not s.four) or k in ROUNDBIG
         s.E=BACK.get(k,0.0) if BACK_ON else 0.0; setdims(s.four,s.E,k); s.y=L3 if s.four else L2; s.w,s.d=(TW,TD) if s.four else (BW,BD)
     def m(s,key,name,alpha=False,fb=None):
         fb=fb or T(s.k,'body-side'); src=(keyed(name) if alpha and os.path.exists(G+name) else tex(name,fb)); return s.K.mat(key,src,alpha=alpha and src.endswith('-key.png'))
@@ -40,19 +41,58 @@ class Site:
         if rnd:
             tier_round(K,PW/2,PD/2,0,L1,w1,t1,trim,u=3,hi=HI); tier_round(K,BW/2,BD/2,L1,L2,wall,roof,trim,hi=HI)
             if s.four: tier_round(K,TW/2,TD/2,L2,L3,dside,deck,trim,hi=HI)
+            g=(lambda a,w_: None)
             if rails:
-                rail_ring(K,PW/2-0.15,PD/2-0.15,L1,trim,gap=1.9/(PW/2),hi=HI,n=56); rail_ring(K,BW/2-0.15,BD/2-0.15,L2,trim,gap=1.7/(BW/2),hi=HI,n=48)
-                if s.four: rail_ring(K,TW/2-0.15,TD/2-0.15,L3,trim,gap=1.5/(TW/2),hi=HI,n=36)
+                def rr(a,b,y,w_,n):
+                    if s.sidest: gp=np.arcsin(min(0.9,(w_/2+0.3)/b)); rail_ring(K,a,b,y,trim,hi=HI,n=n//2,ta=gp,tb=np.pi-gp); rail_ring(K,a,b,y,trim,hi=HI,n=n//2,ta=np.pi+gp,tb=2*np.pi-gp)
+                    else: rail_ring(K,a,b,y,trim,gap=(w_/2+0.4)/a,hi=HI,n=n)
+                rr(PW/2-0.15,PD/2-0.15,L1,3.0,56); rr(BW/2-0.15,BD/2-0.15,L2,2.6,48)
+                if s.four: rr(TW/2-0.15,TD/2-0.15,L3,2.2,36)
         else:
             tier(K,PW,PD,0,L1,w1,t1,trim,u=3,hi=HI,batter=batter,pil=pil); tier(K,BW,BD,L1,L2,wall,roof,trim,hi=HI,batter=batter*0.6,pil=pil)
             if s.four: tier(K,TW,TD,L2,L3,dside,deck,trim,hi=HI,batter=batter*0.4,pil=pil)
             if rails:
-                rail_rect(K,PW,PD,L1,trim,{'S':[(0,3.8)]},hi=HI); rail_rect(K,BW,BD,L2,trim,{'S':[(0,3.4)]},hi=HI)
-                if s.four: rail_rect(K,TW,TD,L3,trim,{'S':[(0,3.0)]},hi=HI)
+                gk=(lambda w_: {'W':[(0,w_)],'E':[(0,w_)]}) if s.sidest else (lambda w_: {'S':[(0,w_)]})
+                rail_rect(K,PW,PD,L1,trim,gk(3.8),hi=HI); rail_rect(K,BW,BD,L2,trim,gk(3.4),hi=HI)
+                if s.four: rail_rect(K,TW,TD,L3,trim,gk(3.0),hi=HI)
+        sh='ellipse' if rnd else 'rect'
+        s.info['tiers']=[dict(level=1,h=L1,shape=sh,size=[PW,PD]),dict(level=2,h=L2,shape=sh,size=[BW,BD])]+([dict(level=3,h=L3,shape=sh,size=[TW,TD])] if s.four else [])
         if stairs:
-            stairs2(K,0,PD/2+0.1,3.0,0,L1,s.st,trim,depth=D0,hi=HI); stairs2(K,0,BD/2+0.1,2.6,L1,L2,s.st,trim,depth=D1,hi=HI)
-            if s.four: stairs2(K,0,TD/2+0.1,2.2,L2,L3,s.st,trim,depth=D2,hi=HI)
+            lv=[(0,1,0,L1,PW,PD,3.0,D0),(1,2,L1,L2,BW,BD,2.6,D1)]+([(2,3,L2,L3,TW,TD,2.2,D2)] if s.four else [])
+            for a,b,y0,y1,w_,d_,sw,dep in lv:
+                if s.sidest:
+                    dep=min([1.8,1.25,1.35][a],([14.15,PW/2,BW/2][a]-w_/2)-0.25)
+                    for sx in (-1,1): s.stair_side(sx,w_/2+0.1,sw,y0,y1,dep,trim,a,b)
+                else:
+                    stairs2(K,0,d_/2+0.1,sw,y0,y1,s.st,trim,depth=dep,hi=HI,posts=(a>0)); s.info['stairs'].append(dict(frm=a,to=b,dir='S',c=0.0,w=sw,top=d_/2+0.1,bottom=d_/2+0.1+dep))
         return s.y,s.w,s.d
+    def stair_side(s,sx,xf,sw,y0,y1,dep,trim,a,b):
+        K=s.K; n=len(K.parts); stairs2(K,0,xf,sw,y0,y1,s.st,trim,depth=dep,hi=HI,posts=(HI or a==0 or s.k not in ROUNDBIG))
+        for p in K.parts[n:]:
+            x=p.vertices[:,0].copy(); z=p.vertices[:,2].copy()
+            if sx>0: p.vertices[:,0]=z; p.vertices[:,2]=-x
+            else: p.vertices[:,0]=-z; p.vertices[:,2]=x
+        s.info['stairs'].append(dict(frm=a,to=b,dir='E' if sx>0 else 'W',c=0.0,w=sw,top=xf,bottom=xf+dep))
+    def zmap(s,z):
+        z=z-s.E/2
+        zm=getattr(s,'_zm',None)
+        if zm and z<zm[0]: z=zm[0]-(zm[0]-z)*zm[1]
+        return z
+    def writeinfo(s):
+        import json
+        out=dict(floors=4 if s.four else 3,tiers=[],stairs=[])
+        for t in s.info['tiers']:
+            t=dict(t)
+            if 'pts' in t: t['pts']=[[round(x,2),round(s.zmap(z),2)] for x,z in t['pts']]
+            else:
+                w_,d_=t.pop('size'); cz=t.pop('cz',0.0); f=s.zmap(cz+d_/2); bk=s.zmap(cz-d_/2); t['c']=[round(t.pop('cx',0.0),2),round((f+bk)/2,2)]; t['size']=[round(w_,2),round(f-bk,2)]
+            t['h']=round(t['h'],2); out['tiers'].append(t)
+        for st in s.info['stairs']:
+            st=dict(st)
+            if st['dir']=='S': st['top']=round(s.zmap(st['top']),2); st['bottom']=round(s.zmap(st['bottom']),2)
+            else: st['c']=round(s.zmap(st['c']),2); st['top']=round(st['top'],2); st['bottom']=round(st['bottom'],2)
+            out['stairs'].append(st)
+        os.makedirs('info',exist_ok=True); json.dump(out,open(f'info/{s.k}.json','w'),ensure_ascii=False)
     def roofshift(s):
         E=s.E
         if not E: return
@@ -61,7 +101,7 @@ class Site:
         for p in ms: p.vertices[:,2]-=E/2
         zmin=min(p.vertices[:,2].min() for p in ms)
         if zmin<lim:
-            f=(zt-lim)/(zt-zmin)
+            f=(zt-lim)/(zt-zmin); s._zm=(zt,f)
             for p in ms:
                 z=p.vertices[:,2]; b=z<zt; z[b]=zt-(zt-z[b])*f; p.vertices[:,2]=z
     def rail1v1(s):
@@ -73,7 +113,7 @@ class Site:
         K.box(0,7.33/2,2.2,0.09,s.y+0.5,s.y+0.58,iron,iron,u=1,v=.2); K.box(0,7.33/2,2.2,0.09,s.y+0.08,s.y+0.15,iron,iron,u=1,v=.2)
         K.named={'rail1v1':K.parts[n:]}; del K.parts[n:]
     def save(s):
-        s.roofshift(); s.rail1v1()
+        s.roofshift(); s.rail1v1(); s.writeinfo()
         p=('out-hi/' if HI else 'out/')+s.k+'.glb'; os.makedirs(os.path.dirname(p),exist_ok=True); n=s.K.export(p); print(s.k,'hi' if HI else 'web',n, sum(len(p_.faces) for p_ in s.K.parts)); return n
 def corners(w,d,i=0.8): return [(sx*(w/2-i),sz*(d/2-i)) for sx in (-1,1) for sz in (-1,1)]
 def arc_flat(K,a0,b0,a1,b1,y,m,ta,tb,n=36,u=3.0):
@@ -369,7 +409,10 @@ def luxembourg(S):
     y,w,d=S.levels(wall=fort,wall1=rk,batter=0.5,pil=0,rails=False)
     for (ww,dd,yy) in [(BW,BD,L2),(PW,PD,L1)]: K.crenel(0,0,ww-0.2,dd-0.2,yy,fort,size=0.42,gap=0.34)
     r=random.Random(2)
-    for i in range(14): t=2*np.pi*i/14+0.2; rock(K,(PW/2+0.5)*np.cos(t),(PD/2+0.5)*np.sin(t),r.uniform(0.9,1.5),r.uniform(0.8,1.2),r.uniform(0.7,1.2),rk,seed=40+i,n=7,rows=3)
+    for i in range(14):
+        t=2*np.pi*i/14+0.2
+        if (PD/2+0.5)*np.sin(t)>6.2: continue      # 앞쪽 바위는 걸을 바닥(7.7) 밖으로 나가서 뺌
+        rock(K,(PW/2+0.5)*np.cos(t),(PD/2+0.5)*np.sin(t),r.uniform(0.9,1.5),r.uniform(0.8,1.2),r.uniform(0.7,1.2),rk,seed=40+i,n=7,rows=3)
     def turret(x,z,y0,h=2.3): K.cone(x,z,0.35,y0-0.6,y0,fort,n=10,r1=0.62); K.cylinder(x,z,0.62,y0,y0+h,fort,n=10,u=1.4); K.cone(x,z,0.78,y0+h,y0+h+1.3,slate,n=10)
     for (x,z) in corners(BW,BD,0.1): turret(x,z,L2+0.1)
     zc=-BD/2+1.7; box2(K,-3.0,zc,3.6,2.2,y,y+2.4,fort,None,u=1.8,v=2.4); K.hip(-3.0,zc,3.9,2.5,y+2.4,1.5,slate); box2(K,2.6,zc,4.6,2.0,y,y+1.7,fort,None,u=2.3,v=1.7); K.gable(2.6,zc,4.9,2.3,y+1.7,1.1,slate,end=fort)
@@ -382,6 +425,8 @@ def japan(S):
         box2(K,0,cz,w_,d_,y0,y1-eh,wall,None,u=w_/round(w_/2.6),v=(y1-eh-y0)*1.0); K.hip(0,cz,w_+eave*2,d_+eave*2,y1-eh,eh,tile,top_ratio=(w_-0.3)/(w_+eave*2),u=1.6)
         if top is not None: K.box(0,cz,w_-0.3,d_-0.3*(d_/w_),y1-0.02,y1,tile,top,u=3,v=.1)
     storey(BW-1.0,BD-1.0,L1,L2,S.roof); storey(TW,TD,L2,L3,deck)
+    S.info['tiers']=[dict(level=1,h=L1,shape='rect',size=[PW-1.8,PD-1.8]),dict(level=2,h=L2,shape='rect',size=[BW-1.3,(BD-1.0)-0.3*((BD-1.0)/(BW-1.0))]),dict(level=3,h=L3,shape='rect',size=[TW-0.3,TD-0.3*(TD/TW)])]
+    for a_,b_,zf_,w_,dp_ in [(0,1,PD/2-0.8,3.0,D0),(1,2,BD/2-0.4,2.6,D1),(2,3,TD/2+0.1,2.2,D2)]: S.info['stairs'].append(dict(frm=a_,to=b_,dir='S',c=0.0,w=w_,top=zf_,bottom=zf_+dp_))
     rail_rect(K,TW-0.4,TD-0.5,L3,white,{'S':[(0,3.0)]},hi=HI); rail_rect(K,BW-1.4,BD-1.4,L2,white,{'S':[(0,3.4)]},hi=HI)
     stairs2(K,0,PD/2-0.8,3.0,0,L1,S.st,stone,depth=D0,hi=HI); stairs2(K,0,BD/2-0.4,2.6,L1,L2,S.st,white,depth=D1,hi=HI); stairs2(K,0,TD/2+0.1,2.2,L2,L3,S.st,white,depth=D2,hi=HI)
     zc=-TD/2+1.7; y=L3                                                                                                                  # 천수각 3단
@@ -410,7 +455,8 @@ def usa(S):
     K=S.K; gran=S.m('gran','usa-granite.png',fb=T('usa','base-wall')); star=K.mat('star',T('usa','star-side')); cu=S.c('copper',(95,165,145))
     n=11; pts=[]; SZ=0.69 if os.environ.get('MAPV')=='old' else 0.545   # 별 앞뒤 길이(맵 0.8배에 맞춤)
     for i in range(2*n): r=11.0 if i%2==0 else 7.8; t=np.pi*i/n-np.pi/2; pts.append((r*np.cos(t),r*np.sin(t)*SZ))
-    poly_prism(K,pts,0,L1,star,S.top,u=3)                                                                                               # 별 모양 요새
+    poly_prism(K,pts,0,L1,star,S.top,u=3); S.info['tiers']=[dict(level=1,h=L1,shape='poly',pts=pts),dict(level=2,h=L2,shape='rect',size=[13.4,9.2+S.E]),dict(level=3,h=L3,shape='rect',size=[TW,TD])]
+    for a_,b_,zf_,w_,dp_ in [(0,1,7.3*SZ/0.69+S.E/2,3.0,D0),(1,2,4.7+S.E/2,2.6,D1),(2,3,TD/2+0.1,2.2,D2)]: S.info['stairs'].append(dict(frm=a_,to=b_,dir='S',c=0.0,w=w_,top=zf_,bottom=zf_+dp_))                                                                                               # 별 모양 요새
     tier(K,13.4,9.2+S.E,L1,L2,S.wall,S.roof,gran,hi=HI); tier(K,TW,TD,L2,L3,gran,S.roof,gran,u=3,hi=HI)
     rail_rect(K,13.4,9.2+S.E,L2,gran,{'S':[(0,3.4)]},hi=HI); rail_rect(K,TW,TD,L3,gran,{'S':[(0,3.0)]},hi=HI)
     stairs2(K,0,7.3*SZ/0.69+S.E/2,3.0,0,L1,S.st,gran,depth=D0,hi=HI); stairs2(K,0,4.7+S.E/2,2.6,L1,L2,S.st,gran,depth=D1,hi=HI); stairs2(K,0,TD/2+0.1,2.2,L2,L3,S.st,gran,depth=D2,hi=HI)
@@ -422,8 +468,10 @@ def usa(S):
 @reg
 def france(S):
     K=S.K; lat=S.m('lat','france-lattice.png',alpha=True); legm=K.mat('legm',lattice_solid()); floor=S.m('floor','france-ironfloor.png',fb=T('france','roof-top')); iron=S.c('iron',(112,78,52))
-    tier(K,PW,PD,0,L1,S.side,S.top,S.side,u=3,hi=HI); rail_rect(K,PW,PD,L1,S.side,{'S':[(0,3.8)]},hi=HI); stairs2(K,0,PD/2+0.1,3.0,0,L1,S.st,S.side,depth=D0,hi=HI)
+    tier(K,PW,PD,0,L1,S.side,S.top,S.side,u=3,hi=HI); rail_rect(K,PW,PD,L1,S.side,{'S':[(0,3.8)]},hi=HI); stairs2(K,0,PD/2+0.1,3.0,0,L1,S.st,S.side,depth=D0,hi=HI,posts=False)
     D2W,D2D,D3W,D3D=15.0,10.4,TW,TD
+    S.info['tiers']=[dict(level=1,h=L1,shape='rect',size=[PW,PD]),dict(level=2,h=L2,shape='rect',size=[D2W,D2D]),dict(level=3,h=L3,shape='rect',size=[D3W,D3D])]
+    for a_,b_,zf_,w_,dp_ in [(0,1,PD/2+0.1,3.0,D0),(1,2,D2D/2+0.1,2.6,D1),(2,3,D3D/2+0.1,2.2,D2)]: S.info['stairs'].append(dict(frm=a_,to=b_,dir='S',c=0.0,w=w_,top=zf_,bottom=zf_+dp_))
     def frame(w_,d_,yy,th=0.4): box2(K,0,0,w_,d_,yy-th,yy,iron,floor,u=1.5,v=th,tu=3); K.box(0,0,w_+0.3,d_+0.3,yy-th-0.12,yy-th,iron,iron,u=1,v=.2); rail_rect(K,w_,d_,yy,iron,{'S':[(0,3.0)]},hi=HI,h=0.55)
     AX,AZ,AY=7.5,4.45,L3+3.0                                                                                                           # 다리가 옥상(13.6×7.33) 밖 귀퉁이를 지나 올라가는 자리, 아치 높이(옥상 위 장수 키 3배)
     for sx in (-1,1):
@@ -452,7 +500,7 @@ def france(S):
 @reg
 def italy(S):
     K=S.K; F_=G.replace('g2-3dtex','g2-faces/italy'); stone=K.mat('stone',F_+'italy-base-wall.png',tint=(.70,.70,.74),sat=.55); deck=K.mat('deck',F_+'italy-top3.png',tint=(.80,.78,.78),sat=.45); side=K.mat('sd',F_+'italy-side3.png',tint=(.62,.62,.66),sat=.55); inner=K.mat('inner',F_+'italy-pillar-side.png',tint=(.5,.45,.4)); cor=K.mat('cor',F_+'italy-eave-tile-key.png',alpha=True)
-    A,B_=10.0,6.1; PAR=4.6; N=32 if HI else 24; th=0.75; KA=8 if HI else 4; gate=(N//4-1,N//4)                                           # 앞 가운데 두 칸 = 들어가는 문
+    A,B_=10.0,5.4; PAR=4.6; N=32 if HI else 24; th=0.75; KA=8 if HI else 4; gate=(N//4-1,N//4)                                           # 앞 가운데 두 칸 = 들어가는 문
     tier_round(K,A+0.9,B_+0.9,0,L1,stone,deck,stone,u=3,hi=HI); rail_ring(K,A+0.75,B_+0.75,L1,stone,gap=1.9/(A+0.9),hi=HI,n=56)
     for ti,(y0,y1) in enumerate([(L1,L1+1.15),(L1+1.15,L1+2.3),(L1+2.3,PAR)]):
         h=y1-y0
@@ -472,10 +520,12 @@ def italy(S):
             for j in range(KA): ta=tp+(t2-tp)*j/KA; tb_=tp+(t2-tp)*(j+1)/KA; x=((j+.5)/KA)*2-1; seg(ta,tb_,spring+R*np.sqrt(max(0,1-x*x)),y1)
         K.ring(A+0.16,B_+0.16,y1-0.24,y1,cor,u=4,v=0.24)
     K.ring(A-th-0.1,B_-(th+0.1)*B_/A,L1,PAR-0.1,inner,u=4,v=PAR-L1,ta=np.pi*0.62,tb=np.pi*2.38)
-    for i,(dd,yy) in enumerate([(th,PAR-0.12),(1.75,PAR-0.4),(2.75,PAR-0.68)]):                                                         # 관람석 3단
-        a,b=A-dd,B_-dd*B_/A; K.disc(a,b,yy,deck,hole=(a-1.05,b-1.05*B_/A)); K.ring(a-1.05,b-1.05*B_/A,yy-0.28,yy,side,u=3,v=0.28)
-    DA,DB=A-3.8,B_-3.8*B_/A; K.disc(DA,DB,L3,deck); K.ring(DA,DB,L3-0.6,L3,side,u=3,v=0.6)
-    stairs2(K,0,B_+1.0,3.0,0,L1,stone,stone,depth=D0,hi=HI); stairs2(K,0,DB+0.05,2.8,L1,L3,stone,stone,depth=B_-DB+0.5,steps=12,hi=HI,posts=True)   # 문을 지나 가운데 판으로
+    for i,(dd,yy) in enumerate([(th,PAR-0.12),(1.55,PAR-0.4),(2.35,PAR-0.68)]):                                                         # 관람석 3단
+        a,b=A-dd,B_-dd*B_/A; K.disc(a,b,yy,deck,hole=(a-0.85,b-0.85*B_/A)); K.ring(a-0.85,b-0.85*B_/A,yy-0.28,yy,side,u=3,v=0.28)
+    DA,DB=A-3.2,B_-3.2*B_/A; K.disc(DA,DB,L3,deck); K.ring(DA,DB,L3-0.6,L3,side,u=3,v=0.6)
+    S.info['tiers']=[dict(level=1,h=L1,shape='ellipse',size=[2*(A+0.9),2*(B_+0.9)]),dict(level=3,h=L3,shape='ellipse',size=[2*DA,2*DB])]
+    S.info['stairs']=[dict(frm=0,to=1,dir='S',c=0.0,w=3.0,top=B_+1.0,bottom=B_+1.0+min(D0,FRONT-B_-1.02)),dict(frm=1,to=3,dir='S',c=0.0,w=2.8,top=DB+0.05,bottom=B_+0.55)]
+    stairs2(K,0,B_+1.0,3.0,0,L1,stone,stone,depth=min(D0,FRONT-B_-1.02),hi=HI,posts=False); stairs2(K,0,DB+0.05,2.8,L1,L3,stone,stone,depth=B_-DB+0.5,steps=12,hi=HI,posts=True)   # 문을 지나 가운데 판으로
 if __name__=='__main__':
     ks=[a for a in sys.argv[1:] if not a.startswith('--')] or sorted(B)
     for k in ks: S=Site(k); B[k](S); S.save()
