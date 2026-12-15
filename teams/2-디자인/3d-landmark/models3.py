@@ -15,21 +15,23 @@ D0,D1,D2=1.8,1.25,1.5
 BACK={'usa':3.3,'japan':4.0,'greece':3.3,'hungary':3.3,'mexico':3.3,'finland':3.7,'slovakia':3.9,'czechia':2.8,'lithuania':3.3,'portugal':3.3,'ireland':2.2,'australia':2.7,'germany':2.7,'austria':1.8,'poland':1.2,'switzerland':1.3,'luxembourg':0.7,'colombia':0.6,'turkiye':4.2}
 BACK_ON=os.environ.get('ROOF','1')!='0'
 TD0=7.6
-def setdims(four,E=0.0):
-    global PW,PD,BW,BD,TD,D0,D1,D2
-    TD=TD0
+ROUNDBIG={'canada','israel'}
+def setdims(four,E=0.0,k=''):
+    global PW,PD,BW,BD,TW,TD,D0,D1,D2
+    TD=TD0; TW=13.6
     if os.environ.get('MAPV')=='old': PW,PD,BW,BD=21.8,15.0,18.0,12.0; D0,D1,D2=1.8,1.25,1.5; return
     if four: BW,BD,PW,PD=18.0,11.6,21.8,14.0          # 꼭대기 13.6×7.6 그대로, 띠: 좌우 2.2·1.9 / 앞뒤 2.0·1.2, 바깥 바닥 앞뒤 2.0
     else:    BW,BD,PW,PD=18.0,12.0,21.8,14.6          # 3층 맵 꼭대기 18×12 그대로, 띠: 좌우 1.9 / 앞뒤 1.3, 바깥 바닥 앞뒤 1.7
     if os.environ.get('TOP3')=='narrow' and not four: BW,BD,PW,PD=18.0,10.5,21.8,12.6   # 비교용: 3층 맵 꼭대기 앞뒤만 12→10.5
+    if k in ROUNDBIG and os.environ.get('MAPV')!='old': TW,TD,BW,BD,PW,PD=19.6,10.7,22.6,13.1,25.6,15.1   # 타원이 네모 옥상 귀퉁이까지 덮음(반지름 ×√2)
     D0=max(0.35,min(1.8,(MAPD-PD)/2-0.75)); D1=min(1.25,(PD-BD)/2-0.1); D2=min(1.5,(BD-TD)/2-0.1)
     PD+=E; BD+=E; TD+=E
 def T(k,p): return A3+f'{k}-{p}.webp'
 class Site:
     def __init__(s,k):
-        s.k=k; s.K=K=Kit(size=768 if HI else (256 if k in ('lithuania','portugal') else 320),q=84 if HI else (62 if k in ('lithuania','portugal','canada','ireland','italy') else 70)); s.four=k in FOUR
+        s.k=k; s.K=K=Kit(size=768 if HI else (256 if k in ('lithuania','portugal') else 320),q=84 if HI else (56 if k=='italy' else 62 if k in ('lithuania','portugal','canada','ireland') else 70)); s.four=k in FOUR
         s.side=K.mat('side',T(k,'side')); s.top=K.mat('top',T(k,'top')); s.roof=K.mat('roof',T(k,'roof-top')); s.wall=K.mat('wall',T(k,'body-side')); s.st=K.mat('stair',T(k,'stair'))
-        s.E=BACK.get(k,0.0) if BACK_ON else 0.0; setdims(s.four,s.E); s.y=L3 if s.four else L2; s.w,s.d=(TW,TD) if s.four else (BW,BD)
+        s.E=BACK.get(k,0.0) if BACK_ON else 0.0; setdims(s.four,s.E,k); s.y=L3 if s.four else L2; s.w,s.d=(TW,TD) if s.four else (BW,BD)
     def m(s,key,name,alpha=False,fb=None):
         fb=fb or T(s.k,'body-side'); src=(keyed(name) if alpha and os.path.exists(G+name) else tex(name,fb)); return s.K.mat(key,src,alpha=alpha and src.endswith('-key.png'))
     def c(s,key,rgb): return s.K._solid(key,rgb)
@@ -65,7 +67,8 @@ class Site:
     def rail1v1(s):
         # 1대1 옥상 난간(허리 높이, 네 변 다 막음 — 앞 계단 틈은 문). 별도 노드 'rail1v1': 개발이 1대1일 때만 켜요.
         K=s.K; n=len(K.parts); m=getattr(s,'trim',None) or s.side; iron=s.c('gate',(70,62,52))
-        rail_rect(K,13.6,7.33,s.y,m,{'S':[(0,2.2)]},hi=HI,h=0.56,inset=0.0)
+        if s.k=='italy': rail_ring(K,6.8,3.665,s.y,m,gap=1.1/6.8,hi=HI,h=0.56,n=44)          # 이탈리아만 타원 옥상(네모 넓이의 약 79%)
+        else: rail_rect(K,13.6,7.33,s.y,m,{'S':[(0,2.2)]},hi=HI,h=0.56,inset=0.0)
         for x in np.linspace(-1.0,1.0,7): K.box(x,7.33/2,0.07,0.07,s.y,s.y+0.56,iron,None,u=.3,v=.3)      # 문 창살
         K.box(0,7.33/2,2.2,0.09,s.y+0.5,s.y+0.58,iron,iron,u=1,v=.2); K.box(0,7.33/2,2.2,0.09,s.y+0.08,s.y+0.15,iron,iron,u=1,v=.2)
         K.named={'rail1v1':K.parts[n:]}; del K.parts[n:]
@@ -422,12 +425,20 @@ def france(S):
     tier(K,PW,PD,0,L1,S.side,S.top,S.side,u=3,hi=HI); rail_rect(K,PW,PD,L1,S.side,{'S':[(0,3.8)]},hi=HI); stairs2(K,0,PD/2+0.1,3.0,0,L1,S.st,S.side,depth=D0,hi=HI)
     D2W,D2D,D3W,D3D=15.0,10.4,TW,TD
     def frame(w_,d_,yy,th=0.4): box2(K,0,0,w_,d_,yy-th,yy,iron,floor,u=1.5,v=th,tu=3); K.box(0,0,w_+0.3,d_+0.3,yy-th-0.12,yy-th,iron,iron,u=1,v=.2); rail_rect(K,w_,d_,yy,iron,{'S':[(0,3.0)]},hi=HI,h=0.55)
+    AX,AZ,AY=7.5,4.45,L3+3.0                                                                                                           # 다리가 옥상(13.6×7.33) 밖 귀퉁이를 지나 올라가는 자리, 아치 높이(옥상 위 장수 키 3배)
     for sx in (-1,1):
         for sz in (-1,1):
-            leg(K,(sx*(PW/2-1.7),L1,sz*(PD/2-1.5)),(sx*(D2W/2-1.0),L2-0.4,sz*(D2D/2-0.9)),2.5,1.7,legm,segs=4,bend=0.45,u=1.25)
-            leg(K,(sx*(D2W/2-1.0),L2,sz*(D2D/2-0.9)),(sx*(D3W/2-0.9),L3-0.4,sz*(D3D/2-0.8)),1.7,1.2,legm,segs=3,u=1.25)
-            leg(K,(sx*(D3W/2-0.9),L3,sz*(D3D/2-0.8)),(sx*0.42,L3+4.8,sz*0.32),1.15,0.34,legm,segs=6,bend=-0.45,u=1.25)
+            leg(K,(sx*(PW/2-1.7),L1,sz*(PD/2-1.5)),(sx*8.3,L2+0.3,sz*5.0),2.5,1.8,legm,segs=4,bend=0.35,u=1.25)
+            leg(K,(sx*8.3,L2+0.3,sz*5.0),(sx*AX,AY,sz*AZ),1.8,1.25,legm,segs=5,bend=0.12,u=1.25)
+            leg(K,(sx*AX,AY,sz*AZ),(sx*0.42,L3+9.2,sz*0.32),1.25,0.34,legm,segs=7,bend=-0.5,u=1.25)
             K.box(sx*(PW/2-1.7),sz*(PD/2-1.5),3.0,3.0,L1,L1+0.35,S.side,S.side,u=1.5,v=.35)                                             # 다리 받침돌
+            K.box(sx*(D3W/2+0.35),sz*(D3D/2+0.3),1.5,0.22,L3-0.42,L3-0.2,iron,iron,u=1,v=.2); K.box(sx*(D3W/2+0.3),sz*(D3D/2+0.45),0.22,1.3,L3-0.42,L3-0.2,iron,iron,u=1,v=.2)   # 옥상 판을 다리에 거는 들보
+    for sz in (-1,1):                                                                                                                   # 옥상 위 높은 아치(앞·뒤)
+        ts=np.linspace(0,np.pi,17); xs=np.cos(ts)*(AX-0.5); ys=AY-0.1+np.sin(ts)*1.5
+        for q in range(16): K.add([[xs[q],ys[q],sz*AZ],[xs[q+1],ys[q+1],sz*AZ],[xs[q+1],ys[q+1]+0.5,sz*AZ],[xs[q],ys[q]+0.5,sz*AZ]],[[0,1,2],[0,2,3]],[[q/3,0],[(q+1)/3,0],[(q+1)/3,.34],[q/3,.34]],lat)
+    for sx in (-1,1):                                                                                                                   # 옆 아치
+        ts=np.linspace(0,np.pi,13); zs=np.cos(ts)*(AZ-0.4); ys=AY-0.1+np.sin(ts)*1.1
+        for q in range(12): K.add([[sx*AX,ys[q],zs[q]],[sx*AX,ys[q+1],zs[q+1]],[sx*AX,ys[q+1]+0.5,zs[q+1]],[sx*AX,ys[q]+0.5,zs[q]]],[[0,1,2],[0,2,3]],[[q/3,0],[(q+1)/3,0],[(q+1)/3,.34],[q/3,.34]],lat)
     frame(D2W,D2D,L2); frame(D3W,D3D,L3)
     for (a,b,fx) in [(PW/2-1.7,PD/2-1.5,1),]:                                                                                           # 다리 사이 아치(앞·뒤·좌·우)
         for sz in (-1,1):
@@ -436,12 +447,12 @@ def france(S):
         for sx in (-1,1):
             ts=np.linspace(0,np.pi,13); zs=np.cos(ts)*(b-1.1); ys=L1+0.3+np.sin(ts)*(L2-L1-0.75)
             for i in range(12): K.add([[sx*a,ys[i],zs[i]],[sx*a,ys[i+1],zs[i+1]],[sx*a,ys[i+1]+0.42,zs[i+1]],[sx*a,ys[i]+0.42,zs[i]]],[[0,1,2],[0,2,3]],[[i/3,0],[(i+1)/3,0],[(i+1)/3,.34],[i/3,.34]],lat)
-    K.box(0,0,1.5,1.2,L3+4.7,L3+5.0,iron,iron,u=1,v=.3); K.box(0,0,0.5,0.4,L3+5.0,L3+5.9,legm,None,u=1.25,v=1.25); K.cone(0,0,0.1,L3+5.9,L3+7.0,iron,n=6)
+    K.box(0,0,1.5,1.2,L3+9.1,L3+9.4,iron,iron,u=1,v=.3); K.box(0,0,0.5,0.4,L3+9.4,L3+10.3,legm,None,u=1.25,v=1.25); K.cone(0,0,0.1,L3+10.3,L3+11.4,iron,n=6)
     stairs2(K,0,D2D/2+0.1,2.6,L1,L2,S.st,iron,depth=D1,hi=HI); stairs2(K,0,D3D/2+0.1,2.2,L2,L3,S.st,iron,depth=D2,hi=HI)
 @reg
 def italy(S):
     K=S.K; F_=G.replace('g2-3dtex','g2-faces/italy'); stone=K.mat('stone',F_+'italy-base-wall.png'); deck=K.mat('deck',F_+'italy-top3.png'); side=K.mat('sd',F_+'italy-side3.png'); inner=K.mat('inner',F_+'italy-pillar-side.png',tint=(.5,.45,.4)); cor=K.mat('cor',F_+'italy-eave-tile-key.png',alpha=True)
-    A,B_=10.0,(6.6 if os.environ.get('MAPV')=='old' else 5.4); PAR=4.6; N=32 if HI else 24; th=0.75; KA=8 if HI else 4; gate=(N//4-1,N//4)                                           # 앞 가운데 두 칸 = 들어가는 문
+    A,B_=10.0,6.1; PAR=4.6; N=32 if HI else 24; th=0.75; KA=8 if HI else 4; gate=(N//4-1,N//4)                                           # 앞 가운데 두 칸 = 들어가는 문
     tier_round(K,A+0.9,B_+0.9,0,L1,stone,deck,stone,u=3,hi=HI); rail_ring(K,A+0.75,B_+0.75,L1,stone,gap=1.9/(A+0.9),hi=HI,n=56)
     for ti,(y0,y1) in enumerate([(L1,L1+1.15),(L1+1.15,L1+2.3),(L1+2.3,PAR)]):
         h=y1-y0
