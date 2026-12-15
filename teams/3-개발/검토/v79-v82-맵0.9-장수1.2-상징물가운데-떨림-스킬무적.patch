@@ -45,10 +45,10 @@ index 438374e..7df65d2 100644
    }
    // 예전 맵(띠 0.07) 기준 비율 자리 → 지금 바닥 안 같은 비율 자리 (장애물·화폐 자리 6곳이 남은 바닥 안에 점대칭 그대로)
 diff --git a/src/game.js b/src/game.js
-index 7178a78..f75d703 100644
+index 7178a78..32126fe 100644
 --- a/src/game.js
 +++ b/src/game.js
-@@ -1207,7 +1207,7 @@
+@@ -1207,10 +1207,10 @@
      const { country, team, ctrl } = entry, st = duelStats(country), left = team === 'A';
      return {
        country, st, team, ctrl, entry, ally: !!entry.ally, cmd: newCmd(),
@@ -56,8 +56,26 @@ index 7178a78..f75d703 100644
 +      type: 'hero', entering: false, r: 14 * ACTOR_SCALE * (DUEL.bodyK ?? 1), hp: st.hp, max: st.hp, maxHp: st.hp,
        x: spot.x, y: spot.y, dir: { x: left ? 1 : -1, y: 0 },
        moving: false, walkT: 0, dead: false, deadT: 0, flash: 0, recoil: 0, kb: null,
-       statuses: Object.create(null), inv: 0, skillT: 0, boostT: 0, dash: null, barrage: null,
-@@ -7952,7 +7952,8 @@
+-      statuses: Object.create(null), inv: 0, skillT: 0, boostT: 0, dash: null, barrage: null,
++      statuses: Object.create(null), inv: 0, castTail: 0, skillT: 0, boostT: 0, dash: null, barrage: null,
+       meleeCd: 0, rangedCd: 0, dashCd: 0, dashCount: 0, vx: 0, vy: 0, atkT: 0, hitT: 0,
+       skillsLeft: [0, DUEL.skillUses, DUEL.skillUses],
+       invuln: DUEL.invulnUses,
+@@ -3192,7 +3192,12 @@
+   const hidesBasicEffect = e => skillPoseActive(e.owner ?? G.hero) &&
+     (e.kind === 'melee' || e.kind === 'muzzle' || e.type === 'boostSlash' || e.type === 'bayonet');
+   // 스킬 쓰는 동안 항상 무적 (사용자 2026-12-12, GDD 3-00): 준비(skillDebit)부터 시전·돌진·연사·탈것 끝까지 — 남는 장판·소환물 시간은 빼요. 표시는 기존 무적 빛(castOutline)
+-  const castInvulnerable = h => G.scene === 'play' && !h.dead && !!(h.cast || h.dash || h.barrage || h.skillDebit != null || h.skillBattery?.mount());
++  //   끝난 뒤 1초까지 (사용자 2026-12-15 "스킬 지나고 1초 지날때까지", GDD 3-00, 게임 1·2 공통): 버튼을 누른 순간부터 시전이 끝나고 CAST_TAIL초 뒤까지 무적 · 그 마지막 1초는 장수가 깜빡여요 · 공격 속도 같은 다른 효과는 안 붙어요
++  const CAST_TAIL = 1;
++  const castingNow = h => !!(h.cast || h.dash || h.barrage || h.skillDebit != null || h.skillBattery?.mount());
++  const castTailOn = h => G.scene === 'play' && !h.dead && h.castTail > 0 && !castingNow(h);   // 시전이 끝난 뒤 남은 무적(깜빡이는 동안)
++  const castInvulnerable = h => G.scene === 'play' && !h.dead && (castingNow(h) || h.castTail > 0);
++  G.dbgCastTail = i => { const f = G.fighters[i]; return { casting: castingNow(f), tail: +(f.castTail || 0).toFixed(2), blink: castTailOn(f) }; };   // 시험용
+   G.dbgProtected = i => fighterProtected(G.fighters[i]);   // 시험용
+   const followPose = (ang, life, lean = 0) => { G.hero.poseFollow = { k: 'follow', ang, life, lean, t: 0 }; };
+   const finishCast = h => { if (h.cast) h.cast.pending = false; h.skillDebit = null; };
+@@ -7952,7 +7957,8 @@
    const jumpLift = f => { if (!(f.jumpT > 0)) return 0; const k = 1 - f.jumpT / DUEL.jump.time; return 4 * k * (1 - k) * DUEL.jump.height + (f.jumpBase || 0) * (1 - k); };   // 포물선: 꼭대기에서 머물지 않고 바로 떨어져요
    const PLAT_H = 44;
    const MAP3D_PARTS = ['ground', 'top', 'side', 'hall', 'statue', 'wd-top', 'wd-side', 'roof-top', 'hall-side', 'star-side', 'wd2-top', 'roof4-top', 'eave-side', 'roof-slope', 'body-side', 'stair', 'ladder', 'wd-wall', 'pillar-side', 'ledge', 'rail-side', 'eave-under', 'eave-tile', 'base-wall', 'top3', 'side3'];   // top3·side3 = 맨 위 3층 (디자인 floor4, 2026-12-13)   // + 계단·사다리 (디자인 2026-12-13)   // 층 상자 면 그림 (디자인 2026-12-12)
@@ -67,7 +85,15 @@ index 7178a78..f75d703 100644
    // 3D 장수 모델 시범 (디자인 assets/model/<나라>.glb, TripoSR): 파일이 있으면 그 장수를 3D로 · ?model3d=0 이면 예전 그림
    const MODEL3D_OFF = !/[?&]model3d=1/.test(location.search);   // 장수는 2D 그림 (사용자 2026-12-12 "장수는 3D로 안 해요", GDD 3-3 A) — 3D 모델 코드·파일은 두고 꺼 둬요 (?model3d=1이면 켜짐)
    const useModel = h => !MODEL3D_OFF && R3D.hasModel(h.country.key);   // 디자인 3D 맵 재료 (g2-maps-3d 지시서)   // 진짜 3D 단 높이 (게임 단위, 장수 키의 약 2/3) — 사용자 2026-12-12 "입체로"
-@@ -8853,7 +8854,8 @@
+@@ -8290,6 +8296,7 @@
+       const dx = cmd.aimX - x, dy = ay - (h.ctrl === 'local' ? y - 24 : y), d = Math.hypot(dx, dy);
+       if (d > 6) h.dir = { x: dx / d, y: dy / d };
+     }
++    h.castTail = castingNow(h) ? CAST_TAIL : Math.max(0, (h.castTail || 0) - dt);   // 스킬 무적 꼬리: 시전 중엔 가득, 끝나면 1초 동안 줄어요
+     h.inv = Math.max(0, h.inv - dt); h.skillT = Math.max(0, h.skillT - dt); h.boostT = Math.max(0, (h.boostT || 0) - dt); h.atkT = Math.max(0, h.atkT - dt); h.hitT = Math.max(0, h.hitT - dt);
+     h.meleeCd -= dt; h.rangedCd -= dt;
+     if (h.swing) {
+@@ -8853,7 +8860,8 @@
    }
    const zoneBase = () => {   // 점령 구역은 맵 정중앙의 가장 높은 층, 그림 상징물은 그림이 선 넓은 판 위
      const top = rectOf(maxLvl()), F = FIELD.floor;
@@ -77,7 +103,7 @@ index 7178a78..f75d703 100644
      const R = top && !top.artSurface ? top : DUEL.landmark?.climb && maxLvl() >= 1 ? rectOf(1) || DUEL.landmark : null;   // 가장 높은 판 (평평한 맵은 바닥)
      const B = R && R.x1 > R.x0 ? R : F, cx = (F.x0 + F.x1) / 2, cy = (F.y0 + F.y1) / 2;
      return { x: cx, y: cy, r: DUEL.zone?.r ?? 250, plate: Math.min(B.x1 - B.x0, B.y1 - B.y0) };
-@@ -9700,7 +9702,7 @@
+@@ -9700,7 +9708,7 @@
      const a = landmarkArt(); if (!a || h.dead) return false;
      if (lvl(h) >= (a.deco ? a.k + 1 : a.k) || h.y >= a.y1 - 2) return false;   // 그림 위층에 올라섰거나 그림 앞이면 안 가려요
      const mask = artMask(a.name); if (!mask) return false;
@@ -86,7 +112,7 @@ index 7178a78..f75d703 100644
      const bl = { ...R3D.proj(ax - a.w / 2, a.y1, a.base) }, tr = { ...R3D.proj(ax + a.w / 2, a.y1 - a.hgt * sin, a.base + a.hgt * cos) };
      const p = R3D.proj(h.x, h.y, (h.platLift || 0) + 28 * heroScale(h));
      const u = (p.x - bl.x) / ((tr.x - bl.x) || 1), v = (p.y - tr.y) / ((bl.y - tr.y) || 1);
-@@ -9929,20 +9931,21 @@
+@@ -9929,20 +9937,21 @@
      const look = () => roomRenderer.follow(inRoom(cam.x), inRoom(cam.y), inRoom(cam.lift), cam.zoom, cam.shiftX, cam.shiftY, 0, 0);
      look();
      let s = camGround(fw, fh); if (!s) return;
@@ -112,7 +138,7 @@ index 7178a78..f75d703 100644
      const artSin = Math.sin(Math.atan(TAN_PITCH)), artCos = artSin / TAN_PITCH;
      for (let i = 0; i < 40; i++) {
        look(); const t = R3D.proj(ax, art.y1 - art.hgt * artSin, art.base + art.hgt * artCos); if (t.y >= hudY || t.x < 0 || t.x > fw) break;   // 그림은 카메라 쪽으로 기울어 서 있어요 (fitArtTop과 같은 계산)
-@@ -10173,20 +10176,30 @@
+@@ -10173,20 +10182,30 @@
      const deco = L.artMode !== 'roof';   // deco = 2층 돌 상자 위에 세운 장식(디자인 28곳 상징물, 2026-12-12) · roof = 그림 속 지붕·받침에 서기(미국 여신상)
      let w = (B.x1 - B.x0) * (deco ? (L.keepArt ? .56 : .7) : 1.15), hgt = w * im.naturalHeight / im.naturalWidth;   // 상자 위에 세운 정면 상징물(keepArt)은 조금 작게 — 화면 위로 잘리지 않게 (기획 2026-12-13)
      const cap = FIELD.H * (deco ? .42 : .8); if (hgt > cap) { w *= cap / hgt; hgt = cap; }   // 세로로 높은 상징물은 맵 높이 비율로 묶어요 (장식 42% · 여신상 80%)
@@ -145,7 +171,7 @@ index 7178a78..f75d703 100644
      const y1 = a.y1 - design.front * a.hgt * sin;
      const y0 = y1 - (design.back - design.front) * a.hgt / sin;   // 카메라를 보는 그림의 높이 비율을 수평 윗면의 앞뒤 깊이로 바꿔요
      const [left, right] = design.x, bounds = [left, ...design.block.flat(), right];
-@@ -10219,7 +10232,7 @@
+@@ -10219,7 +10238,7 @@
    }
    function drawLandmarkObject() {
      const a = landmarkArt(); if (!a) return;
@@ -154,3 +180,11 @@ index 7178a78..f75d703 100644
    }
    // 건물 그림 위 층 (사용자 신고 2026-12-12 "지붕 위에 안 올라가진다"): 건물 그림이 세워진 판이라, 그 층 장수는 그림 속 지붕 높이에 서게 맞춰요(앞쪽 = 처마 · 뒤쪽 = 용마루)
    //   그림 속 높이 비율 [앞, 뒤]: 층마다 하나 (한국 5층: 아래 지붕 · 위 지붕 꼭대기)
+@@ -10508,6 +10527,7 @@
+     if (h.dash && h.dash.k === 'leap') mo.oy = (mo.oy || 0) - Math.sin(Math.PI * Math.min(1, h.dash.t / h.dash.dur)) * 70;   // 멕시코 1: 높이 뛰어올라요
+     if (G.scene === 'ending' && G.ending.fell) { const k = Math.min(1, (G.ending.t - 3.6) / .18); mo.rot = (mo.flip ? -1 : 1) * k * Math.PI / 2; mo.oy = -k * 6; }
+     if (h.inv > 0 && !h.dead && Math.floor(h.inv * 12) % 2 === 0) mo.alpha = .45;
++    if (castTailOn(h) && Math.floor(h.castTail * 12) % 2 === 0) mo.alpha = .45;   // 스킬 무적이 끝나기 전 1초: 깜빡임 (기절·일어난 뒤 무적과 같은 12Hz)
+     mo.castOutline = castingInvuln || (h.skillT > 0 && !(h.boostT > 0) && !h.dead);
+     if (stunShown(h) && !h.dead) {   // 기절 잘 보이게 (사용자 2026-12-09, 디자인 style-guide '새 효과'): 노란 테두리 깜빡 + 좌우 3px 20Hz 흔들림
+       if (Math.floor(G.t * 8) % 2 === 0) { mo.castOutline = true; mo.outline = STUN_COL; }
