@@ -1,0 +1,20 @@
+// 출시 ZIP·미리보기에서 빼는 그림 (게임 1 tools/build.js RELEASE_SKIP과 같은 규칙, EDD2-19): 게임이 부르지 않는 그림만 빼요. 원본(src/assets)은 안 지워요.
+//   ① 스킬 16방향 그림 skill/seq/<나라>-<n>-<부분>-d<번호> : game.js DIR_ART에 연결된 것만 (연결하면 저절로 다시 들어가요)
+//   ② 3타 마무리 큰 초승달 fx/melee-<무기>-finish2(-dN) — 게임 1에서 뺐어요 (f95abc20)
+//   ③ 단계 장면으로 바뀐 탈것 그림 skill/seq/<프랑스2·콜롬비아2·네덜란드2·튀르키예2>-ride
+//   ④ 장수 테두리 빛 walk·dir/<나라>-rim · 장수 컷인 hero/<나라>-cutin (코드에 없음)
+const fs = require('fs'), path = require('path');
+function releaseSkip(srcDir) {
+  const src = fs.readFileSync(path.join(srcDir, 'game.js'), 'utf8');
+  const m0 = src.match(/const DIR_ART = (\{[^\n]*?\});/);
+  const DIR_ART = m0 ? Function('return ' + m0[1])() : null;
+  return rel => {   // rel = assets/ 다음 경로 (예: skill/seq/korea-1-act-d3.webp)
+    let m = rel.match(/^skill\/seq\/(\w+-[12])-([\w-]+?)-d\d+\.webp$/);
+    if (m && DIR_ART) return !(DIR_ART[m[1]] || []).includes(m[2]);
+    if (/^fx\/melee-\w+-finish2(-d\d+)?\.webp$/.test(rel)) return true;
+    if (/^skill\/seq\/(france-2|colombia-2|netherlands-2|turkiye-2)-ride\.webp$/.test(rel)) return true;
+    if (/^(walk|dir)\/\w+-rim\.webp$/.test(rel) || /^hero\/\w+-cutin\.webp$/.test(rel)) return true;
+    return false;
+  };
+}
+module.exports = { releaseSkip };

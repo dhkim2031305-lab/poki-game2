@@ -3,7 +3,10 @@
 //   ② 3타 마무리 큰 초승달 fx/melee-<무기>-finish2(-dN) — 게임 1에서 뺐어요 (f95abc20)
 //   ③ 단계 장면으로 바뀐 탈것 그림 skill/seq/<프랑스2·콜롬비아2·네덜란드2·튀르키예2>-ride
 //   ④ 장수 테두리 빛 walk·dir/<나라>-rim · 장수 컷인 hero/<나라>-cutin (코드에 없음)
+//   ⑤ 3D 상징물 높음용 land3d/<나라>-hi.glb : 웹 빌드에서만 빼요 (스팀 화질 빌드엔 들어가요)
+//   ⑥ 장수 노멀맵 dir·walk·attack/<이름>-n : 읽는 코드가 생길 때까지
 const fs = require('fs'), path = require('path');
+const STEAM = process.env.WEB_FULL === '1';   // 스팀 화질(원본 그림 그대로) 빌드
 function releaseSkip(srcDir) {
   const src = fs.readFileSync(path.join(srcDir, 'game.js'), 'utf8');
   const m0 = src.match(/const DIR_ART = (\{[^\n]*?\});/);
@@ -14,6 +17,8 @@ function releaseSkip(srcDir) {
     if (/^fx\/melee-\w+-finish2(-d\d+)?\.webp$/.test(rel)) return true;
     if (/^skill\/seq\/(france-2|colombia-2|netherlands-2|turkiye-2)-ride\.webp$/.test(rel)) return true;
     if (/^(walk|dir)\/\w+-rim\.webp$/.test(rel) || /^hero\/\w+-cutin\.webp$/.test(rel)) return true;
+    if (!STEAM && /^land3d\/[\w-]+-hi\.glb$/.test(rel)) return true;   // ⑤ 3D 상징물 높음용(-hi, 합 24MB)은 스팀 화질 빌드(WEB_FULL=1)에만 — 웹은 화질 최대가 '보통'이라 안 불러요 (디자인 2026-12-15)
+    if (/^(dir|walk|attack)\/[\w-]+-n\.webp$/.test(rel)) return true;   // ⑥ 장수 노멀맵(-n): 아직 읽는 코드가 없어요 (GDD 3-3 J '장수 빛'을 넣을 때 이 줄을 빼요)
     return false;
   };
 }
