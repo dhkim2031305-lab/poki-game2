@@ -1,0 +1,1 @@
+이미지 생성을 완료하고 [card-execute.png](./card-execute.png) 한 장만 저장했습니다. 1024×1024 투명 배경 PNG입니다.
