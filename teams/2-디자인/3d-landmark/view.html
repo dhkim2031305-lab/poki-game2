@@ -4,7 +4,7 @@ import * as THREE from 'three'; import {GLTFLoader} from 'three/addons/loaders/G
 const q=new URLSearchParams(location.search), W=innerWidth,H=innerHeight;
 const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(W,H); r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap; document.body.appendChild(r.domElement);
 const s=new THREE.Scene(); s.background=new THREE.Color(0x1c1e24);
-const gm=new THREE.MeshLambertMaterial({color:0xffffff}); const g=new THREE.Mesh(new THREE.PlaneGeometry(34.2,19.3),gm); g.rotation.x=-Math.PI/2; g.receiveShadow=true; s.add(g);
+const gm=new THREE.MeshLambertMaterial({color:0xffffff}); const g=new THREE.Mesh(new THREE.PlaneGeometry(+(new URLSearchParams(location.search).get('mw')||27.36),+(new URLSearchParams(location.search).get('md')||15.44)),gm); g.rotation.x=-Math.PI/2; g.receiveShadow=true; s.add(g);
 s.add(new THREE.HemisphereLight(0xfff6e6,0x4a4034,1.25)); const d=new THREE.DirectionalLight(0xfff2dc,2.4); d.position.set(-9,16,11); d.castShadow=true; d.shadow.mapSize.set(4096,4096); d.shadow.bias=-0.0006; Object.assign(d.shadow.camera,{left:-22,right:22,top:16,bottom:-16}); s.add(d);
 const pitch=+(q.get('pitch')||48)*Math.PI/180, dist=+(q.get('dist')||30), yaw=+(q.get('yaw')||0)*Math.PI/180;
 const c=new THREE.PerspectiveCamera(34,W/H,.1,200); c.position.set(Math.sin(yaw)*Math.cos(pitch)*dist,Math.sin(pitch)*dist,Math.cos(yaw)*Math.cos(pitch)*dist); c.lookAt(0,+(q.get('ly')||2.2),0);
