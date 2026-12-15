@@ -98,7 +98,9 @@ class Kit:
         g=defaultdict(list)
         for p in s.parts: g[id(p.visual.material)].append(p)
         merged=[trimesh.util.concatenate(v) for v in g.values()]
-        trimesh.Scene(merged+s.extra).export(path); _rejpeg(path,jpeg_q)
+        sc=trimesh.Scene(merged+s.extra)
+        for name,parts in getattr(s,'named',{}).items(): sc.add_geometry(trimesh.util.concatenate(parts),node_name=name,geom_name=name)
+        sc.export(path); _rejpeg(path,jpeg_q)
         import os; return os.path.getsize(path)
 def _rejpeg(path,q):
     b=open(path,'rb').read(); jl=struct.unpack('<I',b[12:16])[0]; J=json.loads(b[20:20+jl]); bin_=b[20+jl+8:]

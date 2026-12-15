@@ -7,26 +7,27 @@ YAW=float(os.environ.get('YAW','0'))
 FOUR={'usa','france','italy','canada','mexico','turkiye','israel','ireland','chile','portugal','finland','greece','slovakia','japan','hungary','czechia','lithuania'}
 # 2026-12-15 맵 0.8배 더(맵-기준 6-4 🔄): 맵 27.4×15.4(1대1 2360×1330, 86px = 1). 꼭대기 판은 그대로, 아래층 띠·바깥 바닥만 좁아져요.
 # MAPV=old 이면 예전(34.2×19.3) 값으로 만들어요.
-MAPW,MAPD=(34.2,19.3) if os.environ.get('MAPV')=='old' else (27.36,15.44)
+# 2026-12-15 고침(6-5): 0.8배는 2대2·3대3만 → 가장 작은 2대2 맵(약 2750×1550 = 31.98×18.02)에 맞춰요. 1대1(2948×1663)·3대3(3145×1775)은 바깥 바닥만 더 넓어요.
+MAPW,MAPD=(34.2,19.3) if os.environ.get('MAPV')=='old' else (31.98,18.02)
 D0,D1,D2=1.8,1.25,1.5
 # 2026-12-15 맵-기준 6-5: 1대1은 옥상(가운데 13.6×7.33 = 1180×630)에서만 싸워요 → 옥상 판은 비우고,
 # 꼭대기 층을 뒤로만 E만큼 늘려 상징물을 그 뒤 자리에 세워요. (만들 땐 앞뒤 대칭으로 깊이 +E, 저장할 때 전체를 뒤로 E/2 밀고 맵 밖으로 나가는 뒤쪽 아래층은 눌러요)
-BACK={'usa':3.3,'japan':3.3,'greece':3.3,'hungary':3.3,'mexico':3.3,'finland':3.7,'turkiye':3.7,'slovakia':3.3,'czechia':2.8,'lithuania':3.3,'portugal':3.3,'ireland':2.2}
+BACK={'usa':3.3,'japan':3.3,'greece':3.3,'hungary':3.3,'mexico':3.3,'finland':3.7,'turkiye':3.7,'slovakia':3.3,'czechia':2.8,'lithuania':3.3,'portugal':3.3,'ireland':2.2,'australia':2.7,'germany':2.7,'austria':1.8}
 BACK_ON=os.environ.get('ROOF','1')!='0'
 TD0=7.6
 def setdims(four,E=0.0):
     global PW,PD,BW,BD,TD,D0,D1,D2
     TD=TD0
     if os.environ.get('MAPV')=='old': PW,PD,BW,BD=21.8,15.0,18.0,12.0; D0,D1,D2=1.8,1.25,1.5; return
-    if four: BW,BD,PW,PD=17.6,10.5,21.2,12.6          # 꼭대기 13.6×7.6 그대로, 띠: 좌우 2.0·1.8 / 앞뒤 1.45·1.05
-    else:    BW,BD,PW,PD=18.0,12.0,21.8,13.8          # 3층 맵 꼭대기 18×12 그대로, 띠: 좌우 1.9 / 앞뒤 0.9
+    if four: BW,BD,PW,PD=18.0,11.6,21.8,14.0          # 꼭대기 13.6×7.6 그대로, 띠: 좌우 2.2·1.9 / 앞뒤 2.0·1.2, 바깥 바닥 앞뒤 2.0
+    else:    BW,BD,PW,PD=18.0,12.0,21.8,14.6          # 3층 맵 꼭대기 18×12 그대로, 띠: 좌우 1.9 / 앞뒤 1.3, 바깥 바닥 앞뒤 1.7
     if os.environ.get('TOP3')=='narrow' and not four: BW,BD,PW,PD=18.0,10.5,21.8,12.6   # 비교용: 3층 맵 꼭대기 앞뒤만 12→10.5
     D0=max(0.35,min(1.8,(MAPD-PD)/2-0.75)); D1=min(1.25,(PD-BD)/2-0.1); D2=min(1.5,(BD-TD)/2-0.1)
     PD+=E; BD+=E; TD+=E
 def T(k,p): return A3+f'{k}-{p}.webp'
 class Site:
     def __init__(s,k):
-        s.k=k; s.K=K=Kit(size=768 if HI else 320,q=84 if HI else (62 if k in ('lithuania','portugal') else 70)); s.four=k in FOUR
+        s.k=k; s.K=K=Kit(size=768 if HI else (256 if k in ('lithuania','portugal') else 320),q=84 if HI else (62 if k in ('lithuania','portugal','canada','ireland','italy') else 70)); s.four=k in FOUR
         s.side=K.mat('side',T(k,'side')); s.top=K.mat('top',T(k,'top')); s.roof=K.mat('roof',T(k,'roof-top')); s.wall=K.mat('wall',T(k,'body-side')); s.st=K.mat('stair',T(k,'stair'))
         s.E=BACK.get(k,0.0) if BACK_ON else 0.0; setdims(s.four,s.E); s.y=L3 if s.four else L2; s.w,s.d=(TW,TD) if s.four else (BW,BD)
     def m(s,key,name,alpha=False,fb=None):
@@ -53,7 +54,7 @@ class Site:
     def roofshift(s):
         E=s.E
         if not E: return
-        zt=-TD0/2-E; lim=-MAPD/2+0.12                      # 꼭대기 층 뒤 끝 / 맵 뒤 가장자리
+        zt=-(TD0 if s.four else 12.0)/2-E; lim=-MAPD/2+0.12                      # 꼭대기 층 뒤 끝 / 맵 뒤 가장자리
         ms=list(s.K.parts)+list(s.K.extra)
         for p in ms: p.vertices[:,2]-=E/2
         zmin=min(p.vertices[:,2].min() for p in ms)
@@ -61,8 +62,15 @@ class Site:
             f=(zt-lim)/(zt-zmin)
             for p in ms:
                 z=p.vertices[:,2]; b=z<zt; z[b]=zt-(zt-z[b])*f; p.vertices[:,2]=z
+    def rail1v1(s):
+        # 1대1 옥상 난간(허리 높이, 네 변 다 막음 — 앞 계단 틈은 문). 별도 노드 'rail1v1': 개발이 1대1일 때만 켜요.
+        K=s.K; n=len(K.parts); m=getattr(s,'trim',None) or s.side; iron=s.c('gate',(70,62,52))
+        rail_rect(K,13.6,7.33,s.y,m,{'S':[(0,2.2)]},hi=HI,h=0.56,inset=0.0)
+        for x in np.linspace(-1.0,1.0,7): K.box(x,7.33/2,0.07,0.07,s.y,s.y+0.56,iron,None,u=.3,v=.3)      # 문 창살
+        K.box(0,7.33/2,2.2,0.09,s.y+0.5,s.y+0.58,iron,iron,u=1,v=.2); K.box(0,7.33/2,2.2,0.09,s.y+0.08,s.y+0.15,iron,iron,u=1,v=.2)
+        K.named={'rail1v1':K.parts[n:]}; del K.parts[n:]
     def save(s):
-        s.roofshift()
+        s.roofshift(); s.rail1v1()
         p=('out-hi/' if HI else 'out/')+s.k+'.glb'; os.makedirs(os.path.dirname(p),exist_ok=True); n=s.K.export(p); print(s.k,'hi' if HI else 'web',n, sum(len(p_.faces) for p_ in s.K.parts)); return n
 def corners(w,d,i=0.8): return [(sx*(w/2-i),sz*(d/2-i)) for sx in (-1,1) for sz in (-1,1)]
 def arc_flat(K,a0,b0,a1,b1,y,m,ta,tb,n=36,u=3.0):
