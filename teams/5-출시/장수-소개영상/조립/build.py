@@ -51,7 +51,7 @@ def text(d,xy,t,size,fill=(255,255,255),stroke=4):
 mp=Image.open(A+f'map/{key}.webp').convert('RGB')
 hero=Image.open(A+f'hero/{key}-cutin.webp').convert('RGBA')
 fx=[Image.open(A+f'skill/fx-{n}.webp').convert('RGBA') for n in fxn]
-_sp=lambda n:next((q for q in [R+f'/teams/2-디자인/gpt-art/g2-opening/{key}/scene{n}.png',R+f'/teams/2-디자인/gpt-art/g2-opening/{key}/{key}-scene{n}.png'] if os.path.exists(q)),None)
+_sp=lambda n:next((q for b in [f'scene{n}',f'{key}-scene{n}'] for e in ('png','jpg') for q in [R+f'/teams/2-디자인/gpt-art/g2-opening/{key}/{b}.{e}'] if os.path.exists(q)),None)
 SKP=a.skill or R+f'/teams/3-개발/녹화/{key}-skill.mp4'
 SK=None;SKN=5*FPS;_skl=None
 if os.path.exists(SKP):
