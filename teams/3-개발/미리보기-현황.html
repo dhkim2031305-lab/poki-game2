@@ -1,8 +1,8 @@
 <!-- 미리보기에만 붙는 "들어간 것 / 아직" 표 (tools/build-preview-split.js가 넣어요). 바뀔 때마다 이 파일을 고치고 다시 올려요 -->
 <div id="pv-note" style="position:fixed;left:8px;top:8px;z-index:99999;font:12px/1.45 system-ui,sans-serif;color:#eee">
-<button id="pv-btn" style="background:#18161a;color:#e8d9a8;border:1px solid #8c6b32;border-radius:6px;padding:4px 9px;font:700 12px system-ui;cursor:pointer">미리보기 v84 · 들어간 것 / 아직 ▾</button>
+<button id="pv-btn" style="background:#18161a;color:#e8d9a8;border:1px solid #8c6b32;border-radius:6px;padding:4px 9px;font:700 12px system-ui;cursor:pointer">미리보기 v85 · 들어간 것 / 아직 ▾</button>
 <div id="pv-box" style="display:none;margin-top:6px;max-width:min(560px,92vw);max-height:70vh;overflow:auto;background:rgba(16,15,18,.96);border:1px solid #8c6b32;border-radius:8px;padding:10px 12px">
-<b style="color:#e8d9a8">v84 · 2026-12-15</b> (원본 main = v78까지 반영 + 아래 v79~v84는 미리보기에만) · <b>스팀 화질(원본 그림 그대로)</b> · 아티팩트 한도(256MB) 때문에 순위 10개국씩 세 묶음: 1~10위 / 11~20위 / 21~30위 — 한 묶음 안 나라끼리만 싸워요
+<b style="color:#e8d9a8">v85 · 2026-12-15</b> (원본 main = v78까지 반영 + 아래 v79~v85는 미리보기에만) · <b>스팀 화질(원본 그림 그대로)</b> · 아티팩트 한도(256MB) 때문에 순위 10개국씩 세 묶음: 1~10위 / 11~20위 / 21~30위 — 한 묶음 안 나라끼리만 싸워요
 <table style="border-collapse:collapse;margin-top:6px;width:100%">
 <tr><th style="text-align:left;color:#e8d9a8;padding:2px 6px">들어간 것</th></tr>
 <tr><td style="padding:2px 6px">점프: Space · 폰 조이스틱 두 번 톡톡, 쿨 없음, 낮은 장애물 넘기, 공중에선 바닥 스킬(장판·충격파) 안 맞음, AI도 예고 보면 점프</td></tr>
@@ -11,7 +11,8 @@
 <tr><td style="padding:2px 6px">원거리는 카드로 열기 · 새 카드 12종 · 다시 뽑기(⟳ / R, 5초)</td></tr>
 <tr><td style="padding:2px 6px">3타·스킬 기절 표시(금별 + "기절!" + 노란 테두리)</td></tr>
 <tr><td style="padding:2px 6px">짧은 스킬 7개 범위 220 · 팀전 AI 아군 정식</td></tr>
-<tr><td style="padding:2px 6px">v84 새로: 3D 상징물 5곳(이탈리아·미국·프랑스·독일·일본) — 디자인 3D 모델이 맵 가운데에 서요(층 단·난간·계단·화로 기둥, 미국 여신상·독일 마차는 진짜 조각). 1대1은 옥상 난간이 보여요. 아직: 걸어 다니는 층·계단 자리는 예전 값이라 모델 계단과 다를 수 있어요(다음 '옥상 싸움' 때 맞춰요) · 나머지 24곳은 예전 그림</td></tr>
+<tr><td style="padding:2px 6px">v85 새로: <b>옥상 싸움</b> — ① 1대1은 옥상에서만 싸워요: 두 장수가 옥상 양 끝에서 시작하고, 가장자리는 난간이라 걸어서·맞아 밀려서·돌진해도 안 떨어져요. 화면은 옥상 전체가 보이게 고정, 화폐도 옥상 위에만, 옥상 밖을 찍은 스킬은 옥상 끝으로 나가요. 3D 상징물은 1대1에서 29곳 모두(한국은 예전 지붕 그대로). 이탈리아만 타원 옥상. ② 2대2·3대3은 모두 꼭대기 판에서 시작하고 떨어질 수 있어요(계단·사다리·점프로 다시 올라감). 맵은 0.8배로 줄었고(2750×1550 · 3145×1775) 층 크기는 그대로. ③ 점령 원은 모든 모드에서 옥상 전체를 덮고 켜져서 40초 동안 지름 400으로 줄어요. 아직: 2대2·3대3은 예전 상자 그림(3D 모델의 맵별 층 자리 값을 디자인팀에 요청함). 비교용 주소 뒤 <code>?roof=0</code> = 예전처럼.</td></tr>
+<tr><td style="padding:2px 6px">v84: 3D 상징물 5곳(이탈리아·미국·프랑스·독일·일본) — 디자인 3D 모델이 맵 가운데에 서요(층 단·난간·계단·화로 기둥, 미국 여신상·독일 마차는 진짜 조각). 1대1은 옥상 난간이 보여요. 아직: 걸어 다니는 층·계단 자리는 예전 값이라 모델 계단과 다를 수 있어요(다음 '옥상 싸움' 때 맞춰요) · 나머지 24곳은 예전 그림</td></tr>
 <tr><td style="padding:2px 6px">v83: ① 스킬은 클릭한 곳으로 나가요(빗나가도 끝 피해는 들어감) ② Shift+우클릭 = 스킬1 · Shift+좌클릭 = 스킬2 — 누르는 동안 조준 표시, 떼면 발사, Shift 먼저 떼면 취소 ③ 카드 21장: 새 치명타·처형·스킬 강화·응급 치료·3타 기절 늘리기, 뺌 투명 망토·커지기·가시 갑옷, 얼음 화살 = 0.6초 얼림 뒤 느려짐 · 20개 언어</td></tr>
 <tr><td style="padding:2px 6px">v82: 스킬 무적 = 버튼 누른 순간부터 시전이 끝나고 1초 뒤까지 · 마지막 1초는 깜빡임</td></tr>
 <tr><td style="padding:2px 6px">v81: 라운드 시작 때 화면이 떨리던 것 고침(카메라 줌이 계단으로 튀던 것)</td></tr>

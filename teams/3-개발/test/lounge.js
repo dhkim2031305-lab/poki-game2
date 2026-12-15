@@ -8,7 +8,7 @@ const list = (process.argv[2] || 'germany-1,usa-2,austria-2,denmark-2').split(',
   for (const it of list) {
     const [key, n] = it.split('-');
     const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); const errs = []; p.on('pageerror', e => errs.push(String(e)));
-    await p.goto('http://localhost:8080/web/');
+    await p.goto('http://localhost:8080/web/?roof=0');
     for (let i = 0; i < 200; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }
     await p.mouse.click(640, 400); await p.waitForTimeout(500);
     for (let i = 0; i < 10 && !(await p.evaluate(() => G.scene === 'select')); i++) { await p.keyboard.press('Enter'); await p.waitForTimeout(300); }

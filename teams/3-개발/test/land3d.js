@@ -12,7 +12,7 @@ const ROOT = path.resolve(__dirname, '../../..'), DES = path.join(ROOT, 'teams/2
     await p.route(/\/assets\/land3d\/[\w-]+\.glb$/, r => { const n = r.request().url().match(/land3d\/([\w-]+)\.glb$/)[1], own = path.join(ROOT, 'src/assets/land3d', n + '.glb');
       const f = fs.existsSync(own) ? own : n.endsWith('-hi') ? path.join(DES, 'out-hi', n.slice(0, -3) + '.glb') : path.join(DES, HI ? 'out-hi' : 'out', n + '.glb');
       fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f), contentType: 'model/gltf-binary' }) : r.fulfill({ status: 404, body: '' }); });
-    await p.goto('http://localhost:8080/web/?land3d=all');
+    await p.goto('http://localhost:8080/web/?land3d=all&roof=0');
     for (let i = 0; i < 150; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }
     await p.mouse.click(640, 400); await p.waitForTimeout(600);
     for (let i = 0; i < 10 && !(await p.evaluate(() => G.scene === 'select')); i++) { await p.keyboard.press('Enter'); await p.waitForTimeout(400); }
