@@ -1,8 +1,8 @@
 <!-- 미리보기에만 붙는 "들어간 것 / 아직" 표 (tools/build-preview-split.js가 넣어요). 바뀔 때마다 이 파일을 고치고 다시 올려요 -->
 <div id="pv-note" style="position:fixed;left:8px;top:8px;z-index:99999;font:12px/1.45 system-ui,sans-serif;color:#eee">
-<button id="pv-btn" style="background:#18161a;color:#e8d9a8;border:1px solid #8c6b32;border-radius:6px;padding:4px 9px;font:700 12px system-ui;cursor:pointer">미리보기 v66 · 들어간 것 / 아직 ▾</button>
+<button id="pv-btn" style="background:#18161a;color:#e8d9a8;border:1px solid #8c6b32;border-radius:6px;padding:4px 9px;font:700 12px system-ui;cursor:pointer">미리보기 v84 · 들어간 것 / 아직 ▾</button>
 <div id="pv-box" style="display:none;margin-top:6px;max-width:min(560px,92vw);max-height:70vh;overflow:auto;background:rgba(16,15,18,.96);border:1px solid #8c6b32;border-radius:8px;padding:10px 12px">
-<b style="color:#e8d9a8">v66 · 2026-12-13</b> (원본 main d6e99e2 = v62까지 반영 + 아래 v63~v66) · <b>스팀 화질(원본 그림 그대로)</b> · 아티팩트 한도(256MB) 때문에 순위 10개국씩 세 묶음: 1~10위 / 11~20위 / 21~30위 — 한 묶음 안 나라끼리만 싸워요
+<b style="color:#e8d9a8">v84 · 2026-12-15</b> (원본 main = v78까지 반영 + 아래 v79~v84는 미리보기에만) · <b>스팀 화질(원본 그림 그대로)</b> · 아티팩트 한도(256MB) 때문에 순위 10개국씩 세 묶음: 1~10위 / 11~20위 / 21~30위 — 한 묶음 안 나라끼리만 싸워요
 <table style="border-collapse:collapse;margin-top:6px;width:100%">
 <tr><th style="text-align:left;color:#e8d9a8;padding:2px 6px">들어간 것</th></tr>
 <tr><td style="padding:2px 6px">점프: Space · 폰 조이스틱 두 번 톡톡, 쿨 없음, 낮은 장애물 넘기, 공중에선 바닥 스킬(장판·충격파) 안 맞음, AI도 예고 보면 점프</td></tr>
@@ -11,7 +11,16 @@
 <tr><td style="padding:2px 6px">원거리는 카드로 열기 · 새 카드 12종 · 다시 뽑기(⟳ / R, 5초)</td></tr>
 <tr><td style="padding:2px 6px">3타·스킬 기절 표시(금별 + "기절!" + 노란 테두리)</td></tr>
 <tr><td style="padding:2px 6px">짧은 스킬 7개 범위 220 · 팀전 AI 아군 정식</td></tr>
-<tr><td style="padding:2px 6px">v66 새로: 기본공격 효과 v2(디자인 53장 — 1·2타 불꽃 금빛·휘두르기·탄 2배 선명) · 탄 맞을 때 터짐 크게(55→85) · 한국 거북선 포 조준도 맵 전체</td></tr>
+<tr><td style="padding:2px 6px">v84 새로: 3D 상징물 5곳(이탈리아·미국·프랑스·독일·일본) — 디자인 3D 모델이 맵 가운데에 서요(층 단·난간·계단·화로 기둥, 미국 여신상·독일 마차는 진짜 조각). 1대1은 옥상 난간이 보여요. 아직: 걸어 다니는 층·계단 자리는 예전 값이라 모델 계단과 다를 수 있어요(다음 '옥상 싸움' 때 맞춰요) · 나머지 24곳은 예전 그림</td></tr>
+<tr><td style="padding:2px 6px">v83: ① 스킬은 클릭한 곳으로 나가요(빗나가도 끝 피해는 들어감) ② Shift+우클릭 = 스킬1 · Shift+좌클릭 = 스킬2 — 누르는 동안 조준 표시, 떼면 발사, Shift 먼저 떼면 취소 ③ 카드 21장: 새 치명타·처형·스킬 강화·응급 치료·3타 기절 늘리기, 뺌 투명 망토·커지기·가시 갑옷, 얼음 화살 = 0.6초 얼림 뒤 느려짐 · 20개 언어</td></tr>
+<tr><td style="padding:2px 6px">v82: 스킬 무적 = 버튼 누른 순간부터 시전이 끝나고 1초 뒤까지 · 마지막 1초는 깜빡임</td></tr>
+<tr><td style="padding:2px 6px">v81: 라운드 시작 때 화면이 떨리던 것 고침(카메라 줌이 계단으로 튀던 것)</td></tr>
+<tr><td style="padding:2px 6px">v80: 상징물을 맵 정가운데로 · 꼭대기 판 넓힘 17곳 · 세운 그림 13곳에 3층 사다리</td></tr>
+<tr><td style="padding:2px 6px">v79: 맵 0.9배 · 장수 1.2배</td></tr>
+<tr><td style="padding:2px 6px">v78: E 키·폰 방패 버튼 막기 · 점령 원 빛기둥·발밑 화살표·밖 시계 · 줄어드는 원(맵 80% → 지름 400, 40초) · 화면 고정 기본(Y로 자유 카메라) · WASD 포커스</td></tr>
+<tr><td style="padding:2px 6px">v77: 미국 맵 다섯 가지(검은 빈칸·돌진 착지·사다리는 방향 키로·가장자리 서 있기·그림 뒤 실루엣) · 스킬은 무적만 빼고 다 맞음(빗나가면 끝 피해) · 막기로 스킬도 막음</td></tr>
+<tr><td style="padding:2px 6px">v67~v76: 맞는 반응 10가지·반응 그림 30명 · 스킬 전 범위(맵 어디서나) · 렉 줄이기(미리 올리기·몸 그림 바로 그리기)·화질 설정(자동·높음·보통·낮음) · 장수 오프닝 영상(스팀) · 녹화 모드</td></tr>
+<tr><td style="padding:2px 6px">v66: 기본공격 효과 v2(디자인 53장 — 1·2타 불꽃 금빛·휘두르기·탄 2배 선명) · 탄 맞을 때 터짐 크게(55→85) · 한국 거북선 포 조준도 맵 전체</td></tr>
 <tr><td style="padding:2px 6px">v65: ① 3타 기절 1초(연속 기절 가능) ② 범위형 스킬 맞는 범위 ×1.3(돌진·날아가는 스킬 그대로) ③ 스킬 키·버튼 누르는 동안 바닥 조준 원(맞는 범위, 터질 층 높이, 상대가 들어오면 밝아짐) — 떼면 발동 ④ 카드 19장: 고지대 사수·작아지기 빠짐, 공속+이동 → 빠르기, 새 카드 스킬 범위 확대(+25%, 2장까지), 스킬 +2회, 관통·분열·가시·얼음은 원거리 카드 뒤에만 · AI도 같게</td></tr>
 <tr><td style="padding:2px 6px">v64: ① 고유 스킬은 클릭한 자리 그대로(맵 어디든, 다른 층이면 그 층에서 터지고 그 층 상대가 맞음 · 돌진·내 몸 기준 스킬은 예전대로) — AI도 ② 3타 기절 + 기절 중 스킬 연계(AI도) ③ AI 상대는 라운드마다 30개국 무작위 ④ 줌을 더 넓게(장수 키 30px까지) ⑤ 한국·미국 맵 마무리 — 돌난간·턱·처마·기둥 입체</td></tr>
 <tr><td style="padding:2px 6px">v63: 카메라 = 늘 내 장수 중심 · 상대와 거리에 맞춰 자동 줌(붙으면 1.8배, 멀면 0.85배까지 넓게) · 그래도 안 들어오면 내 장수를 최대 20%만 밀고 가장자리 화살표 · 휠·끌기 뒤 손 떼면 2초 뒤 내 장수로 · Y(폰 자물쇠) = 자동 끄기/켜기 · 구역·화폐·상징물 쪽으로 저절로 가지 않음</td></tr>
@@ -73,6 +82,7 @@
 <tr><td style="padding:2px 6px">온라인 1단계(포키 서버: 빠른 대전·친구 방) · 게임 1 최신 스킬 그림 349</td></tr>
 <tr><th style="text-align:left;color:#e8d9a8;padding:8px 6px 2px">아직</th></tr>
 <tr><td style="padding:2px 6px">재대전(온라인 전투 동기화 뒤) · 온라인 1대1 전투 동기화</td></tr>
-<tr><td style="padding:2px 6px">게임 1 최신 스킬 연출 코드 맞추기 · 입체 맵(한국 새 맵 대기) · 고지대 사수 카드</td></tr>
+<tr><td style="padding:2px 6px">옥상 싸움(1대1은 옥상에서만 · 팀전은 옥상에서 시작 · 점령 원은 옥상 전체에서) · 2대2·3대3 맵 0.8배 · 3D 상징물 나머지 24곳 + 바닥·층 입체</td></tr>
+<tr><td style="padding:2px 6px">게임 1 스킬 4차 13개국 코드 맞추기 · 스킬 맵 어울림 + 장수 빛(한국 시범) · 장수 풀기(처음 1명 고르기, 이기면 1명씩)</td></tr>
 </table></div></div>
 <script>document.getElementById('pv-btn').onclick=function(e){e.stopPropagation();var b=document.getElementById('pv-box');b.style.display=b.style.display==='none'?'block':'none'};</script>
