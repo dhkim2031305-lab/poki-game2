@@ -4,7 +4,7 @@ import sys
 from kit2 import *
 HI='--web' not in sys.argv
 YAW=float(os.environ.get('YAW','0'))
-FOUR={'usa','france','italy','canada','mexico','turkiye','israel','ireland','chile','portugal','finland','greece','slovakia','japan','hungary','czechia','lithuania'}
+FOUR={'korea','usa','france','italy','canada','mexico','turkiye','israel','ireland','chile','portugal','finland','greece','slovakia','japan','hungary','czechia','lithuania'}
 # 2026-12-15 맵 0.8배 더(맵-기준 6-4 🔄): 맵 27.4×15.4(1대1 2360×1330, 86px = 1). 꼭대기 판은 그대로, 아래층 띠·바깥 바닥만 좁아져요.
 # MAPV=old 이면 예전(34.2×19.3) 값으로 만들어요.
 # 2026-12-15 고침(6-5): 0.8배는 2대2·3대3만 → 가장 작은 2대2 맵(약 2750×1550 = 31.98×18.02)에 맞춰요. 1대1(2948×1663)·3대3(3145×1775)은 바깥 바닥만 더 넓어요.
@@ -13,7 +13,7 @@ D0,D1,D2=1.8,1.25,1.5
 FRONT=7.7   # 2대2 맵(2750×1550)에서 걸을 수 있는 바닥 앞 끝(가운데에서 666px = 7.74). 계단 아래 끝까지 이 안에.
 # 2026-12-15 맵-기준 6-5: 1대1은 옥상(가운데 13.6×7.33 = 1180×630)에서만 싸워요 → 옥상 판은 비우고,
 # 꼭대기 층을 뒤로만 E만큼 늘려 상징물을 그 뒤 자리에 세워요. (만들 땐 앞뒤 대칭으로 깊이 +E, 저장할 때 전체를 뒤로 E/2 밀고 맵 밖으로 나가는 뒤쪽 아래층은 눌러요)
-BACK={'usa':3.3,'japan':4.0,'greece':3.3,'hungary':3.3,'mexico':3.3,'finland':3.7,'slovakia':3.9,'czechia':2.8,'lithuania':3.3,'portugal':3.3,'ireland':2.2,'australia':2.7,'germany':2.7,'austria':1.8,'poland':1.2,'switzerland':1.3,'luxembourg':0.7,'colombia':0.6,'turkiye':4.2}
+BACK={'korea':3.3,'usa':3.3,'japan':4.0,'greece':3.3,'hungary':3.3,'mexico':3.3,'finland':3.7,'slovakia':3.9,'czechia':2.8,'lithuania':3.3,'portugal':3.3,'ireland':2.2,'australia':2.7,'germany':2.7,'austria':1.8,'poland':1.2,'switzerland':1.3,'luxembourg':0.7,'colombia':0.6,'turkiye':4.2}
 BACK_ON=os.environ.get('ROOF','1')!='0'
 TD0=7.6
 ROUNDBIG={'canada','israel'}
@@ -35,7 +35,10 @@ TONE_ON=os.environ.get('TONE','1')!='0'
 # 2026-12-16 사용자 "다른 물가 맵에도 깔아": 맵 밖 사방에 물 면(바다·강·호수). 재질 그림은 gpt-art/g2-3dtex/<나라>-water.png(호주 바다 그림을 그 맵 물빛으로 물들인 것)
 # 사용자 "원래 물가인 곳에만": 맵 바닥 그림 가장자리가 원래 물인 11곳만
 WATER={'australia','usa','denmark','finland','hungary','israel','lithuania','netherlands','newzealand','portugal','spain'}
-def T(k,p): return A3+f'{k}-{p}.webp'
+def T(k,p):
+    p_=A3+f'{k}-{p}.webp'
+    if not os.path.exists(p_) and k=='korea': p_=A3+{'body-side':'korea-hall-side','roof-top':'korea-roof4-top'}.get(p,'korea-'+p)+'.webp'
+    return p_
 class Site:
     def __init__(s,k):
         s.k=k; s.K=K=Kit(size=768 if HI else (256 if k in ('lithuania','portugal','canada','israel') else 320),q=84 if HI else (50 if k in ('italy','canada','israel') else 62 if k in ('lithuania','portugal','ireland','luxembourg') else 70)); s.four=k in FOUR
@@ -557,6 +560,20 @@ def italy(S):
     S.info['tiers']=[dict(level=1,h=L1,shape='ellipse',size=[2*(A+0.9),2*(B_+0.9)]),dict(level=3,h=L3,shape='ellipse',size=[2*DA,2*DB])]
     S.info['stairs']=[dict(frm=0,to=1,dir='S',c=0.0,w=3.0,top=B_+1.0,bottom=B_+1.0+min(D0,FRONT-B_-1.02)),dict(frm=1,to=3,dir='S',c=0.0,w=2.8,top=DB+0.05,bottom=B_+0.55)]
     stairs2(K,0,B_+1.0,3.0,0,L1,stone,stone,depth=min(D0,FRONT-B_-1.02),hi=HI,posts=False); stairs2(K,0,DB+0.05,2.8,L1,L3,stone,stone,depth=B_-DB+0.5,steps=12,hi=HI,posts=True)   # 문을 지나 가운데 판으로
+@reg
+def korea(S):
+    # 경복궁 근정전처럼: 돌 월대 두 단 + 겹지붕 전각. 옥상(싸우는 판) = 아래 지붕 위 평평한 단, 위층 전각은 옥상 바로 뒤.
+    K=S.K; wd=S.m('wd',None) if False else K.mat('wd',T('korea','wd-wall'),tint=(S.tone[1],)*3,sat=S.tone[2]); wdt=K.mat('wdt',T('korea','wd-top'),tint=(S.tone[0],)*3,sat=S.tone[2]); wd2=K.mat('wd2',T('korea','wd2-top'),tint=(S.tone[0],)*3,sat=S.tone[2])
+    hall=K.mat('hall',T('korea','hall-side'),tint=(S.tone[1],)*3,sat=S.tone[2]); slope=K.mat('slope',T('korea','roof-slope'),tint=(S.tone[0],)*3,sat=S.tone[2]); deck=K.mat('deck',T('korea','roof4-top'),tint=(S.tone[0],)*3,sat=S.tone[2])
+    ledge=K.mat('ledge',T('korea','ledge'),tint=(S.tone[1],)*3,sat=S.tone[2]); red=S.c('pillar',(150,45,35)); wood=S.c('bracket',(60,90,70))
+    y,w,d=S.levels(wall=hall,roof=wd2,deck=deck,dside=hall,wall1=wd,top1=wdt,trim=ledge,pil=0)
+    frustum(K,0,0,w+1.6,d+1.6,w+0.2,d+0.2,y-0.75,y-0.02,slope,None,u=2.5)                                             # 아래 지붕 처마(옥상 둘레로 내려가는 기와)
+    for (x,z) in corners(w,d,0.25): K.cylinder(x,z,0.22,L2,y-0.75,red,n=10,u=.6)                                       # 귀퉁이 붉은 기둥
+    zc=-d/2-S.E/2+0.3; W2,D2=w*0.62,S.E*0.85                                                                            # 옥상 바로 뒤 위층 전각
+    box2(K,0,zc,W2,D2,y,y+1.6,hall,None,u=W2/3.2,v=1.6)
+    K.box(0,zc,W2+0.3,D2+0.3,y+1.6,y+1.85,wood,wood,u=2,v=.3)
+    K.hip(0,zc,W2+2.4,D2+2.0,y+1.85,2.1,slope,top_ratio=0.55,u=2.0)
+    for x in np.linspace(-W2/2,W2/2,6): K.cylinder(x,zc+D2/2,0.16,y,y+1.6,red,n=10,u=.5)
 if __name__=='__main__':
     ks=[a for a in sys.argv[1:] if not a.startswith('--')] or sorted(B)
     for k in ks: S=Site(k); B[k](S); S.save()
