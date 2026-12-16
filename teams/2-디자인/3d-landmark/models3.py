@@ -42,7 +42,10 @@ class Site:
         s.E=BACK.get(k,0.0) if BACK_ON else 0.0; setdims(s.four,s.E,k); s.y=L3 if s.four else L2; s.w,s.d=(TW,TD) if s.four else (BW,BD)
     def m(s,key,name,alpha=False,fb=None):
         fb=fb or T(s.k,'body-side'); src=(keyed(name) if alpha and os.path.exists(G+name) else tex(name,fb)); tm=(s.tone[0]+s.tone[1])/2; return s.K.mat(key,src,alpha=alpha and src.endswith('-key.png'),tint=(tm,tm,tm),sat=s.tone[2])
-    def c(s,key,rgb): return s.K._solid(key,rgb)
+    def c(s,key,rgb):
+        # 단색 조각(지붕 끝·흰 벽 등)도 게임 조명에서 뜨지 않게 같이 낮춰요
+        r=np.array(rgb,float); l=float(r@np.array([.299,.587,.114])); r=(l+(r-l)*s.tone[2])*min(1.0,s.tone[0]+0.06)
+        return s.K._solid(key,tuple(int(v) for v in r.clip(0,255)))
     def levels(s,wall=None,roof=None,deck=None,dside=None,rnd=False,trim=None,batter=0.0,rails=True,stairs=True,wall1=None,top1=None,pil=2.6):
         K=s.K; wall=wall or s.wall; roof=roof or s.roof; deck=deck or roof; dside=dside or wall; trim=trim or s.side; s.trim=trim; w1=wall1 or s.side; t1=top1 or s.top
         if rnd:
