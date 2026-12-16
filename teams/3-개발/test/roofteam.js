@@ -28,9 +28,12 @@ const [size = '2', style = 'sim', SHOTS = '.'] = process.argv.slice(2);
   chk.zone = Math.abs(info.z0 - info.far) <= 1 && info.zc.every(v => v === 0);
   chk.keep = !info.roofCam;   // 팀전은 따라가는 카메라 그대로
   // 떨어질 수 있어요: 옥상 왼쪽 밖으로 옮기면 아래층
-  await p.evaluate(() => { const h = G.hero, R = G.dbgRoof(); h.x = R.x0 - 60; h.y = (R.y0 + R.y1) / 2; h.kb = null; }); await p.waitForTimeout(900);
-  const fell = await p.evaluate(() => { const h = G.hero, R = G.dbgRoof(), r = G.run, keep = r.roundT; r.roundT = DATA.DUEL.zone.start + 1; const inZ = G.dbgInZone(h); r.roundT = keep; return { lvl: h.level, k: R.k, x: Math.round(h.x - R.x0), inZone: inZ }; });
-  chk.fall = fell.lvl < fell.k && fell.x < 0 && fell.inZone === false;   // 떨어진 사람은 원 밖 (원은 옥상을 덮지만 옥상 판 안만 쳐요)
+  const r0 = await p.evaluate(() => { const h = G.hero, R = G.dbgRoof(); h.x = R.x0 - 60; h.y = (R.y0 + R.y1) / 2; h.kb = null; G.__h = h; return G.run.round; });
+  let trace = []; for (let i = 0; i < 9; i++) { await p.waitForTimeout(100); trace.push(await p.evaluate(() => { const h = G.__h; return [h.level, Math.round(h.hp), !!h.dead, h.fellOff != null, G.run.round, G.run.phase]; })); }
+  const fell = await p.evaluate(() => { const h = G.__h, R = G.dbgRoof(); return { lvl: h.level, k: R.k, x: Math.round(h.x - R.x0) }; });
+  const dead = await p.evaluate(() => ({ hp: G.__h.hp, dead: !!G.__h.dead, fell: G.__h.fellOff != null })); fell.trace = trace; fell.round0 = r0;
+  fell.dead = dead;
+  chk.fall = fell.lvl < fell.k && fell.x < 0 && dead.dead && dead.fell;   // 떨어지면 그 라운드에서 쓰러져요 (사용자 2026-12-16 "떨어지면 지게도")
   chk.errs = !errs.length;
   const ok = Object.values(chk).every(Boolean);
   console.log(JSON.stringify({ ok, bad: Object.keys(chk).filter(k => !chk[k]), ...info, first, fell, errs: errs.slice(0, 2) }));
