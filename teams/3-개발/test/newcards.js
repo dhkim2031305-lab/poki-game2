@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
   const check = (k, ok, v) => { out[k] = { ok, ...v }; if (!ok) fail++; console.log(k, JSON.stringify(out[k])); };
   const start = async (key = 'germany') => {
     const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); p.on('pageerror', e => errsAll.push(String(e)));
-    await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/?flat=1');
+    await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/?keyfire=1&flat=1');
     for (let i = 0; i < 150; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }
     await p.mouse.click(640, 400); await p.waitForTimeout(600);
     for (let i = 0; i < 10 && !(await p.evaluate(() => G.scene === 'select')); i++) { await p.keyboard.press('Enter'); await p.waitForTimeout(400); }

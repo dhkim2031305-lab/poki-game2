@@ -9,5 +9,6 @@
 | `ladder.js` | 3타 기절 + AI전 "이길수록 센 상대" 순서 확인 | `node ladder.js korea` |
 | `touchaim.js` | 844×390 터치로 스킬 버튼 끌기 → 사거리 150/300·방향 확인(`G.dbgBtns`) | `node touchaim.js` |
 | `download.js` | 타이틀·첫 전투까지 실제로 받는 MB·파일 수 | `node download.js usa korea` |
+| `skillcap.js` | 녹화 모드(`?rec=1`)로 프레임을 고정해 멈춘 상대에게 스킬을 쓰고 0.13초마다 화면을 잘라 저장 + 총 피해·오류 (왼쪽·아래 조준 `DIR`, 빗나감 `MISS`, 상대 여러 명 `FOES`, 전체 화면 `FULL`) | `G2=http://localhost:8082 OUT=<폴더> node skillcap.js france-2 greece-1` |
 
 화면 좌표 변환: 가상 좌표 × `U = min(innerWidth/844, innerHeight/390)` + 캔버스 위치 (`G.dbgField`는 가상 좌표).

@@ -5,7 +5,7 @@ const country = process.argv[2] || 'korea', out = process.argv[3] || 'duel', max
   const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = []; p.on('pageerror', e => errs.push('PAGE ' + e.message)); p.on('console', m => { if (m.type()==='error') errs.push(m.text()); });
-  await p.goto((process.env.BASE||'http://localhost:8080') + '/web/');
+  await p.goto((process.env.BASE||'http://localhost:8080') + '/web/?keyfire=1');
   for (let i=0;i<150;i++){ if (await p.evaluate(()=>window.G&&G.scene==='title')) break; await p.waitForTimeout(200); }
   await p.mouse.click(640,400); await p.waitForTimeout(800);
   for (let i=0;i<10 && !(await p.evaluate(()=>G.scene==='select')); i++){ await p.keyboard.press('Enter'); await p.waitForTimeout(600); }

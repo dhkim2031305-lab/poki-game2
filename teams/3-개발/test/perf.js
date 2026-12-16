@@ -17,7 +17,7 @@ const PV = '/home/user/poki-game2/dist/pv-steam-' + ({ korea: 1, usa: 1 }[key] |
   await p.addInitScript(() => { const raf = window.requestAnimationFrame.bind(window); window.__pf = { cpu: [], gap: [], last: 0, ev: [] };
     window.requestAnimationFrame = cb => raf(t => { const s = performance.now(); if (window.__pf.last) window.__pf.gap.push(s - window.__pf.last); window.__pf.last = s; const tx = window.R3D?.info?.().tex; cb(t); const d = performance.now() - s; window.__pf.cpu.push(d); if (d > 50 && window.R3D) { const i = R3D.info(); window.__pf.ev2 = window.__pf.ev2 || []; window.__pf.ev2.push({ at: Math.round(s), ph: (window.G?.scene || '') + '/' + (window.G?.run?.phase || ''), ms: Math.round(d), dtex: i.tex - tx, calls: i.calls, skill: (window.G?.fighters || []).map(f => f.heroSkill?.source?.id || f.cast?.k || '').join('/') }); } }); });
   const t0 = Date.now();
-  await p.goto(mode === 'pv' ? 'http://pv.local/' : (process.env.G2 || 'http://localhost:8080') + '/web/' + (process.env.Q || ''));
+  await p.goto(mode === 'pv' ? 'http://pv.local/' : (process.env.G2 || 'http://localhost:8080') + '/web/?keyfire=1' + (process.env.Q || ''));
   for (let i = 0; i < 400; i++) { if (await p.evaluate(() => window.G && G.scene === 'title').catch(() => false)) break; await p.waitForTimeout(250); }
   const loadTitle = (Date.now() - t0) / 1000;
   const cdp = await ctx.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: +thr });

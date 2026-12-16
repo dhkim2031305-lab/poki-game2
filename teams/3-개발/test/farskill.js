@@ -10,7 +10,7 @@ const KEYS = (process.argv[2] || 'usa').split(','), DISTS = (process.argv[3] || 
   for (const key of KEYS) {
     const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
     if (process.env.HEADSRC) await p.route(/\/web\/(game|data|render3d|i18n|ui)\.js$/, r => { const n = r.request().url().match(/(game|data|render3d|i18n|ui)\.js$/)[1]; r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(S + '/head/' + n + '.js', 'utf8') }); });
-    await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/?flat=1');
+    await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/?keyfire=1&flat=1');
     for (let i = 0; i < 150; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }
     await p.evaluate(() => { DATA.DUEL.zone = null; });
     await p.mouse.click(640, 400); await p.waitForTimeout(500);
