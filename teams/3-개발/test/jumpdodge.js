@@ -1,4 +1,5 @@
 // 점프 중엔 바닥 스킬(장판·충격파)을 안 맞고, 근접 치기는 맞는지 (GDD 3-1, 사용자 2026-12-09)
+//   2026-12-16: 스킬 무조건 맞음(12-14) 뒤로 점프 피하기는 ?sure=0 에서만 — 이 시험은 예전 규칙 길(점프·바닥 스킬 판정 코드)이 살아 있는지 봐요 (QA 요청)
 // 사용: node teams/3-개발/test/jumpdodge.js  (npm run dev 켜 둔 채)
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const CASES = [['germany', 1, 'KeyL'], ['canada', 2, 'Semicolon'], ['czechia', 1, 'KeyL']];
@@ -7,7 +8,7 @@ const CASES = [['germany', 1, 'KeyL'], ['canada', 2, 'Semicolon'], ['czechia', 1
   const out = {}; let fail = 0;
   const run = async (key, keyName, jump, melee) => {
     const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
-    await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/?keyfire=1&flat=1');
+    await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/?keyfire=1&flat=1&sure=0&roof=0');
     for (let i = 0; i < 150; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }
     await p.mouse.click(640, 400); await p.waitForTimeout(600);
     for (let i = 0; i < 10 && !(await p.evaluate(() => G.scene === 'select')); i++) { await p.keyboard.press('Enter'); await p.waitForTimeout(400); }
@@ -34,7 +35,7 @@ const CASES = [['germany', 1, 'KeyL'], ['canada', 2, 'Semicolon'], ['czechia', 1
   // AI가 바닥 스킬 예고를 보고 점프하는지 (AI 안 멈춤)
   {
     const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
-    await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/?keyfire=1&flat=1');
+    await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/?keyfire=1&flat=1&sure=0&roof=0');
     for (let i = 0; i < 150; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }
     await p.mouse.click(640, 400); await p.waitForTimeout(600);
     for (let i = 0; i < 10 && !(await p.evaluate(() => G.scene === 'select')); i++) { await p.keyboard.press('Enter'); await p.waitForTimeout(400); }
