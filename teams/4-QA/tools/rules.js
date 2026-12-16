@@ -31,8 +31,8 @@ const check = (name, ok, v) => { out[name] = { ok, ...v }; if (!ok) fail.push(na
     return { a, b2, left0, left1 };
   });
   check('rangedCardOffered', !!pk.a && pk.a.includes('ranged') && !!pk.b2 && pk.b2.includes('ranged'), pk);
-  check('pickTime5_reroll5', pk.left0 > 4.0 && pk.left0 <= 5.01 && pk.left1 > 4.6 && pk.left1 <= 5.01, { left0: pk.left0, left1: pk.left1 });
-  await p.waitForTimeout(5500);   // 카드 고르기 끝나기를 기다려요 (무작위로 골라짐)
+  check('pickTime30_reroll30', pk.left0 > 29.0 && pk.left0 <= 30.01 && pk.left1 > 29.6 && pk.left1 <= 30.01, { left0: pk.left0, left1: pk.left1 });
+  await p.evaluate(() => { if (G.itemPick) { window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit1', key: '1' })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Digit1', key: '1' })); } }); await p.waitForTimeout(800);   // 카드 고르기 30초 — 1번을 골라 끝내요
   // 3) 대시 쿨 0.3초 (balance 2): 0.2초 뒤 두 번째는 막히고, 0.4초 뒤는 나감
   const dash = async (gapMs) => p.evaluate(async (gap) => {
     const h = G.hero; h.x = 900; h.y = 700; const n0 = h.dashCount || 0;
