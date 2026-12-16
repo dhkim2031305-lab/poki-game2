@@ -45,11 +45,11 @@ PLAY YOUR WAY
 • Versus AI that grows stronger every time you win
 • Local 1v1 on one PC
 • Team battles with AI allies
-• Start with any one warrior you choose, then unlock more as you progress
+• Start with any one warrior you choose — other warriors unlock through progress in the companion title of the series
 
 Every warrior gets an opening story: the battle that made them a legend, the moment they woke up in a strange age, and the fight that followed.
 ```
-- ⚠️ "unlock more as you progress": 게임 2 안에서도 풀리는지(출시팀 [제안]) 사용자 결정 전이에요. 게임 1에서만 풀리면 이 줄을 `장수잠금-설명·심사자료.md` B안 문구로 바꿔요.
+- ✅ 사용자 결정(2026-12-16 "게임 1에서만 풀기"): 위 줄은 `장수잠금-설명·심사자료.md` B안 문구예요. 게임 1 이름은 안 쓰지만 "다른 작품" 이야기로 보여 상점 심사에서 고치라고 할 수 있어요(추론) → 그러면 심사자 안내대로 고치고, 게임 1이 Steam에 있으면 "More From" 칸으로 보여 줘요.
 - ⚠️ 온라인 대전(Steam 로비)은 만들기로 확정된 게 아니라서 넣지 않았어요. 정해지면 "PLAY YOUR WAY"에 한 줄 더하고, 심사 때 상대 찾는 방법을 적어야 해요("we need to be able to find a match or server during the review").
 - 오프닝 영상 문단은 영상이 Steam 게임 2에 붙는다는 결정 뒤에만 넣어요(지금 사용자 결정 대기).
 
@@ -62,7 +62,7 @@ Every warrior gets an opening story: the battle that made them a legend, the mom
 팀 난투 — 2대2·3대3은 옥상에서 시작해, 아래층으로 떨어지면 계단·사다리·점프로 다시 올라와요.
 장수마다 두 필살기 — 30명 모두 연속 치기, 쏘기, 그 땅의 역사와 전설에서 온 고유 스킬 2개. 3타째에 기절, 앞쪽 막기, 2칸 충전 대시.
 화폐가 곧 힘 — 그 땅의 동전·지폐를 먼저 쥐면 카드를 골라요. 치명타, 스킬 강화, 원거리 열기 등.
-마음대로 — 이길수록 세지는 AI, 한 PC 1대1, AI 동료와 팀전. 처음엔 고른 장수 1명, 진행할수록 장수가 늘어나요.
+마음대로 — 이길수록 세지는 AI, 한 PC 1대1, AI 동료와 팀전. 처음엔 고른 장수 1명, 다른 장수는 시리즈의 다른 작품에서 진행하면 풀려요.
 
 장수마다 오프닝 이야기가 있어요. 전설이 된 그 전투, 낯선 시대에서 눈을 뜬 순간, 그리고 이어진 싸움.
 ```
