@@ -8,7 +8,7 @@ const CASES = [['germany', 1, 'KeyL'], ['canada', 2, 'Semicolon'], ['czechia', 1
   const out = {}; let fail = 0;
   const run = async (key, keyName, jump, melee) => {
     const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
-    await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/?keyfire=1&flat=1&sure=0&roof=0');
+    await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/?keyfire=1&flat=1&sure=0&roof=0&ailv=5');
     for (let i = 0; i < 150; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }
     await p.mouse.click(640, 400); await p.waitForTimeout(600);
     for (let i = 0; i < 10 && !(await p.evaluate(() => G.scene === 'select')); i++) { await p.keyboard.press('Enter'); await p.waitForTimeout(400); }
@@ -35,7 +35,7 @@ const CASES = [['germany', 1, 'KeyL'], ['canada', 2, 'Semicolon'], ['czechia', 1
   // AI가 바닥 스킬 예고를 보고 점프하는지 (AI 안 멈춤)
   {
     const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
-    await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/?keyfire=1&flat=1&sure=0&roof=0');
+    await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/?keyfire=1&flat=1&sure=0&roof=0&ailv=5');
     for (let i = 0; i < 150; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }
     await p.mouse.click(640, 400); await p.waitForTimeout(600);
     for (let i = 0; i < 10 && !(await p.evaluate(() => G.scene === 'select')); i++) { await p.keyboard.press('Enter'); await p.waitForTimeout(400); }
