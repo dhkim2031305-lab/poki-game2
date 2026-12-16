@@ -22,16 +22,16 @@ async function play(b, q, key) {
   const p1 = await play(b, '?trans=1&ailv=1', 'germany'); await p1.waitForTimeout(800);
   out.de = await p1.evaluate(() => G.dbgTrans());
   const [me, foe] = out.de;
-  chk.me = me.trans === 1 && me.hp === usaHp && me.hp > me.base && Math.abs(me.range - 1.3) < .01;
+  chk.me = me.trans === 1 && me.hp === usaHp && me.hp > me.base && Math.abs(me.range - 1.3 * 1.15) < .01;   // 진화 범위 +15% (EDDIE-112)
   chk.foe = !foe.trans && foe.hp === foe.base;
   await p1.screenshot({ path: `${SHOTS}/trans-germany.png` });
   await p1.screenshot({ path: `${SHOTS}/trans-hud.png`, clip: { x: 0, y: 0, width: 420, height: 40 } });
   out.pvp = await p1.evaluate(() => { G.run.mode = 'pvp'; return G.dbgTrans()[0]; }); chk.pvp = out.pvp.trans === 1 && out.pvp.hp === usaHp;
   const p0 = await play(b, '?trans=0', 'germany'); out.off = await p0.evaluate(() => G.dbgTrans()[0]); chk.off = !out.off.trans && out.off.hp === out.off.base;
-  const pu = await play(b, '?trans=1', 'usa'); out.usa = await pu.evaluate(() => G.dbgTrans()[0]); chk.usa = out.usa.trans === 1 && out.usa.hp === out.usa.base && Math.abs(out.usa.range - 1.43) < .01;
-  // 진화 2단계로 합침 (기획 2026-12-16): ?evo=1 = 스킬1만 세짐(임시 +10%), 능력치·초월 연출 없음 · ?evo=2 = 스킬1·2 세짐 + 초월(위 ①~④와 같음)
-  const pe1 = await play(b, '?evo=1', 'germany'); out.evo1 = await pe1.evaluate(() => G.dbgTrans()[0]); chk.evo1 = out.evo1.evo === 1 && !out.evo1.trans && out.evo1.s1 > 1 && out.evo1.s2 === 1 && out.evo1.hp === out.evo1.base;
-  const pe2 = await play(b, '?evo=2', 'germany'); out.evo2 = await pe2.evaluate(() => G.dbgTrans()[0]); chk.evo2 = out.evo2.evo === 2 && out.evo2.trans === 1 && out.evo2.s1 > 1 && out.evo2.s2 > 1 && out.evo2.hp === usaHp;
+  const pu = await play(b, '?trans=1', 'usa'); out.usa = await pu.evaluate(() => G.dbgTrans()[0]); chk.usa = out.usa.trans === 1 && out.usa.hp === out.usa.base && Math.abs(out.usa.range - 1.3 * 1.1 * 1.15) < .01;   // 미국 +10% × 진화 +15%
+  // 진화 2단계로 합침 (기획 2026-12-16): ?evo=1 = 스킬1만 세짐(피해 +30%·범위 +15%, EDDIE-112), 능력치·초월 연출 없음 · ?evo=2 = 스킬1·2 세짐 + 초월(위 ①~④와 같음)
+  const pe1 = await play(b, '?evo=1', 'germany'); out.evo1 = await pe1.evaluate(() => G.dbgTrans()[0]); chk.evo1 = out.evo1.evo === 1 && !out.evo1.trans && out.evo1.s1 === 1.3 && out.evo1.s2 === 1 && out.evo1.hp === out.evo1.base;
+  const pe2 = await play(b, '?evo=2', 'germany'); out.evo2 = await pe2.evaluate(() => G.dbgTrans()[0]); chk.evo2 = out.evo2.evo === 2 && out.evo2.trans === 1 && out.evo2.s1 === 1.3 && out.evo2.s2 === 1.3 && out.evo2.hp === usaHp;
   chk.evoFoe = await pe2.evaluate(() => { const f = G.dbgTrans()[1]; return f.evo === 0 && f.s1 === 1; });
   await pe2.screenshot({ path: `${SHOTS}/evo2-germany.png` });
   chk.errs = ![p1, p0, pu, pe1, pe2].some(p => p.errs.length);
