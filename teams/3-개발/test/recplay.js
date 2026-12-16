@@ -32,18 +32,32 @@ const step = (p, n = 1) => p.evaluate(n => { for (let i = 0; i < n; i++) G.rec.s
     if (team) {
       for (const f of G.fighters) f.hp = f.maxHp = Math.max(f.maxHp, 900);
       const fo = foes[0]; fo.x = RF.cx + 330; fo.y = RF.y1 - 35; h.x = RF.cx + 180; h.y = RF.y1 - 125; h.dir = { x: .8, y: .6 }; fo.dir = { x: -1, y: 0 };   // 앞 가장자리 오른쪽(가운데 계단을 피해서)
-      G.cam.auto = false; G.cam.free = true; G.cam.x = RF.cx + 200; G.cam.y = RF.y1 - 150; G.cam.zoom = 1.15; G.cam.shiftX = 0; G.cam.shiftY = .05; G.cam.lift = 0; G.cam.manualAt = 1e12;
+      G.cam.auto = false; G.cam.free = true; G.cam.x = RF.cx + 200; G.cam.y = RF.y1 - 150; G.cam.zoom = 1.15; G.cam.shiftX = 0; G.cam.shiftY = .05; G.cam.lift = h.platLift || 0; G.cam.manualAt = 1e12;
       foes[1].x = RF.cx + 330; foes[1].y = RF.y0 + 170; mates[0].x = RF.cx + 180; mates[0].y = RF.y0 + 200;
       return { RF: [RF.cx | 0, RF.y0 | 0, RF.y1 | 0], foe: fo.country.key, mates: mates.map(f => f.country.key), foes: foes.map(f => f.country.key) };
     }
+    for (const f of G.fighters) f.hp = f.maxHp = Math.max(f.maxHp, 2000);
     return { RF: [RF.cx | 0, RF.y0 | 0, RF.y1 | 0], foe: foes[0].country.key };
   }, team);
+  if (!team) {   // 점령 원이 켜질 때까지 (찍지 않고) 시간 넘기기 → 둘을 원 안에, 카메라 고정
+    for (let i = 0; i < 2400; i++) { const on = await p.evaluate(() => { G.rec.step(1 / 30); G.run.idleT = 0; G.run.lastHurtT = G.run.roundT; return G.run.zoneOnRound === G.run.round; }); if (on) break; }
+    await p.evaluate(() => { const z = G.dbgZoneC?.() || null, h = G.hero, a = G.fighters[1]; for (const f of G.fighters) { f.hp = f.maxHp; f.react = null; f.stun = 0; }
+      const cx = z?.x ?? G.dbgRoof().cx, cy = z?.y ?? (G.dbgRoof().y0 + G.dbgRoof().y1) / 2; h.x = cx - 150; h.y = cy + 10; a.x = cx + 60; a.y = cy; h.dir = { x: 1, y: 0 };
+      G.cam.auto = false; G.cam.free = true; G.cam.x = cx; G.cam.y = cy; G.cam.zoom = 1.75; G.cam.shiftX = 0; G.cam.shiftY = .06; G.cam.lift = h.platLift || 0; G.cam.manualAt = 1e12; });
+  }
   for (let i = 0; i < 300; i++) { const ok = await p.evaluate(() => { G.rec.step(1 / 30); return G.rec.ready(); }); if (ok && i > 8) break; }
   const log = [];
   for (let f = 0; f < N; f++) {
+    if (!team) {   // 대시로 붙어서 3타(기절) → 막기 → 다시 치고받기
+      if (f === 8) await p.evaluate(() => G.dbgAct({ k: 'dash', x: 1, y: 0 }));
+      if ([22, 32, 42, 120, 130, 140].includes(f)) { await p.keyboard.down('KeyJ'); await step(p); await p.keyboard.up('KeyJ'); }
+      if (f === 70) await p.keyboard.down('KeyE');
+      if (f === 105) await p.keyboard.up('KeyE');
+      if (f === 160) await p.evaluate(() => G.dbgAct({ k: 'dash', x: -1, y: 0 }));
+    }
     if (team && f === 24) await p.evaluate(() => { const fo = G.fighters.find(x => x.team !== G.hero.team); G.rec.skill(1, fo.x, fo.y); });
     await p.screenshot({ path: path.join(FRAMES, String(f).padStart(4, '0') + '.png') });
-    if (f % 15 === 0) log.push(await p.evaluate(f => ({ f, ph: G.run.phase, dead: G.fighters.map(x => x.dead ? 1 : 0).join(''), fell: G.fighters.map(x => x.fellOff ? 1 : 0).join('') }), f));
+    if (f % 15 === 0) log.push(await p.evaluate(f => ({ f, ph: G.run.phase, hp: G.fighters.map(x => Math.round(x.hp)).join('/'), stun: G.fighters.map(x => +(x.stun || 0).toFixed(1)).join('/'), zone: G.run.zoneOnRound === G.run.round, dead: G.fighters.map(x => x.dead ? 1 : 0).join(''), fell: G.fighters.map(x => x.fellOff ? 1 : 0).join('') }), f));
     await p.evaluate(() => { G.run.idleT = 0; G.run.lastHurtT = G.run.roundT; });   // '움직이지 않으면 짐' 안내 안 나오게
     await step(p);
   }
