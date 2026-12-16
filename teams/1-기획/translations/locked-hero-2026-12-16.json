@@ -1,5 +1,5 @@
 {
- "_설명": "잠긴 장수 칸 안내 (스팀판, GDD 1-C, 2026-12-16 \"방 6개 다 깨면\"). 키 예: sel.lockedHint. {game1} = 게임 1 제목(ko 「강한 놈만 살아남는 세상」, 그 밖 'A World Where Only the Strong Survive' — 제목은 번역하지 않음). 기획팀(Claude) 번역.",
+ "_설명": "잠긴 장수 칸 안내 (스팀판, GDD 1-C, 2026-12-16 \"방 6개 다 깨면\"). 키 예: sel.lockedHint. {game1} = 게임 1 제목(ko 「강한 놈만 살아남는 세상」, 그 밖 'A World Where Only the Strong Survive' — 제목은 번역하지 않음). 기획팀(Claude) 번역. ※ 게임 1 방 6개 = 건물 6구역 점령(0-31 b8e6eabb). 문구는 '방 6개 모두 깨기'로 그대로 맞아요 — 게임 1 화면 말이 '구역'으로 바뀌면 같이 고쳐요.",
  "ko": "{game1}에서 이 나라로 방 6개를 모두 깨면 풀려요",
  "en": "Clear all 6 rooms with this country in {game1} to unlock",
  "fr": "Terminez les 6 salles avec ce pays dans {game1} pour le débloquer",
