@@ -1,0 +1,47 @@
+{
+  "date": "2026-12-16T19:47:00.762Z",
+  "site": "web",
+  "url": "/web/",
+  "views": [
+    {
+      "view": "P-phone-portrait",
+      "size": "390x700",
+      "loadMs": 801,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "sdkNoise": 0,
+      "horizontalScroll": false,
+      "screenshot": "web-P-phone-portrait.png"
+    },
+    {
+      "view": "L-phone-landscape",
+      "size": "700x390",
+      "loadMs": 819,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "sdkNoise": 0,
+      "horizontalScroll": false,
+      "screenshot": "web-L-phone-landscape.png"
+    },
+    {
+      "view": "L2-design-844",
+      "size": "844x390",
+      "loadMs": 869,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "sdkNoise": 0,
+      "horizontalScroll": false,
+      "screenshot": "web-L2-design-844.png"
+    },
+    {
+      "view": "D-pc",
+      "size": "1280x720",
+      "loadMs": 843,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "sdkNoise": 0,
+      "horizontalScroll": false,
+      "screenshot": "web-D-pc.png"
+    }
+  ]
+}

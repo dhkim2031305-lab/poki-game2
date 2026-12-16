@@ -49,7 +49,7 @@ const waitServer = async (url, ms = 10000) => {
       const page = await ctx.newPage();
       const errors = [], failed = [], sdk = [];
       // 사이트 SDK가 localhost에서 내는 에러는 따로 세요 (개발팀 tools/smoke.js와 같은 기준). 우리 파일 실패·우리 코드 에러만 실패로 봐요.
-      const SDK_NOISE = /Cross-Origin-Opener-Policy|browsingTopics|Failed to load resource/;
+      const SDK_NOISE = /Cross-Origin-Opener-Policy|browsingTopics|Failed to load resource|frame-ancestors/;   // frame-ancestors: GD SDK가 google.com을 띄울 때 (12-16)
       const ours = u => u.startsWith(`http://localhost:${PORT}/`);
       page.on('console', m => { if (m.type() === 'error') (SDK_NOISE.test(m.text()) ? sdk : errors).push(m.text()); });
       page.on('pageerror', e => (SDK_NOISE.test(e.message) && !(e.stack || '').includes(`localhost:${PORT}`) ? sdk : errors).push('pageerror: ' + e.message + ' @ ' + ((e.stack || '').split('\n').find(l => /at /.test(l)) || '').trim().replace(`http://localhost:${PORT}`, '')));

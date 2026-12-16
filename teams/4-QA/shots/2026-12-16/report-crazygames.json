@@ -1,0 +1,47 @@
+{
+  "date": "2026-12-16T19:47:54.533Z",
+  "site": "crazygames",
+  "url": "/crazygames/",
+  "views": [
+    {
+      "view": "P-phone-portrait",
+      "size": "390x700",
+      "loadMs": 207,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "sdkNoise": 0,
+      "horizontalScroll": false,
+      "screenshot": "crazygames-P-phone-portrait.png"
+    },
+    {
+      "view": "L-phone-landscape",
+      "size": "700x390",
+      "loadMs": 266,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "sdkNoise": 0,
+      "horizontalScroll": false,
+      "screenshot": "crazygames-L-phone-landscape.png"
+    },
+    {
+      "view": "L2-design-844",
+      "size": "844x390",
+      "loadMs": 135,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "sdkNoise": 0,
+      "horizontalScroll": false,
+      "screenshot": "crazygames-L2-design-844.png"
+    },
+    {
+      "view": "D-pc",
+      "size": "1280x720",
+      "loadMs": 174,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "sdkNoise": 0,
+      "horizontalScroll": false,
+      "screenshot": "crazygames-D-pc.png"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "date": "2026-12-16T19:47:28.636Z",
+  "site": "poki",
+  "url": "/poki/",
+  "views": [
+    {
+      "view": "P-phone-portrait",
+      "size": "390x700",
+      "loadMs": 724,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "sdkNoise": 1,
+      "horizontalScroll": false,
+      "screenshot": "poki-P-phone-portrait.png"
+    },
+    {
+      "view": "L-phone-landscape",
+      "size": "700x390",
+      "loadMs": 229,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "sdkNoise": 1,
+      "horizontalScroll": false,
+      "screenshot": "poki-L-phone-landscape.png"
+    },
+    {
+      "view": "L2-design-844",
+      "size": "844x390",
+      "loadMs": 251,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "sdkNoise": 1,
+      "horizontalScroll": false,
+      "screenshot": "poki-L2-design-844.png"
+    },
+    {
+      "view": "D-pc",
+      "size": "1280x720",
+      "loadMs": 213,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "sdkNoise": 1,
+      "horizontalScroll": false,
+      "screenshot": "poki-D-pc.png"
+    }
+  ]
+}

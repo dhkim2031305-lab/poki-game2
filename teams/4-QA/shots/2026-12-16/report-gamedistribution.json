@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-16T19:48:19.786Z",
+  "site": "gamedistribution",
+  "url": "/gamedistribution/",
+  "views": [
+    {
+      "view": "P-phone-portrait",
+      "size": "390x700",
+      "loadMs": 454,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "sdkNoise": 10,
+      "horizontalScroll": false,
+      "screenshot": "gamedistribution-P-phone-portrait.png"
+    },
+    {
+      "view": "L-phone-landscape",
+      "size": "700x390",
+      "loadMs": 353,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "sdkNoise": 10,
+      "horizontalScroll": false,
+      "screenshot": "gamedistribution-L-phone-landscape.png"
+    },
+    {
+      "view": "L2-design-844",
+      "size": "844x390",
+      "loadMs": 459,
+      "consoleErrors": [
+        "Framing 'https://www.google.com/' violates the following report-only Content Security Policy directive: \"frame-ancestors 'self'\". The violation has been logged, but no further action has been taken.\n"
+      ],
+      "failedRequests": [],
+      "sdkNoise": 11,
+      "horizontalScroll": false,
+      "screenshot": "gamedistribution-L2-design-844.png"
+    },
+    {
+      "view": "D-pc",
+      "size": "1280x720",
+      "loadMs": 269,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "sdkNoise": 10,
+      "horizontalScroll": false,
+      "screenshot": "gamedistribution-D-pc.png"
+    }
+  ]
+}
