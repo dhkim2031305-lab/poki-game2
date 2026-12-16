@@ -33,7 +33,8 @@ TONE={k:(0.72,0.88,0.58) for k in ('colombia','denmark','lithuania','mexico','ne
 TONE.update({'australia':(0.74,0.9,0.8),'greece':(0.74,0.9,0.85),'finland':(0.8,0.92,0.85),'israel':(0.76,0.9,0.7),'portugal':(0.8,0.92,0.75),'slovakia':(0.8,0.92,0.75)})
 TONE_ON=os.environ.get('TONE','1')!='0'
 # 2026-12-16 사용자 "다른 물가 맵에도 깔아": 맵 밖 사방에 물 면(바다·강·호수). 재질 그림은 gpt-art/g2-3dtex/<나라>-water.png(호주 바다 그림을 그 맵 물빛으로 물들인 것)
-WATER={'australia','usa','denmark','finland','hungary','israel','lithuania','netherlands','newzealand','portugal','spain','canada','chile','sweden','greece','colombia','ireland','mexico'}
+# 사용자 "원래 물가인 곳에만": 맵 바닥 그림 가장자리가 원래 물인 11곳만
+WATER={'australia','usa','denmark','finland','hungary','israel','lithuania','netherlands','newzealand','portugal','spain'}
 def T(k,p): return A3+f'{k}-{p}.webp'
 class Site:
     def __init__(s,k):
