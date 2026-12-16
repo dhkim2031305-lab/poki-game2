@@ -1,0 +1,114 @@
+{
+ "sheets": 431,
+ "web": 0,
+ "steam": 431,
+ "findings": 726,
+ "sheet_groups": 172,
+ "counts": {
+  "참고: 아래 끝 닿음": {
+   "steam": 492
+  },
+  "4b 몸 안쪽 비침": {
+   "steam": 159
+  },
+  "4 초록 테두리": {
+   "steam": 38
+  },
+  "4c 몸 안쪽 구멍": {
+   "steam": 6
+  },
+  "4d 좌우 끝 흐려짐": {
+   "steam": 31
+  }
+ },
+ "verdicts": {
+  "진짜 결함": 104,
+  "확인 필요": 97,
+  "확인 필요(디자인 의도일 수 있음)": 31,
+  "오탐 가능성 큼(초록 옷·소품)": 2,
+  "참고(지금 안 쓰는 그림)": 492
+ },
+ "closest": {
+  "steam/attack": {
+   "edge": 23,
+   "edge_at": "src/assets/attack/korea-d6-n.webp 칸4",
+   "foot": 0.08984375,
+   "foot_at": "src/assets/attack/slovakia-up.webp",
+   "height": 0.0,
+   "height_at": ""
+  },
+  "steam/dir": {
+   "edge": 37,
+   "edge_at": "src/assets/dir/korea-n.webp 칸2",
+   "foot": 0.0078125,
+   "foot_at": "src/assets/dir/finland.webp",
+   "height": 0.01529051987767584,
+   "height_at": "src/assets/dir/finland.webp 칸7"
+  },
+  "steam/dir-rim": {
+   "edge": 34,
+   "edge_at": "src/assets/dir/poland-rim.webp 칸3",
+   "foot": 0.0078125,
+   "foot_at": "src/assets/dir/finland-rim.webp",
+   "height": 0.015299026425591099,
+   "height_at": "src/assets/dir/finland-rim.webp 칸4"
+  },
+  "steam/fallen": {
+   "edge": 44,
+   "edge_at": "src/assets/fallen/australia.webp 칸1",
+   "foot": 0.0,
+   "foot_at": "",
+   "height": 0.0,
+   "height_at": ""
+  },
+  "steam/pose": {
+   "edge": 74,
+   "edge_at": "src/assets/pose/korea.webp 칸8",
+   "foot": 0.0,
+   "foot_at": "",
+   "height": 0.0,
+   "height_at": ""
+  },
+  "steam/react": {
+   "edge": 25,
+   "edge_at": "src/assets/react/lithuania.webp 칸3",
+   "foot": 0.013020833333333334,
+   "foot_at": "src/assets/react/korea.webp",
+   "height": 0.0,
+   "height_at": ""
+  },
+  "steam/react2": {
+   "edge": 9,
+   "edge_at": "src/assets/react2/luxembourg.webp 칸3",
+   "foot": 0.0,
+   "foot_at": "",
+   "height": 0.0,
+   "height_at": ""
+  },
+  "steam/walk": {
+   "edge": 35,
+   "edge_at": "src/assets/walk/korea-n.webp 칸17",
+   "foot": 0.03515625,
+   "foot_at": "src/assets/walk/japan.webp",
+   "height": 0.04011887072808321,
+   "height_at": "src/assets/walk/hungary.webp 칸8"
+  },
+  "steam/walk-rim": {
+   "edge": 33,
+   "edge_at": "src/assets/walk/finland-rim.webp 칸3",
+   "foot": 0.028645833333333332,
+   "foot_at": "src/assets/walk/japan-rim.webp",
+   "height": 0.034578146611341634,
+   "height_at": "src/assets/walk/japan-rim.webp 칸10"
+  },
+  "steam/weapon": {
+   "edge": 11,
+   "edge_at": "src/assets/weapon/canada.webp 칸1",
+   "foot": 0.0,
+   "foot_at": "",
+   "height": 0.0,
+   "height_at": ""
+  }
+ },
+ "pairs": []
+}
