@@ -817,6 +817,7 @@
     ctx.rect(0, effectTopY, viewportW, H - effectTopY);
     ctx.clip();
   };
+  R.effectTop = () => effectTopY;   // 효과 그림이 잘리는 윗선(먼 벽 윗선)의 화면 세로 자리 — R.proj의 y와 같은 단위 (키 큰 효과를 이 선 아래에 맞출 때: 포르투갈1 파도, 2026-12-16)
 
   // ---------- 판(빌보드)·바닥 무늬 풀 ----------
   const geoUp = new T.PlaneGeometry(1, 1); geoUp.translate(0, .5, 0);     // 아래 가운데가 발
@@ -883,7 +884,7 @@
         g.computeVertexNormals();   // 노멀이 없어요 = 면마다 각지게 (인덱스를 풀어 면 노멀)
         let mat = pr.material != null ? mats[pr.material] : plain;
         if (ca && !mat.vertexColors) { mat = mat.clone(); mat.vertexColors = true; }
-        const mesh = new T.Mesh(g, mat); mesh.castShadow = true; mesh.receiveShadow = true; o.add(mesh);
+        const mesh = new T.Mesh(g, mat); mesh.castShadow = mat.name !== 'sea'; mesh.receiveShadow = true; o.add(mesh);   // 물 면(디자인 `sea`, 맵 밖까지 아주 큰 판)은 그림자를 드리우지 않아요
       }
       (n.children || []).forEach(c => add(c, o)); parent.add(o);
     };
@@ -906,6 +907,23 @@
     fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(ab => { land3d[key] = parseLandmark(ab); placeLandmark(); }).catch(() => { land3d[key] = false; });
   };
   R.setLandmark3D = o => { landNow = o || null; placeLandmark(); };   // o = { key, cx, cz, unit, unitY, solo } (방 단위) · null = 끔
+  // 가리면 반투명 (기획 전달 2026-12-15 "에펠탑 가로 아치가 장수 머리를 가리면 반투명" · 디자인 부탁 legm·lat): 카메라에서 장수(몸통)까지 선이 이 재질의 조각에 막히면 그 재질을 .35까지 천천히 흐리게, 안 막히면 다시 진하게
+  const FADE_MATS = new Set(['legm', 'lat', 'rail1v1']), fadeRay = new T.Raycaster(), fadeTo = new T.Vector3(), fadeDir = new T.Vector3();   // rail1v1 = 1대1 옥상 난간 (디자인 2026-12-16 "반투명 대상으로", 29곳 GLB 재질 이름 통일)
+  R.landmarkOcclude = (pts, dt = .016) => {   // pts = [[x, y(높이), z], ...] 방 단위
+    const g = landNow && land3d[landNow.key]; if (!g || !R.landmark3dOn || !camera) return 0;
+    const meshes = g.userData.fadeMeshes ??= (() => { const m = []; g.traverse(o => { if (o.isMesh && FADE_MATS.has(o.material?.name)) m.push(o); }); return m; })();
+    if (!meshes.length) return 0;
+    let hit = false;
+    for (const [x, y, z] of pts) {
+      fadeTo.set(x, y, z); fadeDir.copy(fadeTo).sub(camera.position); const d = fadeDir.length(); fadeDir.divideScalar(d || 1);
+      fadeRay.set(camera.position, fadeDir); fadeRay.far = d;
+      if (fadeRay.intersectObjects(meshes, false).length) { hit = true; break; }
+    }
+    const want = hit ? .35 : 1;
+    for (const m of meshes) { const mat = m.material; const cur = mat.userData.fade ?? 1, next = cur + (want - cur) * Math.min(1, dt * 8);
+      mat.userData.fade = next; const on = next < .99; if (mat.transparent !== on) { mat.transparent = on; mat.needsUpdate = true; } mat.opacity = next; mat.depthWrite = !on; }
+    return hit ? 1 : 0;
+  };
   R.landmark3dInfo = () => { const g = landNow && land3d[landNow.key]; return { on: !!R.landmark3dOn, key: landNow?.key || null, state: landNow ? (g ? 'ready' : land3d[landNow.key] === null ? 'loading' : 'none') : 'off', tris: g ? g.userData.tris : 0, rail: g ? !!g.getObjectByName('rail1v1')?.visible : false }; };
   // (출시팀 부탁 2026-12-14 오프닝 싸움 장면 녹화)
   R.modelPending = name => models[name] === null;

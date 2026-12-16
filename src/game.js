@@ -49,7 +49,8 @@
       ups: p.ups?.map(u => ({ ...u, x0: inRoom(u.x0), y0: inRoom(u.y0), x1: inRoom(u.x1), y1: inRoom(u.y1), h0: inRoom(u.h0), h1: inRoom(u.h1), base: u.base && { x0: inRoom(u.base.x0), y0: inRoom(u.base.y0), x1: inRoom(u.base.x1), y1: inRoom(u.base.y1) } })),
       ramps: p.ramps?.map(q => ({ ...q, x0: inRoom(q.x0), y0: inRoom(q.y0), x1: inRoom(q.x1), y1: inRoom(q.y1), h0: inRoom(q.h0), h1: inRoom(q.h1) })) }); },   // 계단·사다리도 방 단위로
     clipArena(context) { clipRoom(context, roomRenderer.clipArena); },
-    clipEffectTop(context) { clipRoom(context, roomRenderer.clipEffectTop); }
+    clipEffectTop(context) { clipRoom(context, roomRenderer.clipEffectTop); },
+    effectTop() { return (roomRenderer.effectTop?.() ?? 0) * roomScale; }   // 효과 그림이 잘리는 윗선 (proj의 y와 같은 단위)
   });
   const SIM_STEP = 1 / 60;
   const ELEM_COAT = {
@@ -475,6 +476,7 @@
     return c.lang;
   }
   const syncLang = () => { const l = wantLang(); if (I18N.lang !== l) I18N.set(l); };
+  const STORY_ON = /[?&]story=1\b/.test(location.search);   // 스토리(장수 오프닝 영상) 끔 — 게임 2는 스토리 없음(사용자 2026-12-16, GDD 0-3). 코드·영상·자막은 보관, 시험용 ?story=1만 켜요
   if (window.OpeningVideo) OpeningVideo.langOf = key => langPick || COUNTRIES.find(c => c.key === key)?.lang || 'en';   // 오프닝 영상·자막 언어 (사용자 2026-12-14 오프닝 영상 코드 먼저)
   I18N.set('en');
 
@@ -515,6 +517,28 @@
   // 같은 맵 규칙: 라운드마다 같은 순서가 나오게 고정 시드
   const seeded = s => () => { s |= 0; s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
+  // 장수 초월 (GDD 1-E, 사용자 2026-12-16 "캐릭터 초월 시키게해줘" → 기획 세션 "게임 1에서 초월하면 게임2에도 자동으로" · "모든건 미국 기준의 능력치만큼" · "사람만 쌔져"):
+  //   초월은 게임 1이 정하고(그 나라로 번 돈 합계 · 미국은 스테이지 6) 게임 2는 넘겨받은 '초월한 나라 목록'만 읽어요 — 스팀 steamShared.g2Trans(나라 key 배열) · 웹 저장 aw.trans(같은 모양, 웹판 기준은 기획 [제안] 대기) · 시험용 ?trans=1
+  //   초월한 장수: 체력·치기·쏘기·스킬 배율이 미국(1위) 값으로 · 사람(내 장수)만, 모든 모드 · 미국은 이미 최고라 [제안] 범위 스킬 +10% · 겉모습: 이름 옆 ★, 발밑 금빛 고리(임시)
+  // ↳ 2026-12-16 기획: 초월 = 게임 1 진화(2단계)로 하나 — 0·1·2단계. 1단계: 스킬1 세짐(+무기 모습). 2단계: 스킬2도 세짐 + 미국 능력치 + 변신 모습 + 초월 연출 · 미국은 2단계 때 범위 +10%
+  //   읽는 곳: 스팀 steamShared.g2Evo {나라 key: 단계} (게임 1이 써요) · 예전 g2Trans 목록 = 2단계 · 웹 저장 aw.evo(같은 모양) · 시험용 ?evo=0|1|2 (예전 ?trans=1 = 2단계)
+  const TRANS = { usaRange: .10, col: '#E8C04A' };
+  const EVO = { skill: [0, .30, .30], range: [0, .15, .15] };   // 게임 1 EDDIE-112 확정(기획 GDD 1-E 175d0a0): 1단계 스킬1 피해 +30%·범위 +15%, 2단계 스킬2도 같은 폭 (판정 금고 300·900은 게임 1)
+  const EVO_Q = (() => { const q = new URLSearchParams(location.search), v = q.get('evo') ?? (q.get('trans') === '1' ? '2' : q.get('trans') === '0' ? '0' : null); return v == null ? null : Math.max(0, Math.min(2, Math.floor(+v) || 0)); })();
+  const TRANS_Q = EVO_Q;
+  const evoClamp = v => Math.max(0, Math.min(2, Math.floor(+v) || 0));
+  function evoOf(country, entry) {
+    if (!country || (entry && entry.ctrl !== 'local')) return 0;
+    if (EVO_Q != null) return EVO_Q;
+    try { const sh = window.steamShared?.get?.(); const e = sh?.g2Evo; if (e && typeof e === 'object') return evoClamp(e[country.key]); if (Array.isArray(sh?.g2Trans)) return sh.g2Trans.includes(country.key) ? 2 : 0; } catch {}
+    const w = store.get('evo', null); if (w && typeof w === 'object' && !Array.isArray(w)) return evoClamp(w[country.key]);
+    const t = store.get('trans', []); return Array.isArray(t) && t.includes(country.key) ? 2 : 0;
+  }
+  const transOf = (country, entry) => evoOf(country, entry) >= 2 ? 1 : 0;   // 초월 = 2단계
+  const evoMul = (h, n) => (h?.evo || 0) >= n ? 1 + (EVO.skill[n] || 0) : 1;   // 1단계: 스킬1 · 2단계: 스킬1·2
+  const evoRange = (h, sk) => { const n = sk && sk === h?.country?.skill2 ? 2 : 1; return (h?.evo || 0) >= n ? 1 + (EVO.range[n] || 0) : 1; };   // 진화 범위 (범위 스킬)
+  const transStats = (st, t, country) => { if (!t || country?.rank === 1) return st; const top = duelStats({ rank: 1 }); return { ...st, hp: top.hp, melee: top.melee, ranged: top.ranged, F: top.F, Fhp: top.Fhp }; };   // 속도(S)는 그대로
+  G.dbgTrans = () => G.fighters?.map(f => ({ k: f.country.key, ctrl: f.ctrl, evo: f.evo || 0, trans: f.trans, s1: evoMul(f, 1), s2: evoMul(f, 2), r1: +skillRangeScale(f, f.country.skill).toFixed(3), r2: +skillRangeScale(f, f.country.skill2).toFixed(3), hp: Math.round(f.maxHp), base: Math.round(duelStats(f.country).hp), F: +f.st.F.toFixed(3), range: +skillRangeScale(f, { type: 'area', mod: {} }).toFixed(3) }));   // 시험용
   function duelStats({ rank }) {
     const { BASE, POWER, SPEED } = DUEL;
     const F = rank === 1 ? POWER.first : POWER.second - (rank - 2) * (POWER.spread / 28);
@@ -691,7 +715,7 @@
   ]);
   const BODY_RIDEABLE = new Set([
     'luxembourg-1', 'austria-1', 'sweden-1', 'lithuania-1', 'poland-1', 'turkiye-2',
-    'finland-1', 'mexico-1', 'colombia-2', 'france-1', 'netherlands-2', 'france-2',   // france-2: 사용자 "프랑스 태워" 2026-11-29 (팀장 세션) — 시안처럼 장수가 대포 수레에
+    'finland-1', 'mexico-1', 'colombia-2', 'france-1', 'netherlands-2',   // (france-2 뺌: 게임 1 373ee927 백마 돌진 — 대포 수레 탑승 안 씀) france-2: 사용자 "프랑스 태워" 2026-11-29 (팀장 세션) — 시안처럼 장수가 대포 수레에
       // greece-2 뺌: 새 그림에 전사가 이미 탐 (팀장 2026-11-29)
     'netherlands-1', 'denmark-1', 'czechia-1', 'portugal-1',   // 사용자 "추천대로" 2026-11-29 (디자인 미리보기 E39W '장수가 탐' 4개 추가)
   ]);
@@ -721,7 +745,7 @@
     'colombia-1',
   ]);
   // 비행이나 돌진과 함께 몸 그림이 시작되는 스킬은 시전 중에도 시작 자세를 보여요.
-  const SKILL_PREP_BODY = new Set(['australia-1', 'canada-1', 'slovakia-2']);
+  const SKILL_PREP_BODY = new Set(['australia-1', 'canada-1']);   // (slovakia-2 뺌: 게임 1 r139 산사람이 직접 뛰어요 — LEAP_SHOT)
   const PREP_ELEMENT_COLOR = {
     water: '#5FB4EE', fire: '#FF8A2E', earth: '#C79661', wind: '#91D5D5',
     ice: '#BDEBFF', lightning: '#D8B6FF', nature: '#72DA87', gold: '#FFC93C',
@@ -762,8 +786,8 @@
   // 디자인팀 23차 제작표의 탑승 및 검은 배경(가산 합성) 지정.
   const SKILL_MOUNTS = new Set([
     'luxembourg-1', 'netherlands-1', 'netherlands-2', 'denmark-1', 'austria-1', 'sweden-1',
-    'finland-1', 'france-2', 'czechia-1', 'lithuania-1', 'portugal-1', 'poland-1',
-    'hungary-1', 'greece-2', 'turkiye-2', 'mexico-1', 'colombia-2'
+    'finland-1', 'czechia-1', 'lithuania-1', 'portugal-1', 'poland-1',   // (france-2 뺌: 게임 1 백마 돌진 2026-12-13)
+    'hungary-1', 'turkiye-2', 'mexico-1', 'colombia-2'   // (greece-2 뺌: 게임 1 r137 뛰는 장수 hero)
   ]);
   const skillMounts = id => SKILL_MOUNTS.has(id) && !hasSkillBody(id);
   const ADDITIVE_ACT = new Set([
@@ -775,7 +799,7 @@
   ]);
   const STAGE_ART = {
     'chile-1': ['hero', 'fx1', 'fx2'],
-    'chile-2': ['hero', 'fx1', 'fx2', 'fx3'],
+    'chile-2': ['hero', 'fx1', 'fx2'],   // fx3(바람 끝 터짐)는 게임 1 GDD 0-30 (2026-12-10)으로 안 그려요 — 단계 그림 준비 확인(hasStageFx)에서도 뺌 (4차)
     'mexico-1': ['ride', 'fx'],
     'mexico-2': ['hero', 'fx'],
     'luxembourg-2': ['hero', 'fx1', 'body', 'fx2'],   // 황금 사자의 포효 (디자인 stage-art-r31 끝 절, 사용자 정정 2026-11-30)
@@ -799,7 +823,8 @@
   for (const id of ['australia-1', 'sweden-1', 'newzealand-2', 'japan-1', 'portugal-2', 'hungary-1', 'usa-1', 'ireland-1', 'greece-1']) STAGED[id] = [0, 0];   // r56·r59: 초록 배경 → 보통 합성   // r56 두껍게 다시 그림: 초록 배경 → 보통 합성 (EDDIE-62)
   STAGED['france-1'] = [1, 0];
   // r69 (디자인 793667d0, 새 단계 그림 24장 · 투명 배경 = 보통 합성): hero + fx1 + fx2 4개 / 타는 돌진 6개는 탈것(-ride)을 그대로 두고 fx1·fx2만
-  const STAGED_RIDE = ['austria-1', 'denmark-1', 'finland-1', 'greece-2', 'lithuania-1', 'poland-1'];
+  const STAGED_RIDE = ['austria-1', 'denmark-1', 'finland-1', 'lithuania-1', 'poland-1'];   // (greece-2 뺌: 게임 1 r137 전차 없이 뛰는 장수)
+  STAGED['greece-2'] = [0, 0];
   for (const id of ['austria-2', 'italy-1', 'portugal-1', 'slovakia-1', ...STAGED_RIDE]) STAGED[id] = [0, 0];
   // EDDIE-67 (사용자 "장수와 스킬이 겹치지 않게 한 설정이 버그"): 장수 앞 +46 밀기를 빼고 판정 자리에 — 그리스1 방패진 가운데 · 튀르키예1 회전·체코1 포대 = 장수 자리 · 이탈리아2 = 목표
   // 게임 2: 판정이 장수 자리에서 나는 스킬(그리스1·튀르키예1·체코1)은 그림도 판정 자리에 (게임 1은 12-06에 조준 자리로 옮겼지만 게임 2 판정은 그대로)
@@ -817,13 +842,16 @@
   const FX2_DROP = {};   // r59: 미국1 새 fx2는 바닥에 서 있는 그림이라 내리지 않아요
   const STAGED_PATH = new Set(['switzerland-2', 'spain-1', 'israel-2', 'portugal-2', 'italy-2']);
   // 나라 페이지에 없는 주인공(body) 그림 (EDDIE-54 미국2 병사 잔상)
-  const HIDE_ART = new Set([...['', ...[0, 1, 2, 3, 5, 6, 7, 8].map(d => '-d' + d)].map(d => 'skill/seq/turkiye-2-act' + d),   // 튀르키예2 따로 뛰는 말(act) — 말은 장수가 탄 말 하나만 (게임 1 사용자 2026-12-12 "말 두마리 보이자나")
+  const HIDE_ART = new Set([...['', ...[0, 1, 2, 3, 5, 6, 7, 8].map(d => '-d' + d)].map(d => 'skill/seq/france-2-after' + d),   // 프랑스2 남는 연기(after) 안 그림 (게임 1 사용자 확정 2026-12-13 백마 돌진)
+    ...['', ...[0, 1, 2, 3, 5, 6, 7, 8].map(d => '-d' + d)].map(d => 'skill/seq/canada-2-after' + d),   // 캐나다2 단풍 불길(after) 안 그림 (게임 1 사용자 확정 2026-12-13 로키 눈보라)
+    ...['hit', 'after'].flatMap(p => ['', ...[0, 1, 2, 3, 5, 6, 7, 8].map(d => '-d' + d)].map(d => 'skill/seq/france-1-' + p + d)),   // 프랑스1 화약 연기·먼지(맞는 순간 hit·낮게 깔린 after) 안 그림 (게임 1 사용자 2026-12-13 "프랑스 먼지도 빼고") — hit는 찌름 섬광(THRUST_FLASH)으로만
+    ...['', ...[0, 1, 2, 3, 5, 6, 7, 8].map(d => '-d' + d)].map(d => 'skill/seq/turkiye-2-act' + d),   // 튀르키예2 따로 뛰는 말(act) — 말은 장수가 탄 말 하나만 (게임 1 사용자 2026-12-12 "말 두마리 보이자나")
     'skill/seq/usa-2-body', 'skill/seq/switzerland-1-hit', 'skill/seq/switzerland-1-after', 'skill/seq/switzerland-1-motion']);   // 스위스1: 흰 터짐·뒤 그림·옛 솟는 모션 안 그림 (게임 1 사용자 2026-12-12 "하얀색으로 보이게 하지말고")
   const STAGE_PART = { 'israel-1': { fx1: 'hit' }, 'switzerland-1': { fx2: 'phalanx' }, 'turkiye-1': { fx1: 'battery', fx2: 'battery-fire' } };   // 튀르키예1 1·2단계 = ")" 포대·사격 (게임 1 71292c06) · 스위스1 2단계 = 용병 방진 이름(준비 확인용, 안 그림 STAGE_NO_FX2) · 이스라엘1 1단계 = 날아가는 돌(hit)
   const stageArt = (id, part) => 'skill/seq/' + id + '-' + (STAGE_PART[id]?.[part] ?? part);
   const EAGLE_RIDE = { id: 'mexico-1', mount: .15, dismount: .12, frame: .07, seat: { dx: 0, lift: .41 } };
   const RIDE_ART = {
-    'greece-2': 185, 'poland-1': 170,
+    'poland-1': 170,   // (greece-2 뺌: 게임 1 r137)
     'austria-1': 170, 'finland-1': 170, 'lithuania-1': 170, 'denmark-1': 175,
   };   // 프랑스2·콜롬비아2·튀르키예2·네덜란드2는 r42에서 단계 장면으로 바뀌어 뺐어요 (EDDIE-53)
   const RIDE_MOUNT = .15, RIDE_FRAME = .07;
@@ -846,7 +874,7 @@
     if (c.key === 'turkiye') l.push(stageArt('turkiye-1', 'battery'), stageArt('turkiye-1', 'battery-fire'), BULLET_IMG.finland);   // 포대·사격·총알 (게임 1 71292c06) — 옛 칼날·불꽃은 안 그려서 안 받아요
     if (c.key === 'switzerland' && SWISS_SPIKES.ART) l.push(SWISS_SPIKES.name(false), SWISS_SPIKES.name(true));   // 스위스1 솟는 창 (게임 1 r116)
     if (ATTACK[c.key]?.[1] === 'beam') l.push('extra/lbeam-tail');
-    l.push('extra/hero-money-glow', 'extra/hero-facing-arc', 'extra/throw-trail', 'extra/hero-invuln-ring');   // 장수 발밑·던지기 궤적 (EDDIE-65 6묶음)
+    l.push('extra/hero-money-glow', 'extra/hero-facing-arc', 'extra/throw-trail', 'extra/hero-invuln-ring', 'extra/dash-pip', 'extra/trans-ring', 'extra/trans-aura', 'extra/trans-star');   // trans-* = 초월 연출 (디자인 d6626d2)   // dash-pip = 발밑 대시 칸 (디자인 f309509)   // 장수 발밑·던지기 궤적 (EDDIE-65 6묶음)
     if (c.ranged === 'sling') l.push('weapon/israel-ranged');
     if (c.key === 'finland') l.push('extra/shell-casing', 'extra/finland-muzzle-smoke');
     l.push('skill/u/' + c.key + '-1', 'skill/u/' + c.key + '-2');   // 스킬 대표 그림 (13차, 디자인 5091312)
@@ -885,8 +913,8 @@
   // 첫 전투 시작 뒤에 받는 그림 (게임 1 EDDIE-81 A): 원소 반응·상태 표시·맞음 표시·큰 스킬 어둠·빛기둥·날씨·장애물 — 그림이 오기 전엔 아무것도 안 그려요
   function lateArt(c) {
     const l = [];   // 장애물 그림을 맨 앞에 — 그림이 오기 전엔 안 보이는데 외계인은 막아서 가장 먼저 받아요 (QA 2026-12-08)
-    for (const n of [1, 2]) if (OBSTACLE_SKILLS.has(c.key + '-' + n)) l.push('extra/obstacle-' + c.key + '-' + n);
-    if (c.key === 'austria') l.push('extra/obstacle-austria-2-long');
+    if (!NO_OBSTACLES) for (const n of [1, 2]) if (OBSTACLE_SKILLS.has(c.key + '-' + n)) l.push('extra/obstacle-' + c.key + '-' + n);   // 스킬 장애물 빼기(NO_OBSTACLES)면 안 받아요
+    if (!NO_OBSTACLES && c.key === 'austria') l.push('extra/obstacle-austria-2-long');
     l.push('extra/hurt-vignette', 'extra/spotlight-vignette', 'extra/spotlight-beam',
       ...['burst', 'firewhirl', 'shock', 'steam', 'freeze', 'sandstorm', 'radiant', 'shock-chain', 'mark-a', 'mark-b'].map(k => 'extra/react-' + k),   // 원소 반응 (EDDIE-80)
       ...SKILL_AURAS[c.key].map(element => 'extra/weather-' + element));
@@ -957,7 +985,7 @@
       skillrange: { rate: .25, icon: '◎' },
       ice: { freeze: .6, again: 3, icon: '❄', once: true },   // 얼음 화살 (원거리 연 뒤, 2026-12-15 바뀜): 쏘기에 맞으면 0.6초 꽁꽁 얼고 → 50% 느려짐 → 1.5초에 끝 · 같은 상대는 3초에 한 번만 얼고 그 사이엔 느려짐만(다시 1.5초)
       clone: { hp: .5, icon: '⧉', once: true },      // 분신: 그때 내 체력 50%짜리 AI 분신 (치기·쏘기만)
-      dashinf: { icon: '≫', once: true },            // 무한 대시: 대시 쿨 0
+      dashplus: { add: 1, icon: '≫' },               // 대시 +1: 그 라운드 대시 최대 칸 +1 (2장이면 4칸) — 예전 '무한 대시' (사용자 2026-12-16 "제안대로")
       berserk: { hp: .3, rate: .4, icon: '✊', once: true },   // 광폭화: 체력 30% 이하면 공격 +40%
       // 새 카드 4장 (사용자 2026-12-15 "적용", 카드-제안.md 맨 아래 — 처음 값, QA가 다듬어요 · 같은 카드 2번까지 더해요 · 그림 item/card-<이름>은 디자인팀)
       crit: { chance: .10, mul: 2, icon: '✷' },      // 치명타: 치기·쏘기 10%(2장 20%) 확률로 피해 2배 + 큰 숫자
@@ -1058,7 +1086,7 @@
         break;
       }
       case 'shield1': G.run.invuln++; break;
-      case 'dashinf': h.dashCd = 0; break;
+      case 'dashplus': h.dashCharges = Math.min(dashMax(h), (h.dashCharges ?? 0) + ITEM_CARD.effects.dashplus.add); break;   // 늘어난 칸은 바로 채워요
       case 'clone': spawnClone(h); break;
       case 'heal': if (h.hp > 0) { h.hp = Math.min(h.maxHp, h.hp + h.maxHp * card.rate); h.healFx = G.t; } break;   // 응급 치료
     }
@@ -1221,15 +1249,15 @@
     return f;
   }
   function newFighterBase(entry, spot, previous) {
-    const { country, team, ctrl } = entry, st = duelStats(country), left = team === 'A';
+    const { country, team, ctrl } = entry, ev = evoOf(country, entry), tr = ev >= 2 ? 1 : 0, st = transStats(duelStats(country), tr, country), left = team === 'A';   // 진화 2단계(초월)면 능력치가 미국 값으로
     return {
       country, st, team, ctrl, entry, ally: !!entry.ally, cmd: newCmd(),
       type: 'hero', entering: false, r: 14 * ACTOR_SCALE * (DUEL.bodyK ?? 1), hp: st.hp, max: st.hp, maxHp: st.hp,
       x: spot.x, y: spot.y, dir: { x: left ? 1 : -1, y: 0 },
       moving: false, walkT: 0, dead: false, deadT: 0, flash: 0, recoil: 0, kb: null,
       statuses: Object.create(null), inv: 0, castTail: 0, skillT: 0, boostT: 0, dash: null, barrage: null,
-      meleeCd: 0, rangedCd: 0, dashCd: 0, dashCount: 0, vx: 0, vy: 0, atkT: 0, hitT: 0,
-      skillsLeft: [0, DUEL.skillUses, DUEL.skillUses],
+      meleeCd: 0, rangedCd: 0, dashCd: 0, dashCount: 0, dashCharges: DUEL.dash.charges, dashRefill: 0, vx: 0, vy: 0, atkT: 0, hitT: 0,
+      skillsLeft: [0, DUEL.skillUses, DUEL.skillUses], trans: tr, evo: ev,
       invuln: DUEL.invulnUses,
       itemCards: Object.create(null), itemSkills: [0, 0, 0],
       itemMods: { atk: 1, cooldown: 1, attackSpeed: 1, size: 1, reach: 1, move: 1, pierce: 0, split: 0 },
@@ -1262,7 +1290,8 @@
     const size = setup.mode === 'teamAi' ? setup.size : 1;
     G.run = { roster, mode: setup.mode, size, style: size > 1 ? setup.style : 'sim', saved: new Map(),
       countries: [roster[0].country, roster.find(e => e.team === 'B').country],
-      map, round: 1, wins: [0, 0], itemSeed: Math.floor(Math.random() * 0x100000000), activeT: 0, deciding: false };
+      map, round: 1, wins: [0, 0], itemSeed: Math.floor(Math.random() * 0x100000000), activeT: 0, deciding: false,
+      aiBase: AI_LV_Q ? +AI_LV_Q : clamp(Math.round(store.get('aiLevel', 1)) || 1, 1, AI_MAX) };   // AI 단계: 이 경기 시작 단계 (?ailv=N 이면 그 단계로 고정 — 시험·비교용)
     G.fighters = [];
     G.result = null;
     G.paused = G.langOpen = G.surrenderOpen = false;
@@ -1335,6 +1364,7 @@
     r.lastHurtT = 0; r.stall = 0; r.stallAt = null;
     r.phase = 'intro';
     r.phaseT = DUEL.bannerTime;
+    if (r.round === 1) fpsMeter?.start?.();   // ?fps=1 '판 시작 3초 최대 ms'
     try {
       if (!NO_WARM) {
         const start = performance.now(), before = R3D.info().tex;
@@ -1401,7 +1431,15 @@
     startDuelRound();
   }
 
+  // AI 단계 (DUEL.aiLevels): 시작 단계 + 이번 경기에서 내가 이긴 라운드 수 · 내 편 AI는 늘 맨 위 단계
+  const AI_LV_Q = (() => { const v = new URLSearchParams(location.search).get('ailv'); return /^[1-5]$/.test(v || '') ? v : null; })();
+  const AI_MAX = DUEL.aiLevels.length - 1;
+  const aiLevelNow = () => { const r = G.run; if (!r) return AI_MAX; return AI_LV_Q ? +AI_LV_Q : clamp((r.aiBase ?? AI_MAX) + (r.wins?.[0] ?? 0), 1, AI_MAX); };
+  const aiLevelOf = f => f?.ctrl !== 'ai' || f.team === 'A' || !(G.run?.mode === 'ai' || G.run?.mode === 'teamAi') ? AI_MAX : aiLevelNow();
+  const aiP = f => DUEL.aiLevels[aiLevelOf(f)];
+  G.dbgAiLevel = f => ({ base: G.run?.aiBase, now: aiLevelNow(), of: f ? aiLevelOf(f) : null, saved: store.get('aiLevel', 1) });   // 시험용
   function finishMatch(winner) {
+    { const r = G.run; if (r && !AI_LV_Q && (r.mode === 'ai' || r.mode === 'teamAi') && winner === 0) store.set('aiLevel', clamp((r.aiBase ?? 1) + 1, 1, AI_MAX)); }   // AI와의 경기를 이기면 다음 경기는 한 단계 위에서 시작 (지면 그대로)
     clearInput();
     cancelLater();
     G.paused = G.langOpen = G.surrenderOpen = false;
@@ -1662,6 +1700,11 @@
     if (aim?.shift && !(b & aim.bit)) { const a = aim; aim = null; if (on) releaseSkillAim(a, cursorTarget() || autoTarget()); else aimHeld = null; }
     if (e.type === 'pointermove' && e.button === -1) MC.mute |= pressed;   // 초기화 전에 누른 버튼은 뗄 때까지 대기
     else for (const bit of [1, 2]) if (pressed & bit) {
+      if (aim?.click && on) {   // L·; 원이 떠 있을 때: 좌클릭 = 그 자리에 발사 · 우클릭 = 취소 — 치기·쏘기로는 안 나가요
+        const a = aim; aim = null;
+        if (bit === 1) releaseSkillAim(a, cursorTarget() || autoTarget()); else aimHeld = null;
+        MC.mute |= bit; if (MC.pend?.bit === bit) MC.pend = null; continue;
+      }
       if (e.shiftKey && on && !aim) { aim = { n: bit === 2 ? 1 : 2, key: 'ShiftMouse', shift: true, bit, drag: true }; MC.mute |= bit; if (MC.pend?.bit === bit) MC.pend = null; continue; }
       pressBtn(bit, now);
     }
@@ -1872,6 +1915,7 @@
     if (G.scene === 'play') {
       if (e.code === 'KeyY' && !e.repeat && acceptsCamInput()) toggleCamAuto();   // 자동 카메라 켜기·끄기
       if (e.code === 'KeyC' && acceptsCamInput()) { cam.center = true; camManual(); }   // 누르는 동안 내 장수 가운데
+      if (e.code === 'Escape' && aim?.click) { aim = null; aimHeld = null; return; }   // 클릭 발사 원이 떠 있으면 Esc = 취소 (일시정지 안 해요)
       if (e.code === 'Escape' && !e.repeat) {
         if (G.surrenderOpen) action('surrender:no');
         else setPause(!G.paused);
@@ -1899,8 +1943,14 @@
       if (e.code === 'KeyR') return rerollItemCards();   // 다시 뽑기 (PC 단축키 R)
     }
     if (G.scene === 'play') {   // [제안] L = 1번 스킬 · ; = 2번 스킬 · Space = 무적 (ESC·P = 일시정지)
-      if (!aim && (e.code === 'KeyL' || e.code === 'Semicolon')) aim = { n: e.code === 'KeyL' ? 1 : 2, key: e.code, drag: true };
+      // L·; = 범위 원만 띄우고 좌클릭해야 발사 (사용자 2026-12-16 "제안대로", 기획 전달 GDD 0-3): 같은 키를 다시 누르면 취소 · 다른 스킬 키면 그 스킬로 바꿔요 · 우클릭·Esc = 취소 (횟수 그대로)
+      if (e.code === 'KeyL' || e.code === 'Semicolon') { const n = e.code === 'KeyL' ? 1 : 2;
+        if (!KEY_CLICK) { if (!aim) aim = { n, key: e.code, drag: true }; }   // ?keyfire=1: 예전처럼 키를 떼면 발사 (시험용)
+        else if (aim?.click && aim.key === e.code) { aim = null; aimHeld = null; }
+        else if (!aim || aim.click) aim = { n, key: e.code, drag: true, click: true }; }
       if (e.code === 'Space') localActs.push({ k: 'jump' });
+      if (e.code === 'KeyT' && window.__AW_PREVIEW__ && EVO_Q == null) {   // 미리보기에서만: T = 내 장수 진화 0→1→2→0 (겉모습·스킬은 바로, 능력치는 다음 라운드부터)
+        const me = myFighter(); if (me) { const k = me.country.key, ev = ((me.evo || 0) + 1) % 3, w = store.get('evo', null), o = w && typeof w === 'object' && !Array.isArray(w) ? { ...w } : {}; o[k] = ev; store.set('evo', o); store.set('trans', (store.get('trans', []) || []).filter(x => x !== k)); me.evo = ev; me.trans = ev >= 2 ? 1 : 0; notice(ev === 2 ? '★★' : ev === 1 ? '★' : '—', 'team'); } }
       if (e.code === 'KeyJ') buf.melee = 0.1; if (e.code === 'KeyK') buf.ranged = 0.1;
     }
     else if (G.scene === 'title') {
@@ -1940,7 +1990,7 @@
     keys.delete(e.code);
     if (e.code === 'KeyC' && cam.center) { cam.center = false; camManual(); }
     if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && aim?.shift) { aim = null; aimHeld = null; }   // Shift를 먼저 떼면 취소 (스킬 횟수 안 줄어요)
-    if (aim?.key === e.code) {
+    if (aim?.key === e.code && !aim.click) {   // (L·; 는 클릭 발사라 키를 떼도 안 쏴요)
       const a = aim;
       aim = null;
       if (acceptsCombatInput()) releaseSkillAim(a, cursorTarget() || autoTarget());
@@ -2067,11 +2117,11 @@
       case 'select':
         if (id === 'back') { if (G.setup?.mode === 'online') onlineClose('online'); else G.scene = G.setup?.mode === 'teamAi' ? 'teamSetup' : 'mode'; }
         if (id.startsWith('card:')) { const i = +id.slice(5); if (i === G.sel && G.touchUI) action('confirm'); else G.sel = i; }
-        if (id === 'video:story' && !recording) OpeningVideo.play(COUNTRIES[G.sel].key, { replay: true, onStart: clearInput, onDone() {} });
+        if (id === 'video:story' && !recording && STORY_ON) OpeningVideo.play(COUNTRIES[G.sel].key, { replay: true, onStart: clearInput, onDone() {} });
         if (id === 'confirm') {
           const country = COUNTRIES[G.sel];
           const onDone = () => confirmCountry(country);
-          if (recording || !OpeningVideo.play(country.key, { onStart: clearInput, onDone })) onDone();
+          if (recording || !STORY_ON || !OpeningVideo.play(country.key, { onStart: clearInput, onDone })) onDone();
         }
         break;
       case 'map':
@@ -3031,7 +3081,11 @@
   // 큰 급 = 내리꽂기·솟기·바닥 파동, 중간 급 = 돌진·소용돌이, 작은 급 = 나머지 (skill-extra 3).
   const SKILL_GRADE = { slam: 'big', rise: 'big', wave: 'big', charge: 'mid', vortex: 'mid' };
   // 장애물 6개 스킬은 큰 급 (skill-extra 3)
-  const OBSTACLE_SKILLS = new Set(['slovakia-1', 'austria-2', 'sweden-2', 'italy-1', 'newzealand-1', 'switzerland-1']);
+  const OBSTACLE_SKILLS = new Set(['slovakia-1', 'austria-2', 'sweden-2', 'italy-1', 'newzealand-1', 'switzerland-1']);   // 그림 등급('big')에도 써요
+  // 스킬 장애물 빼기 (게임 1 7367426a 사용자 2026-12-12 "30개국가에 스킬에서 장애물있는거 전부 다 빼" · 게임 2 사용자 2026-12-16 "게임1이 진행한대로 바꿔" GDD 1-A):
+  //   스킬이 장애물(이동 막기·부딪히면 혼란)을 만들지 않고 장애물 그림도 안 받아요 — 피해·판정·그림 단계·큰 급은 그대로. 게임 1처럼 6개 모두 (뉴질랜드1·이탈리아1·슬로바키아1은 새 그림과 겹치던 것)
+  //   ?obst=1 이면 예전처럼 장애물을 만들어요 (시험·비교용)
+  const NO_OBSTACLES = new URLSearchParams(location.search).get('obst') !== '1';
   const HIT_FEEL = { small: { stop: .025, kick: 1 }, mid: { stop: .04, kick: 2 }, big: { stop: .08, kick: 3 } };
   function skillGrade(id) { return OBSTACLE_SKILLS.has(id) ? 'big' : SKILL_GRADE[SKILL_MOTION[id]] || 'small'; }
   function skillElement(id) { const n = Number(id?.at(-1)); return SKILL_AURAS[id?.slice(0, -2)]?.[n - 1] || 'gold'; }
@@ -3051,6 +3105,7 @@
   }
   // 중간 급 (skill-extra 3): 맞은 자리 둘레 바닥 먼지 + 작은 쿵
   function midSkillFx(a) {
+    if (NO_COMMON_FX.has(activeSkill?.id)) { AUDIO.play('midThud'); return; }   // 공통 쿵 먼지 고리·입자 없이 소리만 (게임 1)
     G.fx.push({ kind: 'groundRing', x: a.x, y: a.y, t: 0, life: .16 });
     for (let i = 0; i < 6 && G.parts.length < 150; i++) {
       const an = i / 6 * Math.PI * 2;
@@ -3180,13 +3235,174 @@
       if (t < SKB.DASH_TIME) return true;
       G.fx = G.fx.filter(e => e.echo !== this);
       return false; }, draw() {} }); }
+  // ---- 게임 1 373ee927 스킬 연출 (4차 2026-12-16: 21~30위 10개국 + 프랑스·이탈리아·캐나다, GDD 1-A) ----
+  //   판정·피해·시간·층·무조건 맞기는 게임 2 그대로, 그림만 옮겼어요. 게임 1의 외계인 찾기(G.aliens)는 상대 찾기(targetsOf), 크기·높이 px는 장수 그림 배율(heroScale ÷ ACTOR_SCALE)을 곱해요.
+  //   그림 높이는 그 스킬이 맞는 자리의 층(groundAt)에 맞춰요(옥상 끝을 넘어가도 한 높이로).
+  // 리투아니아2 '세 창 내리꽂기' (게임 1 r143): 세 창이 땅에 닿는 순간마다 그 자리에 fx2(0칸 번쩍·균열 → 1칸 고리·파편 → 4·5칸 갈라진 자국과 꽂힌 창) · 그 창에 맞은 상대마다 hit · 짧은 화면 흔들림
+  //   size = fx2 크기 · step = 0~3칸 시간 · stay = 꽂힌 채(4·5칸) 시간 · fade = 사라짐 · hit = 맞음 크기 · hitStep = 맞음 칸 시간 · shake = 흔들림
+  const SPEAR_LAND = { 'lithuania-2': { size: 190, step: .06, stay: .4, fade: .15, hit: 120, hitStep: .05, shake: 2 } };
+  function spearLand(x, y, ang) {
+    const id = 'lithuania-2', P = SPEAR_LAND[id], left = Math.cos(ang ?? 0) < 0, k = heroScale() / ACTOR_SCALE, lift = groundAt(x, y); let t = 0;
+    const T0 = P.step * 4, T = T0 + P.stay + P.fade;
+    ent({ x, y, update(dt) { t += dt; return t < T; }, draw() {   // 창끝이 칸 가운데(x 47%·y 47%)라 칸 가운데를 꽂힌 자리에
+      const f = t < T0 ? t / P.step : Math.min(5.999, 4 + (t - T0) / (P.stay / 2)), alpha = clamp((T - t) / P.fade, 0, 1);
+      skillSheet(stageArt(id, 'fx2'), null, 6, f, x, y, P.size * skillFxRatio(id) * k, alpha, { ground: y, center: true, scene: true, add: false, keep: true, flip: left, lift, renderOrder: 100 + y + 1 }); } });
+    if (shakeEnabled() && !reduceMotion) G.shake = Math.max(G.shake, P.shake);
+  }
+  function spearHit(a, ang) {   // 그 창에 맞은 상대 자리 (hitCircle each)
+    const id = 'lithuania-2', P = SPEAR_LAND[id], left = Math.cos(ang ?? 0) < 0, k = heroScale() / ACTOR_SCALE, ax = a.x, ay = a.y, lift = a.platLift ?? groundAt(ax, ay); let u = 0;
+    ent({ x: ax, y: ay, update(dt) { u += dt; return u < P.hitStep * 6; }, draw() { skillSheet(stageArt(id, 'hit'), null, 6, Math.min(5.999, u / P.hitStep), ax, ay - 26 * k, P.hit * k, 1, { ground: ay, scene: true, add: false, keep: true, flip: left, lift, renderOrder: 100 + ay + 4 }); } });
+  }
+  // 포르투갈1 '희망봉의 큰 파도' (게임 1 r146): 판정(한 방향 날리기 3번)·피해·시간 그대로, 그림만 — 배·바람 대신 집채만 한 파도
+  //   fx1 = 맞힐 곳 뒤(화면 위쪽)에서 물벽이 솟음(0~5칸) → fx2 0·1칸 꼭대기가 말려 앞으로 → 2칸 첫 날리기 때 위에서 아래로 내리꽂힘 → 3칸 하얀 거품이 맞는 범위를 덮음 → 4·5칸 걷히며 남은 물결(2·3번째 날리기) · hit = 맞은 상대마다 거품 튐
+  //   size = 그림 칸 크기 · back = 물벽 밑동이 맞힐 곳 뒤로(반지름 배수) · front = 내리꽂힌 뒤 밑동이 맞힐 곳 앞으로 · top·wallTop = 물벽 꼭대기가 윗선을 안 넘게 줄이는 기준
+  //   게임 2: 윗선 = 화면 맨 위가 아니라 '효과가 잘리는 선'(먼 벽 윗선, R3D.effectTop) — 맵이 커서 그 선이 화면 가운데쯤 와요. 넘으면 파도 위가 일자로 잘려 보여서, 솟을 때뿐 아니라 덮칠 때도 그 선 아래에 들어오게 줄여요
+  //   rise = 솟는 시간 · curl = 첫 날리기 전 말리기 시작 · slam = 내리꽂힘 칸이 첫 날리기 앞뒤로 보이는 시간 · white = 하얀 덮임 · tail = 마지막 날리기 뒤 남는 시간 · fade = 사라짐
+  const PT_WAVE = { 'portugal-1': { size: 560, back: .55, top: 4, wallTop: .05, front: .95, rise: .40, curl: .24, slam: [.05, .04], white: .30, tail: .3, fade: .25, shake: 2, hit: 130, hitStep: .05 } };
+  function waveHit(a, left) {
+    const id = 'portugal-1', P = PT_WAVE[id], x = a.x, y = a.y, k = heroScale() / ACTOR_SCALE, lift = a.platLift ?? groundAt(x, y); let u = 0;
+    ent({ x, y, update(dt) { u += dt; return u < P.hitStep * 6; }, draw() { skillSheet(stageArt(id, 'hit'), null, 6, Math.min(5.999, u / P.hitStep), x, y - 24 * k, P.hit * k, 1, { ground: y, scene: true, add: false, keep: true, flip: left, lift, renderOrder: 100 + y + 4 }); } });
+  }
+  function waveRun(b, gap, R, A) {   // gap = 날리기 사이 시간 (첫 날리기 = CANNON.PREP + gap) · R = 맞는 범위 반지름 · A = 맞는 자리(sweep과 같은 판정 가운데)와 좌우(left)
+    const id = b.cleanId, P = PT_WAVE[id], h = G.hero, T1 = CANNON.PREP + gap, T2 = T1 + gap, T3 = T2 + gap, END = T3 + P.tail;
+    const C0 = T1 - P.curl, C1 = T1 - P.curl / 2, S0 = T1 - P.slam[0], W0 = T1 + P.slam[1], W1 = W0 + P.white, lift = groundAt(A.x, A.y), left = !!A.left;
+    let t = 0, shook = false;
+    ent({ x: h.x, y: h.y, update(dt) { t += dt;
+        if (!shook && t >= T1) { shook = true; if (shakeEnabled() && !reduceMotion) G.shake = Math.max(G.shake, P.shake); }   // 내리꽂힐 때 흔들림
+        return t < END + P.fade && !h.dead; }, draw() {
+      const size = P.size * skillFxRatio(id);   // 게임 2: 파도 크기는 맞는 범위 비율(범위형 ×1.3·층 축소·범위 카드)만 따라가요 — 장수 그림 배율(×1.56)까지 곱하면 화면의 3/4을 덮어서 뺐어요 (그래도 맞는 범위 지름보다 넓어요)
+      const yBack = A.y - R * P.back, yFront = A.y + R * P.front;
+      const topLine = R3D.built ? Math.max(0, R3D.effectTop()) + P.top : P.top;
+      const cap = yy => { const p = R3D.built ? R3D.proj(A.x, yy, lift) : null; return p && p.s > 0 ? Math.min(size, Math.max(size * .3, (p.y - topLine) / ((1 - P.wallTop) * p.s))) : size; };   // 밑동이 yy일 때 꼭대기가 윗선에 닿는 크기
+      const fit = cap(yBack);   // 물벽 꼭대기 = 윗선
+      let name, f, y, sz = size;
+      if (t < C0) { name = stageArt(id, 'fx1'); f = Math.min(5.999, t / P.rise * 6); y = yBack; sz = fit; }   // 맞힐 곳 뒤에서 높은 물벽이 솟음 (끝 칸에서 기다림)
+      else {
+        name = stageArt(id, 'fx2');
+        f = t < C1 ? 0 : t < S0 ? 1 : t < W0 ? 2 : t < W1 ? 3 : t < T2 ? 4 : 5;   // 말림 → 머리 위 → 내리꽂힘(첫 날리기) → 하얀 덮임 0.3초 → 걷힘 → 남은 물결
+        const q = clamp((t - C0) / (T1 - C0), 0, 1); y = yBack + (yFront - yBack) * q * q; sz = Math.min(cap(y), fit + (size - fit) * clamp((t - C0) / (S0 - C0), 0, 1));   // 말려 넘어오며 밑동이 맞힐 곳 앞으로 (윗선은 안 넘게)
+      }
+      const alpha = clamp((END + P.fade - t) / P.fade, 0, 1), [x2, y2] = footAt(name, A.x, y, sz, left, Math.floor(f));
+      skillSheet(name, null, 6, f, x2, y2, sz, alpha, { ground: y2, base: true, scene: true, add: false, keep: true, flip: left, lift, renderOrder: 100 + Math.max(yFront, h.y) + 30 });
+    } });
+  }
+  // 뉴질랜드1 '은빛 고사리 숲' (게임 1 r141): 구역 판정·피해·시간 그대로, 그림만
+  //   fx1 = 구역 안 상대 가까운 여러 자리(n)에서 고사리가 솟음 · fx2 = 솟은 고사리가 가까운 상대 쪽으로 움직이다 구역 판정이 칠 때마다 내려침(2칸 = 닿는 칸) · hit = 맞은 상대 자리 잎 베기
+  //   n = 자리 수 · size = 고사리 크기 · rise = 솟는 시간 · wind = 치기 전 젖힘 · cell = 내려침·튕김 칸 시간 · idle = 흔들림 칸 시간 · reach = 상대 앞 멈출 거리 · speed = 움직임(px/초) · gap = 고사리끼리 최소 거리 · hit = 베기 크기 · hitStep = 베기 칸 시간 · fade = 끝 사라짐
+  const LEAF_ZONE = { 'newzealand-1': { n: 3, size: .62, rise: .3, wind: .09, cell: .08, idle: .2, reach: 30, speed: 180, hit: 150, hitStep: .05, fade: .3, gap: 64 } };
+  function leafZone(z) {
+    const id = z.source.id, P = LEAF_ZONE[id], leaves = [], owner = z.source.hero ?? G.hero, k = heroScale(owner) / ACTOR_SCALE, zr = z.r / RANGE.zone, lift = groundAt(z.x, z.y); let last = null, end = null;   // zr = 구역 크기 비율: 고사리 크기·간격은 구역을 따라가요(게임 1과 같은 구역 대비 비율 — 장수 배율까지 곱하면 구역을 다 덮어 상대가 안 보여요), 맞은 자리 베기(hit)만 장수 배율 k
+    const foes = () => targetsOf(owner).filter(a => a.type === 'hero');
+    const inZone = a => !a.dead && !a.entering && onSkillFloor(a) && Math.hypot(a.x - z.x, a.y - z.y) < z.r + (a.r || 0);
+    const keep = (x, y) => { const dx = x - z.x, dy = y - z.y, d = Math.hypot(dx, dy), m = z.r * .8; return d > m ? [z.x + dx / d * m, z.y + dy / d * m] : [x, y]; };
+    const pick = () => { const used = new Set();   // 자리마다 가까운 상대 — 다른 고사리가 노리지 않고 이 고사리가 아직 안 친 상대부터
+      for (const L of leaves) { const c = foes().filter(inZone).sort((p, q) => Math.hypot(p.x - L.x, p.y - L.y) - Math.hypot(q.x - L.x, q.y - L.y));
+        if (c.every(a => L.done.has(a))) L.done.clear();
+        L.tgt = c.find(a => !used.has(a) && !L.done.has(a)) || c.find(a => !L.done.has(a)) || c[0] || null; if (L.tgt) used.add(L.tgt); } };
+    const spots = () => { const c = foes().filter(inZone).sort((p, q) => Math.hypot(p.x - z.x, p.y - z.y) - Math.hypot(q.x - z.x, q.y - z.y));
+      for (const a of c) { if (leaves.length >= P.n) break; const d = Math.hypot(a.x - z.x, a.y - z.y) || 1, q = Math.min(P.reach * zr, d) / d, [x, y] = keep(a.x + (z.x - a.x) * q, a.y + (z.y - a.y) * q);
+        if (leaves.every(L => Math.hypot(L.x - x, L.y - y) > 48 * zr)) leaves.push({ x, y }); }
+      const a0 = Math.atan2(z.castY - z.y, z.castX - z.x);
+      for (let i = 0; leaves.length < P.n; i++) { const a = a0 + Math.PI / P.n + i * Math.PI * 2 / P.n; leaves.push({ x: z.x + Math.cos(a) * z.r * .5, y: z.y + Math.sin(a) * z.r * .5 }); }
+      leaves.forEach((L, i) => { L.flip = L.x > z.x; L.ph = i * .07; L.done = new Set(); }); pick(); };
+    const slash = a => { const x = a.x, y = a.y, left = a.x < owner.x, al = a.platLift ?? lift; let t = 0;
+      ent({ x, y, update(dt) { t += dt; return t < P.hitStep * 6; }, draw() { skillSheet(stageArt(id, 'hit'), null, 6, Math.min(5.999, t / P.hitStep), x, y - 30 * k, P.hit * k, 1, { ground: y, scene: true, add: false, keep: true, flip: left, lift: al, renderOrder: 100 + y + 4 }); } }); };
+    ent({ x: z.x, y: z.y, update(dt) {
+      const life = z.life || SKB.ZONE_TIME;
+      if (!leaves.length && z.t >= -P.rise) spots();
+      if (!G.zones.includes(z) || z.t >= life) { end ??= cleanTime; return cleanTime - end < P.fade; }
+      if (!leaves.length || z.t < 0) return true;
+      if (last == null || z.nextTick !== last.next) {   // 구역 판정이 방금 쳤어요 → 내려침 + 맞은 상대에 베기
+        if (last != null || z.nextTick > 0) { for (const L of leaves) if (L.tgt && !L.tgt.dead && !fighterProtected(L.tgt) && Math.hypot(L.tgt.x - z.x, L.tgt.y - z.y) < z.r + (L.tgt.r || 0) + 8) { slash(L.tgt); L.done.add(L.tgt); } last = { next: z.nextTick, at: z.t }; pick(); } }
+      for (const L of leaves) { const a = L.tgt; if (!a || a.dead) continue;   // 다음 판정 전에 맞은 상대 앞까지 움직여요 (구역 밖으로는 안 나가요)
+        const dx = a.x - L.x, dy = a.y - L.y, d = Math.hypot(dx, dy) || 1, go = Math.max(0, d - P.reach * zr), step = Math.min(go, P.speed * dt);
+        [L.x, L.y] = keep(L.x + dx / d * step, L.y + dy / d * step); if (Math.abs(dx) > 6) L.flip = dx < 0; }
+      for (const A of leaves) for (const B of leaves) { if (A === B) continue; const dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 1, gap = P.gap * zr - d;   // 고사리끼리 한 덤불로 뭉치지 않게 벌려요
+        if (gap > 0) { const q = Math.min(gap, P.speed * dt) / 2 / d; [A.x, A.y] = keep(A.x - dx * q, A.y - dy * q); [B.x, B.y] = keep(B.x + dx * q, B.y + dy * q); } }
+      return true; },
+    draw() {
+      if (!leaves.length) return;
+      const size = STAGE_PLAY.size * P.size * skillFxRatio(id), life = z.life || SKB.ZONE_TIME;
+      for (const L of leaves) {
+        let name, f, alpha = 1;
+        if (end != null) { name = stageArt(id, 'fx2'); f = 5; alpha = clamp(1 - (cleanTime - end) / P.fade, 0, 1); }
+        else if (z.t < 0 || !last) { name = stageArt(id, 'fx1'); f = Math.min(5.999, Math.max(0, (z.t + P.rise - L.ph) / P.rise * 6)); }   // 솟는 중 (자리마다 조금씩 늦게)
+        else { name = stageArt(id, 'fx2'); const since = z.t - last.at, toNext = z.nextTick < life ? z.nextTick - z.t : 9;
+          f = since < P.cell ? 2 : since < P.cell * 2 ? 3 : toNext < P.wind ? 1 : Math.floor((z.t + L.ph) / P.idle) % 2 ? 4 : 0; }   // 2 = 내려쳐 닿는 칸
+        const [x2, y2] = footAt(name, L.x, L.y, size, L.flip, Math.floor(f));
+        skillSheet(name, null, 6, f, x2, y2, size, alpha, { ground: y2, base: true, scene: true, add: false, keep: true, flip: L.flip, lift, renderOrder: 100 + L.y + 2 });
+      } } });
+  }
+  // 슬로바키아2 '산사람 도약' (게임 1 r139·r147): 튕기는 도끼 판정·피해·속도 그대로, 그림만 — 도끼 대신 산사람(body)이 그 길을 따라 상대 위로 차례로 뛰어내려 내리찍어요
+  //   body 0 웅크림 → 1 뜀 → 2 공중 → 3 내려옴 → 4 착지 내리침 → 5 버팀 · fx1 = 내리친 자리 균열(칸 가운데) · fx2 = 다음 상대로 뛰는 도약 호(가로 그림을 뛰는 방향으로 돌림) · hit = 세로 내려찍기(CONTACT_HIT_SHEET)
+  //   size = 산사람 키 배수 · lift = 가장 높이(px) · crack = 균열 크기 · crackStep = 균열 칸 시간 · arc = 도약 호 크기(뛰는 거리 배수) · hold = 마지막 착지 뒤 4·5칸 시간
+  //   crew = n번째 착지에 뛰는 산사람 수(늘어난 사람은 그림만 — 판정·피해는 원래 한 번) · spread = 옆으로 벌린 거리 · lag = 늘어난 사람 시차(초) · scale = 늘어난 사람 키 배수
+  //   게임 2: 1대1은 상대가 하나라 첫 착지(1명)에서 끝나요. 아무도 안 맞으면 찍은 자리에 내려앉아 hold만큼 버티다 사라져요(탄은 그대로 날아가요).
+  const LEAP_SHOT = { 'slovakia-2': { size: 1.5, lift: 36, crack: 110, crackStep: .06, arc: 1.15, hold: [.08, .14],
+    crew: [1, 2, 3, 3], spread: 46, lag: [.06, .11], scale: [.94, 1.06], hit: 1, hitStep: .05 } };
+  const leapK = s => heroScale(s?.source?.hero ?? G.hero) / ACTOR_SCALE;
+  function leapCrew(s, H, n) {
+    const P = LEAP_SHOT[s.source.id], id = s.source.id, count = P.crew[Math.min(n, P.crew.length) - 1] ?? 1, prev = s.crew || [], crew = [], kk = leapK(s);
+    const L = Math.hypot(H.x1 - H.x0, H.y1 - H.y0) || 1, dx = (H.x1 - H.x0) / L, dy = (H.y1 - H.y0) / L, T = L / (Math.hypot(s.vx, s.vy) || TEMP.SHOT_SPEED), left = H.x1 < H.x0;
+    for (let j = 1; j < count; j++) {
+      const side = (j === 1 ? 1 : -1) * P.spread * kk, k = P.scale[j - 1], old = prev[j - 1];
+      const x0 = old ? old.x1 : H.x0 + -dy * side, y0 = old ? old.y1 : H.y0 + dx * side * .6, x1 = H.x1 + -dy * side, y1 = H.y1 + dx * side * .6;
+      const c = { x0, y0, x1, y1, cont: false, fresh: !old, start: old ? null : cleanTime + P.lag[j - 1], landed: null };   // 이어 뛰는 사람은 지난 착지가 끝나면(그 자리에서), 새로 늘어난 사람은 시차 뒤 웅크렸다 뛰어요
+      ent({ x: x1, y: y1, update() {
+          if (c.start == null && old?.landed != null) c.start = old.landed;
+          if (c.start != null && c.landed == null && cleanTime >= c.start + T) { c.landed = cleanTime; leapLand(id, P, c.x1, c.y1, kk); }
+          return c.landed == null || (!c.cont && cleanTime - c.landed < P.hold[0] + P.hold[1]); },
+        draw() { const bs = 60 / .75 * P.size * k * kk, body = stageArt(id, 'body');
+          if (c.start == null || cleanTime < c.start) return;
+          if (c.landed != null) { if (c.cont) return; const w = cleanTime - c.landed, cell = w < P.hold[0] ? 4 : 5, [fx, fy] = footAt(body, c.x1, c.y1, bs, left, cell);
+            skillSheet(body, null, 6, cell, fx, fy, bs, Math.min(1, (P.hold[0] + P.hold[1] - w) / .06), { ground: fy, base: true, scene: true, add: false, keep: true, flip: left, renderOrder: 100 + c.y1 + 2 }); return; }
+          const u = clamp((cleanTime - c.start) / T, 0, 1), cell = u < .12 ? (c.fresh ? 0 : 4) : u < .3 ? 1 : u < .62 ? 2 : u < .9 ? 3 : 4;
+          const bx = c.x0 + (c.x1 - c.x0) * u, by = c.y0 + (c.y1 - c.y0) * u, [fx, fy] = footAt(body, bx, by, bs, left, cell);
+          skillSheet(body, null, 6, cell, fx, fy - Math.sin(u * Math.PI) * P.lift * kk, bs, 1, { ground: fy, base: true, scene: true, add: false, keep: true, flip: left, renderOrder: 100 + by + 2 }); } });
+      crew.push(c);
+    }
+    for (const c of prev) c.cont = true;   // 지난 착지의 사람은 다음 도약으로 이어져요(버팀 자세 안 남김)
+    return crew;
+  }
+  function leapLand(id, P, x, y, kk) {   // 늘어난 산사람 착지: 균열 + 세로 내려찍기 (그림만)
+    let t = 0; const sc = SCENE_SKILL;
+    ent({ x, y, update(dt) { t += dt; return t < Math.max(P.crackStep * 6, P.hitStep * 6); }, draw() {
+      const size = sc.hit * .7 * skillFxRatio(id) * P.hit;
+      if (t < P.crackStep * 6) skillSheet(stageArt(id, 'fx1'), null, 6, Math.min(5.999, t / P.crackStep), x, y, P.crack * kk, 1, { ground: y, center: true, scene: true, add: false, keep: true, renderOrder: 100 + y - 1 });
+      if (t < P.hitStep * 6) skillSheet(stageArt(id, 'hit'), null, 6, Math.min(5.999, t / P.hitStep), x, y + 4, size, 1, { ground: y + 4, base: true, scene: true, add: false, keep: true, renderOrder: 100 + y + 4 }); } });
+  }
+  function leapHit(a, s) {
+    const P = LEAP_SHOT[s.source.id], id = s.source.id, x = a.x, y = a.y, kk = leapK(s), lift = a.platLift ?? groundAt(x, y); let t = 0;
+    const next = ricochet(a, s);
+    ent({ x, y, update(dt) { t += dt; return t < P.crackStep * 6; }, draw() { skillSheet(stageArt(id, 'fx1'), null, 6, Math.min(5.999, t / P.crackStep), x, y, P.crack * kk, 1, { ground: y, center: true, scene: true, add: false, keep: true, lift, renderOrder: 100 + y - 1 }); } });   // 내리친 자리 균열
+    if (!next) { let u = 0; const left = s.vx < 0, height = 60 / .75 * P.size * kk;   // 마지막 착지: 내리침 → 버팀
+      ent({ x, y, update(dt) { u += dt; return u < P.hold[0] + P.hold[1]; }, draw() { const c = u < P.hold[0] ? 4 : 5, [fx, fy] = footAt(stageArt(id, 'body'), x, y, height, left, c); skillSheet(stageArt(id, 'body'), null, 6, c, fx, fy, height, Math.min(1, (P.hold[0] + P.hold[1] - u) / .06), { ground: fy, base: true, scene: true, add: false, keep: true, flip: left, lift, renderOrder: 100 + y + 2 }); } }); }
+  }
+  function drawLeapShot(s) {
+    const P = LEAP_SHOT[s.source.id], id = s.source.id, H = s.hop, L = Math.hypot(H.x1 - H.x0, H.y1 - H.y0) || 1, kk = leapK(s);
+    const u = clamp(Math.hypot(s.x - H.x0, (s.gy ?? s.y) - H.y0) / L, 0, 1), left = H.x1 < H.x0, a = Math.atan2(H.y1 - H.y0, H.x1 - H.x0);
+    let alpha = 1, cell = u < .12 ? (H.first ? 0 : 4) : u < .3 ? 1 : u < .62 ? 2 : u < .9 ? 3 : 4;   // 첫 도약은 웅크렸다가, 다음 도약은 내리친 자세에서 바로
+    if (u >= 1) {   // 게임 2: 아무도 안 맞고 찍은 자리에 닿았으면 내리침 → 버팀으로 끝내요 (탄은 계속 날아가지만 산사람은 그 자리에서 사라져요)
+      const w = cleanTime - (H.doneAt ??= cleanTime), total = P.hold[0] + P.hold[1];
+      if (w >= total) return;
+      cell = w < P.hold[0] ? 4 : 5; alpha = Math.min(1, (total - w) / .06);
+    }
+    const mx = (H.x0 + H.x1) / 2, my = (H.y0 + H.y1) / 2, as = L * P.arc;
+    if (u < 1) skillSheet(stageArt(id, 'fx2'), null, 6, Math.min(5.999, u * 5.5), mx, my - as / 2, as, 1, { ground: my, scene: true, add: false, keep: true, flip: left, angle: left ? a - Math.PI : a, renderOrder: 100 + my - 2 });   // 도약 호
+    const bx = H.x0 + (H.x1 - H.x0) * u, by = H.y0 + (H.y1 - H.y0) * u;   // 바닥 길 (도끼 자리는 손 높이라 쓰지 않아요)
+    const bs = 60 / .75 * P.size * kk, [fx, fy] = footAt(stageArt(id, 'body'), bx, by, bs, left, cell);
+    skillSheet(stageArt(id, 'body'), null, 6, cell, fx, fy - Math.sin(u * Math.PI) * P.lift * kk, bs, alpha, { ground: fy, base: true, scene: true, add: false, keep: true, flip: left, renderOrder: 100 + by + 2 });
+  }
   // 튕기는 도끼 (슬로바키아 2): 맞으면 가까운 다음 외계인으로 (최대 3번)
   function ricochet(a, s) {
     if (s.bounces <= 0) return;
     const nx = targetsOf(G.hero).filter(b => !b.dead && !b.entering && !s.chain.has(b) && onSkillFloor(b) && Math.hypot(b.x - a.x, b.y - a.y) < 240).sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0];
     if (!nx) return;
     const ex = nx.x - a.x, ey = nx.y - a.y, d = Math.hypot(ex, ey) || 1, sp = TEMP.SHOT_SPEED;
-    G.shots.push(Object.assign({}, s, { x: a.x, y: a.y, vx: ex / d * sp, vy: ey / d * sp, life: .9, age: 0, bounces: s.bounces - 1, ox: 0, oy: 0, y0: a.y, gy: a.y, ty: a.y - 22, artHit: false, launched: false }));
+    const ns = Object.assign({}, s, { x: a.x, y: a.y, vx: ex / d * sp, vy: ey / d * sp, life: .9, age: 0, bounces: s.bounces - 1, ox: 0, oy: 0, y0: a.y, gy: a.y, ty: a.y - 22, artHit: false, launched: false }, s.hop ? { hop: { x0: a.x, y0: a.y, x1: nx.x, y1: nx.y, n: (s.hop.n || 1) + 1 } } : {});
+    if (ns.hop && LEAP_SHOT[s.source?.id]) ns.crew = leapCrew(ns, ns.hop, ns.hop.n);   // 게임 1 r147: 2번째 착지 2명, 3번째부터 3명 (그림만)
+    G.shots.push(ns);
+    return true;
   }
   // ---- 스킬 시전감 (GDD 0-20, 사용자 "전부 추천대로" 2026-11-27) ----
   // 시험 3개 먼저(한국 1·스위스 1·룩셈부르크 1). 사용자 확인 뒤 나라를 늘려요
@@ -3390,7 +3606,7 @@
   }
 
   // 맞는 그림이 닿는 순간(skillContact)밖에 없는 5개만 그 자리에 hit 시트 (QA EDDIE-14 ④, 나머지는 47f대로 작은 섬광)
-  const CONTACT_HIT_SHEET = new Set(['usa-1', 'canada-1', 'italy-2', 'slovakia-2', 'mexico-1']);
+  const CONTACT_HIT_SHEET = new Set(['usa-1', 'canada-1', 'italy-2', 'slovakia-2', 'mexico-1', 'france-2']);   // 프랑스2 백마 돌진(게임 1 2026-12-13): 닿은 상대마다 금빛 충돌 섬광(hit) — 끝 착지 공통 터짐을 뺐어서
   function drawSkillImpact(e) {
     const { source, x, y } = e, scene = SCENE_SKILL;
     if (source.id === EAGLE_RIDE.id && hasStageFx(source.id) && e.type !== 'skillContact') return;
@@ -3433,6 +3649,7 @@
     const scale = gathering && !reduceMotion ? 1.25 - .25 * progress : 1;
     const x = ride?.riderX ?? h.x, y = ride?.riderY ?? h.y, ground = ride?.y ?? h.y;
     const lift = ride?.eagle ? ride.lift : 0;
+    if (NO_COMMON_FX.has(source.id)) return;   // 장수 원소 기운도 안 그림 (게임 1 프랑스1)
     skillSheet(MOTION_ART[source.id]?.aura || 'skill/seq/aura-' + SKILL_AURAS[h.country.key][n - 1], null, 4,
       (frame + (front ? 2 : 0)) % 4, x, y + (ride?.eagle ? lift : 4), (front ? scene.auraFront : scene.auraBack) * scale,
       alpha * (front ? scene.frontAlpha : 1) * (ride?.eagle ? .5 : 1),
@@ -3440,7 +3657,8 @@
   }
 
   // 스킬 전용 파편 그림이 있으면 그걸(체코1, EDDIE-47 r35), 없으면 나라 파편
-  const NO_COMMON_DEBRIS = new Set(['turkiye-1']);   // 나라 공통 조각을 안 쓰는 스킬 (게임 1 983196b7 튀르키예1: 사용자 2026-12-12 "공통 효과 없애세요")
+  const NO_COMMON_FX = new Set(['france-1', 'canada-2', 'france-2']);   // 공통 연출(입자·쿵 먼지 고리·휩쓸기 호·움직임 파동·바닥·장수 기운)도 안 그리는 스킬 (게임 1 사용자 2026-12-13 "프랑스 1번 스킬 공통효과 없애줘") — 디자인 스킬 그림·판정·소리는 그대로
+  const NO_COMMON_DEBRIS = new Set(['turkiye-1', 'france-1', 'canada-2', 'france-2']);   // 나라 공통 조각을 안 쓰는 스킬 (게임 1 983196b7 튀르키예1: 사용자 2026-12-12 "공통 효과 없애세요")
   function debrisArt(h = G.hero) { const id = activeSkill?.id, own = id && skillExtra(id, 'debris'); return own && UI.img[own]?.naturalWidth ? own : NO_COMMON_DEBRIS.has(id) ? null : skillExtra(h.country.key, 'debris'); }
   function skillDebris(x, y, count, frames, angle, name = skillExtra('korea', 'debris'), cleanId) {
     if (name === null) return;   // 공통 조각 없음 (NO_COMMON_DEBRIS)
@@ -3559,7 +3777,7 @@
       const name = id === slot.zoneId ? slot.zoneArt : slot.art;
       if (id === 'korea-1') continue;   // 게임 1 GDD 0-30 (2026-12-10): 거북선 연기 남는 그림(korea-1-after) 안 그려요 — 느림 상태 고리는 위에서 그대로
       if (cleanTime - (a.skillAfter?.get(id)?.start ?? -Infinity) < SCENE_SKILL.afterLife ||
-          !name || !UI.img[name]?.naturalWidth || afters >= CLEAN.linger ||
+          !name || HIDE_ART.has(name) || !UI.img[name]?.naturalWidth || afters >= CLEAN.linger ||   // 숨긴 그림(HIDE_ART)은 상대 밑 남는 그림으로도 안 그려요 (게임 1 2026-12-13: 프랑스1 after가 여기로 새던 것)
           cleanTime < (cleanHits.get(id)?.dimUntil ?? 0)) continue;
       const elapsed = slot.left > 0 ? slot.elapsed : G.combatT;
       const frame = Math.floor(elapsed / .08) % SKILL_COMPONENTS.after;
@@ -3574,6 +3792,9 @@
     const cast = h.cast, x = h.x, y = h.y, dx = Math.cos(cast.ang), dy = Math.sin(cast.ang);
     const elapsed = d.t - d.dur;
     cast.end = { t: cast.t - elapsed, x, y };
+    if (HIT3.ids.has('korea-1')) { const src = d.source ?? activeSkill, life = hit3Left(src), angle = cast.ang, side = Math.cos(angle) < 0 ? -1 : 1; let t = 0;   // 타격 3초 (게임 1): 거북선이 멈춘 자리에 남아 들이받기 반복 (그림만)
+      if (life > .2) ent({ x, y, update(dt) { t += dt; return t < life; }, draw() { const a = clamp((life - t) / .18, 0, 1), p = { x: x + side * 10, y, center: y - 34 + (reduceMotion ? 0 : Math.sin(t * 28) * 1.5), side, angle, alpha: a, t: t + 1 };
+        withCleanLayer('korea-1', 'body', () => drawTurtleArt(p)); withCleanLayer('korea-1', 'auraFront', () => drawTurtleArt(p, true)); } }); }
     // 게임 1 GDD 0-30 (사용자 2026-12-10): 거북선이 멈춘 뒤 연기(korea-dust)·끝 큰 터짐(fx3)·잔해 안 그려요 — 연기 부채꼴 판정·느림은 그대로
     after(TURTLE.SMOKE - elapsed, () => {
       hitCircle(x, y, d.mod.r, d.base * d.mod.smoke, {
@@ -3667,9 +3888,9 @@
           test: (a, ex, ey) =>
             (!basic || a.type === 'structure' || !structureOnLine(this.x, this.y, a.x, a.y)) &&
             (ex === 0 && ey === 0 || ex * dx + ey * dy > Math.hypot(ex, ey) * (wind ? 0 : .5)) };
-        if (wind && !basic) options.each = a => applyStatus(a, id, dx, dy);
+        if (wind && !basic) options.each = a => { applyStatus(a, id, dx, dy); if (PT_WAVE[id]) waveHit(a, dx < 0); };   // 게임 1 r144: 파도에 맞은 상대마다 hit (그림만)
         hitCircle(x, y, r, dmg, options);
-        sfx('batteryImpact', x, y, .3, { source: this.source, r, angle: Math.atan2(dy, dx), sweep: true, wind });
+        if (!(PT_WAVE[id] && !basic)) sfx('batteryImpact', x, y, .3, { source: this.source, r, angle: Math.atan2(dy, dx), sweep: true, wind });   // 게임 1 r144: 옛 바람 줄기·물보라·공통 효과 뺌
         AUDIO.play('swing');
       },
       pose() {
@@ -3821,7 +4042,7 @@
         else if (this.mounted) {
           const bodyAge = Math.max(0, this.t - skillActTime(this.source));
           const frame = Math.floor(bodyAge / BODY.FRAME) % BODY.CELLS;
-          drawSceneBody(id, p.x, p.y, 0, p.angle, frame, bodySize, p.alpha, true, h);
+          if (!PT_WAVE[id]) drawSceneBody(id, p.x, p.y, 0, p.angle, frame, bodySize, p.alpha, true, h);   // 포르투갈1 (게임 1 r144): 배 탑승 그림 뺌
           if (id === 'czechia-1' && this.mount()) {
             const t = age - this.pulseAt, radius = aimR(o.sk, id, this.source);
             const e = { source: this.source, x: o.tx, y: o.ty, t };
@@ -3845,6 +4066,7 @@
       },
     };
     ent(battery);
+    if (PT_WAVE[id]) waveRun(battery, lastFire / count, aimR(o.sk, id), { x: o.effectX, y: o.effectY, left: o.dx < 0 });   // 포르투갈1 (게임 1 r146): 배·바람 대신 집채만 한 파도 — 판정은 sweep 그대로, 파도는 그 판정 자리에
     h.skillBattery = battery;
   }
 
@@ -4075,13 +4297,15 @@
           const flight = .3 + i * .22;
           launchSkillArt('lithuania-2', skillTip(h), h.y, x, y, flight, {
             weapon: true, peak: 105, arrive() {
+              const SL = SPEAR_LAND['lithuania-2'];
               if (activeSkill) {
                 activeSkill.last = i === 2;
-                skillLanding(activeSkill, x, y, RANGE.javelin3 * 2);
+                if (!SL) skillLanding(activeSkill, x, y, RANGE.javelin3 * 2);
               }
-              hitCircle(x, y, RANGE.javelin3 * loungeScale(x, y, activeSkill?.impactLevel ?? 0, RANGE.javelin3 * reachMul(activeSkill?.id)), o.dmg * m.mul);
-              if (!activeSkill) commonSkillFx('impact', x, y, RANGE.javelin3 * 2, o.ang, 2);
-              barrageArt(2, x, y, o.ang, 3);
+              if (SL) spearLand(x, y, o.ang);   // 게임 1 r143: 창이 꽂힌 자리마다 fx2 + 맞은 상대마다 hit + 짧은 흔들림 (판정은 아래 그대로)
+              hitCircle(x, y, RANGE.javelin3 * loungeScale(x, y, activeSkill?.impactLevel ?? 0, RANGE.javelin3 * reachMul(activeSkill?.id)), o.dmg * m.mul, SL ? { each: a => spearHit(a, o.ang) } : {});
+              if (!activeSkill && !SL) commonSkillFx('impact', x, y, RANGE.javelin3 * 2, o.ang, 2);
+              if (!SL) barrageArt(2, x, y, o.ang, 3);
               if (i === 2) endSkillBody(activeSkill);
               AUDIO.play('impact');
             },
@@ -4102,6 +4326,7 @@
       };
       G.zones.push(z);
       if (m.life) z.life = m.life;
+      if (LEAF_ZONE[activeSkill?.id]) leafZone(z);   // 뉴질랜드1: 구역 안 여러 자리 고사리 (게임 1 r141, 그림만)
       if (ZONE_ORBIT[activeSkill?.id]) { const O = ZONE_ORBIT[activeSkill.id], R = z.r * O.r, a0 = Math.atan2(h.y - y, h.x - x);   // 장수 쪽 가장자리에서 시작 (게임 1 호주2)
         z.orbit = { cx: x, cy: y, R, a0 }; z.x = x + Math.cos(a0) * R; z.y = y + Math.sin(a0) * R; }
       if (m.k === 'ring6') { z.inside = new Map(); z.cnt = new Map(); }
@@ -4374,7 +4599,7 @@
       if (a.dead || (source.dealt?.get(a) || 0) > 0) continue;
       if (fighterProtected(a)) { if (tries < 2 && !(a.inv > .6)) withSkill(source, () => after(.5, () => sureHit(source, h, [a], tries + 1))); continue; }   // 일어나기 무적(0.4초)처럼 잠깐이면 0.5초 뒤 한 번 더 · 무적 스킬은 그대로 안 맞아요
       const cap = DUEL.BASE.skill * (source.hero ?? h).st.F * (source.itemAtk ?? 1), d = Math.hypot(a.x - h.x, a.y - h.y) || 1;
-      withSkill(source, () => damage(a, cap / (DUEL.skillScale[source.id] ?? 1), (a.x - h.x) / d, (a.y - h.y) / d, true, { skill: true, owner: h }));
+      withSkill(source, () => damage(a, cap / (DUEL.skillScale[source.id] ?? 1), (a.x - h.x) / d, (a.y - h.y) / d, true, { skill: true, owner: h, sure: true }));   // sure: 끝 피해는 타격 3초로 안 나눠요 (한 번에)
     }
   }
   function useSkill(n = 1, target) {
@@ -4399,7 +4624,7 @@
     const uses = r.itemSkills?.[slot] > 0 ? r.itemSkills : r.skillsLeft;
     uses[slot]--;
     h.skillDebit = { uses, slot };
-    const itemAtk = atkMul(), sk = skillOf(h.country, n), dmg = SKB.DMG * h.st.F * itemAtk, m = sk.mod || {};
+    const itemAtk = atkMul(), sk = skillOf(h.country, n), dmg = SKB.DMG * h.st.F * itemAtk * evoMul(h, n), m = sk.mod || {};   // 진화 단계만큼 스킬 세짐
     const id = h.country.key + '-' + n;
     const { x: effectX, y: effectY, tx, ty, ang, impactLevel, lounge, rangeScale } = skillAim(h, sk, id, tg);
     LOUNGE[id] = lounge;
@@ -4539,6 +4764,7 @@
       if (body) placeSideBody(body, h, angle, 26, 10);
       h.moving = true; h.walkT += dt; d.path.push([h.x, h.y]);
       const offs = d.k === 'clones' ? [0, 30, -30] : [0];   // 스웨덴 1: 은빛 분신 2명이 양옆에서
+      if (d.gT <= 0 && DASH_HERO[d.source?.id]) d.gT = 1e9;   // 프랑스2 백마 돌진·그리스2 번개 창 (게임 1): 공통 잔상(장수 겹그림) 안 남김
       if (d.gT <= 0) { const lite = feelOn(); d.gT = NO_AFTER ? .03 : lite ? AFTER.GHOST_GAP : .045; const g = heroLookNow(); for (const o of offs) if (!NO_AFTER || (o && AFTER_EXC.clones)) G.fx.push({ kind: 'ghost', key: g.key, x: h.x - dy * o, y: h.y + dx * o * .8, cell: g.cell, flip: g.flip, folder: g.folder, t: 0, life: NO_AFTER ? .035 : AFTER.GHOST_LIFE, clone: !!o, dash: d, lite: lite && !o }); }   // 잔상 줄이기: 0.075초마다 0.15초 → 동시에 최대 2개
 
       const crossing = dashCrossing(h);   // 층을 넘는 중(공중)이면 아무도 안 맞아요 — 같은 층을 달리는 동안은 그대로 (아래 dashCrossing)
@@ -4601,7 +4827,7 @@
         if (d.k === 'focus') commonSkillFx('line', (d.x0 + h.x) / 2, (d.y0 + h.y) / 2,
           Math.max(80, Math.hypot(h.x - d.x0, h.y - d.y0)), d.a0, 1);
         if (d.k === 'invHit' && d.inv) h.skillT = Math.max(h.skillT, d.inv);
-        if (d.k === 'spearEnd') G.shots.push(fromTip({ kind: 'lance', source: d.source, x: h.x + dx * 16, y: h.y + dy * 16, vx: dx * TEMP.SHOT_SPEED * 1.3, vy: dy * TEMP.SHOT_SPEED * 1.3, dmg: d.base * m.spear, heroShot: 'spearEnd', life: .7, age: 0, skill: true, skillN: 2, hits: new Set() }, weaponTip(Math.atan2(dy, dx), 0, h), false, h));   // 그리스 2: 끝에서 창 던지기
+        if (d.k === 'spearEnd') G.shots.push(fromTip({ kind: 'lance', dashFx: DASH_HERO[d.source?.id]?.onSpear ? d.source.id : null, source: d.source, x: h.x + dx * 16, y: h.y + dy * 16, vx: dx * TEMP.SHOT_SPEED * 1.3, vy: dy * TEMP.SHOT_SPEED * 1.3, dmg: d.base * m.spear, heroShot: 'spearEnd', life: .7, age: 0, skill: true, skillN: 2, hits: new Set() }, weaponTip(Math.atan2(dy, dx), 0, h), false, h));   // 그리스 2: 끝에서 창 던지기
         if (d.k === 'leap') {
           hitCircle(h.x, h.y, RANGE.leap, d.base * m.mul, { each(a, nx, ny) {
             if (d.source) skillRecoil(a, nx, ny, .05);
@@ -4626,7 +4852,8 @@
           cast.dur = cast.t + recovery;
           h.attackLock = Math.max(h.attackLock, recovery + ATTACK_BACK);
         }
-        const trimEnd = d.source?.id === 'korea-1';   // 게임 1 GDD 0-30 (사용자 2026-12-10 "거북선이 달려나가는 것만"): 한국1은 돌진 끝 착지 터짐·잔해·끝 큰 터짐(fx3) 안 그려요
+        if (DASH_HERO[d.source?.id] && !DASH_HERO[d.source.id].onSpear) dashImpact(d.source.id, h.x, h.y, d.a0);   // 프랑스2 (게임 1): 끝 충돌 충격파 (그림만)
+        const trimEnd = d.source?.id === 'korea-1' || !!DASH_HERO[d.source?.id];   // 게임 1 GDD 0-30 (사용자 2026-12-10 "거북선이 달려나가는 것만"): 한국1은 돌진 끝 착지 터짐·잔해·끝 큰 터짐(fx3) 안 그려요
         if (d.source && !trimEnd) skillLanding(d.source, h.x, h.y, 108);
         if (hasRideArt(d.source?.id)) d.source.rideEnded = G.combatT;
         if (d.source) { const sf = G.stageFx?.find(e => e.source === d.source); startFx3(d.source, sf ? sf.x : h.x, sf ? sf.y : h.y); }   // 끝 큰 터짐: 돌진이 끝나는 자리 (EDDIE-53) — 단계 그림이 있는 돌진은 fx1·fx2와 같은 조준 자리(이스라엘2처럼 되돌아오는 돌진이 가까이 쏘면 장수 자리에 터지던 것)
@@ -4667,13 +4894,14 @@
         else if (m.k === 'stick') { kind = 'axe'; dmg = b.base * m.mul; extra.stick = b.base / m.div; extra.life = .45; sp = TEMP.SHOT_SPEED * .9; }   // 캐나다 1: 바닥에 박혀 2초
         else if (m.k === 'lob') { kind = 'sling'; extra.lob = b.base * m.mul; dmg = 0; sp = LOB_SPEED; extra.noHit = true; }   // 이스라엘 1: 포물선으로 떨어진 자리
         else if (m.k === 'splash') { kind = 'streak'; extra.seekMark = true; extra.onHit = a2 => { hitCircle(a2.x, a2.y, 46, b.base / m.sdiv, { skip: new Set([a2]), heavy: false, main: false }); }; }   // 포르투갈 2: 옆으로 튀는 물방울
-        else if (m.k === 'ricochet') { kind = 'axe'; dmg = b.base * m.mul; extra.bounces = m.n; extra.chain = new Set(); extra.onHit = ricochet; sp = TEMP.SHOT_SPEED; }   // 슬로바키아 2
+        else if (m.k === 'ricochet') { kind = 'axe'; dmg = b.base * m.mul; extra.bounces = m.n; extra.chain = new Set(); extra.onHit = LEAP_SHOT[b.source?.id] ? leapHit : ricochet; sp = TEMP.SHOT_SPEED; if (LEAP_SHOT[b.source?.id]) extra.hop = { x0: h.x, y0: h.y, x1: b.tx, y1: b.ty, first: true }; }   // 슬로바키아 2 (게임 1 r139: 도끼 대신 산사람이 뛰어요 — 그림만)
         else if (kind === 'boomerang') extra.hits = new Set();
         if (m.k === 'stepThrust') {   // QA 고침 2026-11-27: 목표까지만 전진하고 그 자리에서 찔러요.
           const ex = b.tx - h.x, ey = b.ty - h.y;
           const step = 1 / Math.max(1, Math.hypot(ex / 12, ey / 10));
           moveFighter(h, ex * step, ey * step);
           kind = 'streak';
+          if (ITALY2_MARCH[b.source?.id]) italyThrustFx(b.source.id, h.x, h.y, a);   // 이탈리아2 (게임 1): 찌를 때마다 검끝 앞 1단계 (그림만)
         }
         if (m.k === 'pierce') extra.heroShot = m.k;
         if (m.k === 'lastHit' && last) extra.big = RANGE.bigLast;
@@ -4836,7 +5064,7 @@
           a.stun = effect.time;
           applyStatus(a, 'canada-2');
         }
-        if (z.t >= z.life && !z.boom) { z.boom = true; hitCircle(z.x, z.y, z.r, z.base * z.mod.mul); AUDIO.play('impSmash'); }
+        if (z.t >= z.life && !z.boom) { z.boom = true; if (GATHER_ART[z.source?.id]) gatherBurst(z);   /* 터지는 순간 얼음 결정 (게임 1, 그림만) */ hitCircle(z.x, z.y, z.r, z.base * z.mod.mul); AUDIO.play('impSmash'); }
         return;
       }
       if (z.k === 'corners') {   // 이탈리아 1: 네 모서리에서 짧은 창이 가운데로 동시에
@@ -4856,9 +5084,7 @@
     });
     G.zones = G.zones.filter(z => {
       if (z.t < (z.life || SKB.ZONE_TIME) + (z.k === 'gather' ? .05 : 0)) return true;
-      if (z.source?.id === 'chile-2' && hasStageFx('chile-2')) {
-        sfx('chileWindEnd', z.x, z.y, .9 + dt, { source: z.source, t: -dt });
-      }
+      // (칠레2 바람 끝 터짐 fx3는 게임 1 GDD 0-30으로 안 그려요 — 4차)
       endSkillBody(z.source);
       for (const e of G.fx) if (e.type === 'art' && e.z === z) {
         z.artEnd = e.t;
@@ -4966,7 +5192,7 @@
   }
   const isAreaSkill = sk => sk.mod?.k === 'arcs8' ||
     sk.type === 'zone' || (sk.type === 'area' && sk.mod?.k !== 'cannon');
-  const skillRangeScale = (h, sk) => isAreaSkill(sk) ? 1.3 * (1 + ITEM_CARD.effects.skillrange.rate * cardN(h, 'skillrange')) : 1;
+  const skillRangeScale = (h, sk) => isAreaSkill(sk) ? 1.3 * (1 + ITEM_CARD.effects.skillrange.rate * cardN(h, 'skillrange')) * (h?.trans && h.country?.rank === 1 ? 1 + TRANS.usaRange : 1) * evoRange(h, sk) : 1;   // 초월한 미국: 범위 스킬 +10% ([제안])
   function aimR(sk, id, source = activeSkill?.id === id ? activeSkill : null) {
     const k = sk.mod?.k;
     if (isAreaSkill(sk)) {
@@ -5006,6 +5232,7 @@
     return a.cancel || h.dead || sLeft(a.n, h) <= 0 || h.moveDash || activeStatus(h, 'seal') ||
       (a.n === 2 && h.skillBattery?.firing()) || skillAimBlocked(h, a.n, target);
   }
+  const KEY_CLICK = new URLSearchParams(location.search).get('keyfire') !== '1';   // L·; 클릭 발사 (?keyfire=1 = 예전처럼 떼면 발사 — 시험용)
   function releaseSkillAim(a, target) {
     const h = myFighter();
     if (!h || aimCancelled(h, a, target)) {
@@ -5621,6 +5848,7 @@
   }
 
   function drawZoneCast(z) {
+    if (GATHER_ART[z.source?.id]) return;   // 캐나다2 눈보라 (게임 1): 초록 단풍 원(구역 표시)·던지기 줄 안 그림
     const progress = zoneForming(z);
     if (!recording && progress > 0 && (z.t < 0 || (!z.boom && z.t < (z.life || SKB.ZONE_TIME)))) {
       const size = z.r * 2 * (z.t >= 0 || reduceMotion ? 1 : .18 + .82 * (1 - (1 - progress) ** 2));
@@ -5703,6 +5931,7 @@
   }
 
   function drawSkillShot(s) {
+    if (s.hop && LEAP_SHOT[s.source?.id]) return drawLeapShot(s);   // 슬로바키아2 (게임 1): 도끼 대신 뛰는 산사람
     const id = s.source?.id ?? G.hero.country.key + '-' + s.skillN;
     const duration = s.kind === 'boomerang' ? s.turnAt ?? .42 : s.age + s.life;
     const q = clamp(s.age / duration, 0, 1);
@@ -5721,7 +5950,7 @@
   }
 
   function startSkillBody(source, x, y, angle) {
-    if (!source || source.id === 'usa-2' || !hasSkillBody(source.id)) return null;
+    if (!source || source.id === 'usa-2' || LEAP_SHOT[source.id] || !hasSkillBody(source.id)) return null;   // 슬로바키아2: 산사람은 튕기는 길을 따라 뛰어요 (drawLeapShot)
     const rideable = BODY_RIDEABLE.has(source.id);
     if (source.body) return source.body;
     const body = { id: source.id, hero: source.hero, x, y, angle, rideable, start: cleanTime, end: Infinity };
@@ -5868,7 +6097,7 @@
     if (!kind) return;
     source.motionStarted = true;
     const { ang, x0, y0 } = source.motionCast;
-    if (OBSTACLE_SKILLS.has(source.id) && !options.contact && !options.local && !source.obstacleDone) {
+    if (!NO_OBSTACLES && OBSTACLE_SKILLS.has(source.id) && !options.contact && !options.local && !source.obstacleDone) {   // 스킬 장애물 빼기 (위 NO_OBSTACLES)
       source.obstacleDone = true; spawnObstacles(source.id, x, y, r, x0, y0, options.angle ?? ang);
     }
     const e = { source, x, y, r, x0, y0, ...options, angle: options.angle ?? ang };
@@ -6007,7 +6236,8 @@
     R3D.decal(tex, e.x, e.y, radius * 2 * 64 / 60, radius * 2 * 64 / 60, { alpha: .75 * Math.min(alpha, 1), angle: start, order: 96, effect: true });
   }
   const motionElement = e => e.source?.id ? skillElement(e.source.id) : null;
-  function motionRingArt(e, radius, alpha, color) {   // 디자인 움직임 파동 (EDDIE-65 7묶음) → 원소 고리 8종 (c83ff1e, EDDIE-77): 있으면 색을 입히지 않고 그대로
+  function motionRingArt(e, radius, alpha, color) {
+    if (NO_COMMON_FX.has(e.source?.id)) return true;   // 공통 움직임 고리 안 그림 (그린 것으로 쳐서 예비 도형도 없음, 게임 1)   // 디자인 움직임 파동 (EDDIE-65 7묶음) → 원소 고리 8종 (c83ff1e, EDDIE-77): 있으면 색을 입히지 않고 그대로
     const el = motionElement(e), name = 'extra/motion-ring-' + el;
     if (el && UI.img[name]?.naturalWidth) { const k = 453 / 401;   // 원소 고리는 5번째 칸 타원 폭이 401 (회색 453)
       R3D.decal(R3D.cellTex(name, null, 6, 5), e.x, e.y, 2 * radius * k * 512 / 453, 2 * radius * 512 / 227, { alpha: .8 * Math.min(alpha, 1), add: true, order: 96, effect: true }); return true; }
@@ -6039,7 +6269,9 @@
   const STAGE_INTRO = { 'denmark-2': { step: .08 } };
   const introLen = e => STAGE_INTRO[e.id] && UI.img[stageArt(e.id, 'intro')]?.naturalWidth ? 6 * STAGE_INTRO[e.id].step : 0;
   // 돌진 시간 배율 (덴마크1 사용자 2026-12-12 "돌거인 모습을 더 보고 싶어"): 같은 거리를 1.6배 시간에 달려요. 피해·거리 그대로
-  const DASH_SLOW = { 'denmark-1': 1.6 };
+  //   프랑스2·그리스2도 1.6배 (게임 1 d85de8d3·r137B, 게임 2 사용자 2026-12-16 "게임1이 진행한대로 바꿔" GDD 1-A): 앞발 들기·준비 칸이 보이게 — 거리·피해 그대로, 돌진 최대 1.2초(DASH_TRAVEL_MAX)는 게임 2 그대로
+  //   ?dashslow=0 이면 프랑스2·그리스2는 예전 빠르기 (시험·비교용)
+  const DASH_SLOW = new URLSearchParams(location.search).get('dashslow') === '0' ? { 'denmark-1': 1.6 } : { 'denmark-1': 1.6, 'france-2': 1.6, 'greece-2': 1.6 };
   const RIDE_HOLD = { 'denmark-1': .8 };   // 타는 그림 최소 시간(초, 시전부터) — 목표가 가까워 돌진이 짧아도 돌 거인이 0.8초는 보여요 (그림만)
   const STAGE_TIME = { 'denmark-2': 1.5, 'switzerland-2': 1.5, 'denmark-1': 1.6 };   // 단계 그림 보이는 시간 배율 (덴마크2 "시간 1.5배" · 스위스2 3차 리뷰 1.5배 · 덴마크1 1.6) — 1·2단계 칸 간격·2단계 길이만, 피해 시간은 그대로
   // 2단계를 안 그리는 스킬 (스위스1 사용자 2026-12-12 "용병 방진 빼기" — 덫 + 솟는 창 다섯 번만, 흰 섬광 없음·피해 그대로). STAGE_PART 방진 이름은 단계 그림 준비 확인(hasStageFx)에만 남겨요
@@ -6048,9 +6280,10 @@
   const STAGE_HOLD = { 'turkiye-1': { until: 2, loop: [0, 1], tail: 2 } };
   const holdTail = H => (6 - H.tail) * STAGE_PLAY.fx2Step;
   function holdFrame(e, age) { const H = STAGE_HOLD[e.id], end = stageLife(e) - holdTail(H); return age < end ? H.loop[Math.floor(age / STAGE_PLAY.fx2Step) % H.loop.length] : Math.min(5.999, H.tail + (age - end) / STAGE_PLAY.fx2Step); }
-  const stageLife = e => STAGE_HOLD[e.id] && e.show != null ? Math.max(STAGE_PLAY.fx2Life, e.t0 + STAGE_HOLD[e.id].until + holdTail(STAGE_HOLD[e.id]) - e.show) : e.zone?.orbit && e.show != null ? Math.max(STAGE_PLAY.fx2Life, e.zone.castAt + (e.zone.life || SKB.ZONE_TIME) - e.show) : STAGE_PLAY.fx2Life * (STAGE_TIME[e.id] ?? 1);   // 움직이는 소용돌이는 구역이 끝날 때까지
+  const stageLife0 = e => FX2_SYNC[e.id] && e.show != null ? syncAt(e) + FX2_SYNC[e.id].hold + STAGE_PLAY.fade : STAGE_HOLD[e.id] && e.show != null ? Math.max(STAGE_PLAY.fx2Life, e.t0 + STAGE_HOLD[e.id].until + holdTail(STAGE_HOLD[e.id]) - e.show) : e.zone?.orbit && e.show != null ? Math.max(STAGE_PLAY.fx2Life, e.zone.castAt + (e.zone.life || SKB.ZONE_TIME) - e.show) : STAGE_PLAY.fx2Life * (STAGE_TIME[e.id] ?? 1);   // 움직이는 소용돌이는 구역이 끝날 때까지
   // 장수 쪽에서 나오는 단계 그림 (아일랜드1, 사용자 확정 2026-12-12 "효과 자리 장수 쪽"): fx1 = 장수 바로 앞(조준 방향 ahead × 그림 크기) · fx2 = 장수 앞에서 출발해 run초 동안 목표까지 — 판정은 그대로
-  const FROM_HERO = { 'ireland-1': { ahead: .3, run: .55 } };
+  const FROM_HERO = { 'france-1': { ahead: .3, run: .55 }, 'ireland-1': { ahead: .3, run: .55 } };   // 프랑스1 기병도 장수 앞에서 나와 목표로 달려요 (게임 1 373ee927, 4차)
+  const BATTERY_HIT = { 'france-1': { at: .25, size: .8 } };   // 탑승 휩쓸기 맞음 그림 자리·크기 (휩쓸기 반지름 r 기준) — 판정과 상관없음 (게임 1)
   // 1단계가 장수 손에서 조준 자리까지 날아가요 (이스라엘1 사용자 확정 2026-12-13 — 1단계 그림 = israel-1-hit 파란 불꽃 속 돌, STAGE_PART): 떨어진 자리에서 2단계
   //   dur = 나는 시간(초, 맞는 때 lead에 맞춰 min~max 안) · size = 크기 배수 · arc = 포물선 높이(크기 비율) · from = 손 자리(조준 쪽 크기 비율) · hand = 손 높이 · cells = 날 때 돌리는 칸 · step = 칸 바뀜(초)
   const STAGE_FLY = { 'israel-1': { min: .4, max: .5, size: 1.2, arc: .15, from: .1, hand: 0, cells: [0, 1], step: .08 } };
@@ -6083,7 +6316,93 @@
   }
   const DASH_FOLLOW = new Set(['sweden-1', 'austria-1', 'ireland-2']);   // 돌진 스킬: 1단계 그림이 돌진하는 장수 바로 앞을 따라가요 (사용자 확정 2026-12-12 "효과 자리 장수 쪽(돌진 경로)") — 2단계·판정은 그대로
   // 2단계 그림을 조준 쪽으로 볼록하게 돌리기 (오스트리아2 r27 ")" 성벽 무너짐, 사용자 확정 2026-12-12 "튀르키예1 포대처럼") — 그림은 볼록한 쪽이 오른쪽, 왼쪽 조준은 좌우 뒤집기
-  const STAGE_ROT2 = new Set(['austria-2']);
+  const STAGE_ROT2 = new Set(['austria-2', 'greece-1']);
+  // ---- 게임 1 373ee927 단계 그림 연출 (4차 2026-12-16) — 판정·피해·시간은 게임 2 그대로 ----
+  // 이탈리아1 fx2 (게임 1 디자인 3df3e9ce "빨간 방패벽이 무너짐"): 네 방패벽이 가운데로 쓰러져 X자로 덮어요 → 마지막 칸(쓰러진 X)의 가운데를 조준 자리에 두고 모든 칸을 같은 자리에 (칸마다 맞추면 서 있는 칸은 키가 커서 위아래로 흔들려요)
+  const FX2_ANCHOR = { 'italy-1': 5 };
+  // 2단계를 탑승 휩쓸기 마지막 맞음에 맞춰요 (게임 1 프랑스1, 사용자 2026-12-13 "스킬 모션그래픽이 사라졌는데도 … 한 번 더 공중으로 떠?"): 칸 간격을 늘려 cell 칸이 마지막 휩쓸기 때 오고, hold초 더 보인 뒤 사라져요
+  //   end = 시전부터 마지막 휩쓸기까지(초) — 게임 2 프랑스1 휩쓸기 시각(startSkillBattery fireAt: 첫 타 = 6발 시간의 반, 둘째 = 그 뒤 INTERVAL×2)에 맞춘 값. 판정·피해·시간은 그대로
+  const FX2_SYNC = { 'france-1': { end: CANNON.PREP + CANNON.INTERVAL * CANNON.COUNT / 2 + CANNON.INTERVAL * 2, cell: 5, hold: .15 } };
+  const syncAt = e => Math.max(.3, e.t0 + FX2_SYNC[e.id].end - e.show);   // 2단계 시작부터 마지막 맞음까지
+  const fx2Step = e => FX2_SYNC[e.id] && e.show != null ? syncAt(e) / FX2_SYNC[e.id].cell : STAGE_PLAY.fx2Step * (STAGE_TIME[e.id] ?? 1);
+  // 타격 3초 (게임 1 EDDIE-69: 사용자 "스킬 때리는 걸 3초는 보여줘야" · "시전 시간 합치는 거 말고 타격만" → A판 "지금 스킬 다 반영해줘" → "그 스킬들은 규칙에서 빼"
+  //   · 게임 2 사용자 2026-12-16 "게임1이 진행한대로 바꿔" GDD 1-A): 처음 맞힌 때부터 dur초 동안
+  //   ① 피해: 한 번 들어갈 피해(상한·카드·AI 단계까지 다 계산한 값)를 ticks번으로 나눠 every초마다 (총합 그대로 — damage()의 HIT3 부분)
+  //   ② 그림: 2단계를 3초 동안 칸 반복 (따로 순서를 맞춘 스킬 STAGE_HOLD·움직이는 구역은 원래 칸 그대로)
+  //   시전 시간·시전 무적(castInvulnerable·CAST_TAIL)은 안 늘려요. '무조건 맞기' 끝 피해(sureHit)는 한 번에 (아래 damage()의 o.sure)
+  //   HIT3_SKIP: 원래 여러 번 때리던 스킬 18개(구역·포대·연사 등, 맞음이 1초 넘게 이어지던 것)는 빼요 — 게임 1 7e11b7b8 목록 그대로 (게임 2 실측은 작업기록 v88)
+  //   ?hit3=0 이면 예전처럼 한 번에 · ?hit3=all 이면 18개도 넣어서 60개 모두 (시험·비교용)
+  const HIT3_Q = new URLSearchParams(location.search).get('hit3');
+  const HIT3_SKIP = HIT3_Q === 'all' ? new Set() : new Set(['switzerland-1', 'switzerland-2', 'usa-1', 'usa-2', 'netherlands-1', 'australia-2', 'finland-2', 'italy-2', 'korea-2', 'spain-1', 'czechia-1', 'newzealand-1', 'portugal-1', 'portugal-2', 'poland-2', 'turkiye-1', 'chile-2', 'colombia-2']);
+  const HIT3 = { ids: { has: id => HIT3_Q !== '0' && typeof id === 'string' && /^[a-z]+-[12]$/.test(id) && !HIT3_SKIP.has(id) }, dur: 3, ticks: 6, every: .5, split: true };
+  G.dbgHit3 = id => HIT3.ids.has(id);   // 시험용
+  const hit3Loop = e => HIT3.ids.has(e.id) && !STAGE_HOLD[e.id] && !e.zone?.orbit;   // 2단계를 3초 동안 칸 반복해도 되는 스킬
+  const hit3Left = src => src?.firstHitAt != null ? src.firstHitAt + HIT3.dur - cleanTime : HIT3.dur;   // 처음 맞힌 때부터 남은 시간
+  const stageLife = e => hit3Loop(e) && e.show != null ? Math.max(stageLife0(e), (e.hit ?? e.show) + HIT3.dur - e.show) : stageLife0(e);
+  // 2단계 찌름 섬광 (게임 1 프랑스1 r130b · 그리스1 r142): 2단계가 찌름 끝 칸에 들어설 때 그 창끝 앞에 hit 섬광 — 판정은 그대로(그림만)
+  //   cells = 찌름 끝 칸(0부터) · tipX·tipY = 창끝 자리(칸 왼쪽·위에서 비율, 그리스1은 병사 5명) · size = 섬광 크기(2단계 크기 배수) · step = 섬광 칸 시간
+  const THRUST_FLASH = { 'france-1': { cells: [1, 3, 5], tipX: [.92, .92, .94], tipY: .38, size: .6, step: .04, art: 'skill/seq/france-1-hit' },
+    'greece-1': { cells: [1, 3, 5], tipX: [.93, .93, .93], tipY: [.15, .33, .5, .68, .86], size: .45, step: .04, art: 'skill/seq/greece-1-hit' } };
+  const thrustFlashes = [];   // 그리는 쪽에서만 쓰는 목록 (게임 상태 아님)
+  const thrustFlash = (id, x, y, ground, size, lift) => thrustFlashes.push({ id, x, y, ground, size, lift, t0: cleanTime });
+  function drawThrustFlashes() {
+    for (let i = thrustFlashes.length - 1; i >= 0; i--) {
+      const e = thrustFlashes[i], F = THRUST_FLASH[e.id], t = cleanTime - e.t0;
+      if (t < 0 || t >= F.step * 6) { thrustFlashes.splice(i, 1); continue; }
+      skillSheet(F.art, null, 6, Math.min(5.999, t / F.step), e.x, e.y, e.size, 1, { ground: e.ground, center: true, scene: true, add: true, keep: true, top: true, lift: e.lift });
+    }
+  }
+  // 그리스1 방진 (게임 1 r137·r142 세로 한 줄): 1·2단계 모두 조준 방향으로 돌려요(왼쪽은 좌우 뒤집기). 그림 가운데가 아니라 '병사 줄'(칸 가로 col 자리)을 기준 자리에 둬요 — 칸마다 창이 길어져도 줄은 안 움직여요
+  //   게임 2: 게임 1은 병사 줄을 장수 바로 앞(78px)에 세우지만, 게임 2는 그림도 판정 자리에 둬요(사용자 2026-12-14 단계 그림은 목표 자리 · 12-16 찍은 자리 정확히) → 병사 줄 = 판정 가운데에서 뒤로 back × 그림 크기 (병사 줄~창끝이 판정 직사각형 안에)
+  //   그림 칸의 가운데가 화면에서 그 자리에 보이게 판의 발을 카메라 쪽 바닥으로 옮겨요(centerAt과 같은 규칙 — 게임 1은 칸 아래 끝을 바닥에 둬서 병사 줄이 조준 줄 위쪽으로만 섰어요). 높이는 판정 자리 층
+  const HERO_FRONT = { 'greece-1': { back: .25, col: { fx1: [.5, .51, .51, .51, .51, .41], fx2: .43 } } };
+  function heroFront(e, size, part, frame) {
+    const HF = HERO_FRONT[e.id], a0 = e.ang ?? 0, c = [HF.col[part]].flat(), col = c[Math.min(c.length - 1, Math.floor(frame))] ?? .5;
+    const lift = groundAt(e.x, e.y), p0 = R3D.built ? { ...R3D.proj(e.x, e.y, lift) } : null, gs = p0 ? (R3D.proj(e.x, e.y + 10, lift).y - p0.y) / 10 : 0, ky = gs > .05 ? p0.s / gs : 1;   // 화면 세로 1 = 바닥 세로 ky
+    const off = (.5 - col - HF.back) * size, up = size / 2;   // 판정 가운데 → 그림 가운데 (조준 방향)
+    const cx = e.x + Math.cos(a0) * off, cy = e.y + Math.sin(a0) * off * ky, g = cy + up * ky;
+    return { x: cx, g, y: g - up, lift };
+  }
+  // 이탈리아2 전진 찌르기 (게임 1 사용자 확정 2026-12-13 "이탈리아 적용"): 연사로 전진하는 동안 몸 그림(body 6칸 걷기-찌르기 고리, 16방향)을 돌려요 — 찌름 칸이 연사 한 발과 같은 때에 오게
+  //   cells = 찌름 칸 [첫 발, 다음 발] · size = 장수 키 배수 · fx1 = 찌를 때마다 검끝 앞 1단계 크기 배수 · fx1Time = 그 1단계 보이는 시간 배수 · tip = 검끝 앞 거리(1단계 크기 비율) · fx2 = 2단계 터짐 크기 배수
+  const ITALY2_MARCH = { 'italy-2': { art: 'skill/seq/italy-2-body', cells: [0, 3], size: 1.25, fx1: 1.7, fx1Time: 1.5, tip: .35, fx2: 1.7 } };
+  function italyThrustFx(id, x0, y0, a) {   // 찌를 때마다(연사 한 발 = 찌름 칸) 검끝 앞에서 1단계 (판정은 그대로 연사 탄)
+    const M = ITALY2_MARCH[id], name = stageArt(id, 'fx1'), step = STAGE_PLAY.fx1Step * (STAGE_TIME[id] ?? 1) * M.fx1Time, lift = groundAt(x0, y0); let t = 0;
+    ent({ x: x0, y: y0, update(dt) { t += dt; return t < step * 6; }, draw() {
+      const size = STAGE_PLAY.size * skillFxRatio(id) * heroScale() / ACTOR_SCALE * M.fx1, x = x0 + Math.cos(a) * size * M.tip, y = y0 + Math.sin(a) * size * M.tip;
+      skillSheet(name, null, 6, Math.min(5.999, t / step), x, y, size, clamp((step * 6 - t) / .08, 0, 1), { dir: a, flip: Math.cos(a) < 0, ground: y, center: true, scene: true, add: !!STAGED[id]?.[0], keep: true, lift, renderOrder: 100 + y + 41 }); } });   // flip: 옆(가로) 조준은 방향 그림이 따로 없어(d4 = 기본 그림) 왼쪽이면 기본 그림을 좌우로 뒤집어요 — 게임 1 식 그대로면 왼쪽을 찔러도 오른쪽을 보고 나왔어요
+  }
+  // 캐나다2 '로키 눈보라' (게임 1 사용자 확정 2026-12-13, 디자인 r134): 구역이 모으는 1초 동안 fx1 눈보라 회오리가 돌며 조여지고(반복 재생), 구역이 터지는 순간 fx2 얼음 결정 · 모으기·터짐·판정 그대로
+  //   fit = 회오리 폭 ÷ 구역 지름 · shrink = 끝날 때 크기 배수 · step = 회오리 칸 시간(반복) · burst = 터짐 크기(구역 지름 배수) · lift = 터짐 그림 가운데를 올리는 비율 · burstStep = 터짐 칸 시간
+  //   게임 2: 크기는 그 구역의 실제 반지름(z.r — 층에 맞춰 줄어든 값 포함)을 따라가요
+  const GATHER_ART = { 'canada-2': { fit: 1.15, shrink: .55, step: .07, burst: 1.1, lift: .2, burstStep: .07 } };
+  function drawGatherSwirl(z) {
+    const P = GATHER_ART[z.source.id], u = clamp(z.t / z.life, 0, 1), size = z.r * 2 * P.fit * (1 - (1 - P.shrink) * u * u);
+    skillSheet(stageArt(z.source.id, 'fx1'), null, 6, Math.floor(z.t / P.step) % 6, z.x, z.y, size, Math.min(1, z.t / .1), { ground: z.y, center: true, scene: true, add: false, keep: true, top: true, renderOrder: 90 });   // 바닥 회오리: 가운데가 땅 높이라 깊이 검사 없이
+  }
+  function gatherBurst(z) {
+    const P = GATHER_ART[z.source.id], id = z.source.id, x = z.x, y = z.y, size = z.r * 2 * P.burst, lift = groundAt(x, y); let t = 0;
+    const life = HIT3.ids.has(id) ? Math.max(P.burstStep * 6, hit3Left(z.source)) : P.burstStep * 6;   // 타격 3초 (게임 1): 터짐을 처음 맞힌 때부터 3초까지 반복
+    ent({ x, y, update(dt) { t += dt; return t < life; }, draw() { skillSheet(stageArt(id, 'fx2'), null, 6, (t / P.burstStep) % 6, x, y - size * P.lift, size, 1, { ground: y, center: true, scene: true, add: false, keep: true, top: true, lift, renderOrder: 100 + y + 41 }); } });   // 결정 밑 고리가 땅에 오게 (가운데를 lift만큼 위로)
+  }
+  // 프랑스2 '백마 돌진' (게임 1 사용자 확정 2026-12-13, 디자인 r136): 돌진하는 동안 장수 자리에 hero(0 앞발 → 1 검 앞 → 2~5 질주 반복) + fx1(속도 꼬리·위아래 흉갑기병, 가운데 비움) · 끝에서 fx2 금빛 충격파 · 돌진·판정·피해 그대로
+  //   rear·sword = 0칸·1칸을 보이는 돌진 시간 비율 · run = 질주 칸 시간 · size = 장수 키 배수 · trail = fx1 크기(단계 크기 배수) · impact = fx2 크기 · impactStep = fx2 칸 시간 · ahead = fx2를 장수 앞으로(크기 비율)
+  // 그리스2 '번개 창' (게임 1 r137): 0·1 준비 → 2~4 질주 반복 → 끝 throw 비율 동안 5 던지기 준비 · fx1 번개 꼬리 · fx2(번개 창 꽂힘)는 돌진 끝이 아니라 던진 창이 처음 맞힌 자리에
+  //   (두 스킬 모두 같은 거리를 1.6배 천천히 달려요(DASH_SLOW, 게임 1과 같게 2026-12-16 v88) — 칸은 돌진 시간 비율로 나뉘어요)
+  const DASH_HERO = { 'france-2': { rear: .3, sword: .2, run: .06, size: 1.3, trail: 1.6, impact: 1.4, impactStep: .06, ahead: .25 },
+    'greece-2': { rear: .18, sword: .14, run: .06, runCells: [2, 3, 4], throwCell: 5, throw: .2, size: 1.3, trail: 1.4, impact: 1.2, impactStep: .07, ahead: 0, onSpear: true } };
+  function dashHeroCell(id, d) {
+    const P = DASH_HERO[id], u = d.t / d.dur, run = d.t - (P.rear + P.sword) * d.dur, rc = P.runCells || [2, 3, 4, 5];
+    return P.throwCell != null && u >= 1 - P.throw ? P.throwCell : u < P.rear ? 0 : u < P.rear + P.sword ? 1 : rc[Math.max(0, Math.floor(run / P.run)) % rc.length];
+  }
+  function drawDashTrail(id, h, d) {   // 속도 꼬리·동행 기병 (장수가 가운데) — 장수 그림(hero 칸)은 heroBodyPose에서
+    const P = DASH_HERO[id], u = clamp(d.t / d.dur, 0, 1), left = Math.cos(d.a0) < 0, stage = STAGE_PLAY.size * skillFxRatio(id, d.source) * heroScale(h) / ACTOR_SCALE;
+    skillSheet(stageArt(id, 'fx1'), null, 6, Math.min(5.999, u * 6), h.x, h.y, stage * P.trail, 1, { ground: h.y, center: true, scene: true, add: false, keep: true, flip: left, lift: h.platLift || 0, renderOrder: 100 + h.y + 1 });
+  }
+  function dashImpact(id, x0, y0, a) {
+    const P = DASH_HERO[id], s = STAGE_PLAY.size * skillFxRatio(id) * heroScale() / ACTOR_SCALE * P.impact, x = x0 + Math.cos(a) * s * P.ahead, y = y0 + Math.sin(a) * s * P.ahead, lift = groundAt(x0, y0); let t = 0;
+    ent({ x, y, update(dt) { t += dt; return t < P.impactStep * 6; }, draw() { skillSheet(stageArt(id, 'fx2'), null, 6, Math.min(5.999, t / P.impactStep), x, y, s, 1, { ground: y, center: true, scene: true, add: false, keep: true, flip: Math.cos(a) < 0, top: true, lift, renderOrder: 100 + y + 41 }); } });
+  }
   // 다른 스킬 그림이 겹쳐도 앞에 남는 단계 그림 (튀르키예1 대열·포대, 사용자 3차 리뷰 2026-12-12 "1번 스킬이 2번 스킬 나올 때도 유지가 되야 멋지지")
   const STAGE_FRONT = new Set(['turkiye-1']);
   // 튀르키예1 ")" 포대 (사용자 2026-12-12 빨간 펜, 디자인 71292c06): 장수 머리 위에서 시작해 조준 쪽으로 볼록하게 휘어 장수 옆 아래에서 끝나는 반달 — 장수에 바짝 붙어 감싸요
@@ -6171,7 +6490,8 @@
   const FX3_IDS = new Set(['usa-1', 'ireland-1', 'greece-1', 'australia-1', 'austria-1', 'canada-1', 'canada-2', 'colombia-2', 'czechia-1', 'denmark-1', 'finland-1', 'france-2', 'germany-1', 'germany-2', 'greece-2', 'hungary-1', 'hungary-2', 'ireland-2', 'israel-1', 'israel-2', 'italy-1', 'italy-2', 'japan-1', 'korea-1', 'korea-2', 'lithuania-1', 'lithuania-2', 'luxembourg-1', 'mexico-1', 'mexico-2', 'netherlands-1', 'netherlands-2', 'newzealand-2', 'poland-1', 'portugal-2', 'slovakia-2', 'spain-1', 'spain-2', 'sweden-1', 'switzerland-2', 'turkiye-1', 'turkiye-2', 'usa-2',
     'japan-2', 'france-1', 'australia-2', 'switzerland-1', 'poland-2', 'sweden-2', 'austria-2', 'colombia-1', 'denmark-2', 'chile-1', 'finland-2', 'czechia-2', 'portugal-1', 'newzealand-1', 'slovakia-1', 'luxembourg-2']);   // + 남은 16개 (디자인 c83ff1e, EDDIE-77) → 칠레2(따로)까지 60개 모두   // 디자인이 넘긴 fx3 (r45·r46 나라 특색·보물, 칠레2는 따로)
   // 끝 큰 터짐을 뺀 스킬 (게임 1 GDD 0-30 b1b05013·dae7661f, 사용자 2026-12-10 "스킬에 끝 큰 터짐 다 없애"): 게임 1 dd3e238d로 맞춘 17개국 34개 스킬 — 나머지 나라는 아직 예전 그대로
-  const FX3_OFF = new Set(['usa', 'germany', 'japan', 'korea', 'mexico', 'australia', 'spain', 'turkiye', 'netherlands', 'switzerland', 'poland', 'israel', 'sweden', 'ireland', 'austria', 'colombia', 'denmark'].flatMap(k => [k + '-1', k + '-2']));
+  const FX3_OFF = new Set(['usa', 'germany', 'japan', 'korea', 'mexico', 'australia', 'spain', 'turkiye', 'netherlands', 'switzerland', 'poland', 'israel', 'sweden', 'ireland', 'austria', 'colombia', 'denmark',
+    'czechia', 'chile', 'portugal', 'finland', 'greece', 'newzealand', 'hungary', 'slovakia', 'luxembourg', 'lithuania', 'france', 'italy', 'canada'].flatMap(k => [k + '-1', k + '-2']));   // 4차(2026-12-16): 게임 1 373ee927로 맞춘 13개 나라도 — 이제 30개 나라 모두 끝 큰 터짐 없음
   function startFx3(source, x, y) {
     const id = source?.id; if (!id || source.fx3Done || FX3_OFF.has(id) || !UI.img[stageArt(id, 'fx3')]?.naturalWidth || id === 'chile-2') return;   // 칠레2는 따로 그려요
     source.fx3Done = true; (G.fx3 ||= []).push({ id, x, y, t0: cleanTime });
@@ -6188,11 +6508,11 @@
       v = null;
       try {
         const H = 96, n = Math.max(1, Math.round(im.naturalWidth / im.naturalHeight)), cw = H, W = cw * n, cv2 = mkCv(W, H), c2 = cv2.getContext('2d', { willReadFrequently: true });
-        c2.drawImage(im, 0, 0, W, H); const d = c2.getImageData(0, 0, W, H).data, cells = []; let sx = 0, sy = 0, k = 0;
+        c2.drawImage(im, 0, 0, W, H); const d = c2.getImageData(0, 0, W, H).data, cells = []; let sx = 0, sy = 0, sb = 0, k = 0;
         for (let i = 0; i < n; i++) { let x0 = cw, x1 = -1, y0 = H, y1 = -1;
           for (let y = 0; y < H; y++) for (let x = 0; x < cw; x++) if (d[(y * W + i * cw + x) * 4 + 3] > 89) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-          const c = x1 >= 0 ? { x: (x0 + x1 + 1) / 2 / cw, y: 1 - (y0 + y1 + 1) / 2 / H } : null; cells.push(c); if (c) { sx += c.x; sy += c.y; k++; } }
-        if (k) v = { x: sx / k, y: sy / k, cells };
+          const c = x1 >= 0 ? { x: (x0 + x1 + 1) / 2 / cw, y: 1 - (y0 + y1 + 1) / 2 / H, b: 1 - (y1 + 1) / H } : null; cells.push(c); if (c) { sx += c.x; sy += c.y; sb += c.b; k++; } }   // b = 보이는 부분의 밑동(칸 아래에서 0~1, 게임 1 footAt용)
+        if (k) v = { x: sx / k, y: sy / k, b: sb / k, cells };
       } catch { v = null; }
       artMidCache[name] = v;
     }
@@ -6211,6 +6531,13 @@
     return [x + (gx > .05 ? (p0.x - q0.x) / gx : 0) + (m.x - .5) * size * (flip ? 1 : -1), y2];
   }
   const centerY = (name, x, y, size) => centerAt(name, x, y, size)[1];
+  function footAt(name, x, y, size, flip, frame) {   // 그림 밑동(보이는 부분 아래 끝)을 바닥 (x, y)에 — centerAt과 같은 계산 (게임 1 373ee927: 슬로바키아2 산사람 발·포르투갈1 물벽·뉴질랜드1 고사리)
+    const m = artMid(name, frame); if (!m || !R3D.built) return [x, y];
+    const p0 = { ...R3D.proj(x, y) }, p1 = R3D.proj(x, y + 10), g = (p1.y - p0.y) / 10;
+    const y2 = g > .05 ? Math.min(y + m.b * size * p0.s / g, FIELD.H - 6) : y;
+    const q0 = { ...R3D.proj(x, y2) }, q1 = R3D.proj(x + 10, y2), gx = (q1.x - q0.x) / 10;
+    return [x + (gx > .05 ? (p0.x - q0.x) / gx : 0) + (m.x - .5) * size * (flip ? 1 : -1), y2];
+  }
   // 조준할 때 그 스킬 그림이 나오는 자리(landPoint)에 놓이는 마법진의 세로 반지름 — drawAim과 같은 규칙. 그림 가운데를 '화면에 보이는 그 마법진 가운데'에 맞출 때 써요
   //   (landvisible.js가 60개 모두 '조준 때 실제로 그려진 마법진'과 대조해요)
   const markR = id => { try { const n = Number(id.at(-1)), sk = skillOf(COUNTRIES.find(c => c.key === id.slice(0, -2)) || G.country, n), k = (sk.mod || {}).k, R = aimR(sk, id) || 0;
@@ -6232,7 +6559,7 @@
   // 스킬 그림 16방향 (사용자 규칙 2026-12-06 "16종으로 만드는 거 규칙", GDD 0-28 · EDDIE-77): 시트 이름 뒤 -d0(아래)…-d4(오른쪽)…-d8(위) 9장, 왼쪽 반은 좌우 뒤집기 — 장수 서기·걷기 16방향(heroDir)과 같은 칸 순서
   //   그림이 아직 없거나(나라별로 차례로 와요) 다 안 받았으면 예전 한 장 + 뒤집기. 방향 그림은 첫 다운로드에 안 넣고 고른 나라 것만 전투 시작 뒤 받아요(loadDeferred)
   //   디자인 메모(1959507): d1~d3은 정한 각도보다 10~15° 오른쪽으로 돌아 있어 → 아래쪽 반은 경계를 그만큼 아래로 옮겨 고르면 덜 어긋나요(가운데 45°에서 12°, 0°·90°에서 0)
-  const DIR_ART = { 'greece-1': ['fx1', 'fx2'], 'korea-1': ['act', 'hit'], 'korea-2': ['act'], 'usa-1': ['act', 'body', 'fx1', 'hit'], 'japan-1': ['act', 'body', 'fx1', 'hit'], 'japan-2': ['act', 'body', 'fx1', 'hit'], 'germany-1': ['act', 'body', 'hit'], 'germany-2': ['act', 'body', 'hit'], 'mexico-1': ['act', 'body', 'fx1', 'hit', 'ride'], 'mexico-2': ['act', 'body', 'hit'], 'poland-1': ['act', 'body', 'hit', 'ride'], 'spain-1': ['act', 'body', 'fx1', 'hit'], 'spain-2': ['body'], 'sweden-1': ['act', 'body', 'fx2', 'hit'], 'sweden-2': ['body'], 'switzerland-2': ['body', 'fx1', 'hit'], 'turkiye-2': ['body', 'fx1', 'hit'], 'poland-2': [], 'austria-1': ['hit', 'ride'], 'colombia-1': ['hit'], 'colombia-2': ['fx1', 'fx2', 'hit'], 'denmark-1': ['fx1', 'hit', 'ride'], 'ireland-1': ['hit'], 'ireland-2': ['fx1', 'hit'], 'israel-1': [], 'israel-2': ['fx1', 'hit'], 'netherlands-1': ['fx1', 'hit'], 'australia-1': ['hit'] };   // 들어온 스킬 16방향 그림 (EDDIE-77, d4 = 기존 그림) — 새로 오면 여기에 더해요 (tools/build.js가 이 줄을 읽어 출시 ZIP에 넣어요: 한 줄로 두세요)
+  const DIR_ART = { 'korea-1': ['act', 'hit'], 'korea-2': ['act'], 'usa-1': ['act', 'body', 'fx1', 'hit'], 'japan-1': ['act', 'body', 'fx1', 'hit'], 'japan-2': ['act', 'body', 'fx1', 'hit'], 'germany-1': ['act', 'body', 'hit'], 'germany-2': ['act', 'body', 'hit'], 'mexico-1': ['act', 'body', 'fx1', 'hit', 'ride'], 'mexico-2': ['act', 'body', 'hit'], 'poland-1': ['act', 'body', 'hit', 'ride'], 'spain-1': ['act', 'body', 'fx1', 'hit'], 'spain-2': ['body'], 'sweden-1': ['act', 'body', 'fx2', 'hit'], 'sweden-2': ['body'], 'switzerland-2': ['body', 'fx1', 'hit'], 'turkiye-2': ['body', 'fx1', 'hit'], 'poland-2': [], 'austria-1': ['hit', 'ride'], 'colombia-1': ['hit'], 'colombia-2': ['fx1', 'fx2', 'hit'], 'denmark-1': ['fx1', 'hit', 'ride'], 'ireland-1': ['hit'], 'ireland-2': ['fx1', 'hit'], 'israel-1': [], 'israel-2': ['fx1', 'hit'], 'netherlands-1': ['fx1', 'hit'], 'australia-1': ['hit'], 'france-1': ['fx1'], 'greece-1': [], 'newzealand-1': [], 'newzealand-2': ['act', 'body'], 'slovakia-1': ['act', 'body', 'hit'], 'slovakia-2': [], 'lithuania-1': ['body', 'hit', 'ride'], 'lithuania-2': [], 'portugal-1': [], 'portugal-2': ['fx1', 'hit'], 'finland-1': ['fx1', 'hit', 'ride'], 'france-2': [], 'hungary-1': [], 'hungary-2': ['hit'], 'italy-2': ['body', 'fx1', 'hit'], 'luxembourg-1': ['fx1', 'hit'], 'luxembourg-2': ['fx2', 'hit'] };   // 들어온 스킬 16방향 그림 (EDDIE-77, d4 = 기존 그림) — 새로 오면 여기에 더해요 (tools/release-skip.js가 이 줄을 읽어 출시 ZIP에 넣어요: 한 줄로 두세요) · 4차(2026-12-16): 13개 나라 항목을 게임 1 373ee927과 같게 (그리스1은 방향 그림 대신 돌려 그려요)
   const SKILL_ANG = {};   // 스킬 id → 마지막으로 쓴 방향 (16방향 그림 고르기, EDDIE-77)
   const DIR_SKEW = 12 * Math.PI / 180;
   function dirArt(name, ang, flip) {
@@ -6245,17 +6572,19 @@
   }
   function drawStagedFx() {
     drawMexicoLeapFx(); drawSwissSpikes(); drawDomes();
-    drawFx3();
+    drawFx3(); drawThrustFlashes();
     if (!G.stageFx?.length) return;
     G.stageFx = G.stageFx.filter(e => batteryReady(e.id) ? cleanTime - e.t0 < BATTERY[e.id].life + (e.source.sceneFlight ?? 0) : e.show == null ? cleanTime - e.t0 < (RAM_SHIP[e.id] ? 4 : 2.5) : cleanTime - e.show < stageLife(e) + (FLY_IN[e.id]?.back ?? 0));
     for (const e of G.stageFx) {
       if (batteryReady(e.id)) { drawBattery(e); continue; }   // 튀르키예1 ")" 포대 (위 BATTERY)
+      if (DASH_HERO[e.id]) { const dh = e.source?.hero, dd = dh?.dash; if (dd && dd.source === e.source && !dh.dead) drawDashTrail(e.id, dh, dd); continue; }   // 프랑스2·그리스2 (게임 1): 옛 목표 자리 1·2단계 대신 장수 자리 hero·fx1과 끝 fx2
+      if (PT_WAVE[e.id] || SPEAR_LAND[e.id] || LEAF_ZONE[e.id] || LEAP_SHOT[e.id] || GATHER_ART[e.id]) continue;   // 포르투갈1 파도(waveRun)·리투아니아2 세 창(spearLand)·뉴질랜드1 고사리(leafZone)·슬로바키아2 산사람(drawLeapShot)·캐나다2 눈보라(drawGatherSwirl)는 조준 자리 1·2단계를 따로 그려요
       if (POLAND2_DROP && e.id === 'poland-2') continue;   // 폴란드2 B안: 단계 그림 대신 drawPoland2Drop
       if (RAM_SHIP[e.id] && e.hit == null) continue;   // 배 돌진: 조준 자리 fx1 배 없음 · fx2(사자)는 돌진이 끝난 자리에서 (ramShipEnd)
       if (e.hit == null && cleanTime - e.t0 >= e.lead) e.hit = e.t0 + e.lead;   // 아무도 안 맞아도 제때 fx2
       if (e.hit != null && e.show == null) e.show = Math.max(e.hit, e.t0 + STAGE_PLAY.fx1Min + introLen(e), STAGE_FLY[e.id] ? e.t0 + flyDur(e) : 0);   // fx2를 보여 주기 시작하는 때 (STAGE_FLY: 돌이 떨어진 뒤에 2단계)
       if (e.show != null && cleanTime >= e.show && !e.source.fx3Done) startFx3(e.source, e.x, e.y);   // fx2가 터지는 순간 끝 큰 터짐 (FX3_OFF 스킬은 안 그려요)
-      const [add1, add2] = STAGED[e.id], size = STAGE_PLAY.size * skillFxRatio(e.id, e.source) * heroScale() / ACTOR_SCALE;
+      const [add1, add2] = STAGED[e.id], size = STAGE_PLAY.size * skillFxRatio(e.id, e.source) * heroScale() / ACTOR_SCALE * (e.show != null && cleanTime >= e.show ? ITALY2_MARCH[e.id]?.fx2 ?? 1 : 1);   // 이탈리아2 2단계 크게 (게임 1)
       const order = stageFront(e, 100 + e.y + 40);   // 장수·상대보다 앞에 (+ 겹쳐도 남는 대열)
       const FI = FLY_IN[e.id], hero = e.source?.hero ?? G.hero;
       if (ZONE_ORBIT[e.id]) { const z = e.zone ||= G.zones.find(q => q.source === e.source && q.orbit); if (z && G.zones.includes(z)) { e.x = z.x; e.y = z.y; } }   // 그림이 움직이는 구역을 따라가요 (끝나면 마지막 자리에서 돌아옴)
@@ -6266,6 +6595,7 @@
         skillSheet(nm, null, 6, Math.min(5.999, ia), ix, iy, size, 1, { ground: iy, base: true, scene: true, add: true, renderOrder: order });
         continue;
       }
+      if ((e.show == null || cleanTime < e.show) && ITALY2_MARCH[e.id]) continue;   // 이탈리아2 (게임 1): 1단계는 찌를 때마다 검끝 앞에서 (italyThrustFx) — 길 그림 한 장은 안 그려요
       if (e.show == null || cleanTime < e.show) {
         const age = cleanTime - e.t0 - (FI ? FI.fly : 0) - introLen(e), path = STAGED_PATH.has(e.id);
         const FH = FROM_HERO[e.id], ca = Math.cos(e.ang ?? 0), sa = Math.sin(e.ang ?? 0);
@@ -6283,21 +6613,30 @@
         const px = DF ? e.fx : FH ? e.hx + ca * FH.ahead * size : path ? (e.hx + e.tx) / 2 : e.x, py = DF ? e.fy : FH ? e.hy + sa * FH.ahead * size : path ? (e.hy + e.ty) / 2 : e.y, ps = path ? clamp(Math.hypot(e.tx - e.hx, e.ty - e.hy) * 1.15, 160, 340) : size;
         const f1 = Math.min(5, Math.floor(age / (STAGE_PLAY.fx1Step * (STAGE_TIME[e.id] ?? 1))));
         const d1 = dirArt(stageArt(e.id, 'fx1'), e.ang, e.flip), [x1, y1] = path ? [px, centerY(d1.name, px, py, ps)] : centerAt(d1.name, px, py, ps, d1.flip, f1, FH ? 0 : markR(e.id));   // 방향 그림(-d0…d8)이 있으면 조준 각도로   // 길 그림은 가로를 길에 맞춘 그대로(세로만 평균으로)
-        skillSheet(d1.name, null, 6, f1, x1, y1, ps, Math.min(1, age / .08),
-          { ground: y1, base: true, scene: true, add: !!add1, renderOrder: stageFront(e, 100 + py + 40), flip: d1.flip });
+        if (HERO_FRONT[e.id]) { const a0 = e.ang ?? 0, left = Math.cos(a0) < 0, hf = heroFront(e, ps, 'fx1', f1);   // 그리스1 (게임 1): 2단계와 같이 조준 쪽으로 돌려요
+          skillSheet(d1.name, null, 6, f1, hf.x, hf.y, ps, Math.min(1, age / .08), { ground: hf.g, scene: true, add: !!add1, lift: hf.lift, renderOrder: stageFront(e, 100 + py + 40), flip: left, angle: left ? a0 - Math.PI : a0 }); }
+        else skillSheet(d1.name, null, 6, f1, x1, y1, ps, Math.min(1, age / .08),
+          { ground: y1, base: true, scene: true, add: !!add1, lift: groundAt(px, py), renderOrder: stageFront(e, 100 + py + 40), flip: d1.flip });   // lift: 그림 높이는 그 자리 층 — 가운데를 맞추느라 판의 발(y1)이 옥상 앞 끝을 넘어가면 아래층 높이로 떨어져 그려지던 것 (4차 2026-12-16)
       } else {
         if (STAGE_NO_FX2.has(e.id)) continue;   // 2단계 안 그림 (위 STAGE_NO_FX2)
         const age = cleanTime - e.show, alpha = clamp((stageLife(e) - age) / STAGE_PLAY.fade, 0, 1) * sandPullDim(e.id);
         const FH = FROM_HERO[e.id], drop = FX2_DROP[e.id] ?? 0;
         let fx2x = drop ? e.tx : e.x, fx2y = drop ? e.ty : e.y;   // 터짐 가운데를 목표 고리 안으로
         if (FH) { const u = easeO(clamp(age / FH.run, 0, 1)), sx = e.hx + Math.cos(e.ang ?? 0) * FH.ahead * size, sy = e.hy + Math.sin(e.ang ?? 0) * FH.ahead * size; fx2x = sx + (e.x - sx) * u; fx2y = sy + (e.y - sy) * u; }   // 장수 앞 → 무리
-        const step2 = STAGE_PLAY.fx2Step * (STAGE_TIME[e.id] ?? 1);
-        const f2 = e.zone?.orbit ? Math.floor(age / STAGE_PLAY.fx2Step) % 6 : STAGE_HOLD[e.id] ? Math.floor(holdFrame(e, age)) : Math.min(5, Math.floor(age / step2)), d2 = dirArt(stageArt(e.id, 'fx2'), e.ang, e.flip), [x2, y2] = centerAt(d2.name, fx2x, fx2y, size, d2.flip, f2, FH ? 0 : markR(e.id));
-        const f2f = e.zone?.orbit ? f2 : STAGE_HOLD[e.id] ? holdFrame(e, age) : Math.min(5.999, age / step2);   // 소수 칸: 11칸 그림이면 같은 시간에 촘촘히 (게임 1 EDDIE-93 ⑧)
-        if (STAGE_ROT2.has(e.id)) { const a0 = e.ang ?? 0, left = Math.cos(a0) < 0;   // 조준 쪽으로 볼록하게 돌려요 (그림 가운데를 축으로)
-          skillSheet(d2.name, null, 6, f2f, x2, y2 + size * drop - size / 2, size, alpha, { ground: y2, scene: true, add: !!add2, renderOrder: order, flip: left, angle: left ? a0 - Math.PI : a0 }); }
+        const step2 = fx2Step(e);   // 프랑스1은 마지막 휩쓸기에 맞춘 칸 간격 (FX2_SYNC)
+        const f2 = hit3Loop(e) ? Math.floor(age / step2) % 6 : e.zone?.orbit ? Math.floor(age / STAGE_PLAY.fx2Step) % 6 : STAGE_HOLD[e.id] ? Math.floor(holdFrame(e, age)) : Math.min(5, Math.floor(age / step2)), d2 = dirArt(stageArt(e.id, 'fx2'), e.ang, e.flip), [x2, y2] = centerAt(d2.name, fx2x, fx2y, size, d2.flip, FX2_ANCHOR[e.id] ?? f2, FH ? 0 : markR(e.id));
+        const f2f = hit3Loop(e) ? (age / step2) % 6 : e.zone?.orbit ? f2 : STAGE_HOLD[e.id] ? holdFrame(e, age) : Math.min(5.999, age / step2);   // 타격 3초: 2단계 칸 반복   // 소수 칸: 11칸 그림이면 같은 시간에 촘촘히 (게임 1 EDDIE-93 ⑧)
+        if (STAGE_ROT2.has(e.id)) { const a0 = e.ang ?? 0, left = Math.cos(a0) < 0, hf = HERO_FRONT[e.id] ? heroFront(e, size, 'fx2', f2f) : { x: x2, y: y2 + size * drop - size / 2, g: y2 };   // 조준 쪽으로 볼록하게 돌려요 (그림 가운데를 축으로)
+          skillSheet(d2.name, null, 6, f2f, hf.x, hf.y, size, alpha, { ground: hf.g, scene: true, add: !!add2, lift: hf.lift ?? groundAt(fx2x, fx2y), renderOrder: order, flip: left, angle: left ? a0 - Math.PI : a0 }); }
         else skillSheet(d2.name, null, 6, f2f, x2, y2 + size * drop, size, alpha,
-          { ground: y2, base: true, scene: true, add: !!add2, renderOrder: order, flip: d2.flip });   // 왼쪽을 겨누면 좌우 뒤집기
+          { ground: y2, base: true, scene: true, add: !!add2, lift: groundAt(fx2x, fx2y), renderOrder: order, flip: d2.flip });   // 왼쪽을 겨누면 좌우 뒤집기 · lift: 그 자리 층 높이 (위 1단계와 같음)
+        const TF = THRUST_FLASH[e.id], tc = Math.floor(f2f);
+        if (TF && TF.cells.includes(tc) && !(e.flashed ||= new Set()).has(tc)) {   // 찌름 끝 칸에 처음 들어선 때 한 번: 창끝 앞 섬광 (게임 1, 판정은 그대로)
+          e.flashed.add(tc); const i = TF.cells.indexOf(tc), sx = (d2.flip ? -1 : 1) * (TF.tipX[i] - .5) * size, fl = groundAt(e.x, e.y);
+          if (STAGE_ROT2.has(e.id)) { const a0 = e.ang ?? 0, left = Math.cos(a0) < 0, q = left ? a0 - Math.PI : a0, lx = (left ? -1 : 1) * (TF.tipX[i] - .5) * size, hf = HERO_FRONT[e.id] ? heroFront(e, size, 'fx2', tc) : { x: x2, y: y2 + size * drop - size / 2, g: y2 };   // 돌린 그림: 창끝도 같이 돌려요
+            for (const ty of [TF.tipY].flat()) { const ly = (ty - .5) * size; thrustFlash(e.id, hf.x + lx * Math.cos(q) - ly * Math.sin(q), hf.y + lx * Math.sin(q) + ly * Math.cos(q), hf.g, size * TF.size, fl); } }   // 병사마다 창끝 (세로 한 줄)
+          else thrustFlash(e.id, x2 + sx, y2 + size * drop - (1 - TF.tipY) * size, y2, size * TF.size, fl);
+        }
       }
     }
   }
@@ -7019,6 +7358,7 @@
         drawUsaBell(z);
         continue;
       }
+      if (GATHER_ART[z.source.id]) { if (z.t >= 0 && !z.boom) drawGatherSwirl(z); continue; }   // 캐나다2 (게임 1): 모으는 동안 눈보라 회오리 (도는 고리·조여짐)
       for (const ring of z.rings) {
         const r = (z.t - ring.t0) / .6 * RANGE.zonePulse;
         if (r <= RANGE.zonePulse + RANGE.ringTravelExtra) {
@@ -7051,8 +7391,9 @@
     }
     for (const e of G.fx) {
       if (e.type === 'batteryImpact' && MOTION_ART[e.source?.id]) {   // 그림 정보 없는 스킬(한국 2 화포 등)은 공통 착탄 그림 건너뜀 — 그리다 멈추지 않게   // source 없는 효과(드물게 AI 화포)는 건너뛰어요 — 그리다 멈추지 않게
-        const alpha = 1 - e.t / e.life;
-        if (e.sweep && hasMotionSheet(e.source.id)) {
+        const alpha = 1 - e.t / e.life, noCommon = NO_COMMON_FX.has(e.source.id);   // 공통 휩쓸기 호·바닥은 빼고 디자인 맞는 순간(motionFlash)만 (게임 1 프랑스1)
+        if (noCommon) {}
+        else if (e.sweep && hasMotionSheet(e.source.id)) {
           const d = e.r * .5;
           motionSheet(e.source.id, e.t / e.life, e.x + Math.cos(e.angle) * d, e.y + Math.sin(e.angle) * d,
             e.r * 2, alpha, { angle: e.angle, flat: true, add: true });
@@ -7061,12 +7402,12 @@
         } else if (e.sweep) {
           motionRing(e, e.r, alpha, e.angle - (e.wind ? Math.PI / 2 : Math.PI / 3), e.wind ? Math.PI : Math.PI * 2 / 3);   // 디자인 motion-arc 그림 (없을 때만 코드 호 — motionRing 안 예비)
         }
-        motionGround(e, e.x, e.y, e.r * 2, alpha, e.angle);
-        motionFlash(e, e.x, e.y, e.t, e.r * 2);
+        if (!noCommon) motionGround(e, e.x, e.y, e.r * 2, alpha, e.angle);
+        const BH = BATTERY_HIT[e.source.id];   // 프랑스1 (게임 1 사용자 2026-12-12 "외계인 무리 둘레만"): 맞음 그림을 목표 앞 r×at 자리에 r×size 크기로
+        if (BH) motionFlash(e, e.x + Math.cos(e.angle) * e.r * BH.at, e.y + Math.sin(e.angle) * e.r * BH.at, e.t, e.r * BH.size);
+        else motionFlash(e, e.x, e.y, e.t, e.r * 2);
       }
-      if (e.type === 'chileWindEnd') drawStageFx('chile-2', 'fx3', e.x, e.y,
-        230 * skillFxRatio('chile-2'), e.t, .1, .3);
-      if (e.type === 'motion') MOTION_DRAW[SKILL_MOTION[e.source.id]](e);
+      if (e.type === 'motion' && !NO_COMMON_FX.has(e.source.id)) MOTION_DRAW[SKILL_MOTION[e.source.id]](e);   // 공통 움직임 연출 (NO_COMMON_FX면 안 그림, 게임 1)
       if (e.type === 'flight' && e.id === 'lithuania-2') {
         drawMotionPrep({ source: e.source, x: e.x1, y: e.y1, r: RANGE.javelin3,
           angle: e.source.motionCast.ang }, clamp(e.t / e.life, 0, 1));
@@ -7801,6 +8142,7 @@
     if (o.skill && a.type === 'hero' && a.guarding && !(a.guardBreak > 0) && a.dir) {   // 막기로 스킬도 막아요 — 바라보는 쪽 반원에서(스킬 쓴 장수 쪽) 오면 피해·반응 없음, 스킬 한 번에 막기 1번으로 셈(3번이면 막기 깨짐) (사용자 2026-12-14 "막기를 눌러도 스킬막아지게")
       const src = activeSkill, caster = src?.hero ?? o.owner;
       let fx = -nx, fy = -ny; if (caster && caster !== a) { const d = Math.hypot(a.x - caster.x, a.y - caster.y) || 1; fx = (a.x - caster.x) / d; fy = (a.y - caster.y) / d; }
+      if (o.guardFrom) { fx = o.guardFrom.x; fy = o.guardFrom.y; }   // 타격 3초 나눔 틱: 첫 타격이 온 쪽으로 판단 (돌진해 지나간 뒤 시전자 자리가 바뀌어도 그대로)
       const gd = a.dbgGuardDir || a.dir;   // (시험용 dbgGuardDir: AI는 프레임마다 조준 쪽으로 몸을 돌려서, 시험에서 '등 돌리고 막기'를 고정할 때 써요)
       if (-(gd.x * fx + gd.y * fy) >= 0) {
         const seen = src ? (src.guarded ||= new Set()) : null;
@@ -7813,7 +8155,7 @@
         return;
       }
     }
-    if (onLadder(a)) dropOffLadder(a);   // 사다리에서 맞으면 아래층으로 떨어져요 (맵-기준 3절)
+    if (!o.tick && onLadder(a)) dropOffLadder(a);   // 사다리에서 맞으면 아래층으로 떨어져요 (맵-기준 3절)
     if (o.skill && !o.prep && activeSkill) activeSkill.firstHitAt ??= cleanTime;   // 첫 피해 시각 (조준 표시 남기는 끝 · 미국2 범위 원 사라짐)
     if (o.skill && !o.prep && activeSkill && G.stageFx) { const sf = G.stageFx.find(e => e.source === activeSkill && e.hit == null && !RAM_SHIP[e.id]); if (sf) sf.hit = cleanTime; }   // 첫 피해 = fx2 시작 (EDD2-20)
     if (o.skill && !o.status && activeSkill?.id && STAGED[activeSkill.id]) {   // 스킬 전용 파편 그림(체코1 r35)이 있으면 맞은 상대마다 한 번 (게임 1 EDDIE-47)
@@ -7824,6 +8166,8 @@
     const owner = o.owner ?? activeSkill?.hero ?? G.hero;
     const id = o.skill && owner.country.key !== 'korea' && activeSkill?.id, effect = AFTER_EFFECT[id];
     const affectedPart = effect && (!effect.parts || effect.parts === o.afterPart);
+    let crit = false;
+    if (!o.tick) {   // 타격 3초 나눔 틱(2~6번째, o.tick)은 첫 타격 때 다 계산한 값 그대로 — 배율·카드·상한·AI 단계를 다시 안 곱해요 (총합 그대로)
     if (affectedPart && effect.damageMul) dmg *= effect.damageMul;
     // 덴마크 1의 한 번짜리 표식도 가장 큰 피해 증가율만 적용해요.
     const denmark = a.mark > 0 && !o.marking ? a.markX || 2 : 1;
@@ -7831,7 +8175,7 @@
     dmg *= Math.max(1 + vulnerability, denmark);
     if (denmark > 1) a.mark = 0;
     // 새 카드 (2026-12-15): 치명타(치기·쏘기) · 처형(상대 체력 20% 이하) · 스킬 강화 — 스킬은 한 번 총합 상한을 먼저 맞춘 뒤 곱해요(상한에 깎이지 않게)
-    let cardMul = 1, crit = false;
+    let cardMul = 1;
     if (a.type === 'hero' && owner?.type === 'hero' && owner !== a && !o.reflect) {
       const E = ITEM_CARD.effects, basic = (o.melee || o.ranged) && !o.skill;
       if (basic && cardN(owner, 'crit') && (G.dbgCrit ?? Math.random()) < E.crit.chance * cardN(owner, 'crit')) { cardMul *= E.crit.mul; crit = true; }
@@ -7844,10 +8188,26 @@
       const dealt = activeSkill.dealt ??= new Map(), used = dealt.get(a) || 0;
       dmg = Math.min(dmg, cap - used);
       if (dmg <= 0) return;
-      dealt.set(a, used + dmg);
+      dealt.set(a, used + dmg);   // 타격 3초로 나눠도 상한에는 이 타격 몫 전부를 지금 셈 → '무조건 맞기' 끝 피해가 다시 안 들어가요
     }
     dmg *= cardMul;
+    if (owner?.type === 'hero' && owner !== a && owner.ctrl === 'ai' && a.type === 'hero') dmg *= aiP(owner).dmg;   // AI 단계: 낮은 단계 AI는 덜 아프게
     if (crit) a.critPop = { n: Math.round(dmg), at: G.t };   // 치명타: 머리 위 큰 숫자 0.7초
+    // 타격 3초 (위 HIT3, 게임 1 A판): 장수가 맞는 스킬 피해를 ticks번으로 나눠 every초마다 — 지금 1번 + 뒤로 5번. '무조건 맞기' 끝 피해(o.sure)·준비 그림 피해·상태 피해는 한 번에
+    //   틱마다 다시 확인: 쓰러짐·무적(스킬 시전 무적 등 fighterProtected)이면 그 틱은 안 들어가요 · 막는 중이면 막혀요(막기 횟수는 스킬 한 번에 1번 — src.guarded) · 싸움이 끝나면 멈춰요
+    //   다만 이 스킬에 넘어져 생긴 일어나기 무적(0.4초, a.inv)에 걸린 틱은 무적이 끝난 뒤에 넣어요 (총합 그대로 — 안 그러면 넘어뜨리는 스킬만 덜 아파요)
+    if (HIT3.split && o.skill && !o.prep && !o.status && !o.sure && a.type === 'hero' && dmg > 0 && HIT3.ids.has(activeSkill?.id)) {
+      const c0 = activeSkill.hero ?? owner, d0 = c0 && c0 !== a ? Math.hypot(a.x - c0.x, a.y - c0.y) || 1 : 0;
+      const src = activeSkill, part = dmg / HIT3.ticks, ot = { ...o, tick: true, main: false, owner, guardFrom: d0 ? { x: (a.x - c0.x) / d0, y: (a.y - c0.y) / d0 } : { x: -nx, y: -ny } };
+      const tick = (tries = 0) => {
+        if (G.scene !== 'play' || G.run?.phase !== 'fight' || a.dead) return;
+        if (a.inv > 0 && a.inv <= .6 && !(a.skillT > 0) && !castInvulnerable(a) && tries < 4) { withSkill(src, () => after(a.inv + .02, () => tick(tries + 1))); return; }
+        withSkill(src, () => damage(a, part, nx, ny, false, ot));
+      };
+      for (let k = 1; k < HIT3.ticks; k++) after(k * HIT3.every, () => tick());
+      dmg = part;
+    }
+    }   // (!o.tick)
     if (G.dbgSkillLog && o.skill) G.dbgSkillLog.push([activeSkill?.id ?? owner.country.key, dmg, a.type]);   // 시험용 기록 (스킬 피해 재기)
     const hpBefore = a.hp;
     a.hp = Math.max(0, a.hp - dmg);
@@ -7863,12 +8223,12 @@
     const heroSkillHit = o.skill && !o.status && !o.prep && activeSkill?.id && a.type === 'hero';
     const zone = o.reactZone;
     const quietTick = heroSkillHit && zone?.reactHits?.has(a) && !REACT_Q;
-    if (!quietTick && o.skill && !o.prep && !o.react && activeSkill?.id && activeSkill.type !== 'dash' && !STAGED[activeSkill.id] && activeSkill.id !== 'korea-2' && activeSkill.id !== 'korea-1') {   // 끝 큰 터짐 (게임 1 EDDIE-53): 그 밖 스킬은 첫 맞는 순간
+    if (!quietTick && !o.tick && o.skill && !o.prep && !o.react && activeSkill?.id && activeSkill.type !== 'dash' && !STAGED[activeSkill.id] && activeSkill.id !== 'korea-2' && activeSkill.id !== 'korea-1') {   // 끝 큰 터짐 (게임 1 EDDIE-53): 그 밖 스킬은 첫 맞는 순간
       const s = activeSkill, at = s.fx3At;
       if (!at) startFx3(s, a.x, a.y);
       else if (cleanTime >= s.sceneStart + (s.sceneFlight || 0) - .02) startFx3(s, at[0], at[1]);   // 연결체가 날아가는 길에 맞은 건 건너뛰어요
     }
-    if (heroSkillHit && a.hp > 0) skillHitReaction(a, activeSkill, nx, ny, o);
+    if (heroSkillHit && a.hp > 0 && !o.tick) skillHitReaction(a, activeSkill, nx, ny, o);   // 맞는 반응은 첫 타격에만 (타격 3초, 기획 [제안])
     if (!o.skill && a.react) a.reactRehit = G.combatT;
     if (!heroSkillHit && o.skill && !o.status && SKILL_MOTION[activeSkill?.id]) motionEnemyHit(a);
     if (o.comboStun && a.type === 'hero' && a.hp > 0) {   // 근거리 3타 기절: 다시 맞으면 처음부터 (더하지 않음) · 연속 기절 가능 (사용자 2026-12-13)
@@ -7877,9 +8237,11 @@
       Object.assign(slot, { left: stunT, span: stunT, elapsed: 0, tick: 0, artLeft: STATUS.ART_MIN, immune: 0, id: 'combo', zone: null });
       a.moveDash = null;
     }
-    if (a === myFighter() && !o.status && !quietTick) { G.hurtFlash = .15; G.hurtAt = cleanTime; }   // hurtAt: 게임 1 피격 빨간 테두리 그림
+    if (a === myFighter() && !o.status && !quietTick && !o.tick) { G.hurtFlash = .15; G.hurtAt = cleanTime; }   // hurtAt: 게임 1 피격 빨간 테두리 그림
     const skillFlash = o.turtle || (o.skill && owner.country.key !== 'korea');
-    if (!o.status) {
+    // 타격 3초 나눔 틱(2~6번째, o.tick): 피해·맞는 소리만 — 흔들림·멈칫·원소 표식·맞음 섬광·튀김·밀기·상태는 첫 타격 때만 (게임 1 f309f3e9 사용자 "화면이 지금 머 심하게 흔들려;")
+    if (o.tick && !o.status && !o.link) AUDIO.play('hit');
+    if (!o.status && !o.tick) {
       if (o.skill && dmg > 0) {
         if (!heroSkillHit) reactToSkillHit(a, nx, ny, o);
         else if (!quietTick && !skillCasting(a)) setSand(a, activeSkill, o);
@@ -7917,7 +8279,7 @@
         shardBurst(cx, cyy, Math.atan2(ny, nx), fighterColor(a), main ? 3 : 2, o.finisher ? 1.2 : 1, 0, h0);
       }
     }
-    if (dmg > 0 && a.hp > 0 && affectedPart && (!effect.legacy || effect.displayOnly)) {
+    if (dmg > 0 && a.hp > 0 && affectedPart && !o.tick && (!effect.legacy || effect.displayOnly)) {   // 나눔 틱은 상태(밀기·느림 등) 다시 안 걸어요
       const zone = effect.zone ? o.afterZone : null;
       if (!effect.zone || (zone && inStatusZone(a, zone))) {
         const dx = effect.inward && o.afterX != null ? o.afterX - a.x : nx;
@@ -7976,12 +8338,14 @@
 
   // 공격 방향으로 튀는 파편 (delay초 뒤 시작)
   function shardBurst(x, y, dir, color, n, speedMul = 1, delay = 0, h0 = 20) {
+    if (NO_COMMON_FX.has(activeSkill?.id)) return;   // 공통 입자 (NO_COMMON_FX, 게임 1)
     for (let i = 0; i < n && G.parts.length < 150; i++) {
       const a = dir + (fxRand() - .5) * 1.2, v = (90 + fxRand() * 70) * speedMul;
       G.parts.push({ x, y, h0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: .08 + fxRand() * .06, t: -delay, color, s: 1.5 + fxRand() });
     }
   }
   function burst(x, y, color, n, sp) {
+    if (NO_COMMON_FX.has(activeSkill?.id)) return;   // 공통 입자 (NO_COMMON_FX, 게임 1)
     for (let i = 0; i < n && G.parts.length < 150; i++) {
       const a = fxRand() * Math.PI * 2, v = sp * (.4 + fxRand() * .8);
       G.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: .25 + fxRand() * .1, t: 0, color, s: 1.5 + fxRand() * 1.2 });
@@ -8344,6 +8708,7 @@
       else if (a.k === 'jump') startJump(h);
     }
     h.dashCd = Math.max(0, h.dashCd - dt);
+    { const max = dashMax(h); if ((h.dashCharges ?? max) < max) { h.dashRefill = (h.dashRefill || 0) + dt; if (h.dashRefill >= DUEL.dash.recharge) { h.dashRefill = 0; h.dashCharges++; } } else h.dashRefill = 0; }   // 빈 대시 칸은 4초마다 1칸
     if (h.jumpT > 0) { h.jumpT = Math.max(0, h.jumpT - dt); if (!h.jumpT) { G.fx.push({ kind: 'groundRing', x: h.x, y: h.y, t: 0, life: .16 }); landOffLow(h); h.djumped = false; h.jumpBase = 0; if (cardN(h, 'slam')) landSlam(h); } }
     if (h.jumpCd > 0) h.jumpCd = Math.max(0, h.jumpCd - dt);
     {   // 단 위 높이: 올라설 땐 빠르게, 떨어질 땐 중력처럼 (그림은 R3D 실제 높이로)
@@ -8568,6 +8933,7 @@
         if (s.hits) {   // 꿰뚫는 탄(부메랑·충격파): 지나가며 맞히고, 한 번 지날 때 같은 외계인은 한 번만
           for (const a of targetsOf(owner)) if (s.life > 0 && !a.dead && !fighterProtected(a) && (!s.skill || onSkillFloor(a)) && (s.skill || a.type === 'hero') && !s.hits.has(a) && !jumpDodge(a, s.skill && s.kind === 'quake') && (s.x - a.x) ** 2 + (s.y - a.y) ** 2 < (a.r + hitRadius) ** 2) {
             motionShotHit(s, a);
+            if (s.dashFx) { dashImpact(s.dashFx, a.x, a.y, Math.atan2(s.vy, s.vx)); s.dashFx = null; }   // 그리스2 (게임 1): 번개 창이 처음 꽂힌 자리 (그림만)
             shotSkillContact(s, a);
             barrageImpact(s, a.x, a.y);
             s.hits.add(a); const v = Math.hypot(s.vx, s.vy) || 1; damage(a, s.dmg, s.vx / v, s.vy / v, s.kind === 'quake', { owner, skill: s.skill, ranged: !s.skill, afterX: s.x, afterY: s.y, afterPart: s.heroShot === 'spearEnd' ? 'spear' : undefined });
@@ -8606,12 +8972,15 @@
     if (G.shots.length > 120) G.shots.splice(0, G.shots.length - 120);
   }
 
+  const dashMax = h => DUEL.dash.charges + (ITEM_CARD.effects.dashplus.add * cardN(h, 'dashplus') || 0);
+  const canDash = h => h.dashCd <= 0 && (h.dashCharges ?? 1) >= 1;
   function startMoveDash(h, x, y) {
-    if (h.dashCd > 0 || h.moveDash || !Math.hypot(x, y) || skillCasting(h) || h.stun > 0 || activeStatus(h, 'stun') || activeStatus(h, 'root')) return;
+    if (!canDash(h) || h.moveDash || !Math.hypot(x, y) || skillCasting(h) || h.stun > 0 || activeStatus(h, 'stun') || activeStatus(h, 'root')) return;
     const speed = DUEL.dash.distance / DUEL.dash.time;
     h.moveDash = { x: x * speed, y: y * speed, left: DUEL.dash.time };
     const l = Math.hypot(x, y) || 1; h.dashDir = { x: x / l, y: y / l }; h.dashAt = G.combatT;
-    h.dashCd = cardN(h, 'dashinf') ? 0 : DUEL.dash.cooldown;   // 무한 대시 카드
+    h.dashCd = DUEL.dash.cooldown;   // 연속 대시 사이 간격
+    h.dashCharges = Math.max(0, (h.dashCharges ?? 1) - 1);   // 충전식: 1칸 씀
     h.dashCount++;
   }
 
@@ -8772,11 +9141,12 @@
     }
     const time = G.run.activeT;
     ai.observations.push({ time, x: player.x, y: player.y, protected: fighterProtected(player) });
-    while (ai.observations.length > 1 && time - ai.observations[1].time + 1e-9 >= DUEL.reaction) {
+    const P = aiP(ai);   // AI 단계 (DUEL.aiLevels)
+    while (ai.observations.length > 1 && time - ai.observations[1].time + 1e-9 >= P.reaction) {
       ai.observations.shift();
     }
     let target = ai.observations[0];
-    const reacted = time - target.time + 1e-9 >= DUEL.reaction;
+    const reacted = time - target.time + 1e-9 >= P.reaction;
     // 점령 구역 (GDD 2-14): 도착할 시간을 감안해 출발하고, 밖 시계가 가득 찰 때까지 머물러요
     const zc = ai.zoneSeek ? zoneC() : null, goal = zc ? { level: zoneLvl(zc) } : player;
     if (zc) target = { time: target.time, x: zc.stand?.x ?? zc.x, y: zc.stand?.y ?? zc.y, protected: false };
@@ -8801,7 +9171,8 @@
     else if (!cover) ai.coverT = 0;
     const threat = aiThreat(ai, player);
     // 바닥 스킬 예고가 보이면 점프로 피해요 — 쿨이 없어서 예고가 남아 있는 동안 내려오면 또 뛰어요 (사용자 2026-12-09, GDD 3-1)
-    const jumpOut = reacted && threat?.ground && !(ai.jumpT > 0) && !ai.moveDash && !skillCasting(ai);
+    if (time >= (ai.dodgeAt ?? -1)) { ai.dodgeAt = time + .6; ai.dodgeOk = Math.random() < P.dodge; }   // 피할지 0.6초마다 한 번 정해요 (프레임마다 굴리면 낮은 확률도 거의 늘 피해요)
+    const jumpOut = reacted && threat?.ground && ai.dodgeOk && !(ai.jumpT > 0) && !ai.moveDash && !skillCasting(ai);
     if (jumpOut) cmd.acts.push({ k: 'jump' });
     if (ai.invuln > 0 && ai.skillT <= 0 && (threat?.skill || lowHp)) {
       cmd.acts.push({ k: 'invuln' });
@@ -8819,6 +9190,8 @@
       cmd.aimY = attack.y;
       cmd.melee = attackDistance <= TEMP.MELEE_RANGE * ai.itemMods.reach + (blocking ? blocking.r : player.r);
       cmd.ranged = !cmd.melee && attackDistance <= DUEL.aiRangedReach;
+      if (time >= (ai.aggroAt ?? -1)) { ai.aggroAt = time + 1.2; ai.aggroOn = Math.random() < P.aggro; }   // AI 단계: 낮은 단계는 가끔 공격을 쉬어요 (1.2초마다 정함)
+      if (!ai.aggroOn && !blocking) cmd.melee = cmd.ranged = false;
       if (blocking && !cover && attackDistance > TEMP.MELEE_RANGE + blocking.r && desired < 100) {
         cmd.mx = (attack.x - ai.x) / attackDistance;
         cmd.my = (attack.y - ai.y) / attackDistance;
@@ -8894,7 +9267,7 @@
       const { x: gx, y: gy } = way || gate, vx = gx - ai.x, vy = gy - ai.y, l = Math.hypot(vx, vy) || 1;
       cmd.mx = vx / l; cmd.my = vy / l; cmd.melee = cmd.ranged = false;
       if (!via && edgeD < ai.r + 40 && !(ai.jumpT > 0)) cmd.acts.push({ k: 'jump' });   // 계단·사다리로 가는 중엔 점프 안 해요
-      if (up && !L.artSurface && !skillCasting(ai) && !ai.dash && time - (ai.lastSkill ?? -99) >= DUEL.aiSkillGap) {   // 돌진 스킬이 있으면 그걸로 단·건물 위까지 바로 (GDD 3-2)
+      if (up && !L.artSurface && !skillCasting(ai) && !ai.dash && time - (ai.lastSkill ?? -99) >= P.skillGap && (G.run.roundT ?? 99) >= P.opening) {   // 돌진 스킬이 있으면 그걸로 단·건물 위까지 바로 (GDD 3-2)
         const dn = [1, 2].find(n => sLeft(n, ai) > 0 && (n === 1 ? ai.country.skill : ai.country.skill2)?.type === 'dash' && distance <= skillReach() + player.r);
         if (dn) cmd.acts.push({ k: 'skill', n: dn, target: zc ? { x: zc.x, y: zc.y } : aiLeadTarget(ai, player, skillOf(ai.country, dn), currentDistance) });   // 구역으로 가는 중이면 구역으로 돌진
       }
@@ -8931,20 +9304,20 @@
       }
     }
 
-    if (!zc && player.swing && player.swing.t < .12 && combatDistance < GUARD.range && lvl(ai) === lvl(player) && !ai.swing && Math.random() < .35 + .1 * Math.min(2, G.run?.wins?.A ?? G.run?.score?.[0] ?? 0)) {   // AI 막기: 상대가 휘두르기 시작하면 반대쪽으로 (이길수록 센 상대일수록 자주)
+    if (!zc && player.swing && player.swing.t < .12 && combatDistance < GUARD.range && lvl(ai) === lvl(player) && !ai.swing && Math.random() < P.guard) {   // AI 막기: 상대가 휘두르기 시작하면 반대쪽으로 (이길수록 센 상대일수록 자주)
       cmd.mx = zc ? -playerDx / (currentDistance || 1) : -x; cmd.my = zc ? -playerDy / (currentDistance || 1) : -y; cmd.melee = cmd.ranged = false; return;
     }
     // 점령 구역 우선 (사용자 2026-12-13 "AI가 피가 없으니까 시간초가 없는데도 원 안으로 안 들어와 … 죽이 되든 밥이 되든 들어와야지"): 구역으로 가는 중엔 막기·피하기 대시·새 스킬 없이 원으로 — 같은 층에서 원이 멀면 원 쪽으로 대시
     if (zc) {
-      if (!aiFloor?.artSurface && !inZone(ai) && lvl(ai) === lvl(goal) && distance > zc.r && ai.dashCd <= 0 && !ai.moveDash && !skillCasting(ai)) cmd.acts.push({ k: 'dash', ...aiDashDirection(ai, x, y, false) });
+      if (!aiFloor?.artSurface && !inZone(ai) && lvl(ai) === lvl(goal) && distance > zc.r && canDash(ai) && !ai.moveDash && !skillCasting(ai)) cmd.acts.push({ k: 'dash', ...aiDashDirection(ai, x, y, false) });
       if (!inZone(ai)) return;
     }
     const ready = [1, 2].filter(n => sLeft(n, ai) > 0 && (blocking ? Math.hypot(blocking.x - ai.x, blocking.y - ai.y) : combatDistance)
       <= skillReach() + (blocking?.r ?? player.r));
     const dashToCover = cover && !cover.covered &&
       Math.hypot(cover.waypoint.x - ai.x, cover.waypoint.y - ai.y) >= DUEL.dash.distance;
-    if (ai.dashCd <= 0 && !ai.moveDash && !skillCasting(ai) &&
-        ((threat && !threat.ground) || dashToCover || (!zc && !cover && !blocking && (lowHp || Math.abs(currentDistance - desired) > 150 && !(ready.length && time - ai.lastSkill >= DUEL.aiSkillGap))))) {   // 구역으로 가는 중엔 거리 맞추기 대시 안 해요
+    if (canDash(ai) && !ai.moveDash && !skillCasting(ai) &&   // AI도 칸이 있을 때만
+        ((threat && !threat.ground) || dashToCover || (!zc && !cover && !blocking && (lowHp || Math.abs(currentDistance - desired) > 150 && !(ready.length && time - ai.lastSkill >= P.skillGap))))) {   // 구역으로 가는 중엔 거리 맞추기 대시 안 해요
       const sign = lowHp ? -1 : Math.sign(currentDistance - desired);
       const dx = dashToCover ? cover.waypoint.x - ai.x : (player.x - ai.x) * sign;
       const dy = dashToCover ? cover.waypoint.y - ai.y : (player.y - ai.y) * sign;
@@ -8955,7 +9328,7 @@
     }
     const stunLink = player.statuses?.stun?.id === 'combo' && player.statuses.stun.left > .25;   // 3타 기절 연계 (사용자 2026-12-13 "기절되고 스킬 연계할 수 있게"): 상대가 기절 중이면 스킬 간격을 기다리지 않고 바로
     if (cmd.acts.length || !reacted || cover || (!blocking && (zc ? fighterProtected(player) : target.protected)) || skillCasting(ai) || ai.moveDash ||
-        (!stunLink && time - ai.lastSkill < DUEL.aiSkillGap)) return;
+        (!stunLink && time - ai.lastSkill < P.skillGap) || (G.run.roundT ?? 99) < P.opening) return;   // 낮은 단계는 라운드 시작 뒤 조금 기다렸다 첫 스킬
     if (ready.length) {
       const n = ready[Math.floor(Math.random() * ready.length)];
       cmd.acts.push({ k: 'skill', n, target: blocking ? { x: blocking.x, y: blocking.y } : aiLeadTarget(ai, player, skillOf(ai.country, n), currentDistance) });
@@ -9073,6 +9446,8 @@
     r.zoneKoNow = false;
     if (!rotated) stepDuelCombat(dt, player);
 
+    // 떨어지면 짐 (사용자 2026-12-16 "장수가 떨어지면 지게도 해주라", 맵-기준 6-5): 팀전에서 옥상(꼭대기 판) 밖으로 내려간 장수는 그 라운드에서 쓰러져요 — 다시 올라오기 없음 · 점프·대시 중에는 아직 안 쳐요(내려앉은 뒤에 봐요) · 1대1은 옥상 가장자리가 벽이라 그대로
+    if (isTeamMatch() && r.phase === 'fight' && !rotated) { const RF = roofOf(); if (RF && !RF.solo) for (const f of G.fighters) if (f.hp > 0 && !f.entering && !(f.jumpT > 0) && !f.moveDash && !f.dash && lvl(f) < RF.k) { f.hp = 0; f.fellOff = G.t; } }
     // Lethal damage updates HP immediately. Mark fighters dead only after all attacks in the step.
     for (const f of G.fighters) f.dead = f.hp <= 0;
     if (isTeamMatch()) {
@@ -9258,7 +9633,7 @@
         drawItemCardHUD();   // 먹은 카드 (게임 1 카드 HUD)
         if (G.run.phase === 'fight') {
           for (const f of G.fighters) if (!f.covered && !unseenBy(f)) drawInvTimer(f);
-          for (const f of G.fighters) if (!f.covered && !unseenBy(f)) { drawStunMark(f); drawCritPop(f); }
+          for (const f of G.fighters) if (!f.covered && !unseenBy(f)) { drawStunMark(f); drawCritPop(f); if (f === myFighter()) drawDashDots(f); }
         } else drawDuelBanner();
         if (G.paused) drawPause();
         if (G.run.phase === 'fight') {
@@ -9628,7 +10003,7 @@
     UI.btnSub('back', VW * .08, VH * .11, 44, 'back');
     UI.txt(t_('duel.select'), VW * .14, VH * .09, 18, COL.fg, 'left', 800);
     UI.txt(t_('ui.08'), VW * .14, VH * .143, 12, COL.muted, 'left', 600);
-    OpeningVideo.drawStory(COUNTRIES[G.sel].key, VW * .49, VH * .11);
+    if (STORY_ON) OpeningVideo.drawStory(COUNTRIES[G.sel].key, VW * .49, VH * .11);
     const a = selArea(), gx = (a.w - CARD.cols * CARD.w) / (CARD.cols - 1);
     ctx.save(); ctx.beginPath(); ctx.rect(a.x - 4, a.y - 4, a.w + 8, a.h + 8); ctx.clip();
     COUNTRIES.forEach((c, i) => {
@@ -10210,6 +10585,8 @@
     for (const s of G.structures) drawStructure(s);
     drawLandmarkObject();
     drawCoinSpots();
+    drawTransRings();
+    if (roomRenderer.landmark3dOn) roomRenderer.landmarkOcclude?.(G.fighters.filter(f => !f.dead && !f.covered).flatMap(f => [55, 15].map(up => [inRoom(f.x), inRoom((f.platLift || 0) + up * heroScale(f)), inRoom(f.y)])), 1 / 60);   // 상징물 다리·아치(에펠탑)·1대1 옥상 난간이 장수를 가리면 반투명 — 몸통·발 두 점(난간은 발 쪽만 가려요)
     if (!recording) drawZone();
     for (const item of G.items) {
       const texture = R3D.tex('item/' + item.cur);
@@ -10531,6 +10908,17 @@
     UI.txt(inside && left >= Z.out ? '✓' : left.toFixed(1), x0 + size * 1.15, y, size, col, 'left', 900);
   }
   const coinSoon = () => { const r = G.run, c = r?.coin; if (!c || c.x == null || r.phase !== 'fight') return null; const left = c.spawn - r.roundT; return left > 0 && left <= DUEL.coins.warn ? { c, left } : null; };
+  function drawTransRings() {   // 초월 연출 (디자인 d6626d2): 발밑 고리 trans-ring(12초에 한 바퀴) · 몸 빛 trans-aura(장수 뒤, 1.5초 주기 밝기 .75~1, 화질 '낮음'에선 끔) — 그림이 없으면 예전 임시 고리
+    if (G.scene !== 'play') return;
+    const ring = UI.img['extra/trans-ring']?.naturalWidth ? R3D.tex('extra/trans-ring') : null, aura = UI.img['extra/trans-aura']?.naturalWidth ? R3D.tex('extra/trans-aura') : null;
+    for (const f of G.fighters) {
+      if (!f.trans || f.dead || f.covered || unseenBy(f)) continue;
+      const k = heroScale(f), lift = f.platLift || 0;
+      if (ring) R3D.decal(ring, f.x, f.y, 120 * k, 120 * k, { alpha: .9, order: 89, lift: lift + 1, angle: G.t * Math.PI * 2 / 12 });
+      else R3D.decal(zoneMark(TRANS.col), f.x, f.y, 110 * k, 110 * k, { alpha: .8 + .2 * Math.sin(G.t * 2.4), order: 89, lift: lift + 1 });
+      if (aura && qualityLevel !== 'low') R3D.sprite(aura, f.x, f.y - 3, 70 * k * 1.45, { alpha: .75 + .25 * (.5 + .5 * Math.sin(G.t * Math.PI * 2 / 1.5)) }, { lift: lift + fighterLift(f) - (f.platLift || 0), add: true });
+    }
+  }
   function drawCoinSpots() {
     if (G.scene !== 'play' || !G.run?.coin) return;
     const soon = coinSoon();
@@ -10710,6 +11098,23 @@
     const skill = h.heroSkill;
     const age = skill ? G.combatT - skill.start : Infinity;
     const stage = skill?.source?.id;
+    // 프랑스2 백마 돌진·그리스2 번개 창 (게임 1 373ee927): 돌진하는 동안 장수 자리에 단계 그림 hero 칸 — 속도 꼬리(fx1)는 drawStagedFx(drawDashTrail)에서
+    const DH = DASH_HERO[stage], hd = h.dash;
+    if (!tipOnly && !h.dead && DH && hd && hd.source === skill.source && UI.img[stageArt(stage, 'hero')]?.naturalWidth) {
+      const name = stageArt(stage, 'hero'), cell = dashHeroCell(stage, hd), height = 60 / .75 * DH.size;
+      const pose = { flip: Math.cos(hd.a0) < 0, alpha: mo.alpha, white: mo.white, castOutline: mo.castOutline };
+      fighterLayer(['dash-hero', fighterArtKey(UI.img[name]), stage, cell, pose], () => drawCastOutline(pose, () => UI.cellSprite(name, 6, cell, h.x, h.y + 2.5, height, pose)));
+      return;
+    }
+    // 이탈리아2 전진 찌르기 (게임 1 사용자 확정 2026-12-13): 연사로 전진하는 동안 몸 그림(body)을 걷기-찌르기 고리로 — 찌름 칸이 연사 한 발(판정·섬광)과 같은 때에 (판정·피해·시간은 그대로)
+    const MARCH = ITALY2_MARCH[stage], mb = h.barrage;
+    if (!tipOnly && !h.dead && MARCH && mb && mb.source === skill.source && UI.img[MARCH.art]?.naturalWidth) {
+      const iv = (mb.mod.time || SKB.BARRAGE_TIME) / mb.N, mf = Math.floor(MARCH.cells[0] + (MARCH.cells[1] - MARCH.cells[0]) * mb.t / iv + 1e-6) % 6;   // 발 k(= k·iv초)에 찌름 칸
+      const d = dirArt(MARCH.art, mb.ang, Math.cos(mb.ang) < 0);   // 16방향 그림이 있으면 조준 각도 칸 — 왼쪽은 좌우 뒤집기
+      const height = 60 / .75 * MARCH.size, pose = { flip: d.flip, alpha: mo.alpha, white: mo.white, castOutline: mo.castOutline };
+      fighterLayer(['march', fighterArtKey(UI.img[d.name]), stage, mf, pose], () => drawCastOutline(pose, () => UI.cellSprite(d.name, 6, mf, h.x, h.y + 2.5, height, pose)));
+      return;
+    }
     if (!tipOnly && !h.dead && stage && STAGE_ART[stage] && age >= 0 && age < .6) {
       const name = stageArt(stage, 'hero');
       if (UI.img[name]?.naturalWidth) {
@@ -11132,8 +11537,9 @@
     const flagX = mirrored ? edge - fw : edge, afterFlag = edge + sign * (fw + 7 / U);
     let name = I18N.countryName(entry.country);
     const dots = first ? (12 * DUEL.wins + 3 + (wins > DUEL.wins ? 18 : 0)) / U : 0, clock = zt ? 38 / U : 0;
-    const aiSize = (G.touchUI ? 12 : 11) / U, aiW = ai ? 20 / U : 0;
-    const maxName = Math.max(0, width - fw - 7 / U - dots - clock - aiW);
+    const aiSize = (G.touchUI ? 12 : 11) / U, aiW = ai ? (team === 'B' && (r.mode === 'ai' || r.mode === 'teamAi') ? 30 : 20) / U : 0;
+    const trn = f?.trans || 0, starIm = UI.img['extra/trans-star'], trW = trn ? size * 1.25 : 0;   // 초월 금별 (디자인 trans-star, 이름 바로 옆)
+    const maxName = Math.max(0, width - fw - 7 / U - dots - clock - aiW - trW);
     const nameW = value => { ctx.font = `800 ${size}px system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif`; return ctx.measureText(value).width; };
     if (nameW(name) > maxName) {
       const chars = Array.from(name);
@@ -11145,8 +11551,9 @@
     UI.flag(entry.country.iso, flagX, cy - fw / 3, fw, fw * 2 / 3);
     UI.txt(name, nameX, cy, size, COL.fg, align, 800);
     const aiX = mirrored ? nameX - textW - 5 / U : afterFlag;
-    if (ai) UI.txt('AI', aiX, cy, aiSize, color, align, 800);
-    const tail = afterFlag + sign * (textW + aiW + 5 / U);
+    if (ai) UI.txt(team === 'B' && (r.mode === 'ai' || r.mode === 'teamAi') ? 'AI ' + aiLevelNow() : 'AI', aiX, cy, aiSize, color, align, 800);   // AI 단계 보이기
+    let tail = afterFlag + sign * (textW + aiW + 5 / U);
+    if (trn) { const sw = size * 1.15, sx = mirrored ? nameX - textW - 3 / U - sw : nameX + textW + 3 / U; if (starIm?.naturalWidth) ctx.drawImage(starIm, sx, cy - sw / 2, sw, sw); else UI.txt('★', sx + sw / 2, cy, size * .95, TRANS.col, 'center', 900); tail += sign * trW; }
     if (first) {
       for (let n = 0; n < DUEL.wins; n++) UI.circ(tail + sign * (4 + 12 * n) / U, cy, 4 / U, n < wins ? color : COL.empty);
       if (wins > DUEL.wins) UI.txt(String(wins), tail + sign * 12 * DUEL.wins / U, cy, 12 / U, color, align, 800);
@@ -11386,12 +11793,12 @@
       arrow(b, me, false, false); UI.txt(String(n), b.x, b.y + 1, 26 * UIK, COL.fg, 'center', 900); badge(b, sLeft(n)); ctx.globalAlpha = UIA;
     }
     ctx.globalAlpha = UIA * (r.invuln > 0 || h.skillT > 0 ? 1 : .4) * dim; arrow(B.invuln, false, false, h.skillT > 0, h.boostT > 0 ? Math.min(1, h.boostT / BAL.SKILL_TIME) : null); UI.I.shield(B.invuln.x, B.invuln.y, B.invuln.r * 1.05, COL.fg); badge(B.invuln, r.invuln); ctx.globalAlpha = UIA;   // 무적 2초 동안 은 채움이 남은 만큼 줄어요
-    { const b = B.dash, cd = Math.max(0, h.dashCd || 0) / DUEL.dash.cooldown;   // 대시 버튼 + 쿨 고리 (다 차면 쓸 수 있어요)
+    { const b = B.dash, left = h.dashCharges ?? 1, cd = left < 1 ? 1 - (h.dashRefill || 0) / DUEL.dash.recharge : Math.max(0, h.dashCd || 0) / DUEL.dash.cooldown;   // 대시 버튼 + 고리: 칸이 비면 다시 차는 시간, 칸이 있으면 연속 간격
       ctx.globalAlpha = UIA * (cd > 0 ? .55 : 1) * dim;
       UI.circ(b.x, b.y, b.r, 'rgba(20,22,34,.96)', 'rgba(255,255,255,.7)', 2);
       if (cd > 0) { ctx.save(); ctx.strokeStyle = '#E8D9A8'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 1, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - cd)); ctx.stroke(); ctx.restore(); }
       UI.I.speed(b.x, b.y, b.r * 1.15, COL.fg);
-      ctx.globalAlpha = UIA;
+      ctx.globalAlpha = UIA; badge(b, left);
     }
     { const b = B.jump, air = h.jumpT > 0;   // 점프 버튼: 위로 겹 꺾쇠 (공중이면 흐리게)
       ctx.globalAlpha = UIA * (air ? .55 : 1) * dim;
@@ -11487,6 +11894,23 @@
     ctx.fillStyle = STUN_COL; ctx.fillText(t_('duel.stunned'), 0, 0);
     ctx.restore();
   }
+  function drawDashDots(h) {   // 남은 대시 칸: 내 장수 발밑 (디자인 extra/dash-pip 8칸 시트 f309509 — 0 빈 칸 · 1~6 차는 중 · 7 찬 칸, 지름 약 24px·사이 4px · 그림이 없으면 코드로 그린 점)
+    if (h.dead || G.run?.phase !== 'fight') return;
+    const max = dashMax(h), left = Math.min(max, h.dashCharges ?? max), fb = fieldBox, p = R3D.proj(h.x, h.y, (h.platLift || 0) + fighterLift(h));
+    const im = UI.img['extra/dash-pip'], sheet = im?.naturalWidth >= 8 * im?.naturalHeight - 1, d = 24 / U, gap = d + 4 / U;
+    const x0 = fb.x + p.x * fb.s - (max - 1) * gap / 2, y = fb.y + p.y * fb.s + d * .5 + 10 * Math.max(1, heroScale(h)) * p.s * fb.s;
+    ctx.save();
+    for (let i = 0; i < max; i++) {
+      const full = i < left, fill = !full && i === left ? (h.dashRefill || 0) / DUEL.dash.recharge : 0, x = x0 + i * gap;
+      if (sheet) { const c = full ? 7 : fill > 0 ? 1 + Math.min(5, Math.floor(fill * 6)) : 0, cw = im.naturalWidth / 8; ctx.drawImage(im, c * cw, 0, cw, im.naturalHeight, x - d / 2, y - d / 2, d, d); continue; }
+      const r = d * .3;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = full ? '#E8D9A8' : 'rgba(20,22,34,.65)'; ctx.fill();
+      ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(20,16,8,.85)'; ctx.stroke();
+      if (fill > 0) { ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * fill); ctx.closePath(); ctx.fillStyle = 'rgba(232,217,168,.55)'; ctx.fill(); }
+    }
+    ctx.restore();
+  }
+  G.dbgDash = () => { const h = G.hero; return { left: h.dashCharges, max: dashMax(h), refill: +(h.dashRefill || 0).toFixed(2), cd: +h.dashCd.toFixed(2) }; };   // 시험용
   function drawCritPop(h) {   // 치명타 큰 숫자: 머리 위에서 0.7초 동안 떠오르며 사라져요 (기절 글자와 같은 굵기, 주황)
     const c = h.critPop; if (!c) return;
     const age = G.t - c.at; if (age > .7 || age < 0) { h.critPop = null; return; }
@@ -11807,6 +12231,7 @@
       }
     },
   };
+  const fpsMeter = window.COMMON?.fpsMeter?.(() => ({ ...(R3D.built ? R3D.info() : {}), gfx: qualityLevel }), qualityLevel) || null;   // ?fps=1 점검 표시: 최근 5초·판 시작 3초 최대 ms (게임 1 공통 fps-meter v3, QA·팀장 2026-12-16)
   function loop(t) {
     if (OpeningVideo.active) {
       lastT = t;
@@ -11835,6 +12260,7 @@
       return;
     }
     const elapsedMs = t - lastT || 0;
+    if (fpsMeter && lastT) fpsMeter.add(elapsedMs);
     simAcc += Math.min(elapsedMs / 1000, .25);
     lastT = t;
     if (qualityChoice === 'auto' && qualityLevel !== 'low' && fpsPass < 1 && sampledFrame && !document.hidden && elapsedMs > 0) {
