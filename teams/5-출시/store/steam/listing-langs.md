@@ -35,7 +35,7 @@ DUEL SUR LES TOITS
 Les combats en 1 contre 1 ont lieu sur le toit du monument légendaire de chaque pays. Au meilleur des cinq manches. Un cercle de capture qui rétrécit vous oblige à combattre plutôt qu'à fuir.
 
 MÊLÉES EN ÉQUIPE
-En 2 contre 2 et 3 contre 3, la bataille commence sur le toit. Projeté aux étages inférieurs ? Remontez par les escaliers, les échelles et les sauts.
+En 2 contre 2 et 3 contre 3, tout le monde commence sur le toit. Poussez un adversaire dans le vide et il est éliminé pour la manche.
 
 CHAQUE GUERRIER, DEUX COMPÉTENCES UNIQUES
 Les 30 guerriers ont chacun un combo au corps à corps, un tir à distance et deux compétences tirées de l'histoire et des légendes de leur pays. Le troisième coup étourdit. Bloquez de face. Esquivez avec deux charges.
@@ -66,7 +66,7 @@ DUELL AUF DEM DACH
 1-gegen-1-Kämpfe finden auf dem Dach des legendären Wahrzeichens jedes Landes statt. Best of Five. Ein schrumpfender Eroberungsring zwingt dich zum Kampf statt zur Flucht.
 
 TEAMKÄMPFE
-Im 2-gegen-2 und 3-gegen-3 startest du auf dem Dach. Wirst du nach unten gestoßen, kletterst du über Treppen, Leitern und Sprünge zurück.
+Im 2-gegen-2 und 3-gegen-3 starten alle auf dem Dach. Stoß einen Gegner über die Kante, und er ist für diese Runde raus.
 
 JEDER KRIEGER, ZWEI SPEZIALFÄHIGKEITEN
 Alle 30 Krieger haben eine Nahkampfkombo, einen Fernschuss und zwei Fähigkeiten aus der Geschichte und den Legenden ihres Landes. Der dritte Nahkampftreffer betäubt. Blocke von vorne. Ausweichen mit zwei Ladungen.
@@ -97,7 +97,7 @@ DUEL OP HET DAK
 Gevechten één tegen één vinden plaats op het dak van het legendarische monument van elk land. Best of five. Een krimpende veroveringscirkel dwingt je te vechten in plaats van te vluchten.
 
 TEAMGEVECHTEN
-In 2 tegen 2 en 3 tegen 3 begin je op het dak. Word je naar beneden geslagen, klim dan terug via trappen, ladders en sprongen.
+In 2 tegen 2 en 3 tegen 3 begint iedereen op het dak. Duw een tegenstander over de rand en hij ligt eruit voor die ronde.
 
 ELKE STRIJDER, TWEE UNIEKE VAARDIGHEDEN
 Alle 30 strijders hebben een melee-combo, een afstandsschot en twee vaardigheden uit de geschiedenis en legendes van hun land. De derde slag verdooft. Blokkeer van voren. Dash met twee ladingen.
@@ -128,7 +128,7 @@ DUEL PÅ TAGET
 Kampe én mod én foregår på taget af hvert lands legendariske vartegn. Bedst af fem runder. En skrumpende erobringsring tvinger dig til at kæmpe i stedet for at flygte.
 
 HOLDKAMPE
-I 2 mod 2 og 3 mod 3 starter du på taget. Bliver du slået ned ad etagerne, kravler du tilbage via trapper, stiger og spring.
+I 2 mod 2 og 3 mod 3 starter alle på taget. Skub en modstander ud over kanten, og han er ude af runden.
 
 HVER KRIGER, TO UNIKKE EVNER
 Alle 30 krigere har en nærkampskombination, et skud på afstand og to evner hentet fra deres lands historie og sagn. Tredje nærkampsslag lammer. Blokér forfra. Undvig med to ladninger.
@@ -159,7 +159,7 @@ DUELL PÅ TAKET
 Strider en mot en utspelar sig på taket av varje lands legendariska landmärke. Bäst av fem ronder. En krympande erövringsring tvingar dig att slåss i stället för att fly.
 
 LAGSTRIDER
-I 2 mot 2 och 3 mot 3 börjar du på taket. Blir du nedslagen till de lägre våningarna klättrar du tillbaka via trappor, stegar och hopp.
+I 2 mot 2 och 3 mot 3 börjar alla på taket. Knuffa en motståndare över kanten så är han ute för ronden.
 
 VARJE KRIGARE, TVÅ UNIKA FÖRMÅGOR
 Alla 30 krigare har en närstridskombination, ett avståndsskott och två förmågor hämtade ur sitt lands historia och legender. Tredje närstridsslaget bedövar. Blockera framifrån. Rusa med två laddningar.
@@ -190,7 +190,7 @@ KAKSINTAISTELU KATOLLA
 1 vastaan 1 -taistelut käydään kunkin maan legendaarisen maamerkin katolla. Paras viidestä erästä. Kutistuva valtausrengas pakottaa taistelemaan pakenemisen sijaan.
 
 JOUKKUETAISTELUT
-2 vastaan 2- ja 3 vastaan 3 -otteluissa aloitat katolta. Jos sinut isketään alemmille tasoille, kiipeä takaisin portaita, tikkaita ja hyppyjä pitkin.
+2 vastaan 2- ja 3 vastaan 3 -otteluissa kaikki aloittavat katolta. Työnnä vastustaja reunan yli, niin hän putoaa pelistä siksi erää.
 
 JOKAISELLA SOTURILLA KAKSI ERIKOISTAITOA
 Jokaisella 30 soturilla on lähitaistelukombo, kaukolaukaus ja kaksi taitoa oman maansa historiasta ja legendoista. Kolmas lähi-isku tainnuttaa. Torju edestä. Syöksy kahdella latauksella.
@@ -221,7 +221,7 @@ DUELLO SUL TETTO
 Gli scontri 1 contro 1 si svolgono sul tetto del monumento leggendario di ogni terra. Al meglio delle cinque. Un anello di conquista che si restringe ti costringe a combattere invece di fuggire.
 
 MISCHIE A SQUADRE
-Nel 2 contro 2 e nel 3 contro 3 si parte dal tetto. Se vieni scaraventato ai piani inferiori, risali con scale, scale a pioli e salti.
+Nel 2 contro 2 e nel 3 contro 3 tutti partono dal tetto. Spingi un avversario oltre il bordo ed è fuori per il round.
 
 OGNI GUERRIERO, DUE ABILITÀ UNICHE
 Tutti i 30 guerrieri hanno una combo in mischia, un colpo a distanza e due abilità ispirate alla storia e alle leggende della loro terra. Il terzo colpo stordisce. Para frontalmente. Scatta con due cariche.
@@ -252,7 +252,7 @@ DUELO EN LA AZOTEA
 Los combates 1 contra 1 se libran en la azotea del monumento legendario de cada tierra. Al mejor de cinco rondas. Un anillo de captura que se encoge te obliga a luchar en lugar de huir.
 
 PELEAS POR EQUIPOS
-En 2 contra 2 y 3 contra 3 empiezas en la azotea. Si te derriban a los pisos inferiores, vuelve a subir por escaleras, escalas y saltos.
+En 2 contra 2 y 3 contra 3 todos empiezan en la azotea. Empuja a un rival por el borde y quedará fuera de la ronda.
 
 CADA GUERRERO, DOS HABILIDADES ÚNICAS
 Los 30 guerreros tienen un combo cuerpo a cuerpo, un disparo a distancia y dos habilidades inspiradas en la historia y las leyendas de su tierra. El tercer golpe aturde. Bloquea de frente. Esquiva con dos cargas.
@@ -283,7 +283,7 @@ SOUBOJ NA STŘEŠE
 Souboje jeden na jednoho se odehrávají na střeše legendární památky každé země. Na tři vítězná kola. Zmenšující se kruh obsazení tě nutí bojovat, ne utíkat.
 
 TÝMOVÉ BITKY
-Ve hrách 2 na 2 a 3 na 3 začínáš na střeše. Když tě srazí do nižších pater, vyšplhej zpět po schodech, žebřících a skoky.
+Ve hrách 2 na 2 a 3 na 3 začínají všichni na střeše. Shoď soupeře přes okraj a pro dané kolo je vyřazen.
 
 KAŽDÝ BOJOVNÍK, DVĚ JEDINEČNÉ SCHOPNOSTI
 Všech 30 bojovníků má kombo na blízko, střelu na dálku a dvě schopnosti z historie a legend své země. Třetí úder omráčí. Blokuj zepředu. Uskakuj se dvěma náboji.
@@ -314,7 +314,7 @@ Každý bojovník má svůj úvodní příběh: bitvu, která z něj udělala le
 1対1の戦いは、それぞれの国の伝説的な名所の屋上で行われる。5本勝負。縮んでいく占領リングが、逃げることを許さない。
 
 チーム乱戦
-2対2・3対3は屋上からスタート。下の階へ叩き落とされても、階段・はしご・ジャンプで再び登ってこい。
+2対2・3対3は全員が屋上からスタート。相手を屋上の外へ突き落とせば、そのラウンドは脱落だ。
 
 すべての戦士に2つの必殺スキル
 30人の戦士それぞれに近接コンボ、遠距離ショット、そして祖国の歴史と伝説に由来する2つのスキルがある。近接3発目でスタン。正面からガード。ダッシュは2回までチャージ。
@@ -345,7 +345,7 @@ DUELO NO TELHADO
 Os combates 1 contra 1 decorrem no telhado do monumento lendário de cada terra. À melhor de cinco rondas. Um anel de captura que encolhe obriga-te a lutar em vez de fugir.
 
 COMBATES DE EQUIPA
-Em 2 contra 2 e 3 contra 3 começas no telhado. Se fores derrubado para os pisos inferiores, volta a subir por escadas, escadotes e saltos.
+Em 2 contra 2 e 3 contra 3 todos começam no telhado. Empurra um adversário pela borda e ele fica fora da ronda.
 
 CADA GUERREIRO, DUAS HABILIDADES ÚNICAS
 Os 30 guerreiros têm um combo corpo a corpo, um disparo à distância e duas habilidades inspiradas na história e nas lendas da sua terra. O terceiro golpe atordoa. Bloqueia de frente. Esquiva com duas cargas.
@@ -376,7 +376,7 @@ POJEDYNEK NA DACHU
 Walki jeden na jednego toczą się na dachu legendarnego zabytku każdej krainy. Do trzech wygranych rund. Kurczący się krąg przejęcia zmusza do walki zamiast ucieczki.
 
 BITWY DRUŻYNOWE
-W trybach 2 na 2 i 3 na 3 zaczynasz na dachu. Gdy zostaniesz strącony na niższe poziomy, wróć po schodach, drabinach i skokami.
+W trybach 2 na 2 i 3 na 3 wszyscy zaczynają na dachu. Zepchnij przeciwnika za krawędź, a odpada do końca rundy.
 
 KAŻDY WOJOWNIK, DWIE WYJĄTKOWE UMIEJĘTNOŚCI
 Każdy z 30 wojowników ma kombinację w zwarciu, strzał z dystansu i dwie umiejętności zaczerpnięte z historii i legend swojej krainy. Trzeci cios ogłusza. Blokuj od przodu. Doskok z dwoma ładunkami.
@@ -407,7 +407,7 @@ PÁRBAJ A TETŐN
 Az egy az egy elleni harcok minden föld legendás nevezetességének tetején zajlanak. Három nyert menetig. A szűkülő foglalási kör harcra kényszerít menekülés helyett.
 
 CSAPATCSATÁK
-2 a 2 és 3 a 3 ellen a tetőn kezdesz. Ha lelöknek az alsóbb szintekre, lépcsőn, létrán és ugrásokkal juthatsz vissza.
+2 a 2 és 3 a 3 ellen mindenki a tetőn kezd. Lökd le az ellenfelet a peremről, és abban a menetben kiesik.
 
 MINDEN HARCOSNAK KÉT EGYEDI KÉPESSÉGE
 Mind a 30 harcosnak van közelharci kombója, távolsági lövése és két képessége, amely földje történelméből és legendáiból ered. A harmadik közelharci ütés elkábít. Blokkolj szemből. Kitérés két töltéssel.
@@ -438,7 +438,7 @@ Minden harcosnak van nyitótörténete: a csata, amely legendává tette, a pill
 Οι μάχες ένας εναντίον ενός γίνονται στην ταράτσα του θρυλικού μνημείου κάθε τόπου. Στο καλύτερο των πέντε γύρων. Ένας κύκλος κατάληψης που μικραίνει σε αναγκάζει να πολεμήσεις αντί να το βάλεις στα πόδια.
 
 ΟΜΑΔΙΚΕΣ ΜΑΧΕΣ
-Στο 2 εναντίον 2 και στο 3 εναντίον 3 ξεκινάς από την ταράτσα. Αν σε ρίξουν στους χαμηλότερους ορόφους, ανέβα ξανά από σκάλες, ανεμόσκαλες και με άλματα.
+Στο 2 εναντίον 2 και στο 3 εναντίον 3 όλοι ξεκινούν από την ταράτσα. Σπρώξε έναν αντίπαλο έξω από την άκρη και βγαίνει εκτός για τον γύρο.
 
 ΚΑΘΕ ΠΟΛΕΜΙΣΤΗΣ, ΔΥΟ ΜΟΝΑΔΙΚΕΣ ΙΚΑΝΟΤΗΤΕΣ
 Και οι 30 πολεμιστές έχουν κόμπο σώμα με σώμα, βολή από απόσταση και δύο ικανότητες από την ιστορία και τους θρύλους του τόπου τους. Το τρίτο χτύπημα ζαλίζει. Απόκρουση από μπροστά. Ορμή με δύο φορτίσεις.
@@ -469,7 +469,7 @@ Gökyüzünün yarıldığı gün, her diyar zamanın ötesinden en güçlü kah
 Bire bir dövüşler her diyarın efsanevi simgesinin çatısında geçer. Beş raundun üçünü alan kazanır. Daralan ele geçirme halkası seni kaçmak yerine dövüşmeye zorlar.
 
 TAKIM KAPIŞMALARI
-2'ye 2 ve 3'e 3 maçlarda çatıdan başlarsın. Alt katlara düşürülürsen merdivenlerden, seyyar merdivenlerden ve zıplayarak geri tırman.
+2'ye 2 ve 3'e 3 maçlarda herkes çatıdan başlar. Bir rakibi kenardan aşağı itersen o raunt için oyun dışı kalır.
 
 HER SAVAŞÇININ İKİ ÖZEL YETENEĞİ
 30 savaşçının her birinin bir yakın dövüş kombosu, bir uzak atışı ve kendi diyarının tarihinden ve efsanelerinden gelen iki yeteneği vardır. Üçüncü yakın vuruş sersemletir. Önden blokla. İki şarjlı atılma.

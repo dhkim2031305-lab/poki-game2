@@ -6,7 +6,7 @@
   - 설명에 **다른 게임 이야기·링크 금지**("Don't use your descriptions to talk about other games or link to other places.") → 게임 1 이름은 설명에 안 써요. 게임 1이 Steam에 오르면 "More From" 칸에 보이게 해요.
   - 짧은 설명은 글자만, 링크·"Now Available" 같은 날짜 문구 안 돼요.
   - 광고 없음(유료 판매, 사용자 2026-12-12).
-- 게임 사실 근거: GDD 0-3·1-1 (2026-12-16 기준, 한 PC 두 사람 대전은 없음) — 장수 30명 · 5판 3선승 · 1대1 옥상 · 2대2·3대3 · 점령 원 · 카드 21장 · 막기 · 대시 2칸 · AI 1~5단계 · 처음 1명 직접 고름.
+- 게임 사실 근거: GDD 0-3·1-1 (2026-12-16 기준, 한 PC 두 사람 대전은 없음) — 장수 30명 · 5판 3선승 · 1대1 옥상 · 2대2·3대3(옥상 밖으로 떨어지면 그 라운드 쓰러짐 — 사용자 2026-12-16 개발 세션, 개발팀 전달) · 점령 원 · 카드 21장 · 막기 · 대시 2칸 · AI 1~5단계 · 처음 1명 직접 고름.
 - 실존 인물 이름은 넣지 않아요(영웅 이름은 게임 안 스토리·소개 글에만, GDD 0-3).
 
 ## 다른 언어
@@ -36,7 +36,7 @@ DUEL ON THE ROOFTOP
 1v1 fights take place on the rooftop of each land's legendary landmark. Best of five rounds. A shrinking capture ring forces you to fight, not run.
 
 TEAM BRAWLS
-In 2v2 and 3v3, start on the rooftop, get knocked down the tiers, and climb back by stairs, ladders and jumps.
+In 2v2 and 3v3, everyone starts on the rooftop. Push a rival over the edge and they are out for the round.
 
 EVERY WARRIOR, TWO SIGNATURE SKILLS
 Each of the 30 warriors has a melee combo, a ranged shot and two signature skills drawn from their land's history and legends. The third melee hit stuns. Block from the front. Dash with two charges.
@@ -62,7 +62,7 @@ Every warrior gets an opening story: the battle that made them a legend, the mom
 서른 명의 장수가 같은 시대에 섰고, 남은 질문은 하나예요. 누가 가장 강한가?
 
 옥상 결투 — 1대1은 그 땅 상징물의 옥상에서 5판 3선승. 줄어드는 점령 원이 도망 대신 싸움을 부릅니다.
-팀 난투 — 2대2·3대3은 옥상에서 시작해, 아래층으로 떨어지면 계단·사다리·점프로 다시 올라와요.
+팀 난투 — 2대2·3대3은 모두 옥상에서 시작해요. 상대를 옥상 밖으로 밀어 떨어뜨리면 그 라운드에서 쓰러져요.
 장수마다 두 필살기 — 30명 모두 연속 치기, 쏘기, 그 땅의 역사와 전설에서 온 고유 스킬 2개. 3타째에 기절, 앞쪽 막기, 2칸 충전 대시.
 화폐가 곧 힘 — 그 땅의 동전·지폐를 먼저 쥐면 카드를 골라요. 치명타, 스킬 강화, 원거리 열기 등.
 마음대로 — 온라인 1대1·팀전(로비에 친구 초대 또는 빠른 상대 찾기), 이길수록 세지는 AI, AI 동료와 팀전. 처음엔 고른 장수 1명, 다른 장수는 시리즈의 다른 작품에서 진행하면 풀려요.
