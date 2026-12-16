@@ -69,17 +69,35 @@ def still(img,z0,z1,cx=.5,cy=.45,shake=0,flash=False,dark=1.0):
         sh=(random.randint(-shake,shake),random.randint(-shake,shake)) if shake and int(t*12)%2==0 else (0,0)
         return im,sh
     return f
+CLIPD=R+'/teams/5-출시/장수-소개영상/생성클립/'
+def clipseg(path,shake=0,flash=False):
+    st={'pr':None,'last':None}
+    def f(t,d):
+        if st['pr'] is None:
+            st['pr']=subprocess.Popen(['ffmpeg','-loglevel','error','-i',path,'-vf',f'fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}','-f','rawvideo','-pix_fmt','rgb24','-'],stdout=subprocess.PIPE)
+        b=st['pr'].stdout.read(W*H*3)
+        if len(b)==W*H*3:st['last']=Image.frombytes('RGB',(W,H),b)
+        im=st['last'].copy() if st['last'] else Image.new('RGB',(W,H))
+        if flash and t<0.12:im=Image.blend(Image.new('RGB',(W,H),(255,255,255)),im,t/0.12)
+        sh=(random.randint(-shake,shake),random.randint(-shake,shake)) if shake and int(t*12)%2==0 else (0,0)
+        return im,sh
+    return f
+USED=[]
+def shot(k,n,**kw):
+    c=CLIPD+f'{k}-scene{n}.mp4'
+    if os.path.exists(c):USED.append(c);return clipseg(c,shake=kw.get('shake',0)//2,flash=kw.get('flash',False))
+    return still(IM[(k,n)],**kw)
 random.seed(7)
 seg(2.4,black_text([(330,T[0],(64,(240,200,120)))]))
-for i,k in enumerate(s1):seg(1.15,still(IM[(k,1)],1.06,1.16,.5,.45,shake=8,flash=True))
+for i,k in enumerate(s1):seg(1.15,shot(k,1,z0=1.06,z1=1.16,cx=.5,cy=.45,shake=8,flash=True))
 def light(t,d):
     v=int(255*min(1,t/0.5));im=Image.new('RGB',(W,H),(v,v,v));text(im,350,T[1],50,(30,22,8),min(1,max(0,(t-0.4)/0.4)),stroke=0);return im,(0,0)
 seg(2.4,light)
-for k in s3:seg(1.5,still(IM[(k,3)],1.12,1.02,.5,.4))
+for k in s3:seg(1.5,shot(k,3,z0=1.12,z1=1.02,cx=.5,cy=.4))
 def where(t,d):
     im,sh=still(IM[(s3[-1],3)],1.02,1.0,.5,.4,dark=.55)(t,d);text(im,560,T[2],54,(255,255,255),min(1,t/0.3));return im,sh
 seg(1.8,where)
-for k in s4:seg(1.25,still(IM[(k,4)],1.0,1.12,.5,.45,shake=12,flash=True))
+for k in s4:seg(1.25,shot(k,4,z0=1.0,z1=1.12,cx=.5,cy=.45,shake=12,flash=True))
 seg(2.2,black_text([(300,T[3],(48,(220,220,220))),(390,T[4],(40,(180,180,180)))]))
 seg(2.0,black_text([(345,T[5],(78,(240,200,120)))]))
 # 게임 화면 (녹화 있으면)
@@ -134,4 +152,4 @@ for n,c in enumerate(hits):fc+=f';[{n+1}]adelay={int(c*1000)}|{int(c*1000)},afor
 fc+=f';{mix}amix=inputs={1+len(hits)}:normalize=0,alimiter=limit=0.9[a]'
 subprocess.run(cmd+['-filter_complex',fc,'-map','[a]','-t',str(DUR),'-c:a','aac','-b:a','192k',base+'-a.m4a'],check=True)
 subprocess.run(['ffmpeg','-y','-loglevel','error','-i',base+'-v.mp4','-i',base+'-a.m4a','-c:v','copy','-c:a','copy','-shortest',base+'.mp4'],check=True)
-os.remove(base+'-v.mp4');os.remove(base+'-a.m4a');print(base+'.mp4',round(DUR,1),'초','게임녹화',len(SKF))
+os.remove(base+'-v.mp4');os.remove(base+'-a.m4a');print(base+'.mp4',round(DUR,1),'초','게임녹화',len(SKF),'생성클립',len(USED))
