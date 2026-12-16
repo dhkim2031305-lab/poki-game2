@@ -28,15 +28,17 @@ async function play(b, q, key, mapKey = key, size = 1) {
   await pj.screenshot({ path: `${SHOTS}/v89-fps.png`, clip: { x: 0, y: 0, width: 520, height: 80 } });
   const pn = await play(b, '', 'korea'); out.noFps = await pn.evaluate(() => !![...document.querySelectorAll('div')].find(d => /^fps /.test(d.textContent))); chk.noFpsDefault = !out.noFps;
   const pf = await play(b, '', 'france');
+  // 1대1 프랑스 옥상: 앞 난간(rail1v1) 바로 뒤에 장수 → 난간 반투명 (디자인 2026-12-16 "반투명 대상으로")
   out.fade = await pf.evaluate(async () => {
-    G.dbgFreezeAi = true; const h = G.hero, L = DATA.DUEL.landmark, R = window.R3D, o = R.landmarkOcclude; let calls = 0, hits = 0;
-    R.landmarkOcclude = (...a) => { calls++; const r = o(...a); hits += r || 0; return r; };
-    const info = R.landmark3dInfo?.();
-    if (L) { h.x = (L.x0 + L.x1) / 2; h.y = (L.y0 + L.y1) / 2 + 20; }
-    await new Promise(r => setTimeout(r, 2000));
-    return { info, calls, hits, at: [h.x | 0, h.y | 0] };
+    G.dbgFreezeAi = true; const h = G.hero, a = G.fighters[1], R = window.R3D, o = R.landmarkOcclude, RF = G.dbgRoof?.(); let calls = 0, hits = 0;
+    R.landmarkOcclude = (...x) => { calls++; const r = o(...x); hits += r || 0; return r; };
+    let at = null; a.x = RF.cx + 260; a.y = RF.y1 - 60;
+    for (let k = 0; k <= 8 && RF; k++) { h.x = RF.cx - 60; h.y = RF.y0 + (RF.y1 - RF.y0) * (.3 + k * .05); const before = hits; await new Promise(r => setTimeout(r, 300)); if (hits > before && !at) at = [h.x | 0, h.y | 0]; }
+    if (at) { h.x = at[0]; h.y = at[1]; await new Promise(r => setTimeout(r, 900)); }
+    return { calls, hits, at, info: R.landmark3dInfo?.() };
   }).catch(e => ({ err: String(e) }));
-  chk.fadeRuns = out.fade.calls > 0;
+  chk.fadeRail = out.fade.hits > 0;
+  await pf.screenshot({ path: `${SHOTS}/v89-france-rail-fade.png` });
   // 팀전(2대2) 프랑스 맵: 땅바닥을 훑으며 에펠탑 다리·격자가 장수를 가리면 반투명이 켜지는지
   const pt = await play(b, '', 'france', 'france', 2);
   out.fadeTeam = await pt.evaluate(async () => {
@@ -48,7 +50,6 @@ async function play(b, q, key, mapKey = key, size = 1) {
   chk.fadeTeam = out.fadeTeam.hits > 0;
   if (out.fadeTeam.first) { await pt.evaluate(([x, y]) => { G.hero.x = x; G.hero.y = y; }, out.fadeTeam.first); await pt.waitForTimeout(1200); await pt.screenshot({ path: `${SHOTS}/v89-france-team-fade.png` }); }
   pf.errs.push(...pt.errs);
-  await pf.screenshot({ path: `${SHOTS}/v89-france-fade.png` });
   chk.errs = ![pj, pn, pf].some(p => p.errs.length); out.errs = [pj, pn, pf].flatMap(p => p.errs).slice(0, 3);
   const ok = Object.values(chk).every(Boolean);
   console.log(JSON.stringify({ ok, bad: Object.keys(chk).filter(k => !chk[k]), ...out }));
