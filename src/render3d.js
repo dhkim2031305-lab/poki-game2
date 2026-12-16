@@ -256,7 +256,7 @@
   };
   // 진짜 3D 단 (사용자 2026-12-12 "입체로 만들어 주라고"): 맵 가운데 상징물 자리에 높이 있는 상자를 세워요.
   //   윗면 = 맵 그림의 그 자리(잘라 붙임 — 디자인 윗면 그림이 오면 바꿔요) · 옆면 = 돌벽 반복 · 그림자를 드리우고 받아요
-  R.setPlatform = p => { R.wantPlat = p; if (room) placePlatform(); };
+  R.setPlatform = p => { R.wantPlat = p; if (room) { placePlatform(); placeLandmark(); } };
   // 층 가장자리 색 띠 (사용자 2026-12-12 "층별로 다 구분 두라니까"): 윗면 둘레에 그 층 색 얇은 띠
   function edgeStrip(pts, h, col) {
     const wdt = Math.max(2, arenaW * .004), pos = [];
@@ -710,7 +710,7 @@
     updateViewport();
     R.built = true;
     if (R.wantFloor) R.setFloorMap(R.wantFloor);
-    placePlatform();
+    placePlatform(); placeLandmark();   // 방을 다시 지으면 3D 상징물도 다시 놓아요
     return true;
   }
 
@@ -844,6 +844,69 @@
       models[name] = g;
     }).catch(() => { models[name] = false; });
   };
+  // ---------- 3D 상징물 (디자인 GLB, 사용자 2026-12-15 GDD 3-3 J · 맵-기준 6-5) ----------
+  //   디자인 teams/2-디자인/3d-landmark: 확장·압축·노드 변환 없는 기본 glTF 2.0 — 메시마다 POSITION + TEXCOORD_0(또는 COLOR_0) + 인덱스, 재질은 baseColorTexture(JPEG/PNG 내장)·doubleSided·MASK.
+  //   그래서 큰 GLTFLoader 없이 여기서 바로 읽어요. 단위 = 장수 키 1, +y 위, +z 카메라 쪽, 원점 = 맵 정가운데 바닥. 노드 rail1v1 = 1대1 옥상 난간(1대1에서만 켜요).
+  const land3d = {};   // 나라 키 → null(읽는 중) · false(없음) · Group
+  let landNow = null;  // { key, cx, cz, unit, unitY, solo }
+  function parseLandmark(ab) {
+    const dv = new DataView(ab), jl = dv.getUint32(12, true), j = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 20, jl))), bin = 20 + jl + 8;
+    const view = i => j.bufferViews[i];
+    const arr = (i, Type, n) => { const a = j.accessors[i], v = view(a.bufferView), off = bin + (v.byteOffset || 0) + (a.byteOffset || 0); return new Type(ab.slice(off, off + a.count * n * Type.BYTES_PER_ELEMENT)); };
+    const texs = (j.textures || []).map(t => {
+      const im = j.images[t.source], v = view(im.bufferView), img = new Image(), tex = new T.Texture(img);
+      tex.flipY = false; tex.wrapS = tex.wrapT = T.RepeatWrapping;   // glTF: UV 위아래 그대로 · 기본 반복
+      img.onload = () => { tex.needsUpdate = true; URL.revokeObjectURL(img.src); };
+      img.src = URL.createObjectURL(new Blob([new Uint8Array(ab, bin + (v.byteOffset || 0), v.byteLength)], { type: im.mimeType || 'image/png' }));
+      return tex;
+    });
+    const mats = (j.materials || []).map(m => {
+      const pb = m.pbrMetallicRoughness || {}, f = pb.baseColorFactor || [1, 1, 1, 1];
+      const mat = new T.MeshLambertMaterial({ color: new T.Color(f[0], f[1], f[2]), map: pb.baseColorTexture ? texs[pb.baseColorTexture.index] : null,
+        side: m.doubleSided ? T.DoubleSide : T.FrontSide, alphaTest: m.alphaMode === 'MASK' ? m.alphaCutoff ?? .5 : 0 });
+      if (m.emissiveFactor) { mat.emissive = new T.Color(...m.emissiveFactor); if (m.emissiveTexture) mat.emissiveMap = texs[m.emissiveTexture.index]; }   // 화로 불꽃
+      if (m.doubleSided) mat.shadowSide = T.BackSide;   // 양면 재질은 그림자 지도에 뒷면만 — 빛 받는 면이 자기 그림자로 얼룩지는 것(계단 무늬)을 줄여요
+      mat.name = m.name || ''; return mat;
+    });
+    const plain = new T.MeshLambertMaterial({ color: 0x9A9086, side: T.DoubleSide });
+    const add = (ni, parent) => {
+      const n = j.nodes[ni], o = new T.Group(); o.name = n.name || '';
+      if (n.matrix) { o.matrix.fromArray(n.matrix); o.matrix.decompose(o.position, o.quaternion, o.scale); }
+      else { if (n.translation) o.position.fromArray(n.translation); if (n.rotation) o.quaternion.fromArray(n.rotation); if (n.scale) o.scale.fromArray(n.scale); }
+      if (n.mesh != null) for (const pr of j.meshes[n.mesh].primitives) {
+        if ((pr.mode ?? 4) !== 4 || pr.attributes.POSITION == null) continue;
+        let g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(arr(pr.attributes.POSITION, Float32Array, 3), 3));
+        if (pr.attributes.TEXCOORD_0 != null) g.setAttribute('uv', new T.BufferAttribute(arr(pr.attributes.TEXCOORD_0, Float32Array, 2), 2));
+        const ci = pr.attributes.COLOR_0, ca = ci != null && j.accessors[ci];
+        if (ca) { const k = ca.type === 'VEC4' ? 4 : 3, C = ca.componentType === 5121 ? Uint8Array : ca.componentType === 5123 ? Uint16Array : Float32Array; g.setAttribute('color', new T.BufferAttribute(arr(ci, C, k), k, ca.componentType !== 5126)); }
+        if (pr.indices != null) { const ia = j.accessors[pr.indices]; g.setIndex(new T.BufferAttribute(arr(pr.indices, ia.componentType === 5125 ? Uint32Array : ia.componentType === 5123 ? Uint16Array : Uint8Array, 1), 1)); g = g.toNonIndexed(); }
+        g.computeVertexNormals();   // 노멀이 없어요 = 면마다 각지게 (인덱스를 풀어 면 노멀)
+        let mat = pr.material != null ? mats[pr.material] : plain;
+        if (ca && !mat.vertexColors) { mat = mat.clone(); mat.vertexColors = true; }
+        const mesh = new T.Mesh(g, mat); mesh.castShadow = true; mesh.receiveShadow = true; o.add(mesh);
+      }
+      (n.children || []).forEach(c => add(c, o)); parent.add(o);
+    };
+    const grp = new T.Group(); (j.scenes?.[j.scene || 0]?.nodes || []).forEach(i => add(i, grp));
+    let tris = 0; grp.traverse(o => { if (o.isMesh) tris += o.geometry.attributes.position.count / 3; }); grp.userData.tris = tris;
+    return grp;
+  }
+  function placeLandmark() {
+    for (const g of Object.values(land3d)) if (g && g.parent && (!landNow || land3d[landNow.key] !== g || g.parent !== room)) g.parent.remove(g);
+    const g = landNow && land3d[landNow.key], on = !!(g && room);
+    if (R.platMesh) R.platMesh.visible = !on;   // 모델이 서면 층 상자(윗면·옆면 그림)는 숨겨요 — 충돌·높이 판정은 그대로
+    R.landmark3dOn = on; if (!on) return;
+    if (g.parent !== room) room.add(g);
+    g.position.set(landNow.cx, 0, landNow.cz); g.scale.set(landNow.unit, landNow.unitY, landNow.unit);
+    const rail = g.getObjectByName('rail1v1'); if (rail) rail.visible = !!landNow.solo;
+  }
+  R.loadLandmark = (key, url) => {
+    if (land3d[key] !== undefined) return;
+    land3d[key] = null;
+    fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(ab => { land3d[key] = parseLandmark(ab); placeLandmark(); }).catch(() => { land3d[key] = false; });
+  };
+  R.setLandmark3D = o => { landNow = o || null; placeLandmark(); };   // o = { key, cx, cz, unit, unitY, solo } (방 단위) · null = 끔
+  R.landmark3dInfo = () => { const g = landNow && land3d[landNow.key]; return { on: !!R.landmark3dOn, key: landNow?.key || null, state: landNow ? (g ? 'ready' : land3d[landNow.key] === null ? 'loading' : 'none') : 'off', tris: g ? g.userData.tris : 0, rail: g ? !!g.getObjectByName('rail1v1')?.visible : false }; };
   // (출시팀 부탁 2026-12-14 오프닝 싸움 장면 녹화)
   R.modelPending = name => models[name] === null;
   R.hasModel = name => !!models[name];

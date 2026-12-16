@@ -15,12 +15,13 @@
   const UI = { COL, hits: [], x: null, VW: 844, VH: 390 };
 
   // ---- 기본 도형 ----
-  UI.txt = (s, px, py, size, color, align = 'center', weight = 700, maxW) => {
+  UI.txt = (s, px, py, size, color, align = 'center', weight = 700, maxW, minSize = 9) => {   // minSize: 폭을 넘을 때 줄어드는 글자 크기 아래 끝 (기본 9)
     const x = UI.x; x.font = `${weight} ${size}px ${FONT}`; x.fillStyle = color; x.textAlign = align; x.textBaseline = 'middle';
-    if (maxW) { const w = x.measureText(s).width; if (w > maxW) { x.font = `${weight} ${Math.max(9, size * maxW / w)}px ${FONT}`; } }
+    if (maxW) { const w = x.measureText(s).width; if (w > maxW) { x.font = `${weight} ${Math.max(Math.min(minSize, size), size * maxW / w)}px ${FONT}`; } }
     const pd = x.direction; if (window.I18N && I18N.lang === 'he') x.direction = 'rtl';   // 히브리어: 오른쪽 → 왼쪽 (외침 rtl과 같은 방식)
     x.fillText(s, px, py); x.direction = pd;
   };
+  UI.textW = (s, size, weight = 700) => { const x = UI.x; x.font = `${weight} ${size}px ${FONT}`; return x.measureText(s).width; };   // 글자 폭 재기
   // 여러 줄 글자 (폭을 넘으면 줄바꿈)
   UI.para = (s, px, py, size, color, maxW, lineH = size * 1.35, weight = 600) => {
     const x = UI.x; x.font = `${weight} ${size}px ${FONT}`;
