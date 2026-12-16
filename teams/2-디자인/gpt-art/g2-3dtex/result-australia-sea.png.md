@@ -1,0 +1,1 @@
+[australia-sea.png](./australia-sea.png) 저장 완료했습니다. 1024×1024 PNG이며, 타일 반복 시 이음새도 확인했습니다.

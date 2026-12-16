@@ -364,13 +364,28 @@ def austria(S):
     block(0,zc,w-1.0,2.0,2.2); block(0,zc+0.5,5.0,2.6,2.9)                                                                             # 긴 정면 + 가운데 튀어나온 본채
     for sx in (-1,1): block(sx*(w/2-1.6),zc+1.3,2.6,3.8,2.2)                                                                           # 앞으로 나온 양 날개
     for x in np.linspace(-2.2,2.2,6): K.box(x,zc+1.85,0.16,0.16,y+2.9+0.3,y+2.9+0.75,statue,None,u=.3,v=.3)                           # 난간 위 조각
+def sail(K,cx,cz,y0,h,r,ln,dirx,m,glass,nt=9,ns=8,lean=0.22):
+    """오페라 하우스 돛 지붕 하나(옆모습이 보이게 x축으로 누움): 땅에 닿은 뾰족한 끝에서 솟아 dirx 쪽으로 열림"""
+    ts=np.linspace(0,1,nt+1); ss=np.linspace(-1,1,ns+1); V=[];UV=[];F=[]
+    for t in ts:
+        H=h*np.sqrt(max(0,1-(1-t)**2)); w=r*t**0.6
+        for q in ss:
+            yy=H*(1-abs(q)**1.7); V.append([cx+dirx*(-ln/2+ln*t+lean*yy),y0+yy,cz+w*q]); UV.append([t*ln/2.2,(q+1)*r/2.2])
+    for a in range(nt):
+        for b in range(ns): p=a*(ns+1)+b; F+=[[p,p+ns+1,p+ns+2],[p,p+ns+2,p+1]]
+    K.add(V,F,UV,m)
+    M=V[-(ns+1):]; c0=[cx+dirx*(ln/2),y0,cz]; K.add([c0]+M,[[0,k+1,k+2] for k in range(ns)],[[.5,0]]+[[k/ns,1] for k in range(ns+1)],glass)   # 열린 입(유리)
 @reg
 def australia(S):
-    K=S.K; sh=S.m('sh','australia-shell.png'); glass=S.c('glass',(70,95,115)); gran=S.c('podium',(205,170,150))
+    K=S.K; sh=K.mat('sh',G+'australia-shell.png',tint=(1.0,0.99,0.97),sat=0.45); glass=S.c('glass',(60,84,104)); gran=S.c('podium',(205,170,150)); sea=S.m('sea','australia-sea.png')
     y,w,d=S.levels(trim=gran)
-    K.box(0,-d/2+2.9,w-1.2,5.0,y,y+0.4,gran,S.roof,u=2,v=.4); K.box(0,-d/2+5.6,w-3.0,0.5,y,y+0.2,gran,gran,u=2,v=.2)                 # 넓은 단과 앞 계단
-    for g,(cx,sc) in enumerate([(-4.6,0.95),(0.5,1.15),(5.3,0.8)]):                                                                    # 조개 지붕 세 무리(뒤로 갈수록 높게, 등이 카메라 쪽)
-        for j,(zb,h,r,ln) in enumerate([(-d/2+5.2,2.3,1.25,1.5),(-d/2+4.1,3.8,1.7,2.1),(-d/2+2.7,5.4,2.1,2.5)]): shell(K,cx,zb,y+0.4,h*sc,r*sc,ln*sc,sh,glass,rot=np.pi+(-0.1 if g==0 else 0.1 if g==2 else 0))
+    K.add([[-70,-0.25,-70],[70,-0.25,-70],[70,-0.25,30],[-70,-0.25,30]],[[0,2,1],[0,3,2]],[[0,0],[17.5,0],[17.5,12.5],[0,12.5]],sea)      # 항구 바다(맵 바닥 아래로 깔려 맵 밖 사방에 보임)
+    K.box(0,-d/2+2.55,w-1.2,4.5,y,y+0.4,gran,S.roof,u=2,v=.4)                                                                          # 조개 지붕이 서는 넓은 단
+    nt,ns=(9,8) if HI else (6,6); yb=y+0.4
+    for (cx,cz,h,r,ln,dr) in [(1.4,-d/2+1.9,5.6,1.75,4.8,-1),(4.4,-d/2+1.9,4.2,1.5,3.9,-1),(6.7,-d/2+1.9,3.0,1.2,3.0,-1),(8.0,-d/2+1.9,1.9,0.9,1.9,1),      # 큰 홀
+                              (-6.6,-d/2+3.2,4.5,1.45,4.0,-1),(-4.1,-d/2+3.2,3.4,1.25,3.2,-1),(-2.2,-d/2+3.2,2.4,1.0,2.4,-1),(-1.0,-d/2+3.2,1.6,0.8,1.6,1),  # 작은 홀
+                              (-7.9,-d/2+0.95,2.0,0.8,2.1,-1),(-6.4,-d/2+0.95,1.4,0.65,1.5,-1)]:                                                              # 뒤쪽 식당
+        sail(K,cx,cz,yb,h,r,ln,dr,sh,glass,nt=nt,ns=ns)
 @reg
 def spain(S):
     K=S.K; br=S.m('br','spain-brick.png'); az=S.m('az','spain-azulejo.png'); water=S.c('canal',(80,140,160)); tile=S.c('tile',(170,80,55))
