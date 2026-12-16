@@ -16,7 +16,7 @@
 ### English
 ```
 Versus
-- The hero you pick in Alien Battle is ready for versus right away. Unlock every other hero by seeing that country through to the end in Alien Battle.
+- The hero you pick in Alien Battle is ready for versus right away. Unlock every other hero by clearing all six rooms with that country in Alien Battle.
 - Fight online through Steam lobbies: invite friends or use quick match, in 1v1 or 2v2 and 3v3 team battles.
 - Best of five rounds on the rooftop of each land's landmark. A shrinking capture ring forces the fight, and in team battles a rival pushed off the edge is out for the round.
 - Dash, block, stun on the third hit, grab coins for upgrade cards, and unleash two signature skills.
@@ -25,12 +25,13 @@ Versus
 ### 한국어
 ```
 대전
-- 외계인 전투에서 고른 장수로 바로 대전에 나가요. 다른 장수는 외계인 전투에서 그 나라로 끝까지 가면 열려요.
+- 외계인 전투에서 고른 장수로 바로 대전에 나가요. 다른 장수는 외계인 전투에서 그 나라로 방 6개를 다 깨면 열려요.
 - Steam 로비로 온라인 대전 — 친구를 초대하거나 빠른 상대 찾기로, 1대1 또는 2대2·3대3 팀전.
 - 그 땅 상징물의 옥상에서 5판 3선승. 줄어드는 점령 원이 싸움을 부르고, 팀전에서는 옥상 밖으로 밀려난 상대가 그 라운드에서 쓰러져요.
 - 대시·막기·3타 기절, 동전을 먹어 카드를 고르고, 장수마다 필살 스킬 두 개.
 - 이길수록 세지는 AI와 연습해요.
 ```
+- 풀기 조건: 사용자 2026-12-16 "방 6개 다 깨면"(GDD 1-C, 기획팀 전달).
 - 태그(G1 초안의 'Versus 쪽'): 온라인이 확정이라 **PvP · Online PvP** 추가 가능. Steamworks 멀티 표시: **Online PvP**(Local PvP 없음).
 
 ---
