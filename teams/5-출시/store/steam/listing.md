@@ -42,6 +42,7 @@ COINS BECOME POWER
 Each land's coins and banknotes drop on the battlefield. Grab them first to choose upgrade cards — critical hits, stronger skills, ranged unlocks and more.
 
 PLAY YOUR WAY
+• Online 1v1 and team battles — invite friends to a lobby or use quick match
 • Versus AI that grows stronger every time you win
 • Local 1v1 on one PC
 • Team battles with AI allies
@@ -50,7 +51,7 @@ PLAY YOUR WAY
 Every warrior gets an opening story: the battle that made them a legend, the moment they woke up in a strange age, and the fight that followed.
 ```
 - ✅ 사용자 결정(2026-12-16 "게임 1에서만 풀기"): 위 줄은 `장수잠금-설명·심사자료.md` B안 문구예요. 게임 1 이름은 안 쓰지만 "다른 작품" 이야기로 보여 상점 심사에서 고치라고 할 수 있어요(추론) → 그러면 심사자 안내대로 고치고, 게임 1이 Steam에 있으면 "More From" 칸으로 보여 줘요.
-- ⚠️ 온라인 대전(Steam 로비)은 만들기로 확정된 게 아니라서 넣지 않았어요. 정해지면 "PLAY YOUR WAY"에 한 줄 더하고, 심사 때 상대 찾는 방법을 적어야 해요("we need to be able to find a match or server during the review").
+- ✅ 사용자 결정(2026-12-16 "온라인 대전 만들기"): Steam 로비 — 친구 초대 + 빠른 상대 찾기, 1대1·팀전. 심사 안내는 아래 "심사 안내 — 온라인".
 - 오프닝 영상 문단은 영상이 Steam 게임 2에 붙는다는 결정 뒤에만 넣어요(지금 사용자 결정 대기).
 
 ### 한국어
@@ -62,7 +63,7 @@ Every warrior gets an opening story: the battle that made them a legend, the mom
 팀 난투 — 2대2·3대3은 옥상에서 시작해, 아래층으로 떨어지면 계단·사다리·점프로 다시 올라와요.
 장수마다 두 필살기 — 30명 모두 연속 치기, 쏘기, 그 땅의 역사와 전설에서 온 고유 스킬 2개. 3타째에 기절, 앞쪽 막기, 2칸 충전 대시.
 화폐가 곧 힘 — 그 땅의 동전·지폐를 먼저 쥐면 카드를 골라요. 치명타, 스킬 강화, 원거리 열기 등.
-마음대로 — 이길수록 세지는 AI, 한 PC 1대1, AI 동료와 팀전. 처음엔 고른 장수 1명, 다른 장수는 시리즈의 다른 작품에서 진행하면 풀려요.
+마음대로 — 온라인 1대1·팀전(로비에 친구 초대 또는 빠른 상대 찾기), 이길수록 세지는 AI, 한 PC 1대1, AI 동료와 팀전. 처음엔 고른 장수 1명, 다른 장수는 시리즈의 다른 작품에서 진행하면 풀려요.
 
 장수마다 오프닝 이야기가 있어요. 전설이 된 그 전투, 낯선 시대에서 눈을 뜬 순간, 그리고 이어진 싸움.
 ```
@@ -72,8 +73,8 @@ Every warrior gets an opening story: the battle that made them a legend, the mom
 |---|---|---|
 | 장르 | Action, Fighting | |
 | 태그 후보 | Fighting · Brawler · Arena · PvP · Local Multiplayer · Action · Top-Down | 태그는 사용자가 최종으로 골라요. 3D 맵 + 2D 장수라 "2D Fighter"는 빼는 쪽(추론) |
-| 싱글/멀티 | Single-player · **Local PvP**(한 PC 1대1) · (팀전 AI 동료는 Co-op 아님) | review_process: 멀티면 Online/LAN/Local PvP·Co-op 표시 필수 |
-| Online PvP | ❌ 지금은 표시 안 함 | 온라인 결정 뒤 |
+| 싱글/멀티 | Single-player · **Online PvP** · **Local PvP**(한 PC 1대1) · (팀전 AI 동료는 Co-op 아님) | review_process: 멀티면 Online/LAN/Local PvP·Co-op 표시 필수 |
+| Online PvP | ✅ 표시 | 사용자 2026-12-16 "온라인 대전 만들기". 팀전 사람끼리가 온라인이면 Online Co-op도 해당될 수 있어요(같은 편 사람 둘) — 개발 구현 보고 정해요 |
 | 3rd Party Accounts | 없음 | Steam 밖 계정 없음 |
 | 지원 연락처 | `{{SUPPORT_EMAIL}}` | 필수. 사용자 결정(개인 이메일을 쓸지) |
 | 언어 | 게임 안 언어 설정 기준("Language support is determined by the in-game language settings") — 게임 안 글자 20개 언어(i18n). 소리(외침)는 나라말 | 음성 지원 표시는 오프닝 목소리 결정 뒤 |
@@ -94,3 +95,17 @@ Character, map, effect and item artwork was created with an AI image generator (
 | 스크린샷 5장 이상 1920×1080, **실제 플레이 장면만** | ☐ | 개발팀 녹화 모드(`?rec=1`)로 찍기 — 1대1 옥상·팀전·스킬·카드 고르기·장수 고르기 |
 | 트레일러(필수, 1920×1080, 30/60fps, 5000Kbps 이상) | ☐ | 출시팀 조립기로 만들 수 있어요(오프닝 장면 + 개발팀 녹화). 사용자 결정 뒤 |
 - 디자인팀·개발팀 요청은 사용자 확인 뒤 보내요.
+
+## 심사 안내 — 온라인 (Steam 빌드 심사 제출 칸, EN 초안)
+근거: "we need to be able to find a match or server during the review. Tell us how to connect" (store/review_process, `../../platforms.md` 5절)
+```
+Online play uses Steam lobbies (friend invite and quick match) for 1v1 and team battles.
+To test online play during review:
+1. Launch the game on two Steam accounts (two PCs, or ask us for a second review key).
+2. On account A: Main menu > Online > Create Lobby. On account B: accept the Steam invite, or choose Online > Quick Match at the same time.
+3. If only one account is available, start the game with {{REVIEW_OPTION}} — it fills the other slot with an AI player through the same online path so the full lobby, match and result flow can be checked.
+All 30 warriors can be unlocked for review with the attached save file (see README-review.txt).
+```
+- `{{REVIEW_OPTION}}`: 개발팀이 만드는 "혼자서 확인할 방법"(기획팀 전달)의 실제 이름·켜는 법으로 바꿔요. 개발팀 보고 받으면 채워요.
+- 메뉴 이름(Online > Create Lobby 등)은 개발 화면이 나오면 실제 글자로 맞춰요.
+- 두 번째 심사용 키: Steam 키는 "content that is available for purchase or download on Steam"에만 요청 가능 — 우리 게임 자체라 해당돼요(추론).
