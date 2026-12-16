@@ -30,3 +30,13 @@ NODE_PATH=$(npm root -g) node teams/4-QA/tools/smoke.js [사이트=web|all] [대
 ## 다음 단계 (개발 대전 빌드 나오면)
 - `duel.js`: 브라우저 2~6개로 빠른 대전·친구 방 접속, 두 화면 상태 비교(checklist §4)
 - 네트워크 지연 100/300ms·패킷 손실·끊김 5초 흉내(checklist §9) — CDP `Network.emulateNetworkConditions`
+
+## 2026-12-16 더한 도구
+| 파일 | 하는 일 | 사용 |
+|---|---|---|
+| `sweep.js` | 나라마다 내 장수도 AI로 N초 싸우며 에러·404·그림 깨짐·NaN·체력 이상·맵 밖·순간이동·화면 튐·화면 밖·멈칫을 잡음 | `node teams/4-QA/tools/sweep.js <캡처폴더> 25 [나라...]` |
+| `startjank.js` | 판 시작 직후 끊김: 1·2라운드 대전 시작 5초 프레임 최대 ms·33ms/100ms 넘는 수 (게임 1 공통 B-014) | `node teams/4-QA/tools/startjank.js korea` |
+| `lang2.js` | 두 번째 판 언어: 언어 안 고른 채 한국→한국→일본, 키 안내가 그 나라 말인지 (게임 1 공통 B-012) | `node teams/4-QA/tools/lang2.js` |
+| `rules.js` (더함) | `dashCharges2` 충전식 대시 2칸 — 세 번째 막힘 | `node teams/4-QA/tools/rules.js` |
+
+모두 `npm run dev` 켠 채 `NODE_PATH=$(npm root -g)`로 돌려요. 클라우드는 소프트웨어 그리기라 fps·ms 절대값은 실제와 달라요(비교용).
