@@ -1,6 +1,6 @@
 # 옥상(꼭대기 판 13.6×7.33 = 1대1 약 1180×630) 위를 막는 것 찾기 (맵-기준 6-5)
 import trimesh,glob,os,numpy as np,sys
-FOUR={'usa','france','italy','canada','mexico','turkiye','israel','ireland','chile','portugal','finland','greece','slovakia','japan','hungary','czechia','lithuania'}
+FOUR={'korea','usa','france','italy','canada','mexico','turkiye','israel','ireland','chile','portugal','finland','greece','slovakia','japan','hungary','czechia','lithuania'}
 W,D=13.6,7.33; N=(68,37)   # 0.2 격자
 res={}
 for f in sorted(glob.glob('out-hi/*.glb')):

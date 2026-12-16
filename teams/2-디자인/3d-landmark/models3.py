@@ -569,7 +569,7 @@ def korea(S):
     y,w,d=S.levels(wall=hall,roof=wd2,deck=deck,dside=hall,wall1=wd,top1=wdt,trim=ledge,pil=0)
     frustum(K,0,0,w+1.6,d+1.6,w+0.2,d+0.2,y-0.75,y-0.02,slope,None,u=2.5)                                             # 아래 지붕 처마(옥상 둘레로 내려가는 기와)
     for (x,z) in corners(w,d,0.25): K.cylinder(x,z,0.22,L2,y-0.75,red,n=10,u=.6)                                       # 귀퉁이 붉은 기둥
-    zc=-d/2-S.E/2+0.3; W2,D2=w*0.62,S.E*0.85                                                                            # 옥상 바로 뒤 위층 전각
+    zc=-d/2+S.E/2; W2,D2=w*0.62,S.E*0.85                                                                            # 옥상 바로 뒤 위층 전각
     box2(K,0,zc,W2,D2,y,y+1.6,hall,None,u=W2/3.2,v=1.6)
     K.box(0,zc,W2+0.3,D2+0.3,y+1.6,y+1.85,wood,wood,u=2,v=.3)
     K.hip(0,zc,W2+2.4,D2+2.0,y+1.85,2.1,slope,top_ratio=0.55,u=2.0)
