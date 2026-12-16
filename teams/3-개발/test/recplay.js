@@ -1,0 +1,54 @@
+// 트레일러 실제 플레이 장면 녹화 (출시팀 부탁 2026-12-16, 한 앱 Steam 트레일러 게임 2 부분): HUD 보이게 · 1920×1080 · 30fps
+//   장면: fall = 2대2에서 상대를 밀어 옥상 밖으로 떨어뜨려 쓰러뜨림 · zone = 점령 원 안 1대1 치고받기(대시·막기·3타 기절)
+//   녹화 모드(?rec=1)는 원래 HUD를 안 그려서, 녹화용 복사본 서버에 recui 패치(HUD·점령 원 보이게)를 한 곳(G2 주소)으로 찍어요
+// 사용: G2=http://localhost:8096 node recplay.js <fall|zone> [프레임=195]  → teams/3-개발/녹화/play-<장면>.mp4
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
+const SCENE = process.argv[2] || 'fall', N = +(process.argv[3] || 195);
+const OUTDIR = path.join(__dirname, '..', '녹화'), FRAMES = path.join(require('os').tmpdir(), 'recplay-' + SCENE);
+const step = (p, n = 1) => p.evaluate(n => { for (let i = 0; i < n; i++) G.rec.step(1 / 30); }, n);
+(async () => {
+  fs.mkdirSync(OUTDIR, { recursive: true }); fs.rmSync(FRAMES, { recursive: true, force: true }); fs.mkdirSync(FRAMES, { recursive: true });
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const p = await b.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 }); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto((process.env.G2 || 'http://localhost:8096') + '/web/?rec=1&recui=1&video=0');
+  for (let i = 0; i < 200; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }
+  await p.mouse.click(960, 600); await p.waitForTimeout(600);
+  const team = SCENE === 'fall', me = team ? 'usa' : 'germany', map = team ? 'usa' : 'italy';
+  if (team) {
+    for (let i = 0; i < 10 && (await p.evaluate(() => G.scene)) !== 'mode'; i++) { await p.keyboard.press('Enter'); await p.waitForTimeout(400); }
+    await p.keyboard.press('ArrowRight'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+    await p.evaluate(() => { G.setup.size = 2; G.setup.style = 'sim'; });
+    await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+  }
+  for (let i = 0; i < 10 && (await p.evaluate(() => G.scene)) !== 'select'; i++) { await p.keyboard.press('Enter'); await p.waitForTimeout(400); }
+  await p.evaluate(k => { G.sel = DATA.COUNTRIES.findIndex(c => c.key === k); }, me); await p.keyboard.press('Enter');
+  for (let i = 0; i < 100; i++) { const s = await p.evaluate(() => G.scene); if (s === 'play') break; if (s === 'map') { await p.evaluate(m => { G.mapFocus = DATA.COUNTRIES.findIndex(c => c.key === m); }, map); await p.keyboard.press('Enter'); } await p.waitForTimeout(200); }
+  for (let i = 0; i < 900; i++) { const ph = await p.evaluate(() => { G.rec.step(1 / 30); return G.run?.phase; }); if (ph === 'fight') break; }
+  const setup = await p.evaluate(team => {
+    const RF = G.dbgRoof(), h = G.hero, foes = G.fighters.filter(f => f.team !== h.team), mates = G.fighters.filter(f => f.team === h.team && f !== h);
+    for (const f of G.fighters) { f.react = null; f.inv = 0; }
+    h.skillsLeft[1] = h.skillsLeft[2] = 9;
+    if (team) {
+      for (const f of G.fighters) f.hp = f.maxHp = Math.max(f.maxHp, 900);
+      const fo = foes[0]; fo.x = RF.cx + 330; fo.y = RF.y1 - 35; h.x = RF.cx + 180; h.y = RF.y1 - 125; h.dir = { x: .8, y: .6 }; fo.dir = { x: -1, y: 0 };   // 앞 가장자리 오른쪽(가운데 계단을 피해서)
+      G.cam.auto = false; G.cam.free = true; G.cam.x = RF.cx + 200; G.cam.y = RF.y1 - 150; G.cam.zoom = 1.15; G.cam.shiftX = 0; G.cam.shiftY = .05; G.cam.lift = 0; G.cam.manualAt = 1e12;
+      foes[1].x = RF.cx + 330; foes[1].y = RF.y0 + 170; mates[0].x = RF.cx + 180; mates[0].y = RF.y0 + 200;
+      return { RF: [RF.cx | 0, RF.y0 | 0, RF.y1 | 0], foe: fo.country.key, mates: mates.map(f => f.country.key), foes: foes.map(f => f.country.key) };
+    }
+    return { RF: [RF.cx | 0, RF.y0 | 0, RF.y1 | 0], foe: foes[0].country.key };
+  }, team);
+  for (let i = 0; i < 300; i++) { const ok = await p.evaluate(() => { G.rec.step(1 / 30); return G.rec.ready(); }); if (ok && i > 8) break; }
+  const log = [];
+  for (let f = 0; f < N; f++) {
+    if (team && f === 24) await p.evaluate(() => { const fo = G.fighters.find(x => x.team !== G.hero.team); G.rec.skill(1, fo.x, fo.y); });
+    await p.screenshot({ path: path.join(FRAMES, String(f).padStart(4, '0') + '.png') });
+    if (f % 15 === 0) log.push(await p.evaluate(f => ({ f, ph: G.run.phase, dead: G.fighters.map(x => x.dead ? 1 : 0).join(''), fell: G.fighters.map(x => x.fellOff ? 1 : 0).join('') }), f));
+    await p.evaluate(() => { G.run.idleT = 0; G.run.lastHurtT = G.run.roundT; });   // '움직이지 않으면 짐' 안내 안 나오게
+    await step(p);
+  }
+  await b.close();
+  const out = path.join(OUTDIR, 'play-' + SCENE + '.mp4');
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '30', '-i', path.join(FRAMES, '%04d.png'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'slow', '-an', '-movflags', '+faststart', out]);
+  console.log(JSON.stringify({ out, setup, frames: N, log, errs: errs.slice(0, 3) }));
+})();
