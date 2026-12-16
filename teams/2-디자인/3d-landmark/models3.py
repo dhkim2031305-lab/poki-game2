@@ -32,6 +32,8 @@ TONE_DEF=(0.80,0.92,0.82)
 TONE={k:(0.72,0.88,0.58) for k in ('colombia','denmark','lithuania','mexico','netherlands','spain','turkiye','hungary','sweden','france')}
 TONE.update({'australia':(0.74,0.9,0.8),'greece':(0.74,0.9,0.85),'finland':(0.8,0.92,0.85),'israel':(0.76,0.9,0.7),'portugal':(0.8,0.92,0.75),'slovakia':(0.8,0.92,0.75)})
 TONE_ON=os.environ.get('TONE','1')!='0'
+# 2026-12-16 사용자 "다른 물가 맵에도 깔아": 맵 밖 사방에 물 면(바다·강·호수). 재질 그림은 gpt-art/g2-3dtex/<나라>-water.png(호주 바다 그림을 그 맵 물빛으로 물들인 것)
+WATER={'australia','usa','denmark','finland','hungary','israel','lithuania','netherlands','newzealand','portugal','spain','canada','chile','sweden','greece','colombia','ireland','mexico'}
 def T(k,p): return A3+f'{k}-{p}.webp'
 class Site:
     def __init__(s,k):
@@ -122,8 +124,12 @@ class Site:
         for x in np.linspace(-1.0,1.0,7): K.box(x,7.33/2,0.07,0.07,s.y,s.y+0.56,iron,None,u=.3,v=.3)      # 문 창살
         K.box(0,7.33/2,2.2,0.09,s.y+0.5,s.y+0.58,iron,iron,u=1,v=.2); K.box(0,7.33/2,2.2,0.09,s.y+0.08,s.y+0.15,iron,iron,u=1,v=.2)
         K.named={'rail1v1':K.parts[n:]}; del K.parts[n:]
+    def water(s):
+        if s.k not in WATER: return
+        K=s.K; src=G+('australia-sea.png' if s.k=='australia' else f'{s.k}-water.png'); m=K.mat('sea',src,size=512 if HI else 160)
+        K.add([[-70,-0.25,-70],[70,-0.25,-70],[70,-0.25,30],[-70,-0.25,30]],[[0,2,1],[0,3,2]],[[0,0],[17.5,0],[17.5,12.5],[0,12.5]],m)   # 맵 바닥보다 0.25 아래, 맵 밖 사방
     def save(s):
-        s.roofshift(); s.rail1v1(); s.writeinfo()
+        s.roofshift(); s.water(); s.rail1v1(); s.writeinfo()
         p=('out-hi/' if HI else 'out/')+s.k+'.glb'; os.makedirs(os.path.dirname(p),exist_ok=True); n=s.K.export(p); print(s.k,'hi' if HI else 'web',n, sum(len(p_.faces) for p_ in s.K.parts)); return n
 def corners(w,d,i=0.8): return [(sx*(w/2-i),sz*(d/2-i)) for sx in (-1,1) for sz in (-1,1)]
 def arc_flat(K,a0,b0,a1,b1,y,m,ta,tb,n=36,u=3.0):
@@ -377,9 +383,8 @@ def sail(K,cx,cz,y0,h,r,ln,dirx,m,glass,nt=9,ns=8,lean=0.22):
     M=V[-(ns+1):]; c0=[cx+dirx*(ln/2),y0,cz]; K.add([c0]+M,[[0,k+1,k+2] for k in range(ns)],[[.5,0]]+[[k/ns,1] for k in range(ns+1)],glass)   # 열린 입(유리)
 @reg
 def australia(S):
-    K=S.K; sh=K.mat('sh',G+'australia-shell.png',tint=(1.0,0.99,0.97),sat=0.45); glass=S.c('glass',(60,84,104)); gran=S.c('podium',(205,170,150)); sea=S.m('sea','australia-sea.png')
+    K=S.K; sh=K.mat('sh',G+'australia-shell.png',tint=(1.0,0.99,0.97),sat=0.45); glass=S.c('glass',(60,84,104)); gran=S.c('podium',(205,170,150))
     y,w,d=S.levels(trim=gran)
-    K.add([[-70,-0.25,-70],[70,-0.25,-70],[70,-0.25,30],[-70,-0.25,30]],[[0,2,1],[0,3,2]],[[0,0],[17.5,0],[17.5,12.5],[0,12.5]],sea)      # 항구 바다(맵 바닥 아래로 깔려 맵 밖 사방에 보임)
     K.box(0,-d/2+2.55,w-1.2,4.5,y,y+0.4,gran,S.roof,u=2,v=.4)                                                                          # 조개 지붕이 서는 넓은 단
     nt,ns=(9,8) if HI else (6,6); yb=y+0.4
     for (cx,cz,h,r,ln,dr) in [(1.4,-d/2+1.9,5.6,1.75,4.8,-1),(4.4,-d/2+1.9,4.2,1.5,3.9,-1),(6.7,-d/2+1.9,3.0,1.2,3.0,-1),(8.0,-d/2+1.9,1.9,0.9,1.9,1),      # 큰 홀

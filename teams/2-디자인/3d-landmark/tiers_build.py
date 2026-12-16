@@ -19,7 +19,7 @@ out={"_설명":"3D 상징물(GLB) 맵별 층 자리 — 장수 키 단위(1 = 86
  "뒤쪽(-z)은 옥상을 비우려고 층을 뒤로 늘린 곳이 있어 앞뒤가 대칭이 아니에요. 1대1 옥상은 roof1v1.json. 자동으로 만든 값(tiers_build.py)이라 모델을 고치면 같이 바뀌어요."}
 for f in sorted(glob.glob('out-hi/*.glb')):
     k=os.path.basename(f)[:-4]; J=json.load(open(f'info/{k}.json'))
-    sc=trimesh.load(f); m=trimesh.util.concatenate([g for n,g in sc.geometry.items() if n!='rail1v1'])
+    sc=trimesh.load(f); m=trimesh.util.concatenate([g for n,g in sc.geometry.items() if n!='rail1v1' and getattr(getattr(g.visual,'material',None),'name',None)!='sea'])
     P,_=trimesh.sample.sample_surface(m,250000,seed=7); x,y,z=P[:,0],P[:,1],P[:,2]
     st=np.zeros(len(P),bool)
     for s in J['stairs']:
