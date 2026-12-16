@@ -1,5 +1,5 @@
 {
- "_설명": "카드 5장 이름·짧은 설명 18개 언어 (en·ko는 개발 v83에 있음). 키 = item.card.<id> / item.card.<id>.desc. 짧은 설명은 카드 폭에 맞게 짧게. 2026-12-15 기획팀(Claude) 번역. 12-15 추가: ice(얼음 화살) 이름.",
+ "_설명": "카드 5장 이름·짧은 설명 18개 언어 (en·ko는 개발 v83에 있음). 키 = item.card.<id> / item.card.<id>.desc. 짧은 설명은 카드 폭에 맞게 짧게. 2026-12-15 기획팀(Claude) 번역. 12-15 추가: ice(얼음 화살) 이름. 12-16 추가: dashplus(대시 +1) 이름.",
  "fr": {
   "crit": "Coup critique",
   "crit.desc": "10 % : coup ×2",
@@ -12,7 +12,8 @@
   "stun": "Étourdir+",
   "stun.desc": "3e coup : +0,5 s",
   "ice.desc": "Gel puis ralenti",
-  "ice": "Flèche de glace"
+  "ice": "Flèche de glace",
+  "dashplus": "Ruée +1"
  },
  "de": {
   "crit": "Kritischer Treffer",
@@ -26,7 +27,8 @@
   "stun": "Betäubung+",
   "stun.desc": "3. Treffer +0,5 s",
   "ice.desc": "Frost, dann langsam",
-  "ice": "Eispfeil"
+  "ice": "Eispfeil",
+  "dashplus": "Sprint +1"
  },
  "nl": {
   "crit": "Kritieke treffer",
@@ -40,7 +42,8 @@
   "stun": "Langer verdoofd",
   "stun.desc": "3e slag +0,5 s",
   "ice.desc": "Bevriest, dan traag",
-  "ice": "IJspijl"
+  "ice": "IJspijl",
+  "dashplus": "Dash +1"
  },
  "da": {
   "crit": "Kritisk slag",
@@ -54,7 +57,8 @@
   "stun": "Længere lammelse",
   "stun.desc": "3. slag +0,5 s",
   "ice.desc": "Fryser, så langsom",
-  "ice": "Ispil"
+  "ice": "Ispil",
+  "dashplus": "Spurt +1"
  },
  "sv": {
   "crit": "Kritisk träff",
@@ -68,7 +72,8 @@
   "stun": "Längre bedövning",
   "stun.desc": "3:e slag +0,5 s",
   "ice.desc": "Fryser, sen långsam",
-  "ice": "Ispil"
+  "ice": "Ispil",
+  "dashplus": "Rusning +1"
  },
  "fi": {
   "crit": "Kriittinen isku",
@@ -82,7 +87,8 @@
   "stun": "Pidempi tainnutus",
   "stun.desc": "3. isku +0,5 s",
   "ice.desc": "Jäätää, sitten hidastaa",
-  "ice": "Jäänuoli"
+  "ice": "Jäänuoli",
+  "dashplus": "Syöksy +1"
  },
  "it": {
   "crit": "Colpo critico",
@@ -96,7 +102,8 @@
   "stun": "Stordimento+",
   "stun.desc": "3° colpo +0,5 s",
   "ice.desc": "Congela, poi rallenta",
-  "ice": "Freccia di ghiaccio"
+  "ice": "Freccia di ghiaccio",
+  "dashplus": "Scatto +1"
  },
  "es": {
   "crit": "Golpe crítico",
@@ -110,7 +117,8 @@
   "stun": "Aturdir+",
   "stun.desc": "3.er golpe +0,5 s",
   "ice.desc": "Congela y ralentiza",
-  "ice": "Flecha de hielo"
+  "ice": "Flecha de hielo",
+  "dashplus": "Embestida +1"
  },
  "cs": {
   "crit": "Kritický zásah",
@@ -124,7 +132,8 @@
   "stun": "Delší omráčení",
   "stun.desc": "3. úder +0,5 s",
   "ice.desc": "Zmrazí, pak zpomalí",
-  "ice": "Ledový šíp"
+  "ice": "Ledový šíp",
+  "dashplus": "Výpad +1"
  },
  "he": {
   "crit": "מכה קריטית",
@@ -138,7 +147,8 @@
   "stun": "הלם ארוך",
   "stun.desc": "מכה 3: ‎+0.5 שנ׳",
   "ice.desc": "מקפיא ואז מאט",
-  "ice": "חץ קרח"
+  "ice": "חץ קרח",
+  "dashplus": "זינוק ‎+1"
  },
  "lt": {
   "crit": "Kritinis smūgis",
@@ -152,7 +162,8 @@
   "stun": "Ilgesnis apsvaigimas",
   "stun.desc": "3 smūgis +0,5 s",
   "ice.desc": "Užšaldo, tada lėtina",
-  "ice": "Ledo strėlė"
+  "ice": "Ledo strėlė",
+  "dashplus": "Šuolis +1"
  },
  "ja": {
   "crit": "会心の一撃",
@@ -166,7 +177,8 @@
   "stun": "気絶延長",
   "stun.desc": "3段目気絶 +0.5秒",
   "ice.desc": "凍結後に鈍足",
-  "ice": "氷の矢"
+  "ice": "氷の矢",
+  "dashplus": "ダッシュ +1"
  },
  "pt": {
   "crit": "Golpe crítico",
@@ -180,7 +192,8 @@
   "stun": "Atordoar+",
   "stun.desc": "3º golpe +0,5 s",
   "ice.desc": "Congela e retarda",
-  "ice": "Flecha de gelo"
+  "ice": "Flecha de gelo",
+  "dashplus": "Investida +1"
  },
  "pl": {
   "crit": "Cios krytyczny",
@@ -194,7 +207,8 @@
   "stun": "Dłuższe ogłuszenie",
   "stun.desc": "3. cios +0,5 s",
   "ice.desc": "Zamraża, potem spowalnia",
-  "ice": "Lodowa strzała"
+  "ice": "Lodowa strzała",
+  "dashplus": "Zryw +1"
  },
  "hu": {
   "crit": "Kritikus találat",
@@ -208,7 +222,8 @@
   "stun": "Hosszabb kábítás",
   "stun.desc": "3. ütés +0,5 mp",
   "ice.desc": "Fagyaszt, majd lassít",
-  "ice": "Jégnyíl"
+  "ice": "Jégnyíl",
+  "dashplus": "Roham +1"
  },
  "sk": {
   "crit": "Kritický zásah",
@@ -222,7 +237,8 @@
   "stun": "Dlhšie omráčenie",
   "stun.desc": "3. úder +0,5 s",
   "ice.desc": "Zmrazí, potom spomalí",
-  "ice": "Ľadový šíp"
+  "ice": "Ľadový šíp",
+  "dashplus": "Výpad +1"
  },
  "el": {
   "crit": "Κρίσιμο χτύπημα",
@@ -236,7 +252,8 @@
   "stun": "Μεγαλύτερη ζάλη",
   "stun.desc": "3ο χτύπημα +0,5 δ",
   "ice.desc": "Παγώνει, μετά επιβραδύνει",
-  "ice": "Βέλος πάγου"
+  "ice": "Βέλος πάγου",
+  "dashplus": "Εφόρμηση +1"
  },
  "tr": {
   "crit": "Kritik Vuruş",
@@ -250,6 +267,7 @@
   "stun": "Uzun Sersemletme",
   "stun.desc": "3. vuruş +0,5 sn",
   "ice.desc": "Dondurur, sonra yavaşlatır",
-  "ice": "Buz Oku"
+  "ice": "Buz Oku",
+  "dashplus": "Atılma +1"
  }
 }
