@@ -46,7 +46,6 @@ Les pièces et billets de chaque pays tombent sur le champ de bataille. Ramassez
 JOUEZ À VOTRE FAÇON
 • Combats en ligne en 1 contre 1 et en équipe : invitez vos amis dans un salon ou lancez une recherche rapide
 • Contre une IA qui devient plus forte à chaque victoire
-• 1 contre 1 en local sur un seul PC
 • Combats en équipe avec des alliés IA
 • Commencez avec le guerrier de votre choix ; les autres se débloquent en progressant dans l'autre titre de la série
 
@@ -78,7 +77,6 @@ Die Münzen und Scheine jedes Landes fallen aufs Schlachtfeld. Schnapp sie dir z
 SPIEL, WIE DU WILLST
 • Online-1-gegen-1 und Teamkämpfe: Lade Freunde in eine Lobby ein oder nutze die Schnellsuche
 • Gegen eine KI, die mit jedem Sieg stärker wird
-• Lokales 1-gegen-1 an einem PC
 • Teamkämpfe mit KI-Verbündeten
 • Starte mit einem Krieger deiner Wahl – weitere Krieger schaltest du durch Fortschritt im Begleittitel der Reihe frei
 
@@ -110,7 +108,6 @@ De munten en biljetten van elk land vallen op het slagveld. Pak ze als eerste en
 SPEEL ZOALS JIJ WILT
 • Online één tegen één en teamgevechten: nodig vrienden uit in een lobby of gebruik snel zoeken
 • Tegen een AI die sterker wordt bij elke overwinning
-• Lokaal één tegen één op één pc
 • Teamgevechten met AI-bondgenoten
 • Begin met een strijder naar keuze; andere strijders speel je vrij door voortgang in de begeleidende titel van de serie
 
@@ -142,7 +139,6 @@ Hvert lands mønter og sedler falder på slagmarken. Snup dem først og vælg op
 SPIL PÅ DIN MÅDE
 • Online én mod én og holdkampe: Inviter venner til en lobby eller brug hurtig matchning
 • Mod en AI, der bliver stærkere, hver gang du vinder
-• Lokal én mod én på én pc
 • Holdkampe med AI-allierede
 • Start med en valgfri kriger – andre krigere låses op gennem fremskridt i seriens ledsagende titel
 
@@ -174,7 +170,6 @@ Varje lands mynt och sedlar faller på slagfältet. Ta dem först och välj uppg
 SPELA PÅ DITT SÄTT
 • Online en mot en och lagstrider: bjud in vänner till en lobby eller använd snabbmatchning
 • Mot en AI som blir starkare för varje seger
-• Lokalt en mot en på en dator
 • Lagstrider med AI-allierade
 • Börja med valfri krigare – övriga krigare låses upp genom framsteg i seriens följeslagartitel
 
@@ -206,7 +201,6 @@ Jokaisen maan kolikot ja setelit putoavat taistelukentälle. Nappaa ne ensin ja 
 PELAA OMALLA TAVALLASI
 • Verkossa 1 vastaan 1 ja joukkuetaistelut: kutsu ystäviä aulaan tai käytä pikahakua
 • Tekoälyä vastaan, joka vahvistuu jokaisella voitollasi
-• Paikallinen 1 vastaan 1 yhdellä tietokoneella
 • Joukkuetaistelut tekoälyliittolaisten kanssa
 • Aloita haluamallasi soturilla – muut soturit avautuvat edistymällä sarjan rinnakkaisnimikkeessä
 
@@ -238,7 +232,6 @@ Le monete e le banconote di ogni terra cadono sul campo di battaglia. Raccoglile
 GIOCA A MODO TUO
 • Scontri online 1 contro 1 e a squadre: invita amici in una lobby o usa la partita rapida
 • Contro un'IA che diventa più forte a ogni tua vittoria
-• 1 contro 1 in locale su un solo PC
 • Battaglie a squadre con alleati IA
 • Inizia con un guerriero a tua scelta; gli altri si sbloccano avanzando nel titolo gemello della serie
 
@@ -270,7 +263,6 @@ Las monedas y billetes de cada tierra caen en el campo de batalla. Cógelos prim
 JUEGA A TU MANERA
 • Combates en línea 1 contra 1 y por equipos: invita a tus amigos a una sala o usa la partida rápida
 • Contra una IA que se hace más fuerte cada vez que ganas
-• 1 contra 1 local en un solo PC
 • Combates por equipos con aliados IA
 • Empieza con el guerrero que elijas; los demás se desbloquean avanzando en el título compañero de la saga
 
@@ -302,7 +294,6 @@ Mince a bankovky každé země padají na bojiště. Seber je jako první a vybe
 HRAJ PO SVÉM
 • Online souboje jeden na jednoho a týmové bitvy: pozvi přátele do lobby nebo použij rychlé hledání
 • Proti AI, která s každým tvým vítězstvím sílí
-• Místní souboj jeden na jednoho na jednom PC
 • Týmové bitvy se spojenci ovládanými AI
 • Začni s bojovníkem podle svého výběru – další se odemykají postupem v doprovodném titulu série
 
@@ -334,7 +325,6 @@ Každý bojovník má svůj úvodní příběh: bitvu, která z něj udělala le
 好きなスタイルで
 • オンライン1対1とチーム戦:ロビーにフレンドを招待、またはクイックマッチ
 • 勝つたびに強くなるAIとの対戦
-• 1台のPCでローカル1対1
 • AI味方とのチーム戦
 • 最初は好きな戦士を1人選んでスタート。ほかの戦士はシリーズのもうひとつの作品を進めると解放
 
@@ -366,7 +356,6 @@ As moedas e notas de cada terra caem no campo de batalha. Apanha-as primeiro e e
 JOGA À TUA MANEIRA
 • Combates online 1 contra 1 e em equipa: convida amigos para uma sala ou usa a partida rápida
 • Contra uma IA que fica mais forte a cada vitória tua
-• 1 contra 1 local num só PC
 • Combates em equipa com aliados IA
 • Começa com o guerreiro que escolheres; os restantes desbloqueiam-se ao progredir no título companheiro da série
 
@@ -398,7 +387,6 @@ Monety i banknoty każdej krainy spadają na pole bitwy. Złap je pierwszy i wyb
 GRAJ PO SWOJEMU
 • Walki online jeden na jednego i drużynowe: zaproś znajomych do lobby lub użyj szybkiego wyszukiwania
 • Przeciwko SI, która rośnie w siłę z każdym twoim zwycięstwem
-• Lokalny pojedynek jeden na jednego na jednym PC
 • Bitwy drużynowe z sojusznikami SI
 • Zacznij od wybranego wojownika – kolejnych odblokujesz, robiąc postępy w towarzyszącej grze z serii
 
@@ -430,7 +418,6 @@ Minden föld érméi és bankjegyei lehullanak a csatatérre. Kapd fel őket els
 JÁTSSZ A MAGAD MÓDJÁN
 • Online egy az egy elleni és csapatcsaták: hívd meg barátaidat egy lobbiba, vagy használd a gyors párosítást
 • Mesterséges intelligencia ellen, amely minden győzelmeddel erősebb lesz
-• Helyi egy az egy elleni játék egy gépen
 • Csapatcsaták MI-szövetségesekkel
 • Kezdj egy általad választott harcossal – a többiek a sorozat társjátékában elért haladással nyílnak meg
 
@@ -462,7 +449,6 @@ Minden harcosnak van nyitótörténete: a csata, amely legendává tette, a pill
 ΠΑΙΞΕ ΟΠΩΣ ΘΕΛΕΙΣ
 • Διαδικτυακές μάχες ένας εναντίον ενός και ομαδικές: κάλεσε φίλους σε λόμπι ή χρησιμοποίησε τη γρήγορη αναζήτηση
 • Εναντίον τεχνητής νοημοσύνης που δυναμώνει με κάθε σου νίκη
-• Τοπικό ένας εναντίον ενός σε έναν υπολογιστή
 • Ομαδικές μάχες με συμμάχους τεχνητής νοημοσύνης
 • Ξεκίνα με όποιον πολεμιστή θέλεις — οι υπόλοιποι ξεκλειδώνονται με την πρόοδο στον συνοδευτικό τίτλο της σειράς
 
@@ -494,7 +480,6 @@ Her diyarın madeni paraları ve banknotları savaş alanına düşer. Önce kap
 İSTEDİĞİN GİBİ OYNA
 • Çevrimiçi bire bir ve takım savaşları: arkadaşlarını lobiye davet et ya da hızlı eşleşmeyi kullan
 • Her galibiyetinde güçlenen yapay zekâya karşı
-• Tek bilgisayarda yerel bire bir
 • Yapay zekâ müttefiklerle takım savaşları
 • İstediğin bir savaşçıyla başla; diğer savaşçılar serinin eşlikçi oyunundaki ilerlemeyle açılır
 

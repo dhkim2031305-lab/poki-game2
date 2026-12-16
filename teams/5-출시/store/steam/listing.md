@@ -6,7 +6,7 @@
   - 설명에 **다른 게임 이야기·링크 금지**("Don't use your descriptions to talk about other games or link to other places.") → 게임 1 이름은 설명에 안 써요. 게임 1이 Steam에 오르면 "More From" 칸에 보이게 해요.
   - 짧은 설명은 글자만, 링크·"Now Available" 같은 날짜 문구 안 돼요.
   - 광고 없음(유료 판매, 사용자 2026-12-12).
-- 게임 사실 근거: GDD 0-3 (2026-12-16 기준) — 장수 30명 · 5판 3선승 · 1대1 옥상 · 2대2·3대3 · 점령 원 · 카드 21장 · 막기 · 대시 2칸 · AI 1~5단계 · 처음 1명 직접 고름.
+- 게임 사실 근거: GDD 0-3·1-1 (2026-12-16 기준, 한 PC 두 사람 대전은 없음) — 장수 30명 · 5판 3선승 · 1대1 옥상 · 2대2·3대3 · 점령 원 · 카드 21장 · 막기 · 대시 2칸 · AI 1~5단계 · 처음 1명 직접 고름.
 - 실존 인물 이름은 넣지 않아요(영웅 이름은 게임 안 스토리·소개 글에만, GDD 0-3).
 
 ## 다른 언어
@@ -47,7 +47,6 @@ Each land's coins and banknotes drop on the battlefield. Grab them first to choo
 PLAY YOUR WAY
 • Online 1v1 and team battles — invite friends to a lobby or use quick match
 • Versus AI that grows stronger every time you win
-• Local 1v1 on one PC
 • Team battles with AI allies
 • Start with any one warrior you choose — other warriors unlock through progress in the companion title of the series
 
@@ -66,7 +65,7 @@ Every warrior gets an opening story: the battle that made them a legend, the mom
 팀 난투 — 2대2·3대3은 옥상에서 시작해, 아래층으로 떨어지면 계단·사다리·점프로 다시 올라와요.
 장수마다 두 필살기 — 30명 모두 연속 치기, 쏘기, 그 땅의 역사와 전설에서 온 고유 스킬 2개. 3타째에 기절, 앞쪽 막기, 2칸 충전 대시.
 화폐가 곧 힘 — 그 땅의 동전·지폐를 먼저 쥐면 카드를 골라요. 치명타, 스킬 강화, 원거리 열기 등.
-마음대로 — 온라인 1대1·팀전(로비에 친구 초대 또는 빠른 상대 찾기), 이길수록 세지는 AI, 한 PC 1대1, AI 동료와 팀전. 처음엔 고른 장수 1명, 다른 장수는 시리즈의 다른 작품에서 진행하면 풀려요.
+마음대로 — 온라인 1대1·팀전(로비에 친구 초대 또는 빠른 상대 찾기), 이길수록 세지는 AI, AI 동료와 팀전. 처음엔 고른 장수 1명, 다른 장수는 시리즈의 다른 작품에서 진행하면 풀려요.
 
 장수마다 오프닝 이야기가 있어요. 전설이 된 그 전투, 낯선 시대에서 눈을 뜬 순간, 그리고 이어진 싸움.
 ```
@@ -75,8 +74,8 @@ Every warrior gets an opening story: the battle that made them a legend, the mom
 | 칸 | 값 [제안] | 근거·메모 |
 |---|---|---|
 | 장르 | Action, Fighting | |
-| 태그 후보 | Fighting · Brawler · Arena · PvP · Local Multiplayer · Action · Top-Down | 태그는 사용자가 최종으로 골라요. 3D 맵 + 2D 장수라 "2D Fighter"는 빼는 쪽(추론) |
-| 싱글/멀티 | Single-player · **Online PvP** · **Local PvP**(한 PC 1대1) · (팀전 AI 동료는 Co-op 아님) | review_process: 멀티면 Online/LAN/Local PvP·Co-op 표시 필수 |
+| 태그 후보 | Fighting · Brawler · Arena · PvP · Online PvP · Action · Top-Down | 태그는 사용자가 최종으로 골라요. 3D 맵 + 2D 장수라 "2D Fighter"는 빼는 쪽(추론) |
+| 싱글/멀티 | Single-player · **Online PvP** · (팀전 AI 동료는 Co-op 아님) — Local PvP는 없음(GDD 1-1: 사람 대 사람은 온라인만, 기획팀 2026-12-16) | review_process: 멀티면 Online/LAN/Local PvP·Co-op 표시 필수 |
 | Online PvP | ✅ 표시 | 사용자 2026-12-16 "온라인 대전 만들기". 팀전 사람끼리가 온라인이면 Online Co-op도 해당될 수 있어요(같은 편 사람 둘) — 개발 구현 보고 정해요 |
 | 3rd Party Accounts | 없음 | Steam 밖 계정 없음 |
 | 지원 연락처 | `{{SUPPORT_EMAIL}}` | 필수. 사용자 결정(개인 이메일을 쓸지) |
@@ -106,9 +105,9 @@ Online play uses Steam lobbies (friend invite and quick match) for 1v1 and team 
 To test online play during review:
 1. Launch the game on two Steam accounts (two PCs, or ask us for a second review key).
 2. On account A: Main menu > Online > Create Lobby. On account B: accept the Steam invite, or choose Online > Quick Match at the same time.
-3. If only one account is available, start the game with {{REVIEW_OPTION}} — it fills the other slot with an AI player through the same online path so the full lobby, match and result flow can be checked.
+3. With only one account: choose Online > Quick Match. If nobody joins within 20 seconds, the game offers a practice match against AI so the match and result screens can still be checked. {{REVIEW_OPTION}}
 All 30 warriors can be unlocked for review with the attached save file (see README-review.txt).
 ```
-- `{{REVIEW_OPTION}}`: 개발팀이 만드는 "혼자서 확인할 방법"(기획팀 전달)의 실제 이름·켜는 법으로 바꿔요. 개발팀 보고 받으면 채워요.
+- 3번은 개발팀 설계 `teams/3-개발/온라인-스팀-설계.md` 3절 ②(20초 안 오면 AI) 기준 — 아직 [제안]이라 구현되면 문구를 맞춰요. ①(같은 PC 두 창)은 개발 빌드 전용이라 심사 빌드엔 안 씀(추론). `{{REVIEW_OPTION}}`: 개발팀이 심사용 추가 방법을 만들면 한 줄 더하고, 없으면 지워요.
 - 메뉴 이름(Online > Create Lobby 등)은 개발 화면이 나오면 실제 글자로 맞춰요.
 - 두 번째 심사용 키: Steam 키는 "content that is available for purchase or download on Steam"에만 요청 가능 — 우리 게임 자체라 해당돼요(추론).
