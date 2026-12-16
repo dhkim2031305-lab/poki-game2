@@ -18,7 +18,7 @@ const SHOTS = process.argv[2] || '.', KEYS = (process.argv[3] || 'usa').split(',
     for (let i = 0; i < 400; i++) { const s = await p.evaluate(k => { if (G.scene === 'map') G.mapFocus = DATA.COUNTRIES.findIndex(c => c.key === k);
         return G.scene === 'play' && G.fighters?.length ? { sc: 'play', phase: G.run.phase, f: G.fighters.map(f => [f.team, Math.round(f.x), Math.round(f.y), f.level]) } : { sc: G.scene }; }, key);
       if (s.sc === 'play' && !first) first = s.f; if (s.phase === 'fight') break; if (s.sc !== 'play') await p.keyboard.press('Enter'); await p.waitForTimeout(s.sc === 'play' ? 100 : 350); }
-    const info = await p.evaluate(() => { G.dbgFreezeAi = true; DATA.DUEL.zone = null; const L = DATA.DUEL.landmark, F = DATA.DUEL_FIELD, f = F.floor, R = G.dbgRoof();
+    const info = await p.evaluate(() => { G.dbgFreezeAi = true; G.__zone = DATA.DUEL.zone; DATA.DUEL.zone = null; const L = DATA.DUEL.landmark, F = DATA.DUEL_FIELD, f = F.floor, R = G.dbgRoof();
       G.__idle = setInterval(() => { if (!G.run) return; G.run.idleT = 0; G.fighters.forEach((a, i) => { a.hp = a.maxHp; if (i) { a.x = f.x0 + 40 + i * 50; a.y = f.y0 + 40; a.skillsLeft = [0, 0]; a.itemSkills = []; a.queuedSkill = null; } }); }, 60);
       const lv = [L, ...L.up].map((q, i) => { let n = 0;   // 그 층이 맨 위인 자리가 있는지 (판 네모를 40 간격으로 훑어요 — 위층이 아래층 밖으로 나온 곳도 있어서)
         for (let x = q.x0 + 20; x < q.x1; x += 40) for (let y = q.y0 + 20; y < q.y1; y += 40) if (G.dbgTop(x, y) === i + 1) n++;
@@ -62,11 +62,13 @@ const SHOTS = process.argv[2] || '.', KEYS = (process.argv[3] || 'usa').split(',
     await p.evaluate(() => { clearInterval(G.__idle); const h = G.hero, R = G.dbgRoof(), f = DATA.DUEL_FIELD.floor, a = G.fighters.find(q => q.team !== h.team); G.__ai = a;
       a.x = (R.x0 + R.x1) / 2 + 300; a.y = f.y1 - 24; a.level = 0; a.high = false; a.ramp = a.lastRamp = null; a.freeX = null;
       G.__idle = setInterval(() => { if (!G.run) return; G.run.idleT = 0; for (const q of G.fighters) { q.hp = q.maxHp; q.skillsLeft = [0, 0]; q.itemSkills = []; q.queuedSkill = null; if (q === h) { q.x = (R.x0 + R.x1) / 2; q.y = (R.y0 + R.y1) / 2; q.level = R.k; q.high = true; } else if (q !== a) { q.x = f.x0 + 40; q.y = f.y0 + 40; } } }, 60);
+      DATA.DUEL.zone = G.__zone; G.run.roundT = Math.max(G.run.roundT, G.__zone.start + 1); a.zoneLeft = G.__zone.out;   // 점령 원을 켜요 — 실제 경기처럼 옥상(원)으로 올라와야 해요
       G.dbgFreezeAi = false; });
     let ai = null; const t0 = Date.now();
     for (let i = 0; i < 100; i++) { ai = await p.evaluate(() => ({ lvl: G.__ai.level || 0, k: G.dbgRoof().k, x: Math.round(G.__ai.x), y: Math.round(G.__ai.y), ramp: G.__ai.ramp ? G.__ai.ramp.side + G.__ai.ramp.from : '' })); if (ai.lvl === ai.k) break; await p.waitForTimeout(250); }
     ai.sec = +((Date.now() - t0) / 1000).toFixed(1); chk.ai = ai.lvl === ai.k;
-    await p.evaluate(() => { G.dbgFreezeAi = true; clearInterval(G.__idle); G.__idle = setInterval(() => { if (G.run) G.run.idleT = 0; }, 100); });
+    ai.phase = await p.evaluate(() => G.run.phase);
+    await p.evaluate(() => { G.dbgFreezeAi = true; DATA.DUEL.zone = null; clearInterval(G.__idle); G.__idle = setInterval(() => { if (G.run) G.run.idleT = 0; }, 100); });
     chk.errs = !errs.length;
     // 캡처: 내 장수는 옥상 가운데, 넓게
     await p.evaluate(() => { const h = G.hero, R = G.dbgRoof(); h.x = (R.x0 + R.x1) / 2 - 150; h.y = (R.y0 + R.y1) / 2 + 60; h.level = R.k; h.high = true; h.ramp = h.lastRamp = null; const F = DATA.DUEL_FIELD;
