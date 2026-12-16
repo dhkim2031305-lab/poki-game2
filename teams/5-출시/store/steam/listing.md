@@ -9,6 +9,33 @@
 - 게임 사실 근거: GDD 0-3·1-1 (2026-12-16 기준, 한 PC 두 사람 대전은 없음) — 장수 30명 · 5판 3선승 · 1대1 옥상 · 2대2·3대3(옥상 밖으로 떨어지면 그 라운드 쓰러짐 — 사용자 2026-12-16 개발 세션, 개발팀 전달) · 점령 원 · 카드 21장 · 막기 · 대시 2칸 · AI 1~5단계 · 처음 1명 직접 고름.
 - 실존 인물 이름은 넣지 않아요(영웅 이름은 게임 안 스토리·소개 글에만, GDD 0-3).
 
+
+> ⭐ **2026-12-16 G1 공통 기준 확인: Steam은 게임 1·2 한 앱(사용자 2026-12-12)·동시 출시(12-14).** 상점 페이지는 하나예요 — 이 문서는 그 한 페이지의 **Versus(대전) 문단 재료**예요. 전체 페이지 바탕은 G1 `teams/5-출시/store/steam-listing.draft.md`. 대조: `../../게임1-공통기준-대조.md`.
+
+## ⭐ 한 앱 페이지에 넣을 Versus 문단 (G1 초안의 `[게임2 대전 방식 확정 뒤 2~3줄 추가]` 자리)
+### English
+```
+Versus
+- The hero you pick in Alien Battle is ready for versus right away. Unlock every other hero by seeing that country through to the end in Alien Battle.
+- Fight online through Steam lobbies: invite friends or use quick match, in 1v1 or 2v2 and 3v3 team battles.
+- Best of five rounds on the rooftop of each land's landmark. A shrinking capture ring forces the fight, and in team battles a rival pushed off the edge is out for the round.
+- Dash, block, stun on the third hit, grab coins for upgrade cards, and unleash two signature skills.
+- Practice against AI that grows stronger every time you win.
+```
+### 한국어
+```
+대전
+- 외계인 전투에서 고른 장수로 바로 대전에 나가요. 다른 장수는 외계인 전투에서 그 나라로 끝까지 가면 열려요.
+- Steam 로비로 온라인 대전 — 친구를 초대하거나 빠른 상대 찾기로, 1대1 또는 2대2·3대3 팀전.
+- 그 땅 상징물의 옥상에서 5판 3선승. 줄어드는 점령 원이 싸움을 부르고, 팀전에서는 옥상 밖으로 밀려난 상대가 그 라운드에서 쓰러져요.
+- 대시·막기·3타 기절, 동전을 먹어 카드를 고르고, 장수마다 필살 스킬 두 개.
+- 이길수록 세지는 AI와 연습해요.
+```
+- 태그(G1 초안의 'Versus 쪽'): 온라인이 확정이라 **PvP · Online PvP** 추가 가능. Steamworks 멀티 표시: **Online PvP**(Local PvP 없음).
+
+---
+(아래는 게임 2 단독 페이지로 썼던 첫 초안이에요. 한 앱 페이지가 되면서 참고용으로 남겨요. 문장은 Versus 문단·번역 재료로 써요.)
+
 ## 다른 언어
 - 프랑스어·독일어 등 15개 언어 문구: `listing-langs.md` (영어·한국어 포함 17개 언어 상점 글). 히브리어·리투아니아어·슬로바키아어는 Steam 상점 글을 못 넣고 '게임 지원 언어'로만 표시돼요(Steam 공식 문서).
 
