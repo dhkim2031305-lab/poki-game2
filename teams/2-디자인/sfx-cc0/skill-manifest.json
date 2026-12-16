@@ -1,0 +1,2052 @@
+[
+ {
+  "skill": "luxembourg-1",
+  "name": "눈먼 기사왕의 돌격",
+  "slot": "cast",
+  "file": "luxembourg-1-cast.mp3",
+  "src": "swish-3.wav",
+  "pack": "swishes-sound-pack",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "luxembourg-1",
+  "name": "눈먼 기사왕의 돌격",
+  "slot": "burst",
+  "file": "luxembourg-1-burst.mp3",
+  "src": "slam_02.ogg",
+  "pack": "100-cc0-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "luxembourg-1",
+  "name": "눈먼 기사왕의 돌격",
+  "slot": "hit",
+  "file": "luxembourg-1-hit.mp3",
+  "src": "impact.1.ogg",
+  "pack": "10-impactshield-blocks",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "luxembourg-1",
+  "name": "눈먼 기사왕의 돌격",
+  "slot": "loop",
+  "file": "luxembourg-1-loop.mp3",
+  "src": "horde_war_drums_by_william_hector.wav",
+  "pack": "horde-war-drums-loop",
+  "start": 3.53,
+  "heavy": false
+ },
+ {
+  "skill": "luxembourg-2",
+  "name": "황금 사자의 포효",
+  "slot": "cast",
+  "file": "luxembourg-2-cast.mp3",
+  "src": "spell_01.ogg",
+  "pack": "80-cc0-rpg-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "luxembourg-2",
+  "name": "황금 사자의 포효",
+  "slot": "burst",
+  "file": "luxembourg-2-burst.mp3",
+  "src": "monster_roar.wav",
+  "pack": "cc0-deep-monster-roar",
+  "start": 0.46,
+  "heavy": false
+ },
+ {
+  "skill": "luxembourg-2",
+  "name": "황금 사자의 포효",
+  "slot": "hit",
+  "file": "luxembourg-2-hit.mp3",
+  "src": "gold_sack.wav",
+  "pack": "sack-of-gold",
+  "start": 0.06,
+  "heavy": false
+ },
+ {
+  "skill": "ireland-1",
+  "name": "포세이돈 삼지창·거대 여객선",
+  "slot": "cast",
+  "file": "ireland-1-cast.mp3",
+  "src": "splash_05.ogg",
+  "pack": "40-cc0-water-splash-slime-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "ireland-1",
+  "name": "포세이돈 삼지창·거대 여객선",
+  "slot": "burst",
+  "file": "ireland-1-burst.mp3",
+  "src": "ship_ram_ship_1.ogg",
+  "pack": "battle-at-sea",
+  "start": 3.02,
+  "heavy": false
+ },
+ {
+  "skill": "ireland-1",
+  "name": "포세이돈 삼지창·거대 여객선",
+  "slot": "hit",
+  "file": "ireland-1-hit.mp3",
+  "src": "splash_10.ogg",
+  "pack": "40-cc0-water-splash-slime-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "ireland-1",
+  "name": "포세이돈 삼지창·거대 여객선",
+  "slot": "loop",
+  "file": "ireland-1-loop.mp3",
+  "src": "loop_water_02.ogg",
+  "pack": "40-cc0-water-splash-slime-sfx",
+  "start": 3.01,
+  "heavy": false
+ },
+ {
+  "skill": "ireland-2",
+  "name": "제우스 벼락",
+  "slot": "cast",
+  "file": "ireland-2-cast.mp3",
+  "src": "spell_02.ogg",
+  "pack": "80-cc0-rpg-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "ireland-2",
+  "name": "제우스 벼락",
+  "slot": "burst",
+  "file": "ireland-2-burst.mp3",
+  "src": "rain-thunder.ogg",
+  "pack": "rain-long-thunder",
+  "start": 22.42,
+  "heavy": false
+ },
+ {
+  "skill": "ireland-2",
+  "name": "제우스 벼락",
+  "slot": "hit",
+  "file": "ireland-2-hit.mp3",
+  "src": "bang_04.ogg",
+  "pack": "25-cc0-bang-firework-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "switzerland-1",
+  "name": "용병 장창 방진",
+  "slot": "cast",
+  "file": "switzerland-1-cast.mp3",
+  "src": "metal_hit_01.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "switzerland-1",
+  "name": "용병 장창 방진",
+  "slot": "burst",
+  "file": "switzerland-1-burst.mp3",
+  "src": "medieval-weapons-impacts.ogg",
+  "pack": "medieval-sound-effects-weapon-impacts",
+  "start": 147.95,
+  "heavy": true
+ },
+ {
+  "skill": "switzerland-1",
+  "name": "용병 장창 방진",
+  "slot": "hit",
+  "file": "switzerland-1-hit.mp3",
+  "src": "sword.3.ogg",
+  "pack": "20-sword-sound-effects-attacks-and-clashes",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "switzerland-2",
+  "name": "사과 과녁 석궁",
+  "slot": "cast",
+  "file": "switzerland-2-cast.mp3",
+  "src": "swish-2.wav",
+  "pack": "swishes-sound-pack",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "switzerland-2",
+  "name": "사과 과녁 석궁",
+  "slot": "burst",
+  "file": "switzerland-2-burst.mp3",
+  "src": "wood_hit_03.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "switzerland-2",
+  "name": "사과 과녁 석궁",
+  "slot": "hit",
+  "file": "switzerland-2-hit.mp3",
+  "src": "impact.2.ogg",
+  "pack": "10-impactshield-blocks",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "usa-1",
+  "name": "랜턴 신호탄 튕김",
+  "slot": "cast",
+  "file": "usa-1-cast.mp3",
+  "src": "fw_01.ogg",
+  "pack": "25-cc0-bang-firework-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "usa-1",
+  "name": "랜턴 신호탄 튕김",
+  "slot": "burst",
+  "file": "usa-1-burst.mp3",
+  "src": "fw_03.ogg",
+  "pack": "25-cc0-bang-firework-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "usa-1",
+  "name": "랜턴 신호탄 튕김",
+  "slot": "hit",
+  "file": "usa-1-hit.mp3",
+  "src": "bang_02.ogg",
+  "pack": "25-cc0-bang-firework-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "usa-2",
+  "name": "자유의 종 파동",
+  "slot": "cast",
+  "file": "usa-2-cast.mp3",
+  "src": "bell_ding1.wav",
+  "pack": "bell-dingschimes",
+  "start": 0,
+  "heavy": false
+ },
+ {
+  "skill": "usa-2",
+  "name": "자유의 종 파동",
+  "slot": "burst",
+  "file": "usa-2-burst.mp3",
+  "src": "gong_01.ogg",
+  "pack": "100-cc0-sfx",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "usa-2",
+  "name": "자유의 종 파동",
+  "slot": "hit",
+  "file": "usa-2-hit.mp3",
+  "src": "bell_ding3.wav",
+  "pack": "bell-dingschimes",
+  "start": 0,
+  "heavy": true
+ },
+ {
+  "skill": "netherlands-2",
+  "name": "바다 거지들의 탄막",
+  "slot": "cast",
+  "file": "netherlands-2-cast.mp3",
+  "src": "cannon_fire_1.ogg",
+  "pack": "battle-at-sea",
+  "start": 0,
+  "heavy": false
+ },
+ {
+  "skill": "netherlands-2",
+  "name": "바다 거지들의 탄막",
+  "slot": "burst",
+  "file": "netherlands-2-burst.mp3",
+  "src": "cannon_hit_ship_short.ogg",
+  "pack": "battle-at-sea",
+  "start": 0.17,
+  "heavy": false
+ },
+ {
+  "skill": "netherlands-2",
+  "name": "바다 거지들의 탄막",
+  "slot": "hit",
+  "file": "netherlands-2-hit.mp3",
+  "src": "cannon_hit_1.ogg",
+  "pack": "battle-at-sea",
+  "start": 0.17,
+  "heavy": false
+ },
+ {
+  "skill": "netherlands-2",
+  "name": "바다 거지들의 탄막",
+  "slot": "loop",
+  "file": "netherlands-2-loop.mp3",
+  "src": "cannon_02.ogg",
+  "pack": "25-cc0-bang-firework-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "denmark-1",
+  "name": "잠든 거인의 표식 돌격",
+  "slot": "cast",
+  "file": "denmark-1-cast.mp3",
+  "src": "shake.ogg",
+  "pack": "earthquake-and-open-sesame",
+  "start": 0.02,
+  "heavy": false
+ },
+ {
+  "skill": "denmark-1",
+  "name": "잠든 거인의 표식 돌격",
+  "slot": "burst",
+  "file": "denmark-1-burst.mp3",
+  "src": "bfh1_rock_breaking_01.ogg",
+  "pack": "75-cc0-breaking-falling-hit-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "denmark-1",
+  "name": "잠든 거인의 표식 돌격",
+  "slot": "hit",
+  "file": "denmark-1-hit.mp3",
+  "src": "bfh1_rock_hit_01.ogg",
+  "pack": "75-cc0-breaking-falling-hit-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "denmark-2",
+  "name": "크론보르 수호 회전",
+  "slot": "cast",
+  "file": "denmark-2-cast.mp3",
+  "src": "metal_slam_01.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "denmark-2",
+  "name": "크론보르 수호 회전",
+  "slot": "burst",
+  "file": "denmark-2-burst.mp3",
+  "src": "rumble.wav",
+  "pack": "rumble-fx",
+  "start": 8.55,
+  "heavy": true
+ },
+ {
+  "skill": "denmark-2",
+  "name": "크론보르 수호 회전",
+  "slot": "hit",
+  "file": "denmark-2-hit.mp3",
+  "src": "metal_hit_02.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "denmark-2",
+  "name": "크론보르 수호 회전",
+  "slot": "loop",
+  "file": "denmark-2-loop.mp3",
+  "src": "swish-6.wav",
+  "pack": "swishes-sound-pack",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "austria-1",
+  "name": "용기병 돌격",
+  "slot": "cast",
+  "file": "austria-1-cast.mp3",
+  "src": "swish-1.wav",
+  "pack": "swishes-sound-pack",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "austria-1",
+  "name": "용기병 돌격",
+  "slot": "burst",
+  "file": "austria-1-burst.mp3",
+  "src": "fire-1.ogg",
+  "pack": "fire-crackling",
+  "start": 0.77,
+  "heavy": false
+ },
+ {
+  "skill": "austria-1",
+  "name": "용기병 돌격",
+  "slot": "hit",
+  "file": "austria-1-hit.mp3",
+  "src": "sword.4.ogg",
+  "pack": "20-sword-sound-effects-attacks-and-clashes",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "austria-1",
+  "name": "용기병 돌격",
+  "slot": "loop",
+  "file": "austria-1-loop.mp3",
+  "src": "horde_war_drums_by_william_hector.wav",
+  "pack": "horde-war-drums-loop",
+  "start": 3.53,
+  "heavy": false
+ },
+ {
+  "skill": "austria-2",
+  "name": "빈 성벽 이중 베기",
+  "slot": "cast",
+  "file": "austria-2-cast.mp3",
+  "src": "sword.5.ogg",
+  "pack": "20-sword-sound-effects-attacks-and-clashes",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "austria-2",
+  "name": "빈 성벽 이중 베기",
+  "slot": "burst",
+  "file": "austria-2-burst.mp3",
+  "src": "bfh1_rock_falling_03.ogg",
+  "pack": "75-cc0-breaking-falling-hit-sfx",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "austria-2",
+  "name": "빈 성벽 이중 베기",
+  "slot": "hit",
+  "file": "austria-2-hit.mp3",
+  "src": "bfh1_hit_05.ogg",
+  "pack": "75-cc0-breaking-falling-hit-sfx",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "australia-1",
+  "name": "부메랑 투척",
+  "slot": "cast",
+  "file": "australia-1-cast.mp3",
+  "src": "swish-4.wav",
+  "pack": "swishes-sound-pack",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "australia-1",
+  "name": "부메랑 투척",
+  "slot": "burst",
+  "file": "australia-1-burst.mp3",
+  "src": "whoosh2_0.wav",
+  "pack": "air-whoosh",
+  "start": 4.39,
+  "heavy": false
+ },
+ {
+  "skill": "australia-1",
+  "name": "부메랑 투척",
+  "slot": "hit",
+  "file": "australia-1-hit.mp3",
+  "src": "wood_hit_01.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "australia-1",
+  "name": "부메랑 투척",
+  "slot": "loop",
+  "file": "australia-1-loop.mp3",
+  "src": "whoosh2_0.wav",
+  "pack": "air-whoosh",
+  "start": 1.82,
+  "heavy": false
+ },
+ {
+  "skill": "australia-2",
+  "name": "부메랑 회오리",
+  "slot": "cast",
+  "file": "australia-2-cast.mp3",
+  "src": "swish-5.wav",
+  "pack": "swishes-sound-pack",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "australia-2",
+  "name": "부메랑 회오리",
+  "slot": "burst",
+  "file": "australia-2-burst.mp3",
+  "src": "sand-spell.flac",
+  "pack": "sand-spell",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "australia-2",
+  "name": "부메랑 회오리",
+  "slot": "hit",
+  "file": "australia-2-hit.mp3",
+  "src": "sfx100v2_stones_03.ogg",
+  "pack": "100-cc0-sfx-2",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "australia-2",
+  "name": "부메랑 회오리",
+  "slot": "loop",
+  "file": "australia-2-loop.mp3",
+  "src": "whoosh2_0.wav",
+  "pack": "air-whoosh",
+  "start": 1.82,
+  "heavy": false
+ },
+ {
+  "skill": "germany-1",
+  "name": "강철 손 회전베기",
+  "slot": "cast",
+  "file": "germany-1-cast.mp3",
+  "src": "metal_sheet_02.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "germany-1",
+  "name": "강철 손 회전베기",
+  "slot": "burst",
+  "file": "germany-1-burst.mp3",
+  "src": "metal_slam_01.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "germany-1",
+  "name": "강철 손 회전베기",
+  "slot": "hit",
+  "file": "germany-1-hit.mp3",
+  "src": "metal_hit_03.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "germany-1",
+  "name": "강철 손 회전베기",
+  "slot": "loop",
+  "file": "germany-1-loop.mp3",
+  "src": "swish-6.wav",
+  "pack": "swishes-sound-pack",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "germany-2",
+  "name": "강철 손 내려찍기",
+  "slot": "cast",
+  "file": "germany-2-cast.mp3",
+  "src": "swish-3.wav",
+  "pack": "swishes-sound-pack",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "germany-2",
+  "name": "강철 손 내려찍기",
+  "slot": "burst",
+  "file": "germany-2-burst.mp3",
+  "src": "explosion.ogg",
+  "pack": "100-cc0-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "germany-2",
+  "name": "강철 손 내려찍기",
+  "slot": "hit",
+  "file": "germany-2-hit.mp3",
+  "src": "metal_hit_04.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "sweden-1",
+  "name": "캐롤린 돌격 대형",
+  "slot": "cast",
+  "file": "sweden-1-cast.mp3",
+  "src": "Black Powder.wav",
+  "pack": "gunshots",
+  "start": 2.85,
+  "heavy": false
+ },
+ {
+  "skill": "sweden-1",
+  "name": "캐롤린 돌격 대형",
+  "slot": "burst",
+  "file": "sweden-1-burst.mp3",
+  "src": "freeze.wav",
+  "pack": "freeze-spell-0",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "sweden-1",
+  "name": "캐롤린 돌격 대형",
+  "slot": "hit",
+  "file": "sweden-1-hit.mp3",
+  "src": "glass_002.ogg",
+  "pack": "interface-sounds",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "sweden-1",
+  "name": "캐롤린 돌격 대형",
+  "slot": "loop",
+  "file": "sweden-1-loop.mp3",
+  "src": "horde_war_drums_by_william_hector.wav",
+  "pack": "horde-war-drums-loop",
+  "start": 3.53,
+  "heavy": false
+ },
+ {
+  "skill": "sweden-2",
+  "name": "룬스톤 원진",
+  "slot": "cast",
+  "file": "sweden-2-cast.mp3",
+  "src": "Earth Element Magic Spell_3.ogg",
+  "pack": "earth-element-magic-spell",
+  "start": 0.67,
+  "heavy": false
+ },
+ {
+  "skill": "sweden-2",
+  "name": "룬스톤 원진",
+  "slot": "burst",
+  "file": "sweden-2-burst.mp3",
+  "src": "shake.ogg",
+  "pack": "earthquake-and-open-sesame",
+  "start": 0.02,
+  "heavy": true
+ },
+ {
+  "skill": "sweden-2",
+  "name": "룬스톤 원진",
+  "slot": "hit",
+  "file": "sweden-2-hit.mp3",
+  "src": "stones_02.ogg",
+  "pack": "80-cc0-rpg-sfx",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "canada-1",
+  "name": "도끼 던지기",
+  "slot": "cast",
+  "file": "canada-1-cast.mp3",
+  "src": "swish-2.wav",
+  "pack": "swishes-sound-pack",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "canada-1",
+  "name": "도끼 던지기",
+  "slot": "burst",
+  "file": "canada-1-burst.mp3",
+  "src": "wood_cracking_02.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "canada-1",
+  "name": "도끼 던지기",
+  "slot": "hit",
+  "file": "canada-1-hit.mp3",
+  "src": "wood_hit_05.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "canada-2",
+  "name": "단풍 소용돌이",
+  "slot": "cast",
+  "file": "canada-2-cast.mp3",
+  "src": "whoosh2_0.wav",
+  "pack": "air-whoosh",
+  "start": 4.39,
+  "heavy": false
+ },
+ {
+  "skill": "canada-2",
+  "name": "단풍 소용돌이",
+  "slot": "burst",
+  "file": "canada-2-burst.mp3",
+  "src": "cloth4.ogg",
+  "pack": "50-rpg-sound-effects",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "canada-2",
+  "name": "단풍 소용돌이",
+  "slot": "hit",
+  "file": "canada-2-hit.mp3",
+  "src": "wood_hit_02.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "canada-2",
+  "name": "단풍 소용돌이",
+  "slot": "loop",
+  "file": "canada-2-loop.mp3",
+  "src": "whoosh2_0.wav",
+  "pack": "air-whoosh",
+  "start": 1.82,
+  "heavy": false
+ },
+ {
+  "skill": "finland-1",
+  "name": "엘크 스키 질주",
+  "slot": "cast",
+  "file": "finland-1-cast.mp3",
+  "src": "freeze.wav",
+  "pack": "freeze-spell-0",
+  "start": 0.89,
+  "heavy": false
+ },
+ {
+  "skill": "finland-1",
+  "name": "엘크 스키 질주",
+  "slot": "burst",
+  "file": "finland-1-burst.mp3",
+  "src": "sfx100v2_glass_02.ogg",
+  "pack": "100-cc0-sfx-2",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "finland-1",
+  "name": "엘크 스키 질주",
+  "slot": "hit",
+  "file": "finland-1-hit.mp3",
+  "src": "impact.3.ogg",
+  "pack": "10-impactshield-blocks",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "finland-1",
+  "name": "엘크 스키 질주",
+  "slot": "loop",
+  "file": "finland-1-loop.mp3",
+  "src": "swish-1.wav",
+  "pack": "swishes-sound-pack",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "finland-2",
+  "name": "칸텔레 노래 함정",
+  "slot": "cast",
+  "file": "finland-2-cast.mp3",
+  "src": "bell_ding2.wav",
+  "pack": "bell-dingschimes",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "finland-2",
+  "name": "칸텔레 노래 함정",
+  "slot": "burst",
+  "file": "finland-2-burst.mp3",
+  "src": "bell_ding4.wav",
+  "pack": "bell-dingschimes",
+  "start": 0,
+  "heavy": false
+ },
+ {
+  "skill": "finland-2",
+  "name": "칸텔레 노래 함정",
+  "slot": "hit",
+  "file": "finland-2-hit.mp3",
+  "src": "item_gem_02.ogg",
+  "pack": "80-cc0-rpg-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "france-1",
+  "name": "대육군의 진격",
+  "slot": "cast",
+  "file": "france-1-cast.mp3",
+  "src": "snare1.ogg",
+  "pack": "52-cc0-drums-and-synths",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "france-1",
+  "name": "대육군의 진격",
+  "slot": "burst",
+  "file": "france-1-burst.mp3",
+  "src": "Black Powder.wav",
+  "pack": "gunshots",
+  "start": 2.85,
+  "heavy": false
+ },
+ {
+  "skill": "france-1",
+  "name": "대육군의 진격",
+  "slot": "hit",
+  "file": "france-1-hit.mp3",
+  "src": "bang_05.ogg",
+  "pack": "25-cc0-bang-firework-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "france-1",
+  "name": "대육군의 진격",
+  "slot": "loop",
+  "file": "france-1-loop.mp3",
+  "src": "horde_war_drums_by_william_hector.wav",
+  "pack": "horde-war-drums-loop",
+  "start": 3.53,
+  "heavy": false
+ },
+ {
+  "skill": "france-2",
+  "name": "오를레앙 돌파",
+  "slot": "cast",
+  "file": "france-2-cast.mp3",
+  "src": "sword.6.ogg",
+  "pack": "20-sword-sound-effects-attacks-and-clashes",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "france-2",
+  "name": "오를레앙 돌파",
+  "slot": "burst",
+  "file": "france-2-burst.mp3",
+  "src": "fire-1.ogg",
+  "pack": "fire-crackling",
+  "start": 0.77,
+  "heavy": false
+ },
+ {
+  "skill": "france-2",
+  "name": "오를레앙 돌파",
+  "slot": "hit",
+  "file": "france-2-hit.mp3",
+  "src": "sword.7.ogg",
+  "pack": "20-sword-sound-effects-attacks-and-clashes",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "italy-1",
+  "name": "군단 방패벽",
+  "slot": "cast",
+  "file": "italy-1-cast.mp3",
+  "src": "metal_slam_01.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "italy-1",
+  "name": "군단 방패벽",
+  "slot": "burst",
+  "file": "italy-1-burst.mp3",
+  "src": "slam_06.ogg",
+  "pack": "100-cc0-sfx",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "italy-1",
+  "name": "군단 방패벽",
+  "slot": "hit",
+  "file": "italy-1-hit.mp3",
+  "src": "metal_hit_05.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "italy-2",
+  "name": "자마 군단 전진 찌르기",
+  "slot": "cast",
+  "file": "italy-2-cast.mp3",
+  "src": "drawKnife1.ogg",
+  "pack": "50-rpg-sound-effects",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "italy-2",
+  "name": "자마 군단 전진 찌르기",
+  "slot": "burst",
+  "file": "italy-2-burst.mp3",
+  "src": "blade_03.ogg",
+  "pack": "80-cc0-rpg-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "italy-2",
+  "name": "자마 군단 전진 찌르기",
+  "slot": "hit",
+  "file": "italy-2-hit.mp3",
+  "src": "knifeSlice2.ogg",
+  "pack": "50-rpg-sound-effects",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "korea-1",
+  "name": "거북선 돌격",
+  "slot": "cast",
+  "file": "korea-1-cast.mp3",
+  "src": "ship_ram_ship_shortened.ogg",
+  "pack": "battle-at-sea",
+  "start": 0.19,
+  "heavy": false
+ },
+ {
+  "skill": "korea-1",
+  "name": "거북선 돌격",
+  "slot": "burst",
+  "file": "korea-1-burst.mp3",
+  "src": "ship_destroyed_short.ogg",
+  "pack": "battle-at-sea",
+  "start": 0.16,
+  "heavy": false
+ },
+ {
+  "skill": "korea-1",
+  "name": "거북선 돌격",
+  "slot": "hit",
+  "file": "korea-1-hit.mp3",
+  "src": "splash_06.ogg",
+  "pack": "40-cc0-water-splash-slime-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "korea-1",
+  "name": "거북선 돌격",
+  "slot": "loop",
+  "file": "korea-1-loop.mp3",
+  "src": "loop_water_01.ogg",
+  "pack": "40-cc0-water-splash-slime-sfx",
+  "start": 1.14,
+  "heavy": false
+ },
+ {
+  "skill": "korea-2",
+  "name": "천자총통 포격",
+  "slot": "cast",
+  "file": "korea-2-cast.mp3",
+  "src": "cannon_01.ogg",
+  "pack": "25-cc0-bang-firework-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "korea-2",
+  "name": "천자총통 포격",
+  "slot": "burst",
+  "file": "korea-2-burst.mp3",
+  "src": "cannon_hit_wall_1.ogg",
+  "pack": "battle-at-sea",
+  "start": 1.67,
+  "heavy": false
+ },
+ {
+  "skill": "korea-2",
+  "name": "천자총통 포격",
+  "slot": "hit",
+  "file": "korea-2-hit.mp3",
+  "src": "explosion.ogg",
+  "pack": "100-cc0-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "spain-1",
+  "name": "티소나 일섬",
+  "slot": "cast",
+  "file": "spain-1-cast.mp3",
+  "src": "sword.8.ogg",
+  "pack": "20-sword-sound-effects-attacks-and-clashes",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "spain-1",
+  "name": "티소나 일섬",
+  "slot": "burst",
+  "file": "spain-1-burst.mp3",
+  "src": "spell_fire_02.ogg",
+  "pack": "80-cc0-rpg-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "spain-1",
+  "name": "티소나 일섬",
+  "slot": "hit",
+  "file": "spain-1-hit.mp3",
+  "src": "sword.9.ogg",
+  "pack": "20-sword-sound-effects-attacks-and-clashes",
+  "start": 0.77,
+  "heavy": false
+ },
+ {
+  "skill": "spain-2",
+  "name": "콜라다 회전베기(투우사 망토)",
+  "slot": "cast",
+  "file": "spain-2-cast.mp3",
+  "src": "cloth1.ogg",
+  "pack": "50-rpg-sound-effects",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "spain-2",
+  "name": "콜라다 회전베기(투우사 망토)",
+  "slot": "burst",
+  "file": "spain-2-burst.mp3",
+  "src": "whoosh2_0.wav",
+  "pack": "air-whoosh",
+  "start": 4.39,
+  "heavy": true
+ },
+ {
+  "skill": "spain-2",
+  "name": "콜라다 회전베기(투우사 망토)",
+  "slot": "hit",
+  "file": "spain-2-hit.mp3",
+  "src": "sword.10.ogg",
+  "pack": "20-sword-sound-effects-attacks-and-clashes",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "spain-2",
+  "name": "콜라다 회전베기(투우사 망토)",
+  "slot": "loop",
+  "file": "spain-2-loop.mp3",
+  "src": "swish-6.wav",
+  "pack": "swishes-sound-pack",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "czechia-1",
+  "name": "전차 요새",
+  "slot": "cast",
+  "file": "czechia-1-cast.mp3",
+  "src": "wood_misc_05.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "czechia-1",
+  "name": "전차 요새",
+  "slot": "burst",
+  "file": "czechia-1-burst.mp3",
+  "src": "wood_slam_03.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "czechia-1",
+  "name": "전차 요새",
+  "slot": "hit",
+  "file": "czechia-1-hit.mp3",
+  "src": "wood_hit_06.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "czechia-2",
+  "name": "보헤미아 도리깨",
+  "slot": "cast",
+  "file": "czechia-2-cast.mp3",
+  "src": "keys_03.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "czechia-2",
+  "name": "보헤미아 도리깨",
+  "slot": "burst",
+  "file": "czechia-2-burst.mp3",
+  "src": "metal_falling_01.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "czechia-2",
+  "name": "보헤미아 도리깨",
+  "slot": "hit",
+  "file": "czechia-2-hit.mp3",
+  "src": "impact.4.ogg",
+  "pack": "10-impactshield-blocks",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "israel-1",
+  "name": "투석 연사(물줄기·모래)",
+  "slot": "cast",
+  "file": "israel-1-cast.mp3",
+  "src": "swish-4.wav",
+  "pack": "swishes-sound-pack",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "israel-1",
+  "name": "투석 연사(물줄기·모래)",
+  "slot": "burst",
+  "file": "israel-1-burst.mp3",
+  "src": "splash_09.ogg",
+  "pack": "40-cc0-water-splash-slime-sfx",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "israel-1",
+  "name": "투석 연사(물줄기·모래)",
+  "slot": "hit",
+  "file": "israel-1-hit.mp3",
+  "src": "sand-spell.flac",
+  "pack": "sand-spell",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "israel-2",
+  "name": "검 돌격",
+  "slot": "cast",
+  "file": "israel-2-cast.mp3",
+  "src": "sword.1.ogg",
+  "pack": "20-sword-sound-effects-attacks-and-clashes",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "israel-2",
+  "name": "검 돌격",
+  "slot": "burst",
+  "file": "israel-2-burst.mp3",
+  "src": "swish-3.wav",
+  "pack": "swishes-sound-pack",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "israel-2",
+  "name": "검 돌격",
+  "slot": "hit",
+  "file": "israel-2-hit.mp3",
+  "src": "sword.2.ogg",
+  "pack": "20-sword-sound-effects-attacks-and-clashes",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "israel-2",
+  "name": "검 돌격",
+  "slot": "loop",
+  "file": "israel-2-loop.mp3",
+  "src": "whoosh2_0.wav",
+  "pack": "air-whoosh",
+  "start": 1.82,
+  "heavy": false
+ },
+ {
+  "skill": "lithuania-1",
+  "name": "기둥 문장 창돌격",
+  "slot": "cast",
+  "file": "lithuania-1-cast.mp3",
+  "src": "drawKnife2.ogg",
+  "pack": "50-rpg-sound-effects",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "lithuania-1",
+  "name": "기둥 문장 창돌격",
+  "slot": "burst",
+  "file": "lithuania-1-burst.mp3",
+  "src": "slam_05.ogg",
+  "pack": "100-cc0-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "lithuania-1",
+  "name": "기둥 문장 창돌격",
+  "slot": "hit",
+  "file": "lithuania-1-hit.mp3",
+  "src": "blade_01.ogg",
+  "pack": "80-cc0-rpg-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "lithuania-2",
+  "name": "기마 투창 3연",
+  "slot": "cast",
+  "file": "lithuania-2-cast.mp3",
+  "src": "swish-2.wav",
+  "pack": "swishes-sound-pack",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "lithuania-2",
+  "name": "기마 투창 3연",
+  "slot": "burst",
+  "file": "lithuania-2-burst.mp3",
+  "src": "wood_hit_07.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "lithuania-2",
+  "name": "기마 투창 3연",
+  "slot": "hit",
+  "file": "lithuania-2-hit.mp3",
+  "src": "impact.5.ogg",
+  "pack": "10-impactshield-blocks",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "newzealand-1",
+  "name": "은빛 고사리 결계",
+  "slot": "cast",
+  "file": "newzealand-1-cast.mp3",
+  "src": "spell_01.ogg",
+  "pack": "80-cc0-rpg-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "newzealand-1",
+  "name": "은빛 고사리 결계",
+  "slot": "burst",
+  "file": "newzealand-1-burst.mp3",
+  "src": "Earth Element Magic Spell_4.ogg",
+  "pack": "earth-element-magic-spell",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "newzealand-1",
+  "name": "은빛 고사리 결계",
+  "slot": "hit",
+  "file": "newzealand-1-hit.mp3",
+  "src": "glass_003.ogg",
+  "pack": "interface-sounds",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "newzealand-2",
+  "name": "고사리 씨앗 질주",
+  "slot": "cast",
+  "file": "newzealand-2-cast.mp3",
+  "src": "cloth2.ogg",
+  "pack": "50-rpg-sound-effects",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "newzealand-2",
+  "name": "고사리 씨앗 질주",
+  "slot": "burst",
+  "file": "newzealand-2-burst.mp3",
+  "src": "whoosh2_0.wav",
+  "pack": "air-whoosh",
+  "start": 4.39,
+  "heavy": false
+ },
+ {
+  "skill": "newzealand-2",
+  "name": "고사리 씨앗 질주",
+  "slot": "hit",
+  "file": "newzealand-2-hit.mp3",
+  "src": "wood_hit_08.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "newzealand-2",
+  "name": "고사리 씨앗 질주",
+  "slot": "loop",
+  "file": "newzealand-2-loop.mp3",
+  "src": "swish-1.wav",
+  "pack": "swishes-sound-pack",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "japan-1",
+  "name": "노 목검 일격",
+  "slot": "cast",
+  "file": "japan-1-cast.mp3",
+  "src": "wood_01.ogg",
+  "pack": "80-cc0-rpg-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "japan-1",
+  "name": "노 목검 일격",
+  "slot": "burst",
+  "file": "japan-1-burst.mp3",
+  "src": "wood_hit_09.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "japan-1",
+  "name": "노 목검 일격",
+  "slot": "hit",
+  "file": "japan-1-hit.mp3",
+  "src": "wood_hit_04.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "japan-2",
+  "name": "이도류 삼연 베기(벚꽃 회오리)",
+  "slot": "cast",
+  "file": "japan-2-cast.mp3",
+  "src": "sword.3.ogg",
+  "pack": "20-sword-sound-effects-attacks-and-clashes",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "japan-2",
+  "name": "이도류 삼연 베기(벚꽃 회오리)",
+  "slot": "burst",
+  "file": "japan-2-burst.mp3",
+  "src": "swish-6.wav",
+  "pack": "swishes-sound-pack",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "japan-2",
+  "name": "이도류 삼연 베기(벚꽃 회오리)",
+  "slot": "hit",
+  "file": "japan-2-hit.mp3",
+  "src": "blade_02.ogg",
+  "pack": "80-cc0-rpg-sfx",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "portugal-1",
+  "name": "항해의 바람",
+  "slot": "cast",
+  "file": "portugal-1-cast.mp3",
+  "src": "whoosh2_0.wav",
+  "pack": "air-whoosh",
+  "start": 4.39,
+  "heavy": false
+ },
+ {
+  "skill": "portugal-1",
+  "name": "항해의 바람",
+  "slot": "burst",
+  "file": "portugal-1-burst.mp3",
+  "src": "wave_02_cc0-18363__jasinski__alkaibeach.flac",
+  "pack": "beach-ocean-waves",
+  "start": 1.07,
+  "heavy": false
+ },
+ {
+  "skill": "portugal-1",
+  "name": "항해의 바람",
+  "slot": "hit",
+  "file": "portugal-1-hit.mp3",
+  "src": "splash_07.ogg",
+  "pack": "40-cc0-water-splash-slime-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "portugal-1",
+  "name": "항해의 바람",
+  "slot": "loop",
+  "file": "portugal-1-loop.mp3",
+  "src": "loop_water_03.ogg",
+  "pack": "40-cc0-water-splash-slime-sfx",
+  "start": 0,
+  "heavy": false
+ },
+ {
+  "skill": "portugal-2",
+  "name": "루시타니아 창 찌르기",
+  "slot": "cast",
+  "file": "portugal-2-cast.mp3",
+  "src": "drawKnife3.ogg",
+  "pack": "50-rpg-sound-effects",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "portugal-2",
+  "name": "루시타니아 창 찌르기",
+  "slot": "burst",
+  "file": "portugal-2-burst.mp3",
+  "src": "swish-5.wav",
+  "pack": "swishes-sound-pack",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "portugal-2",
+  "name": "루시타니아 창 찌르기",
+  "slot": "hit",
+  "file": "portugal-2-hit.mp3",
+  "src": "knifeSlice.ogg",
+  "pack": "50-rpg-sound-effects",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "poland-1",
+  "name": "날개 기병 돌격",
+  "slot": "cast",
+  "file": "poland-1-cast.mp3",
+  "src": "cloth3.ogg",
+  "pack": "50-rpg-sound-effects",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "poland-1",
+  "name": "날개 기병 돌격",
+  "slot": "burst",
+  "file": "poland-1-burst.mp3",
+  "src": "slam_07.ogg",
+  "pack": "100-cc0-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "poland-1",
+  "name": "날개 기병 돌격",
+  "slot": "hit",
+  "file": "poland-1-hit.mp3",
+  "src": "sword.5.ogg",
+  "pack": "20-sword-sound-effects-attacks-and-clashes",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "poland-1",
+  "name": "날개 기병 돌격",
+  "slot": "loop",
+  "file": "poland-1-loop.mp3",
+  "src": "horde_war_drums_by_william_hector.wav",
+  "pack": "horde-war-drums-loop",
+  "start": 3.53,
+  "heavy": false
+ },
+ {
+  "skill": "poland-2",
+  "name": "검은 기사 장창 휩쓸기",
+  "slot": "cast",
+  "file": "poland-2-cast.mp3",
+  "src": "metal_sheet_03.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "poland-2",
+  "name": "검은 기사 장창 휩쓸기",
+  "slot": "burst",
+  "file": "poland-2-burst.mp3",
+  "src": "medieval-weapons-impacts.ogg",
+  "pack": "medieval-sound-effects-weapon-impacts",
+  "start": 147.95,
+  "heavy": true
+ },
+ {
+  "skill": "poland-2",
+  "name": "검은 기사 장창 휩쓸기",
+  "slot": "hit",
+  "file": "poland-2-hit.mp3",
+  "src": "metal_hit_01.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "hungary-1",
+  "name": "후사르 사브르 연격",
+  "slot": "cast",
+  "file": "hungary-1-cast.mp3",
+  "src": "sword.9.ogg",
+  "pack": "20-sword-sound-effects-attacks-and-clashes",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "hungary-1",
+  "name": "후사르 사브르 연격",
+  "slot": "burst",
+  "file": "hungary-1-burst.mp3",
+  "src": "swish-4.wav",
+  "pack": "swishes-sound-pack",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "hungary-1",
+  "name": "후사르 사브르 연격",
+  "slot": "hit",
+  "file": "hungary-1-hit.mp3",
+  "src": "blade_03.ogg",
+  "pack": "80-cc0-rpg-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "hungary-2",
+  "name": "맷돌 장사 돌진",
+  "slot": "cast",
+  "file": "hungary-2-cast.mp3",
+  "src": "stones_01.ogg",
+  "pack": "80-cc0-rpg-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "hungary-2",
+  "name": "맷돌 장사 돌진",
+  "slot": "burst",
+  "file": "hungary-2-burst.mp3",
+  "src": "bfh1_rock_falling_05.ogg",
+  "pack": "75-cc0-breaking-falling-hit-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "hungary-2",
+  "name": "맷돌 장사 돌진",
+  "slot": "hit",
+  "file": "hungary-2-hit.mp3",
+  "src": "bfh1_rock_hit_01.ogg",
+  "pack": "75-cc0-breaking-falling-hit-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "hungary-2",
+  "name": "맷돌 장사 돌진",
+  "slot": "loop",
+  "file": "hungary-2-loop.mp3",
+  "src": "rumble.wav",
+  "pack": "rumble-fx",
+  "start": 6.64,
+  "heavy": false
+ },
+ {
+  "skill": "slovakia-1",
+  "name": "타트라 도끼 내려찍기",
+  "slot": "cast",
+  "file": "slovakia-1-cast.mp3",
+  "src": "swish-3.wav",
+  "pack": "swishes-sound-pack",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "slovakia-1",
+  "name": "타트라 도끼 내려찍기",
+  "slot": "burst",
+  "file": "slovakia-1-burst.mp3",
+  "src": "bfh1_rock_breaking_02.ogg",
+  "pack": "75-cc0-breaking-falling-hit-sfx",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "slovakia-1",
+  "name": "타트라 도끼 내려찍기",
+  "slot": "hit",
+  "file": "slovakia-1-hit.mp3",
+  "src": "wood_hit_03.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "slovakia-2",
+  "name": "발라슈카 연속 던지기",
+  "slot": "cast",
+  "file": "slovakia-2-cast.mp3",
+  "src": "swish-2.wav",
+  "pack": "swishes-sound-pack",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "slovakia-2",
+  "name": "발라슈카 연속 던지기",
+  "slot": "burst",
+  "file": "slovakia-2-burst.mp3",
+  "src": "wood_cracking_03.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "slovakia-2",
+  "name": "발라슈카 연속 던지기",
+  "slot": "hit",
+  "file": "slovakia-2-hit.mp3",
+  "src": "impact.2.ogg",
+  "pack": "10-impactshield-blocks",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "greece-1",
+  "name": "스파르타 팔랑크스",
+  "slot": "cast",
+  "file": "greece-1-cast.mp3",
+  "src": "metal_slam_01.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "greece-1",
+  "name": "스파르타 팔랑크스",
+  "slot": "burst",
+  "file": "greece-1-burst.mp3",
+  "src": "metal_sheet_05.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "greece-1",
+  "name": "스파르타 팔랑크스",
+  "slot": "hit",
+  "file": "greece-1-hit.mp3",
+  "src": "sword.4.ogg",
+  "pack": "20-sword-sound-effects-attacks-and-clashes",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "greece-2",
+  "name": "아킬레우스 창 돌격",
+  "slot": "cast",
+  "file": "greece-2-cast.mp3",
+  "src": "drawKnife1.ogg",
+  "pack": "50-rpg-sound-effects",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "greece-2",
+  "name": "아킬레우스 창 돌격",
+  "slot": "burst",
+  "file": "greece-2-burst.mp3",
+  "src": "slam_01.ogg",
+  "pack": "100-cc0-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "greece-2",
+  "name": "아킬레우스 창 돌격",
+  "slot": "hit",
+  "file": "greece-2-hit.mp3",
+  "src": "blade_02.ogg",
+  "pack": "80-cc0-rpg-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "greece-2",
+  "name": "아킬레우스 창 돌격",
+  "slot": "loop",
+  "file": "greece-2-loop.mp3",
+  "src": "whoosh2_0.wav",
+  "pack": "air-whoosh",
+  "start": 1.82,
+  "heavy": false
+ },
+ {
+  "skill": "turkiye-1",
+  "name": "결사의 참호 돌격",
+  "slot": "cast",
+  "file": "turkiye-1-cast.mp3",
+  "src": "Black Powder.wav",
+  "pack": "gunshots",
+  "start": 2.85,
+  "heavy": false
+ },
+ {
+  "skill": "turkiye-1",
+  "name": "결사의 참호 돌격",
+  "slot": "burst",
+  "file": "turkiye-1-burst.mp3",
+  "src": "bang_06.ogg",
+  "pack": "25-cc0-bang-firework-sfx",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "turkiye-1",
+  "name": "결사의 참호 돌격",
+  "slot": "hit",
+  "file": "turkiye-1-hit.mp3",
+  "src": "bfh1_hit_06.ogg",
+  "pack": "75-cc0-breaking-falling-hit-sfx",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "turkiye-1",
+  "name": "결사의 참호 돌격",
+  "slot": "loop",
+  "file": "turkiye-1-loop.mp3",
+  "src": "horde_war_drums_by_william_hector.wav",
+  "pack": "horde-war-drums-loop",
+  "start": 3.53,
+  "heavy": false
+ },
+ {
+  "skill": "turkiye-2",
+  "name": "메흐테르 진군(큰북)",
+  "slot": "cast",
+  "file": "turkiye-2-cast.mp3",
+  "src": "kick5.ogg",
+  "pack": "52-cc0-drums-and-synths",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "turkiye-2",
+  "name": "메흐테르 진군(큰북)",
+  "slot": "burst",
+  "file": "turkiye-2-burst.mp3",
+  "src": "horde_war_drums_by_william_hector.wav",
+  "pack": "horde-war-drums-loop",
+  "start": 3.86,
+  "heavy": false
+ },
+ {
+  "skill": "turkiye-2",
+  "name": "메흐테르 진군(큰북)",
+  "slot": "hit",
+  "file": "turkiye-2-hit.mp3",
+  "src": "cymbal0.ogg",
+  "pack": "52-cc0-drums-and-synths",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "turkiye-2",
+  "name": "메흐테르 진군(큰북)",
+  "slot": "loop",
+  "file": "turkiye-2-loop.mp3",
+  "src": "horde_war_drums_by_william_hector.wav",
+  "pack": "horde-war-drums-loop",
+  "start": 3.53,
+  "heavy": false
+ },
+ {
+  "skill": "chile-1",
+  "name": "산바람",
+  "slot": "cast",
+  "file": "chile-1-cast.mp3",
+  "src": "whoosh2_0.wav",
+  "pack": "air-whoosh",
+  "start": 4.39,
+  "heavy": false
+ },
+ {
+  "skill": "chile-1",
+  "name": "산바람",
+  "slot": "burst",
+  "file": "chile-1-burst.mp3",
+  "src": "rumble.wav",
+  "pack": "rumble-fx",
+  "start": 8.55,
+  "heavy": true
+ },
+ {
+  "skill": "chile-1",
+  "name": "산바람",
+  "slot": "hit",
+  "file": "chile-1-hit.mp3",
+  "src": "stones_04.ogg",
+  "pack": "80-cc0-rpg-sfx",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "chile-2",
+  "name": "산바람 소용돌이",
+  "slot": "cast",
+  "file": "chile-2-cast.mp3",
+  "src": "whoosh2_0.wav",
+  "pack": "air-whoosh",
+  "start": 4.39,
+  "heavy": false
+ },
+ {
+  "skill": "chile-2",
+  "name": "산바람 소용돌이",
+  "slot": "burst",
+  "file": "chile-2-burst.mp3",
+  "src": "sand-spell.flac",
+  "pack": "sand-spell",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "chile-2",
+  "name": "산바람 소용돌이",
+  "slot": "hit",
+  "file": "chile-2-hit.mp3",
+  "src": "stones_01.ogg",
+  "pack": "80-cc0-rpg-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "chile-2",
+  "name": "산바람 소용돌이",
+  "slot": "loop",
+  "file": "chile-2-loop.mp3",
+  "src": "whoosh2_0.wav",
+  "pack": "air-whoosh",
+  "start": 1.82,
+  "heavy": false
+ },
+ {
+  "skill": "mexico-1",
+  "name": "독수리 전사 일격",
+  "slot": "cast",
+  "file": "mexico-1-cast.mp3",
+  "src": "swish-6.wav",
+  "pack": "swishes-sound-pack",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "mexico-1",
+  "name": "독수리 전사 일격",
+  "slot": "burst",
+  "file": "mexico-1-burst.mp3",
+  "src": "blade_01.ogg",
+  "pack": "80-cc0-rpg-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "mexico-1",
+  "name": "독수리 전사 일격",
+  "slot": "hit",
+  "file": "mexico-1-hit.mp3",
+  "src": "impact.3.ogg",
+  "pack": "10-impactshield-blocks",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "mexico-2",
+  "name": "마쿠아우이틀 날개 베기",
+  "slot": "cast",
+  "file": "mexico-2-cast.mp3",
+  "src": "sword.6.ogg",
+  "pack": "20-sword-sound-effects-attacks-and-clashes",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "mexico-2",
+  "name": "마쿠아우이틀 날개 베기",
+  "slot": "burst",
+  "file": "mexico-2-burst.mp3",
+  "src": "glass_01.ogg",
+  "pack": "100-cc0-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "mexico-2",
+  "name": "마쿠아우이틀 날개 베기",
+  "slot": "hit",
+  "file": "mexico-2-hit.mp3",
+  "src": "glass_005.ogg",
+  "pack": "interface-sounds",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "colombia-1",
+  "name": "엘도라도 황금 의식",
+  "slot": "cast",
+  "file": "colombia-1-cast.mp3",
+  "src": "coinsplash.ogg",
+  "pack": "coin-splash",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "colombia-1",
+  "name": "엘도라도 황금 의식",
+  "slot": "burst",
+  "file": "colombia-1-burst.mp3",
+  "src": "gold_sack.wav",
+  "pack": "sack-of-gold",
+  "start": 0.0,
+  "heavy": true
+ },
+ {
+  "skill": "colombia-1",
+  "name": "엘도라도 황금 의식",
+  "slot": "hit",
+  "file": "colombia-1-hit.mp3",
+  "src": "item_coins_04.ogg",
+  "pack": "80-cc0-rpg-sfx",
+  "start": 0,
+  "heavy": true
+ },
+ {
+  "skill": "colombia-2",
+  "name": "황금 재규어 올라타기",
+  "slot": "cast",
+  "file": "colombia-2-cast.mp3",
+  "src": "roar_03.ogg",
+  "pack": "80-cc0-creature-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "colombia-2",
+  "name": "황금 재규어 올라타기",
+  "slot": "burst",
+  "file": "colombia-2-burst.mp3",
+  "src": "slam_03.ogg",
+  "pack": "100-cc0-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "colombia-2",
+  "name": "황금 재규어 올라타기",
+  "slot": "hit",
+  "file": "colombia-2-hit.mp3",
+  "src": "impact.5.ogg",
+  "pack": "10-impactshield-blocks",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "colombia-2",
+  "name": "황금 재규어 올라타기",
+  "slot": "loop",
+  "file": "colombia-2-loop.mp3",
+  "src": "swish-1.wav",
+  "pack": "swishes-sound-pack",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "netherlands-1",
+  "name": "배 탄 채 돌진·질랜드 사자",
+  "slot": "cast",
+  "file": "netherlands-1-cast.mp3",
+  "src": "splash_03.ogg",
+  "pack": "40-cc0-water-splash-slime-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "netherlands-1",
+  "name": "배 탄 채 돌진·질랜드 사자",
+  "slot": "burst",
+  "file": "netherlands-1-burst.mp3",
+  "src": "wave_03_cc0-18363__jasinski__alkaibeach.flac",
+  "pack": "beach-ocean-waves",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "netherlands-1",
+  "name": "배 탄 채 돌진·질랜드 사자",
+  "slot": "hit",
+  "file": "netherlands-1-hit.mp3",
+  "src": "wood_breaking_01.ogg",
+  "pack": "100-cc0-metal-and-wood-sfx",
+  "start": 0.0,
+  "heavy": false
+ },
+ {
+  "skill": "netherlands-1",
+  "name": "배 탄 채 돌진·질랜드 사자",
+  "slot": "loop",
+  "file": "netherlands-1-loop.mp3",
+  "src": "nl1_ship_loop.wav",
+  "pack": "_mix",
+  "start": 0.0,
+  "heavy": false
+ }
+]
