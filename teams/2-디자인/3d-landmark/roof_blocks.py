@@ -5,7 +5,7 @@ W,D=13.6,7.33; c=0.34; N=(40,22); out={"_설명":"1대1 옥상 판 = 맵 정가�
 for f in sorted(glob.glob('out-hi/*.glb')):
     k=os.path.basename(f)[:-4]; top=3.75 if k in FOUR else 2.5
     sc=trimesh.load(f); ms=[g for n,g in sc.geometry.items() if n!='rail1v1']; m=trimesh.util.concatenate(ms)
-    P,_=trimesh.sample.sample_surface(m,150000)
+    P,_=trimesh.sample.sample_surface(m,150000,seed=7)
     s=(P[:,1]>top+0.25)&(P[:,1]<top+2.2)&(np.abs(P[:,0])<W/2-0.3)&(np.abs(P[:,2])<D/2-0.3)
     if k=='italy': s&=((P[:,0]/(W/2-0.3))**2+(P[:,2]/(D/2-0.3))**2<1)
     g=np.zeros(N,int); i=np.clip(((P[s,0]+W/2)/c).astype(int),0,N[0]-1); j=np.clip(((P[s,2]+D/2)/c).astype(int),0,N[1]-1); np.add.at(g,(i,j),1); g=g>2
