@@ -26,15 +26,22 @@ def setdims(four,E=0.0,k=''):
     if k in ROUNDBIG: TW,TD,BW,BD,PW,PD=19.6,10.4,22.0,11.6,24.0,12.8   # 둥근 층: 타원이 네모 옥상 귀퉁이까지 덮음, 계단은 좌우 옆면
     D0=min(1.8,FRONT-PD/2-0.12); D1=min(1.25,(PD-BD)/2-0.1); D2=min(1.5,(BD-TD)/2-0.1)
     PD+=E; BD+=E; TD+=E
+# 2026-12-16 게임 캡처(v85·v86) 보고: 게임은 해 빛 0.95 + 환경광 0.42라 윗면이 1을 넘어 밝게 뜨고 주황이 형광처럼 보여요 → 재질을 미리 낮춰요.
+# (윗면 밝기, 옆면 밝기, 채도). ROOF=… TONE=0 이면 끔.
+TONE_DEF=(0.80,0.92,0.82)
+TONE={k:(0.72,0.88,0.58) for k in ('colombia','denmark','lithuania','mexico','netherlands','spain','turkiye','hungary','sweden','france')}
+TONE.update({'australia':(0.74,0.9,0.8),'greece':(0.74,0.9,0.85),'finland':(0.8,0.92,0.85),'israel':(0.76,0.9,0.7),'portugal':(0.8,0.92,0.75),'slovakia':(0.8,0.92,0.75)})
+TONE_ON=os.environ.get('TONE','1')!='0'
 def T(k,p): return A3+f'{k}-{p}.webp'
 class Site:
     def __init__(s,k):
         s.k=k; s.K=K=Kit(size=768 if HI else (256 if k in ('lithuania','portugal','canada','israel') else 320),q=84 if HI else (50 if k in ('italy','canada','israel') else 62 if k in ('lithuania','portugal','ireland','luxembourg') else 70)); s.four=k in FOUR
-        s.side=K.mat('side',T(k,'side')); s.top=K.mat('top',T(k,'top')); s.roof=K.mat('roof',T(k,'roof-top')); s.wall=K.mat('wall',T(k,'body-side')); s.st=K.mat('stair',T(k,'stair'))
+        tt,ts,sa=TONE.get(k,TONE_DEF) if TONE_ON else (1,1,1); s.tone=(tt,ts,sa); tp=dict(tint=(tt,tt,tt),sat=sa); sd=dict(tint=(ts,ts,ts),sat=sa)
+        s.side=K.mat('side',T(k,'side'),**sd); s.top=K.mat('top',T(k,'top'),**tp); s.roof=K.mat('roof',T(k,'roof-top'),**tp); s.wall=K.mat('wall',T(k,'body-side'),**sd); s.st=K.mat('stair',T(k,'stair'),**tp)
         s.info={'tiers':[],'stairs':[]}; s.sidest=(not s.four) or k in ROUNDBIG
         s.E=BACK.get(k,0.0) if BACK_ON else 0.0; setdims(s.four,s.E,k); s.y=L3 if s.four else L2; s.w,s.d=(TW,TD) if s.four else (BW,BD)
     def m(s,key,name,alpha=False,fb=None):
-        fb=fb or T(s.k,'body-side'); src=(keyed(name) if alpha and os.path.exists(G+name) else tex(name,fb)); return s.K.mat(key,src,alpha=alpha and src.endswith('-key.png'))
+        fb=fb or T(s.k,'body-side'); src=(keyed(name) if alpha and os.path.exists(G+name) else tex(name,fb)); tm=(s.tone[0]+s.tone[1])/2; return s.K.mat(key,src,alpha=alpha and src.endswith('-key.png'),tint=(tm,tm,tm),sat=s.tone[2])
     def c(s,key,rgb): return s.K._solid(key,rgb)
     def levels(s,wall=None,roof=None,deck=None,dside=None,rnd=False,trim=None,batter=0.0,rails=True,stairs=True,wall1=None,top1=None,pil=2.6):
         K=s.K; wall=wall or s.wall; roof=roof or s.roof; deck=deck or roof; dside=dside or wall; trim=trim or s.side; s.trim=trim; w1=wall1 or s.side; t1=top1 or s.top
