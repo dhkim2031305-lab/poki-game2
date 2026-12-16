@@ -34,8 +34,9 @@ const check = (name, ok, v) => { out[name] = { ok, ...v }; if (!ok) fail.push(na
   check('pickTime30_reroll30', pk.left0 > 29.0 && pk.left0 <= 30.01 && pk.left1 > 29.6 && pk.left1 <= 30.01, { left0: pk.left0, left1: pk.left1 });
   await p.evaluate(() => { if (G.itemPick) { window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit1', key: '1' })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Digit1', key: '1' })); } }); await p.waitForTimeout(800);   // 카드 고르기 30초 — 1번을 골라 끝내요
   // 3) 대시 쿨 0.3초 (balance 2): 0.2초 뒤 두 번째는 막히고, 0.4초 뒤는 나감
+  // 12-16 충전식 대시(최대 2칸·4초마다 1칸, GDD 3절): 시험마다 2칸으로 채우고 시작
   const dash = async (gapMs) => p.evaluate(async (gap) => {
-    const h = G.hero; h.x = 900; h.y = 700; const n0 = h.dashCount || 0;
+    const h = G.hero; h.x = 900; h.y = 700; if ('dashCharges' in h) { h.dashCharges = 2; h.dashRefill = 0; } const n0 = h.dashCount || 0;
     const frame = () => new Promise(r => requestAnimationFrame(r));
     const tap = async (code) => { window.dispatchEvent(new KeyboardEvent('keydown', { code, key: code })); await frame(); window.dispatchEvent(new KeyboardEvent('keyup', { code, key: code })); await frame(); };
     await tap('KeyD'); await tap('KeyD');
@@ -46,6 +47,17 @@ const check = (name, ok, v) => { out[name] = { ok, ...v }; if (!ok) fail.push(na
   }, gapMs);
   const d1 = await dash(0); await p.waitForTimeout(800); const d2 = await dash(400);
   check('dashCd0_3', d1.first === 1 && d1.second === 0 && d2.first === 1 && d2.second === 1, { soon: d1, later: d2 });
+  // 충전 2칸: 2칸 다 쓰면 세 번째는 막힘(0.4초 간격)
+  const d3 = await p.evaluate(async () => {
+    const h = G.hero; h.x = 900; h.y = 700; if (!('dashCharges' in h)) return { skip: true }; h.dashCharges = 2; h.dashRefill = 0; const n0 = h.dashCount || 0;
+    const frame = () => new Promise(r => requestAnimationFrame(r));
+    const tap = async (code) => { window.dispatchEvent(new KeyboardEvent('keydown', { code, key: code })); await frame(); window.dispatchEvent(new KeyboardEvent('keyup', { code, key: code })); await frame(); };
+    const wait = async (ms) => { const t = performance.now(); while (performance.now() - t < ms) await frame(); };
+    await wait(600); h.dashCharges = 2; h.dashRefill = 0;
+    const got = []; for (let i = 0; i < 3; i++) { const a = h.dashCount || 0; await tap('KeyD'); await tap('KeyD'); got.push((h.dashCount || 0) - a); await wait(400); }
+    return { got, chargesLeft: h.dashCharges };
+  });
+  check('dashCharges2', d3.skip || (d3.got[0] === 1 && d3.got[1] === 1 && d3.got[2] === 0), d3);
   // 4) 점프 시간 약 0.35초 · 쿨 없음 (GDD 3-1)
   const jp = await p.evaluate(async () => {
     const h = G.hero; await new Promise(r => setTimeout(r, 400));
