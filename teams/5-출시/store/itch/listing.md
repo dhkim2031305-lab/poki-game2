@@ -1,5 +1,7 @@
 # itch.io 스토어 문구 초안 (EDD2-39)
 
+> ⏸ **2026-12-16 사용자 결정 "웹판은 전체 멈춤" — Steam판에 집중.** 이 문서는 지우지 않고 보관해요. 웹판을 다시 정하면 이어서 써요.
+
 - 작성: 2026-12-12 · G2 출시팀
 - 이 판의 모드: **AI전만 (2026-12-09)**
 - 게임 이름 표기: 기본 `A World Where Only the Strong Survive Ⅱ`. 사이트가 'Ⅱ'를 못 받으면 `A World Where Only the Strong Survive 2` (`platforms.md`).

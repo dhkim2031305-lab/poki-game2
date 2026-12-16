@@ -1,0 +1,96 @@
+# Steam 상점 페이지 초안 (G2 출시팀, 2026-12-16)
+
+- 배경: 사용자 2026-12-16 "웹판은 전체 멈춤" → **Steam판에 집중**(GDD 0-3 출시). 웹 4곳 문구(`../poki` 등)는 그대로 보관.
+- 상태: **초안**이에요. 사용자 확인 뒤 말투 손질 → 사용자가 Steamworks에 직접 넣어요(업로드는 사용자).
+- 규칙 근거(원문 대조 끝): `../../platforms.md` 5절 · `../../게임1-연동-사이트규칙.md` · `장수잠금-설명·심사자료.md`
+  - 설명에 **다른 게임 이야기·링크 금지**("Don't use your descriptions to talk about other games or link to other places.") → 게임 1 이름은 설명에 안 써요. 게임 1이 Steam에 오르면 "More From" 칸에 보이게 해요.
+  - 짧은 설명은 글자만, 링크·"Now Available" 같은 날짜 문구 안 돼요.
+  - 광고 없음(유료 판매, 사용자 2026-12-12).
+- 게임 사실 근거: GDD 0-3 (2026-12-16 기준) — 장수 30명 · 5판 3선승 · 1대1 옥상 · 2대2·3대3 · 점령 원 · 카드 21장 · 막기 · 대시 2칸 · AI 1~5단계 · 처음 1명 직접 고름.
+- 실존 인물 이름은 넣지 않아요(영웅 이름은 게임 안 스토리·소개 글에만, GDD 0-3).
+
+## 이름
+```
+A World Where Only the Strong Survive Ⅱ
+```
+- 한국어 이름: 강한 놈만 살아남는 세상 Ⅱ
+
+## 짧은 설명 (EN, 247자)
+```
+Thirty warriors from thirty lands, pulled across time into one arena. Pick your fighter and win best of five rounds in 1v1 rooftop duels or 2v2 and 3v3 team brawls. Dash, block, combo, grab coins for upgrade cards and unleash two signature skills.
+```
+### 한국어
+```
+서른 나라의 장수가 시대를 넘어 한 싸움터에 모였어요. 장수를 골라 5판 3선승으로 옥상 1대1 결투나 2대2·3대3 팀 난투를 이겨요. 대시·막기·연속 치기에 동전을 먹어 카드를 얻고, 두 가지 필살 스킬을 터뜨려요.
+```
+
+## 이 게임에 대해 (About This Game, EN)
+```
+On the day the sky split, every land called its strongest hero across time.
+Now thirty warriors stand in the same age — and only one question is left: who is the strongest?
+
+DUEL ON THE ROOFTOP
+1v1 fights take place on the rooftop of each land's legendary landmark. Best of five rounds. A shrinking capture ring forces you to fight, not run.
+
+TEAM BRAWLS
+In 2v2 and 3v3, start on the rooftop, get knocked down the tiers, and climb back by stairs, ladders and jumps.
+
+EVERY WARRIOR, TWO SIGNATURE SKILLS
+Each of the 30 warriors has a melee combo, a ranged shot and two signature skills drawn from their land's history and legends. The third melee hit stuns. Block from the front. Dash with two charges.
+
+COINS BECOME POWER
+Each land's coins and banknotes drop on the battlefield. Grab them first to choose upgrade cards — critical hits, stronger skills, ranged unlocks and more.
+
+PLAY YOUR WAY
+• Versus AI that grows stronger every time you win
+• Local 1v1 on one PC
+• Team battles with AI allies
+• Start with any one warrior you choose, then unlock more as you progress
+
+Every warrior gets an opening story: the battle that made them a legend, the moment they woke up in a strange age, and the fight that followed.
+```
+- ⚠️ "unlock more as you progress": 게임 2 안에서도 풀리는지(출시팀 [제안]) 사용자 결정 전이에요. 게임 1에서만 풀리면 이 줄을 `장수잠금-설명·심사자료.md` B안 문구로 바꿔요.
+- ⚠️ 온라인 대전(Steam 로비)은 만들기로 확정된 게 아니라서 넣지 않았어요. 정해지면 "PLAY YOUR WAY"에 한 줄 더하고, 심사 때 상대 찾는 방법을 적어야 해요("we need to be able to find a match or server during the review").
+- 오프닝 영상 문단은 영상이 Steam 게임 2에 붙는다는 결정 뒤에만 넣어요(지금 사용자 결정 대기).
+
+### 한국어
+```
+하늘이 갈라진 날, 모든 땅이 시대를 넘어 그 땅의 가장 강한 영웅을 불렀어요.
+서른 명의 장수가 같은 시대에 섰고, 남은 질문은 하나예요. 누가 가장 강한가?
+
+옥상 결투 — 1대1은 그 땅 상징물의 옥상에서 5판 3선승. 줄어드는 점령 원이 도망 대신 싸움을 부릅니다.
+팀 난투 — 2대2·3대3은 옥상에서 시작해, 아래층으로 떨어지면 계단·사다리·점프로 다시 올라와요.
+장수마다 두 필살기 — 30명 모두 연속 치기, 쏘기, 그 땅의 역사와 전설에서 온 고유 스킬 2개. 3타째에 기절, 앞쪽 막기, 2칸 충전 대시.
+화폐가 곧 힘 — 그 땅의 동전·지폐를 먼저 쥐면 카드를 골라요. 치명타, 스킬 강화, 원거리 열기 등.
+마음대로 — 이길수록 세지는 AI, 한 PC 1대1, AI 동료와 팀전. 처음엔 고른 장수 1명, 진행할수록 장수가 늘어나요.
+
+장수마다 오프닝 이야기가 있어요. 전설이 된 그 전투, 낯선 시대에서 눈을 뜬 순간, 그리고 이어진 싸움.
+```
+
+## Steamworks 칸 (Basic Info · 설정)
+| 칸 | 값 [제안] | 근거·메모 |
+|---|---|---|
+| 장르 | Action, Fighting | |
+| 태그 후보 | Fighting · Brawler · Arena · PvP · Local Multiplayer · Action · Top-Down | 태그는 사용자가 최종으로 골라요. 3D 맵 + 2D 장수라 "2D Fighter"는 빼는 쪽(추론) |
+| 싱글/멀티 | Single-player · **Local PvP**(한 PC 1대1) · (팀전 AI 동료는 Co-op 아님) | review_process: 멀티면 Online/LAN/Local PvP·Co-op 표시 필수 |
+| Online PvP | ❌ 지금은 표시 안 함 | 온라인 결정 뒤 |
+| 3rd Party Accounts | 없음 | Steam 밖 계정 없음 |
+| 지원 연락처 | `{{SUPPORT_EMAIL}}` | 필수. 사용자 결정(개인 이메일을 쓸지) |
+| 언어 | 게임 안 언어 설정 기준("Language support is determined by the in-game language settings") — 게임 안 글자 20개 언어(i18n). 소리(외침)는 나라말 | 음성 지원 표시는 오프닝 목소리 결정 뒤 |
+| 가격 | `{{PRICE}}` | 사용자 결정 대기 |
+| 콘텐츠 설문 · Generative AI | Pre-Generated: 그림(GPT 이미지), 장수 외침 목소리(Gemini TTS). Live-Generated: 없음 | `../../platforms.md` 6절. 오프닝 목소리를 AI로 하면 거기에도 더해요 |
+
+### AI 공개 문구 (EN, 콘텐츠 설문 칸)
+```
+Character, map, effect and item artwork was created with an AI image generator (OpenAI) and then edited by our team. Warrior shout voices were generated with text-to-speech (Google Gemini). Music and sound effects were composed and synthesized by our team in code, without AI. The game does not generate any content with AI while you play.
+```
+
+## 그림·영상 준비 목록 (`../../platforms.md` 5절 크기)
+| 항목 | 상태 | 누구 |
+|---|---|---|
+| Header 920×430 · Small 462×174 · Main 1232×706 · Vertical 748×896 | ☐ | 디자인팀(게임 이름 글자 + 게임 그림만, 평점·할인 문구 금지) |
+| Library Capsule 600×900 · Header 920×430 · Hero 3840×1240(글자 없이) · Logo 투명 PNG | ☐ | 디자인팀 |
+| Shortcut 256 · App Icon 184 · Event Cover 800×450 | ☐ | 디자인팀 |
+| 스크린샷 5장 이상 1920×1080, **실제 플레이 장면만** | ☐ | 개발팀 녹화 모드(`?rec=1`)로 찍기 — 1대1 옥상·팀전·스킬·카드 고르기·장수 고르기 |
+| 트레일러(필수, 1920×1080, 30/60fps, 5000Kbps 이상) | ☐ | 출시팀 조립기로 만들 수 있어요(오프닝 장면 + 개발팀 녹화). 사용자 결정 뒤 |
+- 디자인팀·개발팀 요청은 사용자 확인 뒤 보내요.
