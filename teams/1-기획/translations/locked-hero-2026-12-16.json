@@ -1,0 +1,23 @@
+{
+ "_설명": "잠긴 장수 칸 안내 (스팀판, GDD 1-C, 2026-12-16 \"방 6개 다 깨면\"). 키 예: sel.lockedHint. {game1} = 게임 1 제목(ko 「강한 놈만 살아남는 세상」, 그 밖 'A World Where Only the Strong Survive' — 제목은 번역하지 않음). 기획팀(Claude) 번역.",
+ "ko": "{game1}에서 이 나라로 방 6개를 모두 깨면 풀려요",
+ "en": "Clear all 6 rooms with this country in {game1} to unlock",
+ "fr": "Terminez les 6 salles avec ce pays dans {game1} pour le débloquer",
+ "de": "Schließe in {game1} alle 6 Räume mit diesem Land ab, um es freizuschalten",
+ "nl": "Voltooi alle 6 kamers met dit land in {game1} om te ontgrendelen",
+ "da": "Gennemfør alle 6 rum med dette land i {game1} for at låse op",
+ "sv": "Klara alla 6 rum med det här landet i {game1} för att låsa upp",
+ "fi": "Läpäise kaikki 6 huonetta tällä maalla pelissä {game1} avataksesi",
+ "it": "Completa tutte le 6 stanze con questo paese in {game1} per sbloccarlo",
+ "es": "Supera las 6 salas con este país en {game1} para desbloquearlo",
+ "cs": "Pro odemčení projdi s touto zemí všech 6 místností ve hře {game1}",
+ "he": "כדי לפתוח, סיימו את כל 6 החדרים עם המדינה הזאת ב-{game1}",
+ "lt": "Norėdami atrakinti, įveikite visus 6 kambarius su šia šalimi žaidime {game1}",
+ "ja": "{game1}でこの国の6部屋をすべてクリアすると解放されます",
+ "pt": "Conclua as 6 salas com este país em {game1} para desbloquear",
+ "pl": "Ukończ wszystkie 6 pokoi tym krajem w {game1}, aby odblokować",
+ "hu": "A feloldáshoz teljesítsd mind a 6 termet ezzel az országgal a(z) {game1} játékban",
+ "sk": "Na odomknutie prejdi s touto krajinou všetkých 6 miestností v hre {game1}",
+ "el": "Ολοκληρώστε και τα 6 δωμάτια με αυτή τη χώρα στο {game1} για ξεκλείδωμα",
+ "tr": "Kilidi açmak için {game1} oyununda bu ülkeyle 6 odanın hepsini geçin"
+}
