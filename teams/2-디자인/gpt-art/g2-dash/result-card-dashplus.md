@@ -1,0 +1,1 @@
+[card-dashplus.png](./card-dashplus.png) 한 장을 생성해 현재 폴더에 저장했습니다. 1024×1024 크기와 투명 배경을 확인했습니다.
