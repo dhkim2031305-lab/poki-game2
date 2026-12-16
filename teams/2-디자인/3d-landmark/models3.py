@@ -119,7 +119,7 @@ class Site:
                 z=p.vertices[:,2]; b=z<zt; z[b]=zt-(zt-z[b])*f; p.vertices[:,2]=z
     def rail1v1(s):
         # 1대1 옥상 난간(허리 높이, 네 변 다 막음 — 앞 계단 틈은 문). 별도 노드 'rail1v1': 개발이 1대1일 때만 켜요.
-        K=s.K; n=len(K.parts); m=getattr(s,'trim',None) or s.side; iron=s.c('gate',(70,62,52))
+        K=s.K; n=len(K.parts); tt,ts,sa=s.tone; m=K.mat('rail1v1',T(s.k,'side'),tint=(ts,ts,ts),sat=sa); iron=m   # 재질 이름 'rail1v1' 하나 — 개발이 장수를 가리면 반투명으로
         if s.k=='italy': rail_ring(K,6.8,3.665,s.y,m,gap=1.1/6.8,hi=HI,h=0.56,n=44)          # 이탈리아만 타원 옥상(네모 넓이의 약 79%)
         else: rail_rect(K,13.6,7.33,s.y,m,{'S':[(0,2.2)]},hi=HI,h=0.56,inset=0.0)
         for x in np.linspace(-1.0,1.0,7): K.box(x,7.33/2,0.07,0.07,s.y,s.y+0.56,iron,None,u=.3,v=.3)      # 문 창살
