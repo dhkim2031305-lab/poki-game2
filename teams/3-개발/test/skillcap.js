@@ -1,6 +1,7 @@
 // 스킬 연출 시간별 캡처 (스킬 4차 2026-12-16): 녹화 모드(?rec=1)로 한 프레임씩 넘기며 멈춘 AI에게 스킬을 쓰고, 일정 간격으로 화면을 잘라 저장해요. 총 피해·오류도 같이 재요.
 // 사용: G2=http://localhost:8082 OUT=<폴더> node skillcap.js france-2 greece-1 ...
 //   환경: GAP=상대까지 거리(기본 240) · EVERY=몇 프레임마다 찍을지(기본 4 = 0.133초) · N=장 수(기본 24) · FLAT=1 평평한 맵 · DIR=조준 방향(도, 기본 0 = 오른쪽) · MISS=1 상대 없는 쪽으로 쏘기 · FOES=상대 수(기본 1 — 2·3이면 상대를 복사해 근처에 더 세워요: 튕기기·여러 명 맞는 그림 확인용, 시험에서만) · FULL=1 화면 전체(1280×720)로 저장
+//   Q=주소 뒤에 붙일 것(예: '&hit3=0' 타격 3초 끄기 · '&obst=1' 스킬 장애물 켜기, v88)
 //   결과: OUT/<id>/00.png … (가운데 640×400) + 표준 출력 JSON { id: { foe, total, hits, cap, errs } }
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -13,7 +14,7 @@ const DIR = +(process.env.DIR || 0) * Math.PI / 180, MISS = process.env.MISS ===
     const [key, n] = id.split('-'), dir = path.join(OUT, id); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
     const p = await b.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
     const errs = []; p.on('pageerror', e => errs.push('PAGE ' + e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-    await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/?keyfire=1&rec=1&video=0' + (process.env.FLAT === '1' ? '&flat=1' : ''), { timeout: 180000 });
+    await p.goto((process.env.G2 || 'http://localhost:8080') + '/web/?keyfire=1&rec=1&video=0' + (process.env.FLAT === '1' ? '&flat=1' : '') + (process.env.Q || ''), { timeout: 180000 });
     for (let i = 0; i < 200; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }
     await p.mouse.click(640, 400); await p.waitForTimeout(600);
     for (let i = 0; i < 10 && !(await p.evaluate(() => G.scene === 'select')); i++) { await p.keyboard.press('Enter'); await p.waitForTimeout(400); }
