@@ -45,10 +45,9 @@ const { chromium } = require('/opt/node22/lib/node_modules/playwright');
   // 무적 +1
   const inv = await p.evaluate(() => { const before = G.fighters[0] === G.hero ? G.run.invuln : G.hero.invuln; G.dbgCard(G.fighters[0], 'shield1'); return { before, after: G.run.invuln }; });
   check('shield1', inv.after === inv.before + 1, inv);
-  // 무한 대시
-  await p.evaluate(() => G.dbgCard(G.fighters[0], 'dashinf'));
-  const dsh = await p.evaluate(async () => { const n0 = G.hero.dashCount; G.dbgAct({ k: 'dash', x: -1, y: 0 }); await new Promise(r => setTimeout(r, 250)); G.dbgAct({ k: 'dash', x: -1, y: 0 }); await new Promise(r => setTimeout(r, 250)); return { dashes: G.hero.dashCount - n0, cd: G.hero.dashCd }; });
-  check('dashinf', dsh.dashes === 2 && dsh.cd === 0, dsh);
+  // 대시 +1 (예전 무한 대시, 2026-12-16 충전식 대시): 최대 칸 2 → 3, 늘어난 칸은 바로 차요
+  const dsh = await p.evaluate(() => { const a = G.dbgDash(); G.dbgCard(G.fighters[0], 'dashplus'); const b = G.dbgDash(); return { before: a, after: b }; });
+  check('dashplus', dsh.before.max === 2 && dsh.after.max === 3 && dsh.after.left === Math.min(3, dsh.before.left + 1), dsh);
   // 광폭화: 체력 30% 이하에서 치기 피해 1.4배
   const hitDmg = async () => { await p.evaluate(() => { const ai = G.fighters[1]; ai.hp = 1000; ai.x = G.hero.x + 40; ai.y = G.hero.y; G.hero.combo = 0; G.hero.dir = { x: 1, y: 0 }; }); await melee(p); return p.evaluate(() => 1000 - G.fighters[1].hp); };
   await p.evaluate(() => { G.hero.hp = 1000; delete G.hero.itemCards.combo; });
