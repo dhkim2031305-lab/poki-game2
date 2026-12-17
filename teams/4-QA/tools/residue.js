@@ -21,10 +21,11 @@ const [OUT, ...ONLY] = process.argv.slice(2);
         await wait(1500); const fx0 = G.fx.length, kinds0 = new Set(G.fx.map(e => e.kind));
         h.skillsLeft[n] = 5; G.dbgSkill(0, n, { x: a.x, y: a.y });
         const t0 = performance.now(); let tCastEnd = null, tEnd = null;
-        while (performance.now() - t0 < 15000) { await frame();
+        while (performance.now() - t0 < 15000) { await frame(); if (G.run) G.run.idleT = 0;
           const casting = G.dbgCastTail(0).casting || !!(h.dash || h.barrage || h.cast);
           if (!casting && tCastEnd == null) tCastEnd = performance.now();
-          const live = G.ents.length + (G.skillBodies?.length || 0) + (G.timers || []).filter(t => t.source).length;   // 타격 3초(0.5초×6, GDD 1-A) 남은 타이머도 판정 시간
+          if (G.run) G.run.idleT = 0;   // 조작 없음 패배(10초)로 라운드가 끝나지 않게 (개발 12-17 — 이스라엘 2 '안 끝남'의 원인)
+          const live = G.ents.length + (G.skillBodies?.length || 0) + (G.timers || []).filter(t => t.source).length + (G.shots || []).length + (G.zones || []).length;   // 튕기는 탄·구역도 판정 (개발 12-17)   // 타격 3초(0.5초×6, GDD 1-A) 남은 타이머도 판정 시간
           if (!casting && !live) { tEnd = performance.now(); break; } }
         if (tEnd == null) return { timeout: true, ents: G.ents.length, bodies: G.skillBodies?.length || 0 };
         await wait(300);
