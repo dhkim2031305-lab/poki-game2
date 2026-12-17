@@ -1,12 +1,12 @@
 {
-  "date": "2026-12-17T01:32:18.292Z",
+  "date": "2026-12-17T12:35:12.782Z",
   "site": "web",
   "url": "/web/",
   "views": [
     {
       "view": "P-phone-portrait",
       "size": "390x700",
-      "loadMs": 930,
+      "loadMs": 1045,
       "consoleErrors": [],
       "failedRequests": [],
       "sdkNoise": 0,
@@ -16,7 +16,7 @@
     {
       "view": "L-phone-landscape",
       "size": "700x390",
-      "loadMs": 919,
+      "loadMs": 933,
       "consoleErrors": [],
       "failedRequests": [],
       "sdkNoise": 0,
@@ -26,7 +26,7 @@
     {
       "view": "L2-design-844",
       "size": "844x390",
-      "loadMs": 882,
+      "loadMs": 942,
       "consoleErrors": [],
       "failedRequests": [],
       "sdkNoise": 0,
@@ -36,7 +36,7 @@
     {
       "view": "D-pc",
       "size": "1280x720",
-      "loadMs": 835,
+      "loadMs": 993,
       "consoleErrors": [],
       "failedRequests": [],
       "sdkNoise": 0,

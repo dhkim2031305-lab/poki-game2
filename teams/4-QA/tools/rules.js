@@ -24,10 +24,10 @@ const check = (name, ok, v) => { out[name] = { ok, ...v }; if (!ok) fail.push(na
   const pk = await p.evaluate(async () => {
     const r = G.run; G.items.push({ spawn: r.roundT, ordinal: 60, x: G.hero.x, y: G.hero.y, cur: 'KRW' });
     await new Promise(res => setTimeout(res, 400));
-    const a = G.itemPick && [...G.itemPick.cards], left0 = G.itemPick && +(G.itemPick.ends - r.roundT).toFixed(2);
+    const a = G.itemPick && [...G.itemPick.cards], left0 = G.itemPick && +(G.itemPick.timeLeft ?? (G.itemPick.ends - r.roundT)).toFixed(2);
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyR', key: 'r' }));
     await new Promise(res => setTimeout(res, 200));
-    const b2 = G.itemPick && [...G.itemPick.cards], left1 = G.itemPick && +(G.itemPick.ends - r.roundT).toFixed(2);
+    const b2 = G.itemPick && [...G.itemPick.cards], left1 = G.itemPick && +(G.itemPick.timeLeft ?? (G.itemPick.ends - r.roundT)).toFixed(2);
     return { a, b2, left0, left1 };
   });
   check('rangedCardOffered', !!pk.a && pk.a.includes('ranged') && !!pk.b2 && pk.b2.includes('ranged'), pk);
