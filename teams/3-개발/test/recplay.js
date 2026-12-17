@@ -59,9 +59,10 @@ const step = (p, n = 1) => p.evaluate(n => { for (let i = 0; i < n; i++) G.rec.s
     }
     if (team && f === 24) await p.evaluate(() => { const fo = G.fighters.find(x => x.team !== G.hero.team); G.rec.skill(1, fo.x, fo.y); });
     await p.screenshot({ path: path.join(FRAMES, String(f).padStart(4, '0') + '.png') });
-    if (f % 15 === 0) log.push(await p.evaluate(f => ({ f, ph: G.run.phase, hp: G.fighters.map(x => Math.round(x.hp)).join('/'), stun: G.fighters.map(x => +(x.stun || 0).toFixed(1)).join('/'), zone: G.run.zoneOnRound === G.run.round, dead: G.fighters.map(x => x.dead ? 1 : 0).join(''), fell: G.fighters.map(x => x.fellOff ? 1 : 0).join('') }), f));
+    if (f % 15 === 0) log.push(await p.evaluate(f => ({ f, ph: G.run.phase, hp: G.fighters.map(x => Math.round(x.hp)).join('/'), stun: G.fighters.map(x => +(x.stun || 0).toFixed(1)).join('/'), zone: G.run.zoneOnRound === G.run.round, dead: G.fighters.map(x => x.dead ? 1 : 0).join(''), fell: G.fighters.map(x => x.fellOff ? 1 : 0).join(''), foe: (fo => fo && [fo.x | 0, fo.y | 0, (fo.platLift || 0) | 0])(G.fighters.find(x => x.team !== G.hero.team)) }), f));
     await p.evaluate(([f, team]) => { G.run.idleT = 0; G.run.lastHurtT = G.run.roundT;   // '움직이지 않으면 짐' 안내 안 나오게
       if (!team) { const a = G.fighters[1], h = G.hero, tx = (h.x + a.x) / 2, ty = (h.y + a.y) / 2; if (f === 0) { G.cam.x = tx; G.cam.y = ty; } G.cam.x += (tx - G.cam.x) * .1; G.cam.y += (ty - G.cam.y) * .1; G.cam.lift = h.platLift || 0; }   // 두 장수 가운데를 부드럽게 따라가요 (출시팀 12-16)
+      else { const fo = G.fighters.find(x => x.team !== G.hero.team); if (fo?.dead) { G.cam.x += (fo.x - 40 - G.cam.x) * .06; G.cam.y += (fo.y - 60 - G.cam.y) * .06; G.cam.lift += ((fo.platLift || 0) - G.cam.lift) * .06; } }   // 옥상 밖으로 떨어져 쓰러진 상대(쓰러짐 그림, v91)를 카메라가 따라 내려가요
     }, [f, team]);
     await step(p);
   }
