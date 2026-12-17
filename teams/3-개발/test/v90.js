@@ -2,7 +2,8 @@
 //   소리는 헤드리스라 귀로 못 들어서 ?sndlog=1(audio.js가 실제로 튼 소리 기록 AUDIO.dbgLog)과 window.SOUND_PATHS·SHOUT_PATHS 크기로 봐요
 // 사용: G2=http://localhost:8095 node v90.js [캡처폴더=.]
 const { chromium } = require('playwright');
-const SHOTS = process.argv[2] || '.', BASE = (process.env.G2 || 'http://localhost:8080') + '/web/?flat=1&ailv=1&sndlog=1';
+const SHOTS = process.argv[2] || require('path').join(__dirname, '..', '캡처-v90'),   // 캡처 기본 자리 = 캡처-v90 (QA 12-17: 저장소 맨 위에 쓰이던 것)
+      BASE = (process.env.G2 || 'http://localhost:8080') + '/web/?flat=1&ailv=1&sndlog=1';
 const chk = {}, info = {};
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
