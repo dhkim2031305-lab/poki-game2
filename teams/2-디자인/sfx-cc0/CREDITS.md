@@ -93,3 +93,6 @@
 
 - 원본 모음 압축 파일은 `src/`(저장소에 안 올림, `map.py`의 주소로 다시 받을 수 있어요).
 - 미리듣기: https://claude.ai/artifact/6QG77APfiurLr13EtSU6Rv
+
+## 2026-12-17 EDDIE-129 회피 점프·대시 (sound/sfx/dash.mp3, jump.mp3 · 후보 cand/dodge/)
+- dash = air-whoosh `whoosh2_0.wav` (CC0) · jump = swishes-sound-pack `swish-1.wav` + 100-cc0-sfx-2 `sfx100v2_footstep_01.ogg` 착지(0.38초 뒤) (모두 CC0). 다른 후보 b·c도 같은 묶음.
