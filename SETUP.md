@@ -205,3 +205,9 @@ npm run smoke -- poki web      # 여러 사이트
 - `npm run build:preview-split` → `dist/preview-split/index.html`(공통 그림 data URI, 약 9.4MB) + `a/<나라>.json` 30개(나라별 그림·소리).
 - 한 파일 빌드(`build:single`)는 그림이 85MB라 아티팩트 16MB 한도를 넘어서 이걸로 폰 미리보기(Vui7)를 올려요. 한 번 올릴 때 64MB 한도라 json을 15개씩 두 번에 나눠 올려요.
 - 나라를 고르면 그 나라 json을 받아 그림·소리를 채워요(img.src·fetch 가로채기).
+
+## 효과음 파일·공통 소리 파일 (2026-12-16, v90 · EDD2-15)
+- 새 공통 파일 `src/common/audio-mix.js` — 게임 1 `src/common/audio-mix.js`(origin/main)와 **같은 파일**(음량 3버스·효과음 파일·한 번/반복 재생). `index.html`에서 `audio.js` 바로 앞에 불러요. 고칠 땐 두 게임을 같이 고쳐요.
+- `src/audio.js`는 게임 1 판으로 바꿨어요: 효과음은 `assets/sound/sfx/*.mp3` 22개 파일로 나요(받기 전엔 소리 없음 — 첫 전투 시작 뒤에 받아요). 스킬별 소리는 `assets/sound/skill/<나라>-<1|2>-<cast|burst|hit|loop>.mp3`.
+- `tools/platforms.js` `renderIndex`가 모든 판 `index.html`에 `window.SOUND_PATHS`(스킬 소리 205개)·`window.SHOUT_PATHS`(외침 90개)를 넣어요 — 개발 서버·`npm run build`·`build:single`·`build:preview-split` 모두. 없는 파일을 부르지 않게 하는 목록이라, 소리 파일을 더하면 따로 할 일 없음(폴더를 읽어요).
+- 시험: 주소에 `?sndlog=1`이면 `AUDIO.dbgLog`에 실제로 튼 소리가 남아요(`teams/3-개발/test/v90.js`).

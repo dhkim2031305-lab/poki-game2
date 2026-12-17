@@ -38,11 +38,17 @@ function imagePaths(dir, prefix = '') {
   });
 }
 
+// 소리 파일 목록 (게임 1 tools/platforms.js와 같은 방식, v90): 없는 파일을 부르지 않게 — 스킬 효과음 sound/skill/*.mp3 · 외침 목소리 sound/shout/*.mp3
+const soundPaths = dir => (fs.existsSync(dir) ? fs.readdirSync(dir).filter(n => /\.mp3$/.test(n)) : []);
+const soundList = sub => JSON.stringify(soundPaths(path.join(ROOT, 'src', 'assets', 'sound', sub)).map(n => `sound/${sub}/` + n).sort());
+
 // index.html에 해당 플랫폼 SDK 끼워 넣기
 function renderIndex(id) {
   const html = fs.readFileSync(path.join(ROOT, 'src', 'index.html'), 'utf8');
   const images = JSON.stringify(imagePaths(path.join(ROOT, 'src', 'assets')).sort()).replace(/</g, '\\u003c');
-  return html.replace('<!-- PLATFORM_SDK -->', () => PLATFORMS[id].sdk())
+  // 게임 1은 SHOUT_PATHS를 스팀판에만 넣어요(스팀 덮어쓰기 폴더). 게임 2는 판 구분 없이 명대사 외침을 켜서(v90) 모든 판에 넣어요 — 없는 새 목소리(-2q)를 안 불러요
+  const sounds = `\n  <script>window.SOUND_PATHS = new Set(${soundList('skill')}); window.SHOUT_PATHS = new Set(${soundList('shout')});</script>`;
+  return html.replace('<!-- PLATFORM_SDK -->', () => PLATFORMS[id].sdk() + sounds)
     .replace('<!-- ASSET_PATHS -->', () => `<script>window.ASSET_PATHS = new Set(${images});</script>`);
 }
 const adapterPath = id => path.join(ROOT, 'platforms', `${id}.js`);

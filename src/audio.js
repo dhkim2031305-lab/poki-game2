@@ -1,16 +1,19 @@
-// 효과음·배경음악·외침 목소리 — teams/2-디자인/sound.md (효과음은 Web Audio 합성, 배경음악은 src/assets/sound/bgm/)
+// 효과음·배경음악·외침 목소리 — teams/2-디자인/sound.md (효과음·스킬음은 파일 src/assets/sound/sfx·skill, 배경음악은 src/assets/sound/bgm/)
 // 첫 탭 전엔 소리가 안 나요(브라우저 정책). 광고 중·소리 끔이면 아무 소리도 안 내요.
+// v90 (EDD2-15, 사용자 "소리도 같게"): 게임 1 audio.js(origin/main)를 그대로 가져오고, 게임 2에만 있는 것만 더했어요 — 영상 덕킹(setVideoDuck) · 대전 소리 4개(DUEL_SFX) · 시험용 기록(?sndlog=1)
 (() => {
-  let ac = null, master = null, music = null;
+  let ac = null, master = null, music = null, musicVol = null, sfx = null;
   const playing = {};          // 같은 소리 동시 최대 4개
-  const A = { enabled: true, adMute: false };
+  const A = { enabled: true, adMute: false, vol: { master: 1, music: 1, sfx: 1 } };   // 음량 3개 (EDDIE-92·94 ④): 전체 · 음악 · 효과(효과음·외침) 0~1
+  // 시험용 (게임 2 v90): ?sndlog=1 이면 실제로 튼 소리를 [종류, 이름·경로] 로 남겨요 — 헤드리스에서 귀 대신 확인 (최근 400개)
+  const LOG = /[?&]sndlog=1\b/.test(location.search) ? (A.dbgLog = []) : null;
+  const note = (k, v) => { if (LOG) { LOG.push([k, v]); if (LOG.length > 400) LOG.shift(); } };
 
   function ctx() {
     if (!ac) {
       try {
         ac = new (window.AudioContext || window.webkitAudioContext)();
-        master = ac.createGain(); master.gain.value = 1; master.connect(ac.destination);
-        music = ac.createGain(); music.gain.value = 1; music.connect(master);   // 배경음악 자리 (덕킹은 이 노드만)
+        ({ master, musicVol, music, sfx } = window.COMMON.audioMix.buses(ac, A));   // 음량 3버스 — 공통 src/common/audio-mix.js
       } catch { ac = null; }
     }
     return ac;
@@ -24,7 +27,8 @@
       Promise.resolve(a.resume()).catch(() => {});
     } catch {}
   };
-  A.setAdMute = m => { A.adMute = m; if (master) master.gain.value = m ? 0 : 1; if (m) { try { voiceSrc && voiceSrc.stop(); } catch {} } };
+  const adMuteCore = window.COMMON.audioMix.install(A, () => (master ? { master, musicVol, music, sfx } : null));   // A.setVolume — 공통 src/common/audio-mix.js
+  A.setAdMute = m => { adMuteCore(m); if (m) { try { voiceSrc && voiceSrc.stop(); } catch {} } };
 
   function tone(type, f0, f1, dur, vol, at = 0, filter) {
     const a = ac, t = a.currentTime + at;
@@ -34,7 +38,7 @@
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     let node = o;
     if (filter) { const fl = a.createBiquadFilter(); fl.type = filter[0]; fl.frequency.value = filter[1]; o.connect(fl); node = fl; }
-    node.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+    node.connect(g); g.connect(sfx); o.start(t); o.stop(t + dur + 0.02);
   }
   let noiseBuf = null;
   function noise(dur, vol, at = 0, filter = ['highpass', 2000]) {
@@ -46,7 +50,7 @@
     const s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain();
     s.buffer = noiseBuf; fl.type = filter[0]; fl.frequency.value = filter[1];
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    s.connect(fl); fl.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.02);
+    s.connect(fl); fl.connect(g); g.connect(sfx); s.start(t); s.stop(t + dur + 0.02);
   }
   const N = { C5: 523.25, E5: 659.25, G5: 783.99, C6: 1046.5, G4: 392, E4: 329.63, C4: 261.63, E6: 1318.5, B6: 1975.5 };
 
@@ -59,7 +63,9 @@
     bigThud: [0.4, () => { tone('sine', 80, 34, 0.38, 0.5); noise(0.22, 0.16, 0, ['lowpass', 260]); }],                   // 큰 급 스킬 저음 쿵 (EDDIE-58)
     midThud: [0.2, () => { tone('sine', 95, 50, 0.18, 0.22); noise(0.1, 0.08, 0, ['lowpass', 320]); }],                   // 중간 급 작은 쿵
     tink: [0.06, () => tone('triangle', 2600, 2200, 0.05, 0.08)],                                                        // 연속타 금속 꼬리
-    swing: [0.09, () => noise(0.09, 0.1, 0, ['bandpass', 1400])],                                        // 휘두르기 "휙"
+    swing: [0.09, () => noise(0.09, 0.1, 0, ['bandpass', 1400])],
+    dash: [0.15, () => noise(0.12, 0.12, 0, ['bandpass', 1100])],                                       // 대시 "휙" (파일 sfx/dash, 게임 1 07f59145 — 합성은 안 씀)
+    jump: [0.15, () => tone('sine', 300, 600, 0.12, 0.15)],                                               // 점프 (파일 sfx/jump)                                        // 휘두르기 "휙"
     impact: [0.12, () => { tone('sine', 170, 55, 0.12, 0.32); noise(0.06, 0.2, 0, ['lowpass', 900]); noise(0.03, 0.12); }], // 치기 맞음 "쿵"
     kill: [0.14, () => { tone('triangle', 520, 120, 0.14, 0.25); noise(0.08, 0.12, 0, ['bandpass', 1500]); }],
     hurt: [0.2, () => tone('sawtooth', 180, 70, 0.2, 0.35, 0, ['lowpass', 800])],
@@ -75,19 +81,40 @@
     revive: [0.5, () => tone('triangle', 300, 800, 0.5, 0.3)],
   };
 
+  // 효과음 파일 (EDDIE-92 ③, 사용자 "소리 전부 다넣어" · 디자인 9d47f701): assets/sound/sfx/<이름>.mp3 22개 — 받아지면 합성음 대신 파일을 틀어요(받기 전 잠깐은 합성음)
+  //   SFX_GAIN = 파일마다 평균 크기(ffmpeg volumedetect)를 예전 합성음 크기 순서에 맞춘 값 [귀로 다시 맞추기: 디자인·QA] — 효과 음량 막대(sfx 버스)에 묶여요
+  // 게임 2 대전 소리 4개 = 게임 1 파일 (디자인 게임1-동기화 5차, 게임 1 디자인 sound-sync-g2): 이름 → [파일, 배율]
+  //   크기 (사용자 확정 2026-12-17 디자인 '제안대로'): 대시 dash.mp3 ×1.0 · 점프 jump.mp3 ×1.0 · 대시 준비 tink ×0.75 · 쓰러짐 bigThud ×1.0 · 카드 cardDeal 그대로
+  //   카드 3장 등장(0.15)은 게임 1과 같은 이름 'cardDeal'(0.14)을 그대로 불러요
+  const DUEL_SFX = { dash: ['dash', 1], dashReady: ['tink', .75], ko: ['bigThud', 1] };   // 대시 = 대시 전용 파일 sfx/dash (디자인 12-17, 게임 1 07f59145 · 예전 swing ×1.8)
+  const SFX_DIR = 'assets/sound/sfx/';
+  const SFX_GAIN = { dash: 1, jump: 1, attack: .28, hit: .81, impSlash: .72, impThrust: .88, impSmash: 1, bigThud: 1, midThud: .59, tink: .39, swing: .21, impact: 1, kill: .56, hurt: .88, skill: 1, roundClear: .55, coin: 1, gameClear: 1, fail: .99, best: 1, cardDeal: 1, pickup: .74, button: 1, revive: 1 };
+  const sfxFiles = window.COMMON.audioMix.sfxFiles({ dir: SFX_DIR, gain: SFX_GAIN, names: () => Object.keys(SFX), load: p => load(p), ctx });   // 공통 src/common/audio-mix.js
+  A.sfxReady = sfxFiles.ready;
+  const players = window.COMMON.audioMix.players({ ctx: () => ac, load: p => load(p), bus: () => sfx, ok: () => A.enabled && !A.adMute });   // 공통 src/common/audio-mix.js
+  A.once = (path, ...a) => { if (A.enabled && !A.adMute && ac?.state === 'running') note('once', path); return players.once(path, ...a); };   // 스킬별 효과음 (EDDIE-92 ③)
+  A.loop = (path, ...a) => { const h = players.loop(path, ...a); if (h) note('loop', path); return h; };
+  A.skillHitAt = -9; A.markSkillHit = () => { if (ac) A.skillHitAt = ac.currentTime; };   // 스킬 맞음 소리가 난 때 — 공통 맞음 소리는 0.12초 동안 작게 (디자인 "겹치면 스킬 소리 우선")
+  const COMMON_HIT = new Set(['hit', 'impact', 'impSlash', 'impThrust', 'impSmash']);   // 점검용: 받아진 효과음 파일 수
+  A.preloadSfx = () => { if (A.enabled) sfxFiles.preload(); };   // 첫 전투 시작 뒤에 게임이 불러요(첫 다운로드에서 빼기, QA 37476b44) · 소리 꺼짐이면 안 받아요
   A.play = name => {
     if (!A.enabled || A.adMute) return;
     const a = ctx(); if (!a || a.state !== 'running') return;
-    const s = SFX[name]; if (!s) return;
-    const now = a.currentTime;
+    const [file, mul] = DUEL_SFX[name] || [name, 1];   // 게임 2 대전 소리는 게임 1 파일로
+    const s = SFX[file]; if (!s) return;
+    const now = a.currentTime, buf = sfxFiles.get(file);
+    if (!buf) return;   // 파일을 받기 전에는 소리 없음 (합성음 안 씀 — QA 37476b44)
     const list = (playing[name] = (playing[name] || []).filter(e => e > now));
-    if (list.length >= 4) return;
-    list.push(now + s[0]);
-    try { s[1](); } catch {}
+    if (list.length >= 4) return;   // 같은 소리 동시 최대 4개 (그대로)
+    list.push(now + Math.min(buf.duration, Math.max(s[0], .25)));
+    try {
+      const src = a.createBufferSource(), g = a.createGain(); src.buffer = buf; g.gain.value = sfxFiles.gain(file) * mul * (COMMON_HIT.has(file) && a.currentTime - A.skillHitAt < .12 ? .35 : 1); src.connect(g); g.connect(sfx); src.start();
+      note('play', name);
+    } catch {}
     if (name === 'skill' || name === 'roundClear') A.duck();   // 큰 효과음만 덕킹 (치기·처치마다 하면 배경음이 계속 출렁여요)
   };
   // 덕킹 (sound.md): 외침·효과음이 날 때 배경음을 0.15초 동안 70%로 → 0.4초에 되돌려요
-  let videoDuck = false;   // (사용자 2026-12-14 오프닝 영상 코드 먼저)
+  let videoDuck = false;   // 게임 2: 오프닝 영상 동안 배경음 낮춤 (사용자 2026-12-14 오프닝 영상 코드 먼저 — 지금 STORY_ON 꺼짐)
   function fadeMusic(volume, duration, recover = false) {
     if (!music || !ac) return;
     const t = ac.currentTime, g = music.gain;
@@ -95,7 +122,7 @@
       g.cancelScheduledValues(t);
       g.setValueAtTime(g.value, t);
       g.linearRampToValueAtTime(volume, t + duration);
-      if (recover) g.linearRampToValueAtTime(1, t + duration + .4);
+      if (recover) { g.setValueAtTime(volume, t + duration); g.linearRampToValueAtTime(1, t + duration + .4); }
     } catch {}
   }
   A.duck = () => { if (!videoDuck) fadeMusic(.7, .15, true); };
@@ -125,15 +152,15 @@
       const now = performance.now();
       if (!b || !A.enabled || A.adMute || a.state !== 'running' || now - t0 > 400 || now - (voicePlayedAt.get(path) ?? -Infinity) < 800) return false;   // 늦게 받아졌으면 안 틀어요 (외침 글자와 어긋나지 않게)
       try { if (voiceSrc) voiceSrc.stop(); } catch {}
-      const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g); g.connect(master); s.start();
-      voicePlayedAt.set(path, now);
+      const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g); g.connect(sfx); s.start();
+      voicePlayedAt.set(path, now); note('voice', path);
       voiceSrc = s; s.onended = () => { if (voiceSrc === s) voiceSrc = null; }; A.duck(); return true;
     }).catch(() => false);
   };
   // 효과음 파일 한 번 (보스 천둥 등)
   A.sfxFile = (path, vol = 1) => {
     if (!A.enabled || A.adMute) return; const a = ctx(); if (!a || a.state !== 'running') return;
-    load(path).then(b => { if (!b || !A.enabled || A.adMute) return; const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g); g.connect(master); s.start(); A.duck(); }).catch(() => {});
+    load(path).then(b => { if (!b || !A.enabled || A.adMute) return; const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g); g.connect(sfx); s.start(); A.duck(); }).catch(() => {});
   };
   // ---------- 배경음악 (sound.md "배경음악", 디자인 883755e) ----------
   // WebAudio loop (loopStart 0 · loopEnd = 반복 구간) — MP3 끝 빈 소리 때문에 <audio loop>는 안 써요

@@ -476,7 +476,20 @@
     return c.lang;
   }
   const syncLang = () => { const l = wantLang(); if (I18N.lang !== l) I18N.set(l); };
+  // 게임 1 src/edition.js에서 '스팀판만' 켜는 기능 중 게임 2가 따라가는 것 (v90, EDD2-15): 명대사 외침(EDDIE-119) · 언어 안내(EDDIE-123, 기획 G2 GDD 1-F)
+  //   게임 2는 아직 스팀 판(Platform.name 'steam')이 없어서 두 판 모두 켜요(개발팀장 v90 "스팀판·웹판 공통") — 판마다 다르게 하려면 이 표 한 곳만 고쳐요
+  const EDITION = Object.freeze({ famousShout: true, langNotice: true });
   const STORY_ON = /[?&]story=1\b/.test(location.search);   // 스토리(장수 오프닝 영상) 끔 — 게임 2는 스토리 없음(사용자 2026-12-16, GDD 0-3). 코드·영상·자막은 보관, 시험용 ?story=1만 켜요
+  // 언어 안내 (기획 G2 GDD 1-F = 게임 1 EDDIE-122·123, v90): Language를 직접 고른 적 없을 때만 ① 장수 고르기 제목 아래 한 줄(영어, 두 문구 이어서) — 첫 판 전까지
+  //   ② 첫 판이 시작될 때 한 번, 그 나라 말로 바뀐 바로 뒤 화면 위 3초 알림 lang.notice.change(그 나라 말) — 저장해서 다시 안 나와요. 버튼 없이 글만. 켜는 판은 위 EDITION.langNotice
+  const LANG_NOTICE = { keys: ['lang.notice.pick', 'lang.notice.change'], showT: 3 };
+  let langNoticeDone = store.get('langNoticeDone', false);
+  const langNoticeOn = () => EDITION.langNotice && !langPick && !langNoticeDone;
+  function showLangNotice(c) {   // ② 첫 판 시작 (싸움이 시작되는 순간, 조작 안내와 같이)
+    if (!langNoticeOn() || !c) return;
+    notice(I18N.t(LANG_NOTICE.keys[1], null, c.lang), 'lang', 4, LANG_NOTICE.showT);
+    langNoticeDone = true; store.set('langNoticeDone', true);
+  }
   if (window.OpeningVideo) OpeningVideo.langOf = key => langPick || COUNTRIES.find(c => c.key === key)?.lang || 'en';   // 오프닝 영상·자막 언어 (사용자 2026-12-14 오프닝 영상 코드 먼저)
   I18N.set('en');
 
@@ -1053,6 +1066,7 @@
     else {
       G.itemPick = choice;
       AUDIO.play('pickup');
+      cards.forEach((_, i) => later(() => { if (G.itemPick === choice) AUDIO.play('cardDeal'); }, 120 + i * 60));   // 카드 3장 등장 "슥" = 게임 1 sfx/cardDeal (게임 1처럼 카드마다 0.06초 간격)
     }
   }
 
@@ -1187,8 +1201,8 @@
     return pick(COUNTRIES);   // 사용자 2026-12-13 "무조건 미국 왜 이렇게 해 뒀어, 걍 랜덤으로 바꿔": 라운드마다 30개 나라 중 무작위 (GDD 4-10 '이길수록 센 상대' 없앰, 같은 장수도 나와요 4-1)
   }
   function opponentAssets(c) {
-    const names = countryAssets(c), voice = `assets/sound/shout/${String(c.no).padStart(2, '0')}-${c.key}-`;
-    for (const n of [1, 2, 'inv']) AUDIO.load(voice + n + '.mp3');
+    const names = countryAssets(c);
+    loadShouts(c); if (G.scene === 'play') preloadMatchSounds([c]);   // 라운드마다 바뀌는 AI 상대: 외침·스킬 소리도 미리
     return loadList(names).then(() => { try { if (!NO_WARM) R3D.warm(names.filter(name => name.startsWith('skill/'))); } catch {} });
   }
 
@@ -1220,8 +1234,7 @@
     const assets = new Set();
     for (const c of new Set(roster.map(e => e.country))) {
       countryAssets(c).forEach(name => assets.add(name));
-      const voice = `assets/sound/shout/${String(c.no).padStart(2, '0')}-${c.key}-`;
-      for (const n of [1, 2, 'inv']) AUDIO.load(voice + n + '.mp3');
+      loadShouts(c);
     }
     AUDIO.preload('battle');
     if (!DUEL.noStructures) for (const type of DUEL.mapStructs[map.key] || DUEL.structureKinds) assets.add('struct/' + type);   // 이 맵 구조물만 (장애물 뺀 뒤로는 안 불러요, 2026-12-13)
@@ -1297,10 +1310,12 @@
     G.paused = G.langOpen = G.surrenderOpen = false;
     startDuelRound();
     Platform.gameplayStart();
+    setTimeout(() => preloadMatchSounds(roster.map(e => e.country)), 0);   // 효과음 파일은 첫 전투가 시작된 뒤에 받아요 (게임 1 loadDeferred, QA 37476b44) — 경기에 나온 모든 장수 나라의 스킬 소리
   }
 
   function startDuelRound() {
     cancelLater();
+    stopSkillLoops();   // 라운드가 바뀌면 장수를 새로 세워서 지난 반복음은 꺼요
     clearInput();
     G.combatT = cleanTime = 0;
     G.reactFx = []; G.reactNames = []; G.reactZones = []; G.bigFx = null; G.bigFxNext = -Infinity; G.bigSlow = 0; G.hurtAt = null;   // 게임 1 원소 반응·큰 급 효과 (2026-12-08)
@@ -1579,6 +1594,7 @@
   G.dbgField = (x, y, lift = 0) => { const fb = fieldBox; if (R3D.built) { const q = R3D.proj(x, y, lift); return { x: fb.x + q.x * fb.s, y: fb.y + q.y * fb.s }; } return { x: fb.x + x * fb.s, y: fb.y + y * fb.s }; };
   G.dbgAction = id => action(id);   // 시험용: 버튼 누르기
   G.dbgAct = a => localActs.push(a);   // 시험용: 내 장수 동작 (무적·점프·대시)
+  G.dbgSound = () => ({ loops: skillLoops.map(L => L.source.id), langNotice: langNoticeOn(), sfxReady: AUDIO.sfxReady?.() ?? 0, shouts: shoutBoxes.map(b => ({ ...b })) });   // 시험용 (v90): 스킬 반복음 · 언어 안내 줄 · 받은 효과음 수
   G.dbgCloaked = i => cloaked(G.fighters[i]);
   G.dbgCard = (h, id) => applyItemCard(h, id, 1);   // 시험용: 카드 바로 주기
   G.dbgCardIds = () => Object.keys(ITEM_CARD.effects);   // 시험용: 지금 카드 목록
@@ -2065,7 +2081,7 @@
 
   function action(id) {
     if (OpeningVideo.active) return;
-    if (id === 'sound') { settings.sound = !settings.sound; AUDIO.enabled = settings.sound; return saveSettings(); }
+    if (id === 'sound') { settings.sound = !settings.sound; AUDIO.enabled = settings.sound; if (settings.sound && G.run && G.scene === 'play') preloadMatchSounds(G.run.roster.map(e => e.country)); return saveSettings(); }   // 켜면 그때 효과음 받기 (게임 1과 같음)
     if (id === 'shake') { settings.shake = !settings.shake; return saveSettings(); }
     if (id === 'flash') { settings.flash = !settings.flash; return saveSettings(); }
     if (id === 'quality') { G.qualityOpen = !G.qualityOpen; return; }
@@ -2541,8 +2557,8 @@
     if (cardN(h, 'cloak')) { h.cloakT = BAL.SKILL_TIME; h.revealT = 0; }   // 투명 망토 카드: 무적 2초 동안 투명
     if (shakeEnabled()) G.shake = Math.max(G.shake, 2);
     AUDIO.play('revive');
-    const { no, key, lang, invShout } = G.country;
-    AUDIO.voice(`assets/sound/shout/${String(no).padStart(2, '0')}-${key}-inv.mp3`);
+    const { lang, invShout } = G.country;
+    shoutVoice(G.country, 'inv');
     G.msgs = G.msgs.filter(m => !m.shout || m.owner !== h);
     G.msgs.push({ text: invShout, t: 1.2, life0: 1.2, shout: true, owner: h, rtl: lang === 'he' });
   }
@@ -4602,6 +4618,64 @@
       withSkill(source, () => damage(a, cap / (DUEL.skillScale[source.id] ?? 1), (a.x - h.x) / d, (a.y - h.y) / d, true, { skill: true, owner: h, sure: true }));   // sure: 끝 피해는 타격 3초로 안 나눠요 (한 번에)
     }
   }
+  // ---- 외침 (게임 1 최신과 같게, v90 · EDD2-15) ----
+  // EDDIE-119 (게임 1 사용자 2026-12-16 "외침 대사 위인의 유명한 말로 바꾸고 진행" · 1~5위 국력 외침도 이걸로 대신): 2번 외침 = 위인 명대사(그 나라 말, 번역 안 함) + 자막 = 뜻(화면 언어 skill2.shout.sub.NN)
+  //   목소리 = sound/shout/<NN>-<나라>-2q.mp3 (게임 1 디자인 EDDIE-120) — 파일이 없으면 조용히(옛 목소리는 안 틀어요, 게임 1과 같음). 켜는 판은 위 EDITION.famousShout. 표는 게임 1 game.js SHOUT_FAMOUS 그대로
+  const SHOUT_FAMOUS = {"10": "Gå på!", "11": "A mari usque ad mare!", "12": "Sisu!", "13": "Impossible n'est pas français !", "14": "Bellum parate!", "15": "필사즉생 필생즉사!", "16": "¡Dios, qué buen vassallo, si oviesse buen señor!", "17": "Pravda vítězí!", "18": "שנית מצדה לא תיפול!", "19": "Vienybė težydi!", "20": "We knocked the bastard off!", "21": "我、事において後悔をせず！", "22": "Por mares nunca de antes navegados!", "23": "Za wolność naszą i waszą!", "24": "Vagyok Kinizsi Pál!", "25": "Nad Tatrou sa blýska, hromy divo bijú!", "26": "Μολὼν λαβέ!", "27": "Gelimli gidimli dünya, son ucu ölümlü dünya!", "28": "¡Al abordaje, muchachos!", "29": "¡Viva México!", "30": "¡Oh gloria inmarcesible!", "01": "Ich dien!", "02": "Let my deeds live after me!", "03": "Einer für alle, alle für einen!", "04": "The Regulars are coming out!", "05": "Je maintiendrai!", "06": "Når Danmark er i nød, vågner jeg!", "07": "Prinz Eugen, der edle Ritter!", "08": "She'll be right, mate!", "09": "Er kann mich im Arsche lecken!"};
+  const noOf = c => String(c.no).padStart(2, '0');
+  const famousShout = (c, n) => (n === 2 && EDITION.famousShout ? SHOUT_FAMOUS[noOf(c)] : null);
+  const shoutPart = (c, n) => (n === 2 && famousShout(c, 2) ? '2q' : n);   // 목소리 파일 꼬리: 1 · 2 · 2q · inv
+  const shoutRel = (c, part) => `sound/shout/${noOf(c)}-${c.key}-${part}.mp3`;
+  const shoutHas = rel => !window.SHOUT_PATHS || window.SHOUT_PATHS.has(rel);   // 빌드·개발 서버가 넣는 목록 (없는 파일 404 안 나게)
+  const loadShouts = c => { for (const part of [1, shoutPart(c, 2), 'inv']) { const rel = shoutRel(c, part); if (shoutHas(rel)) AUDIO.load('assets/' + rel); } };
+  const shoutVoice = (c, part) => { const rel = shoutRel(c, part); if (shoutHas(rel)) AUDIO.voice('assets/' + rel); };   // 나면 배경음 덕킹 · 한 번에 하나(audio.js)
+  function shoutMsg(h, n) {   // 스킬 외침 말풍선 한 개 (장수마다): 글자 = 명대사 또는 그 나라 외침, 작은 글자 = 뜻(화면 언어가 그 나라 말이 아닐 때) 또는 스킬 이름
+    const c = h.country, famous = famousShout(c, n);
+    const name = t_((n === 2 ? 'skill2.name.' : 'skill.name.') + noOf(c));
+    const sub = famous && I18N.lang !== c.lang ? t_('skill2.shout.sub.' + noOf(c)) : name;
+    return { text: famous || skillOf(c, n).shout, sub, t: n === 2 ? 1.6 : 1.2, life0: n === 2 ? 1.6 : 1.2, shout: true, owner: h, skillId: c.key + '-' + n, rtl: c.lang === 'he' };   // 2번 외침은 길어서 1.6초
+  }
+
+  // ---- 스킬별 효과음 (게임 1 EDDIE-92 ③ 그대로, v90 · EDD2-15) ----
+  //   assets/sound/skill/<스킬>-<자리>.mp3 — cast 시전 · burst 첫 피해(2단계 터짐) · hit 맞는 순간(같은 소리 0.08초 안 한 번) · loop 이어지는 동안 반복
+  //   게임 2는 장수가 여럿이라 스킬을 쓴 장수(source.hero)가 누구든 소리가 나고, 반복 끄기도 그 장수 기준이에요 · 없는 파일은 안 불러요(window.SOUND_PATHS)
+  const SKILL_SFX_VOL = { cast: .75, burst: .85, hit: .6, loop: .5 };
+  const SKILL_SFX_PARTS = ['cast', 'burst', 'hit', 'loop'];
+  const skillSfxRel = (id, part) => 'sound/skill/' + id + '-' + part + '.mp3';
+  const skillSfxHas = rel => !!window.SOUND_PATHS?.has(rel);
+  const skillLoops = [];
+  function skillSound(id, part, source) {
+    const rel = skillSfxRel(id, part);
+    if (!id || !skillSfxHas(rel)) { if (part === 'cast') skillSound(id, 'loop', source); return; }
+    const path = 'assets/' + rel;
+    if (part === 'loop') { if (source && !source.sfxLoop) { source.sfxLoop = AUDIO.loop?.(path, SKILL_SFX_VOL.loop); if (source.sfxLoop) skillLoops.push({ source, t0: cleanTime }); } return; }
+    AUDIO.once?.(path, SKILL_SFX_VOL[part], part === 'hit' ? .08 : 0);
+    if (part === 'hit') AUDIO.markSkillHit?.();
+    if (part === 'cast') skillSound(id, 'loop', source);
+  }
+  function skillSoundOnHit(source, o) {   // damage()에서: 첫 피해 = burst, 맞을 때마다 = hit (게임 1 damage와 같은 조건)
+    if (!source || o.prep) return;
+    if (source.firstHitAt == null) skillSound(source.id, 'burst', source);
+    if (!o.status) skillSound(source.id, 'hit', source);
+  }
+  function skillLoopBusy(s) {   // 시전 동작·탑승·돌진·구역·단계 그림 중 하나라도 남았나 (게임 1 updateSkillLoops 조건, 장수 = s.hero)
+    const h = s.hero;
+    return !!(h?.heroSkill?.source === s && (h.cast || h.dash || h.barrage || h.poseFollow || h.skillDebit != null || h.skillBattery?.mount?.()))
+      || G.zones.some(z => z.source === s) || (G.stageFx || []).some(e => e.source === s);
+  }
+  function stopSkillLoop(i) { const s = skillLoops[i].source; s.sfxLoop?.stop(); s.sfxLoop = null; skillLoops.splice(i, 1); }
+  function stopSkillLoops() { for (let i = skillLoops.length - 1; i >= 0; i--) stopSkillLoop(i); }
+  function updateSkillLoops() {   // 모두 끝나면 반복을 줄여 꺼요 (최대 8초) · 싸움 화면을 떠나거나 그 장수가 쓰러지면 바로
+    for (let i = skillLoops.length - 1; i >= 0; i--) {
+      const L = skillLoops[i], h = L.source.hero;
+      if (G.scene !== 'play' || !h || h.dead || !G.fighters.includes(h) || cleanTime - L.t0 > 8 || !skillLoopBusy(L.source)) stopSkillLoop(i);
+    }
+  }
+  function preloadMatchSounds(countries) {   // 공통 효과음 22개 + 이 나라들의 스킬 소리 (소리 꺼짐이면 안 받고, 켜면 그때 받아요 — 게임 1 loadDeferred)
+    if (!settings.sound) return;
+    AUDIO.preloadSfx?.();
+    for (const c of new Set(countries)) for (const n of [1, 2]) for (const part of SKILL_SFX_PARTS) { const rel = skillSfxRel(c.key + '-' + n, part); if (skillSfxHas(rel)) AUDIO.load?.('assets/' + rel); }
+  }
   function useSkill(n = 1, target) {
     const r = G.run, h = G.hero;
     if (h?.moveDash || activeStatus(h, 'seal') || (n === 2 && h?.skillBattery?.firing())) return;   // 탑승 공격 중에는 2번을 쓸 수 없어요.
@@ -4696,13 +4770,12 @@
       const [x, y] = [tx, ty];
       sfx('aimFlash', x, y, .35, { r: aimR(sk, id) });
     }   // PC: 쓰는 순간만 커서 자리에 목표 원
-    // 외침: 그 나라에서 유명한 말 (번역 안 함) + 스킬 이름(설정 언어)
+    // 외침: 그 나라에서 유명한 말 (번역 안 함) + 스킬 이름(설정 언어) · 2번 = 위인 명대사 + 뜻 (게임 1 EDDIE-119) — 장수마다 말풍선 하나
     G.msgs = G.msgs.filter(m => !m.shout || m.owner !== h);
-    const nameKey = (n === 2 ? 'skill2.name.' : 'skill.name.') + String(G.country.no).padStart(2, '0');
-    const name = t_(nameKey);
-    G.msgs.push({ text: skillOf(G.country, n).shout, sub: name, t: n === 2 ? 1.6 : 1.2, life0: n === 2 ? 1.6 : 1.2, shout: true, owner: h, skillId: id, rtl: G.country.lang === 'he' });   // 2번 외침은 길어서 1.6초
+    G.msgs.push(shoutMsg(h, n));
     AUDIO.play('skill');
-    AUDIO.voice(`assets/sound/shout/${String(G.country.no).padStart(2, '0')}-${G.country.key}-${n}.mp3`);   // 외침 목소리 (사용자 "만들어" 2026-11-26): 파일이 아직 없으면 조용히 넘어가요 · 나면 배경음 덕킹
+    skillSound(id, 'cast', source);   // 스킬별 효과음: 시전 + (이어지는 스킬이면) 반복 시작 — 쓴 장수가 누구든
+    shoutVoice(h.country, shoutPart(h.country, n));   // 외침 목소리 (스팀판 명대사는 -2q, 없으면 조용히)
   }
   function updateSkillTimers(dt) {
     for (const tm of G.timers) {
@@ -8049,7 +8122,7 @@
   // 반응 이름 큰 글씨 0.8초 — 체력 막대 위에서 외침과 다른 반응 이름을 피해요
   function drawReactNames() {
     const L = G.reactNames; if (!L?.length || G.scene !== 'play') return;
-    const fb = fieldBox, HUD_B = hudBottom() + 8 / U, FL = fb.x, FR = fb.x + fb.w * fb.s, taken = shoutBox ? [shoutBox] : [];
+    const fb = fieldBox, HUD_B = hudBottom() + 8 / U, FL = fb.x, FR = fb.x + fb.w * fb.s, taken = [...shoutBoxes];   // 외침 말풍선 모두 피해요 (B2-013)
     for (const e of [...L].reverse()) {   // 새것 먼저 자리 잡기
       const k = e.t / EREACT.NAME, ps = R3D.proj(e.x, e.y).s, q = G.dbgField(e.x, e.y), sx = q.x, foot = q.y, sc = ps * fb.s;
       const sz = clamp(22 * sc, 15, 26) * (k < .12 ? .7 + k / .12 * .3 : 1), txt = t_(e.key) + (e.n > 1 ? ' ×' + e.n : '');
@@ -8156,6 +8229,7 @@
       }
     }
     if (!o.tick && onLadder(a)) dropOffLadder(a);   // 사다리에서 맞으면 아래층으로 떨어져요 (맵-기준 3절)
+    if (o.skill) skillSoundOnHit(activeSkill, o);   // 스킬별 효과음: 첫 피해 = 터짐 · 맞는 순간 (게임 1 EDDIE-92 ③)
     if (o.skill && !o.prep && activeSkill) activeSkill.firstHitAt ??= cleanTime;   // 첫 피해 시각 (조준 표시 남기는 끝 · 미국2 범위 원 사라짐)
     if (o.skill && !o.prep && activeSkill && G.stageFx) { const sf = G.stageFx.find(e => e.source === activeSkill && e.hit == null && !RAM_SHIP[e.id]); if (sf) sf.hit = cleanTime; }   // 첫 피해 = fx2 시작 (EDD2-20)
     if (o.skill && !o.status && activeSkill?.id && STAGED[activeSkill.id]) {   // 스킬 전용 파편 그림(체코1 r35)이 있으면 맞은 상대마다 한 번 (게임 1 EDDIE-47)
@@ -8356,6 +8430,7 @@
     const J = DUEL.jump;
     if (h.jumpT > 0 && cardN(h, 'djump') && !h.djumped && !(h.stun > 0) && !activeStatus(h, 'stun')) {   // 이단 점프 카드: 공중에서 한 번 더 (지금 높이에서 다시 떠올라요)
       h.jumpBase = jumpLift(h); h.djumped = true; h.jumpT = J.time;
+      AUDIO.play('jump');   // 점프 = 게임 1 sfx/jump (디자인 12-17, 게임 1 07f59145)
       return;
     }
     if (h.jumpT > 0 || (h.jumpCd || 0) > 0 || h.stun > 0 || activeStatus(h, 'stun')) return;
@@ -8363,7 +8438,7 @@
     h.dashJump = dashing && h.dashDir ? { x: h.dashDir.x * DUEL.dash.jump / J.time, y: h.dashDir.y * DUEL.dash.jump / J.time } : null;   // 대시하면서 점프 = 대시 방향으로 멀리 (GDD 3-1)
     h.moveDash = null;
     h.jumpT = J.time; h.jumpCd = J.time + J.cooldown; h.jumpFrom = lvl(h);
-    AUDIO.play('swing');
+    AUDIO.play('jump');   // 점프 = 게임 1 sfx/jump (디자인 12-17, 게임 1 07f59145) — 예전엔 휘두르기 'swing'
   }
   function landSlam(h) {   // 착지 충격 카드: 땅에 닿을 때 둘레 80에 피해 10 (장수만, 장수 몸 끝까지)
     const E = ITEM_CARD.effects.slam;
@@ -8708,7 +8783,7 @@
       else if (a.k === 'jump') startJump(h);
     }
     h.dashCd = Math.max(0, h.dashCd - dt);
-    { const max = dashMax(h); if ((h.dashCharges ?? max) < max) { h.dashRefill = (h.dashRefill || 0) + dt; if (h.dashRefill >= DUEL.dash.recharge) { h.dashRefill = 0; h.dashCharges++; } } else h.dashRefill = 0; }   // 빈 대시 칸은 4초마다 1칸
+    { const max = dashMax(h); if ((h.dashCharges ?? max) < max) { h.dashRefill = (h.dashRefill || 0) + dt; if (h.dashRefill >= DUEL.dash.recharge) { h.dashRefill = 0; h.dashCharges++; if (h.ctrl === 'local') AUDIO.play('dashReady'); } } else h.dashRefill = 0; }   // 빈 대시 칸은 4초마다 1칸
     if (h.jumpT > 0) { h.jumpT = Math.max(0, h.jumpT - dt); if (!h.jumpT) { G.fx.push({ kind: 'groundRing', x: h.x, y: h.y, t: 0, life: .16 }); landOffLow(h); h.djumped = false; h.jumpBase = 0; if (cardN(h, 'slam')) landSlam(h); } }
     if (h.jumpCd > 0) h.jumpCd = Math.max(0, h.jumpCd - dt);
     {   // 단 위 높이: 올라설 땐 빠르게, 떨어질 땐 중력처럼 (그림은 R3D 실제 높이로)
@@ -8982,6 +9057,7 @@
     h.dashCd = DUEL.dash.cooldown;   // 연속 대시 사이 간격
     h.dashCharges = Math.max(0, (h.dashCharges ?? 1) - 1);   // 충전식: 1칸 씀
     h.dashCount++;
+    AUDIO.play('dash');   // 대시 "휙" = 게임 1 sfx/dash (디자인 12-17 dash.mp3, audio.js DUEL_SFX)
   }
 
   const rangedWeapons = new Set(['arrow', 'beam', 'bullet', 'boomerang', 'sling', 'water']);
@@ -9433,9 +9509,11 @@
         heldMove.forEach(k => keys.add(k));
         r.phase = 'fight';
         if (r.round === 1 && !G.touchUI) G.msgs.push({ text: t_('x.keysShort'), hint: true, t: 3 });   // 6개 키 한 줄 (2026-12-13 기획·디자인 — 화면 고정 Y·C 안내는 뺌, 문자열 x.keys·x.camKeys는 남겨 둠)
+        if (r.round === 1) showLangNotice(myFighter()?.country);   // 언어 안내 ② (그 나라 말 3초, 한 번만)
       }
       return;
     }
+    for (const f of G.fighters) if (f.dead) f.deadT += dt;   // 팀전에서 싸움 중에 쓰러진 장수도 바로 쓰러짐 모습(옅어지고 납작해짐) — B2-014 (예전엔 라운드 끝 ko 단계에서만 늘어서 서 있는 그대로 보였어요)
 
     const heldInput = joy.id != null || rstick.id != null || aim || mArrow.id != null || MC.b ||
       [...keys].some(key => key in moveKeys || key === 'KeyJ' || key === 'KeyK');
@@ -9449,7 +9527,7 @@
     // 떨어지면 짐 (사용자 2026-12-16 "장수가 떨어지면 지게도 해주라", 맵-기준 6-5): 팀전에서 옥상(꼭대기 판) 밖으로 내려간 장수는 그 라운드에서 쓰러져요 — 다시 올라오기 없음 · 점프·대시 중에는 아직 안 쳐요(내려앉은 뒤에 봐요) · 1대1은 옥상 가장자리가 벽이라 그대로
     if (isTeamMatch() && r.phase === 'fight' && !rotated) { const RF = roofOf(); if (RF && !RF.solo) for (const f of G.fighters) if (f.hp > 0 && !f.entering && !(f.jumpT > 0) && !f.moveDash && !f.dash && lvl(f) < RF.k) { f.hp = 0; f.fellOff = G.t; } }
     // Lethal damage updates HP immediately. Mark fighters dead only after all attacks in the step.
-    for (const f of G.fighters) f.dead = f.hp <= 0;
+    for (const f of G.fighters) { const down = f.hp <= 0; if (down && !f.dead) AUDIO.play('ko'); f.dead = down; }   // 쓰러짐 "철컥" = 게임 1 sfx/bigThud (장수마다 쓰러지는 순간)
     if (isTeamMatch()) {
       if (idle) { player.hp = 0; player.dead = true; r.idleT = 0; }   // 팀전 조작 없음 = 그 장수만 쓰러짐
       const a = teamLeft(r, 'A'), b = teamLeft(r, 'B');
@@ -9576,8 +9654,10 @@
   }
   function update(dt) {
     syncLang();
+    if (skillLoops.length) updateSkillLoops();   // 스킬 반복음 끄기 (결과 화면으로 넘어가도 꺼지게 여기서)
     if (FS.fullscreenButton) {
       fullscreenControls.hidden = G.scene === 'loading' || G.scene === 'ad' || (G.scene === 'play' && (!canFullscreen() || portrait()));
+      fullscreenControls.classList.toggle('sel-corner', G.scene === 'select');   // 장수 고르기에서는 오른쪽 위 구석 — 정보 칸 장수 그림과 안 겹치게 (게임 1 플레이 점검 4 그대로, QA B2-015 568×320)
       if (G.scene !== 'play' && fullscreenToggle.style.width) { fullscreenControls.style.top = fullscreenControls.style.right = ''; fullscreenToggle.style.cssText = ''; }
       if (fullscreenLang !== I18N.lang) syncFullscreen();
     }
@@ -9909,7 +9989,7 @@
     UI.txt(t_(both ? 'online.bothReady' : 'online.waitPick'), VW / 2, VH * .12, 24, COL.fg, 'center', 800);
     [[o.me.pick, -1, 'duel.you'], [both ? o.them.pick : null, 1, 'online.rival']].forEach(([key, side, label]) => {
       const cx = VW / 2 + side * 150, c = COUNTRIES.find(k => k.key === key);
-      if (c) { UI.hero(c.key, cx, VH * .62, 130, { flip: side > 0 }); UI.flag(c.iso, cx - 60, VH * .70 - 7, 22, 15); UI.txt(I18N.countryName(c), cx + 10, VH * .70, 16, COL.fg, 'center', 800, 120); }
+      if (c) { UI.hero(c.key, cx, VH * .62, 130, { flip: side > 0 }); flagName(c, cx, VH * .70, 16, 152); }
       else UI.txt('?', cx, VH * .50, 60, '#C6B8A4', 'center', 900);
       UI.txt(t_(label), cx, VH * .77, 13, side < 0 ? '#8FDCCE' : '#FC9C8C', 'center', 800);
     });
@@ -9976,7 +10056,7 @@
       ctx.drawImage(placeholderStructure('crate', 0).image, x + 30, top + 102, 20, 20);
       const ko = I18N.lang === 'ko';
       UI.para(ko ? c.mapKo : c.mapEn, cx, top + 150, 15, COL.fg, 132, 17, 800);
-      UI.txt(ko ? c.ko : c.en, cx, top + 183, 12, '#C6B8A4', 'center', 600, 132);
+      UI.txt(I18N.countryName(c), cx, top + 183, 12, '#C6B8A4', 'center', 600, 132);   // 화면 언어 나라 이름 (게임 1 EDDIE-108)
       const start = Math.max(left, x);
       UI.hit('map:' + i, start, top, Math.min(left + width, x + MAP_CARD_W) - start, 200);
     });
@@ -9991,7 +10071,7 @@
 
   // 나라 고르기
   const CARD = { w: 76, h: 64, gap: 14, cols: 5 };
-  const selArea = () => ({ x: VW * .06, y: VH * .2, w: VW * .54, h: VH * .75 });
+  const selArea = () => { const y = VH * (langNoticeOn() ? .235 : .2); return { x: VW * .06, y, w: VW * .54, h: VH * .95 - y }; };   // 언어 안내 줄이 있으면 장수 칸을 조금 내려요
   const selMaxScroll = () => Math.max(0, Math.ceil(COUNTRIES.length / CARD.cols) * (CARD.h + CARD.gap) - CARD.gap - selArea().h + 6);
   function scrollToSel() {
     const row = Math.floor(G.sel / CARD.cols), top = row * (CARD.h + CARD.gap), a = selArea();
@@ -9999,10 +10079,23 @@
     if (top + CARD.h > G.selScroll + a.h) G.selScroll = top + CARD.h - a.h + 4;
     G.selScroll = clamp(G.selScroll, 0, selMaxScroll());
   }
+  function drawLangNoticeLine() {   // 언어 안내 ①: 제목 아래 왼쪽 맞춤, 영어 (길면 두 줄, 장수 칸 위까지 — 게임 1 drawSelect와 같은 방식)
+    const w = VW * .46, lines = [];
+    for (const part of LANG_NOTICE.keys.map(k => I18N.t(k, null, 'en'))) { ctx.font = `600 10px ${shoutFont}`; let cur = ''; for (const wd of part.split(' ')) { const t = cur ? cur + ' ' + wd : wd; if (ctx.measureText(t).width > w && cur) { lines.push(cur); cur = wd; } else cur = t; } if (cur) lines.push(cur); }
+    const merged = lines.length > 2 ? [lines.slice(0, Math.ceil(lines.length / 2)).join(' '), lines.slice(Math.ceil(lines.length / 2)).join(' ')] : lines;
+    merged.forEach((l, i) => UI.txt(l, VW * .14, VH * .143 + 13 + i * 11, 10, COL.muted, 'left', 600, w));
+  }
+  // 국기 + 화면 언어 나라 이름을 한 덩어리로 가운데 맞춤 (게임 1 EDDIE-108 7be087e) — 긴 이름(리투아니아어 19자 등)이 국기와 겹치지 않게
+  function flagName(c, cx, y, size, maxW) {
+    const FW = 22, FH = 15, GAP = 10, nm = I18N.countryName(c), max = maxW - FW - GAP, w = Math.min(max, UI.textW(nm, size, 800)), x = cx - (FW + GAP + w) / 2;
+    UI.flag(c.iso, x, y - FH / 2, FW, FH);
+    UI.txt(nm, x + FW + GAP, y, size, COL.fg, 'left', 800, max);
+  }
   function drawSelect() {
     UI.btnSub('back', VW * .08, VH * .11, 44, 'back');
     UI.txt(t_('duel.select'), VW * .14, VH * .09, 18, COL.fg, 'left', 800);
     UI.txt(t_('ui.08'), VW * .14, VH * .143, 12, COL.muted, 'left', 600);
+    if (langNoticeOn()) drawLangNoticeLine();
     if (STORY_ON) OpeningVideo.drawStory(COUNTRIES[G.sel].key, VW * .49, VH * .11);
     const a = selArea(), gx = (a.w - CARD.cols * CARD.w) / (CARD.cols - 1);
     ctx.save(); ctx.beginPath(); ctx.rect(a.x - 4, a.y - 4, a.w + 8, a.h + 8); ctx.clip();
@@ -10024,12 +10117,11 @@
     const ms = selMaxScroll(); if (ms > 0) { const th = a.h * a.h / (a.h + ms); UI.rr(a.x + a.w + 8, a.y + (a.h - th) * G.selScroll / ms, 4, th, 2, 'rgba(242,227,198,.3)'); }
 
     // 정보 패널
-    const c = COUNTRIES[G.sel], st = duelStats(c), px = VW * .63, pw = VW * .31, cx = px + pw / 2;
+    const c = COUNTRIES[G.sel], st = duelStats(c), px = VW * .615, pw = VW * .30, cx = px + pw / 2;   // 오른쪽 끝을 비워 전체 화면 버튼 자리 (게임 1과 같은 칸, QA B2-015)
     UI.panel(px, VH * .05, pw, VH * .9);
     ctx.save(); ctx.globalAlpha = .9; ctx.fillStyle = 'rgba(255,209,102,.4)'; ctx.beginPath(); ctx.ellipse(cx, VH * .05 + 118, 34, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     UI.hero(c.key, cx, VH * .05 + 118, 108, { sy: reduceMotion ? 1 : 1 + Math.sin(G.t * 2.2) * .015 });
-    UI.flag(c.iso, cx - 70, VH * .05 + 130, 22, 15);
-    UI.txt(I18N.countryName(c), cx + 12, VH * .05 + 138, 20, COL.fg, 'center', 800, pw - 70);
+    flagName(c, cx, VH * .05 + 138, 20, pw - 42);   // 화면 언어 나라 이름 (게임 1 EDDIE-108)
     UI.txt(`#${c.rank}`, cx, VH * .05 + 162, 17, COL.gold, 'center', 800);   // 시작 돈 가림 (GDD 0-13)
     const bars = [['heart', Math.round(st.hp), st.F / DUEL.POWER.first, COL.red],
       ['sword', st.melee.toFixed(1), st.F / DUEL.POWER.first, COL.fg],
@@ -10038,11 +10130,15 @@
       const y = VH * .05 + 186 + i * 17;
       UI.I[ic](px + 22, y, 14, icc); UI.bar(px + 36, y - 4, pw - 84, 8, f, COL.glow); UI.txt(String(v), px + pw - 14, y, 11, COL.fg, 'right', 700);
     });
-    const no = String(c.no).padStart(2, '0');
+    // 소개 글 2줄: 칸 폭에 맞춰 줄바꿈하고 시작 버튼 위까지만 (게임 1 drawSelectInfo 그대로 — 예전엔 한 줄로 줄여 칸 밖으로 나갔어요, QA B2-015)
+    const no = String(c.no).padStart(2, '0'), btnTop = VH * .95 - 54, lh = 13;
+    let y = VH * .05 + 258;
     for (const n of [1, 2]) {
-      const key = 'lore.pick.' + no + '.' + n;
-      const lore = I18N.t(key);
-      if (lore !== key && lore.trim()) UI.txt(n + '. ' + lore, cx, VH * .05 + 251 + n * 13, 11, COL.muted, 'center', 600, pw - 18);
+      const key = 'lore.pick.' + no + '.' + n, lore = I18N.t(key);
+      if (lore === key || !lore.trim()) continue;
+      ctx.save(); ctx.globalAlpha = 0; const lines = UI.para(n + '. ' + lore, cx, -999, 11, COL.muted, pw - 22, lh); ctx.restore();
+      if (y + lines * lh > btnTop) break;   // 칸을 넘으면 그 줄은 안 그려요
+      UI.para(n + '. ' + lore, cx, y + (lines - 1) * lh / 2 + 6, 11, COL.muted, pw - 22, lh); y += lines * lh + 3;
     }
     UI.btnWide('confirm', cx, VH * .95 - 32, Math.min(160, pw - 20), 44, 'play', t_('ui.01'), 'main');
   }
@@ -11727,10 +11823,10 @@
   // 안내 문구 줄 세우기 (디자인 ui.md 7-4, 기획 v61 점검 2026-12-13 "글자 겹침"): 한 번에 하나만 위 가운데 · 우선 ① 무조작 경고 ② 구역 ③ 화폐 ④ 그 밖
   //   낮은 것은 줄에서 기다리고(최대 2개, 같은 종류는 새 것으로), 3초 넘게 기다리면 버려요 · 하나는 2.5초
   const NOTE = { show: 2.5, wait: 3, queue: 2 };
-  function notice(text, kind = 'misc', prio = 4) {
+  function notice(text, kind = 'misc', prio = 4, show = NOTE.show) {   // show: 보이는 시간 (언어 안내는 3초)
     if (!G.msgs) return;
     G.msgs = G.msgs.filter(m => !(m.note && !m.on && m.kind === kind));   // 같은 종류는 새 것으로
-    G.msgs.push({ text, note: true, kind, prio, t: NOTE.show, waited: 0 });
+    G.msgs.push({ text, note: true, kind, prio, t: show, waited: 0 });
     const q = G.msgs.filter(m => m.note && !m.on).sort((a, b) => a.prio - b.prio || a.waited - b.waited);
     for (const m of q.slice(NOTE.queue)) G.msgs.splice(G.msgs.indexOf(m), 1);   // 줄은 2개까지
   }
@@ -11858,6 +11954,7 @@
     return { x: fb.x + p.x * fb.s, y: fb.y + (p.y - 70 * heroScale() * p.s) * fb.s };
   }
   let shoutBox = null;
+  const shoutBoxes = [];   // 이번 화면에 놓은 외침 말풍선 모두 (QA B2-013: 두 장수가 거의 같이 외치면 같은 자리에 겹쳐 둘 다 못 읽던 것) — 뒤 말풍선·반응 이름이 피해요
   // 기절 표시 (사용자 2026-12-09 "3타 기절 잘 보이게", 디자인 style-guide): 머리 위 금별 3개가 1초에 한 바퀴 + "기절!" 금 글자(0.12초 1.4→1배)
   //   풀리면 0.15초에 옅어져요. 3타 기절·스킬 기절 모두 같은 모양 — 모두 코드로 그려요
   const STUN_COL = '#ffe372';
@@ -11926,7 +12023,7 @@
     if (!h || !(h.boostT > 0) || h.dead) return;
     const hd = heroHead(h), red = h.boostT <= .5, p = red && !reduceMotion ? 1 + .25 * Math.abs(Math.sin(h.boostT * Math.PI * 5)) : 1;
     let y = hd.y + 11 / U;
-    if (shoutBox && hd.x > shoutBox.x0 - 20 && hd.x < shoutBox.x1 + 20 && y + 7 > shoutBox.y0 && y - 7 < shoutBox.y1) y = shoutBox.y1 + 12;   // 외침 말풍선과 겹치면 그 아래로
+    for (const b of [...shoutBoxes].sort((p, q) => p.y0 - q.y0)) if (hd.x > b.x0 - 20 && hd.x < b.x1 + 20 && y + 7 > b.y0 && y - 7 < b.y1) y = b.y1 + 12;   // 외침 말풍선과 겹치면 그 아래로 (말풍선 여러 개, B2-013)
     ctx.save(); ctx.translate(hd.x, y); ctx.scale(p, p); UI.rr(-14, -6.5, 28, 13, 4, 'rgba(10,11,15,.62)'); UI.txt((Math.ceil(h.boostT * 10) / 10).toFixed(1), 0, .5, Math.max(11, 12 / U), red ? '#FF6B6B' : '#FFFFFF', 'center', 900); ctx.restore();
   }
   const shoutFont = 'system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif';
@@ -11973,7 +12070,7 @@
   }
 
   function drawMsgs() {
-    shoutBox = null; noteBox = null;
+    shoutBox = null; noteBox = null; shoutBoxes.length = 0;
     { const n = G.msgs.find(m => m.note && m.on); if (n) { ctx.globalAlpha = Math.min(1, n.t / .3); drawNotice(n); ctx.globalAlpha = 1; } }   // 안내 문구 먼저 — 외침 말풍선이 이 상자를 피해요
     for (const m of G.msgs) {
       if (m.note) continue;
@@ -12019,7 +12116,8 @@
           const cx = fieldBox.x + p.x * fieldBox.s, feet = fieldBox.y + p.y * fieldBox.s;
           return { left: cx - half, right: cx + half, top: feet - 60 * sc - 4, bottom: feet + 6 };
         })) : [];
-        const bars = headBars.map(b => ({ left: b.x0 - 4 / U, right: b.x1 + 4 / U, top: b.y0 - 4 / U, bottom: b.y1 + 4 / U })).concat(noteBox ? [{ left: noteBox.x0 - 4 / U, right: noteBox.x1 + 4 / U, top: noteBox.y0 - 4 / U, bottom: noteBox.y1 + 4 / U }] : []);   // 안내 문구 상자도 피해요 (ui.md 7-4)
+        const bars = headBars.map(b => ({ left: b.x0 - 4 / U, right: b.x1 + 4 / U, top: b.y0 - 4 / U, bottom: b.y1 + 4 / U })).concat(noteBox ? [{ left: noteBox.x0 - 4 / U, right: noteBox.x1 + 4 / U, top: noteBox.y0 - 4 / U, bottom: noteBox.y1 + 4 / U }] : [])   // 안내 문구 상자도 피해요 (ui.md 7-4)
+          .concat(shoutBoxes.map(b => ({ left: b.x0 - 4 / U, right: b.x1 + 4 / U, top: b.y0 - 4 / U, bottom: b.y1 + 4 / U })));   // 먼저 놓은 다른 장수 외침도 피해요 — 가장 가까운 빈자리(대개 바로 아래·옆)로 비켜 쌓여요 (QA B2-013)
         if (bars.length || (!korea && sceneBodyBounds.length)) {
           const minX = w / 2 + 8, maxX = VW - minX, minY = HUD_B + top, maxY = VH - height + top - 8;
           const xs = [x, minX, maxX], ys = [y, minY, maxY];
@@ -12042,7 +12140,7 @@
           if (!position) continue;
           ({ x, y } = position);
         }
-        shoutBox = { x0: x - w / 2, x1: x + w / 2, y0: y - top, y1: y - top + height };
+        shoutBox = { x0: x - w / 2, x1: x + w / 2, y0: y - top, y1: y - top + height }; shoutBoxes.push(shoutBox);
         UI.rr(shoutBox.x0, shoutBox.y0, w, height, 10, 'rgba(10,11,15,.62)');
         if (m.rtl) ctx.direction = 'rtl';
         lines.forEach((line, i) => UI.txt(line, x, y + size * i, size, '#F2E3C6', 'center', 900, korea ? w - 28 : undefined));
@@ -12137,8 +12235,7 @@
     else r.countries.forEach((country, i) => {
       const cx = x + (i === 0 ? -134 : 134);
       UI.hero(country.key, cx, VH * .61, 120, { flip: i === 1 });
-      UI.flag(country.iso, cx - 68, VH * .65 - 7, 22, 15);
-      UI.txt(I18N.countryName(country), cx + 10, VH * .65, 17, COL.fg, 'center', 800, 110);
+      flagName(country, cx, VH * .65, 17, 142);
       UI.txt(t_(i === 0 ? 'duel.you' : 'duel.ai'), cx, VH * .71, 12, COL.gold, 'center', 800);
     });
     UI.txt(r.wins.join(' : '), x, VH * .47, 36, COL.gold, 'center', 900);
