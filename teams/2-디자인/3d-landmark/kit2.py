@@ -76,8 +76,8 @@ def entry_post(K,x,z,y,m,hi=True,h=1.15):
     """계단·사다리 입구 기둥: 걸어서 오르는 곳 표시 (꼭대기 화로 불)"""
     K.box(x,z,0.5,0.5,y,y+0.2,m,m,u=.8,v=.8); K.box(x,z,0.36,0.36,y+0.2,y+h,m,m,u=.8,v=.8); K.box(x,z,0.52,0.52,y+h,y+h+0.12,m,m,u=.8,v=.8)
     # B2-017: 꽉 찬 노란 원뿔 불꽃(코드 도형) 뺌 → 화로 그릇 + 낮은 숯불만. 불꽃은 개발이 불꽃 그림(extra/torch-flame.webp)을 숯불(ember) 자리에 띄워요
-    br=K._solid('brazier',(70,50,40)); co=K._solid('ember',(58,24,14)); co.emissiveFactor=[0.22,0.06,0.015]
-    K.cone(x,z,0.12,y+h+0.12,y+h+0.3,br,n=8,r1=0.3); K.cone(x,z,0.27,y+h+0.27,y+h+0.33,co,n=8,r1=0.0)
+    br=K._solid('brazier',(46,40,36)); co=K._solid('ember',(40,18,10)); co.emissiveFactor=[0.12,0.035,0.01]
+    K.cone(x,z,0.12,y+h+0.12,y+h+0.3,br,n=16,r1=0.3); K.cone(x,z,0.2,y+h+0.28,y+h+0.33,co,n=16,r1=0.0)
 def stairs2(K,cx,zf,w,y0,y1,m,trim,depth=None,steps=None,hi=True,posts=True,face=1):
     """앞(+z)으로 내려가는 계단 + 양옆 비탈 벽 + 아래 입구 기둥 한 쌍. zf = 위층 가장자리"""
     H=y1-y0; steps=steps or max(4,int(round(H/0.21))); depth=depth or H*1.45
