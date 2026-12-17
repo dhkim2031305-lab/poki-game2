@@ -1,4 +1,5 @@
-// B2-016 (GDD 5-1-5 [제안]): AI 판 Esc 일시정지 = 장수·시간·대시 충전·AI 다 멈춤, 풀면 다시 감. 온라인 모드는 안 멈춤.
+// B2-016 (GDD 5-1-5 사용자 확정 12-17 "둘 다 멈춤"): Esc 일시정지 = 장수·시간·대시 충전·AI 다 멈춤, 풀면 다시 감 — AI전·팀 AI전·온라인 모두.
+// 온라인 상대가 'pause'를 보내면 내 화면도 멈추고 pause.oppPaused 문구 (넷코드 전이라 메시지를 흉내 내요).
 // + 다른 사람 카드 차례 화면에 item.oppPicking 문구. 사용: G2=http://localhost:PORT node pausefreeze.js
 const { chromium } = require('playwright');
 const G2 = process.env.G2 || 'http://localhost:8080', SHOTS = process.env.SHOTS || __dirname + '/../캡처-v91';
@@ -20,7 +21,16 @@ const G2 = process.env.G2 || 'http://localhost:8080', SHOTS = process.env.SHOTS 
     res.push([name, ok, { s0, s1, s2 }]);
   };
   await check('1대1 AI전 멈춤', true);
-  await p.evaluate(() => { G.run.mode = 'online'; }); await check('온라인 규칙 안 멈춤', false); await p.evaluate(() => { G.run.mode = 'ai'; });
+  await p.evaluate(() => { G.run.mode = 'online'; }); await check('온라인 내 일시정지도 멈춤', true);
+  {   // 온라인 상대 일시정지 흉내: G.online 가짜(보내기 없음) + 'pause' 메시지
+    await toFight();
+    await p.evaluate(() => { G.online = { kind: 'quick', state: 'found', me: {}, them: {}, ping: null }; G.run.mode = 'online'; G.dbgOnlineMsg(JSON.stringify({ t: 'pause', on: true })); });
+    const a = await snap(); await p.waitForTimeout(2000); const b2 = await snap(); await p.screenshot({ path: `${SHOTS}/opp-paused-ko.png` });
+    const txt = await p.evaluate(() => ({ ko: I18N.t('pause.oppPaused'), en: I18N.t('pause.oppPaused', null, 'en'), n: I18N.available().filter(l => I18N.t('pause.oppPaused', null, l) !== 'pause.oppPaused').length }));
+    await p.evaluate(() => G.dbgOnlineMsg(JSON.stringify({ t: 'pause', on: false }))); await p.waitForTimeout(1500); const c = await snap();
+    res.push(['온라인 상대 일시정지 = 내 화면도 멈춤', a.frozen && b2.frozen && a.roundT === b2.roundT && a.ax === b2.ax && !b2.paused && !c.frozen && c.roundT > b2.roundT && /일시정지/.test(txt.ko) && txt.n === 20, { a, b2, c, txt }]);
+    await p.evaluate(() => { G.online = null; G.run.mode = 'ai'; });
+  }
   // 상대 카드 차례 문구 (온라인 대비 — 지금은 상대를 손으로 고르는 장수로 꾸며서)
   await toFight();
   await p.evaluate(() => { for (const f of G.fighters) f.hp = f.maxHp; const o = G.fighters[1]; G.itemPick = { owner: o, m: 1, cards: [], ordinal: 0, rerolled: false, timeLeft: 30, age: 0, flipT: null }; });
