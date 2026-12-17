@@ -1,6 +1,7 @@
 // 트레일러 실제 플레이 장면 녹화 (출시팀 부탁 2026-12-16, 한 앱 Steam 트레일러 게임 2 부분): HUD 보이게 · 1920×1080 · 30fps
 //   장면: fall = 2대2에서 상대를 밀어 옥상 밖으로 떨어뜨려 쓰러뜨림 · zone = 점령 원 안 1대1 치고받기(대시·막기·3타 기절)
 //   녹화 모드(?rec=1)는 원래 HUD를 안 그려서, 녹화용 복사본 서버에 recui 패치(HUD·점령 원 보이게)를 한 곳(G2 주소)으로 찍어요
+//   출시팀 12-17: 아래 조작 안내 줄 숨김 · 맵 화로 불꽃(GLB 재질 flame·flame2, 노란 원뿔처럼 보임) 숨김 — 복사본 render3d에 R3D.dbgScene(녹화 전용, 원본엔 없음)이 있을 때만 · fall 마지막 2초는 쓰러진 상대에 줌
 // 사용: G2=http://localhost:8096 node recplay.js <fall|zone> [프레임=195]  → teams/3-개발/녹화/play-<장면>.mp4
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
@@ -48,6 +49,7 @@ const step = (p, n = 1) => p.evaluate(n => { for (let i = 0; i < n; i++) G.rec.s
       G.cam.auto = false; G.cam.free = true; G.cam.x = cx; G.cam.y = cy; G.cam.zoom = 2.6; G.cam.shiftX = 0; G.cam.shiftY = .06; G.cam.lift = h.platLift || 0; G.cam.manualAt = 1e12; });
   }
   for (let i = 0; i < 300; i++) { const ok = await p.evaluate(() => { G.rec.step(1 / 30); return G.rec.ready(); }); if (ok && i > 8) break; }
+  await p.evaluate(() => { G.msgs = G.msgs.filter(m => !m.hint); R3D.dbgScene?.().traverse(o => { if (o.isMesh && /^flame/.test(o.material?.name || '')) o.visible = false; }); G.rec.step(1 / 30); });   // 첫 칸부터: 조작 안내 줄·화로 불꽃(노란 원뿔) 숨김
   const log = [];
   for (let f = 0; f < N; f++) {
     if (!team) {   // 대시로 붙어서 3타(기절) → 막기 → 다시 치고받기
@@ -61,9 +63,12 @@ const step = (p, n = 1) => p.evaluate(n => { for (let i = 0; i < n; i++) G.rec.s
     await p.screenshot({ path: path.join(FRAMES, String(f).padStart(4, '0') + '.png') });
     if (f % 15 === 0) log.push(await p.evaluate(f => ({ f, ph: G.run.phase, hp: G.fighters.map(x => Math.round(x.hp)).join('/'), stun: G.fighters.map(x => +(x.stun || 0).toFixed(1)).join('/'), zone: G.run.zoneOnRound === G.run.round, dead: G.fighters.map(x => x.dead ? 1 : 0).join(''), fell: G.fighters.map(x => x.fellOff ? 1 : 0).join(''), foe: (fo => fo && [fo.x | 0, fo.y | 0, (fo.platLift || 0) | 0])(G.fighters.find(x => x.team !== G.hero.team)) }), f));
     await p.evaluate(([f, team]) => { G.run.idleT = 0; G.run.lastHurtT = G.run.roundT;   // '움직이지 않으면 짐' 안내 안 나오게
-      if (!team) { const a = G.fighters[1], h = G.hero, tx = (h.x + a.x) / 2, ty = (h.y + a.y) / 2; if (f === 0) { G.cam.x = tx; G.cam.y = ty; } G.cam.x += (tx - G.cam.x) * .1; G.cam.y += (ty - G.cam.y) * .1; G.cam.lift = h.platLift || 0; }   // 두 장수 가운데를 부드럽게 따라가요 (출시팀 12-16)
-      else { const fo = G.fighters.find(x => x.team !== G.hero.team); if (fo?.dead) { G.cam.x += (fo.x - 40 - G.cam.x) * .06; G.cam.y += (fo.y - 60 - G.cam.y) * .06; G.cam.lift += ((fo.platLift || 0) - G.cam.lift) * .06; } }   // 옥상 밖으로 떨어져 쓰러진 상대(쓰러짐 그림, v91)를 카메라가 따라 내려가요
+      G.msgs = G.msgs.filter(m => !m.hint);   // 아래 조작 안내 줄(x.keysShort) 숨김 — 녹화 모드는 메시지 시간이 안 줄어 계속 남아요
     }, [f, team]);
+    await p.evaluate(([f, team, N]) => {
+      if (!team) { const a = G.fighters[1], h = G.hero, tx = (h.x + a.x) / 2, ty = (h.y + a.y) / 2; if (f === 0) { G.cam.x = tx; G.cam.y = ty; } G.cam.x += (tx - G.cam.x) * .1; G.cam.y += (ty - G.cam.y) * .1; G.cam.lift = h.platLift || 0; }   // 두 장수 가운데를 부드럽게 따라가요 (출시팀 12-16)
+      else { const fo = G.fighters.find(x => x.team !== G.hero.team); if (fo?.dead) { const near = f >= N - 60, k = near ? .1 : .06; G.cam.x += (fo.x - (near ? 0 : 40) - G.cam.x) * k; G.cam.y += (fo.y - (near ? 15 : 60) - G.cam.y) * k; G.cam.lift += ((fo.platLift || 0) - G.cam.lift) * k; if (near) G.cam.zoom += (3.2 - G.cam.zoom) * .08; } }   // 옥상 밖으로 떨어져 쓰러진 상대(쓰러짐 그림, v91)를 카메라가 따라 내려가요
+    }, [f, team, N]);
     await step(p);
   }
   await b.close();
