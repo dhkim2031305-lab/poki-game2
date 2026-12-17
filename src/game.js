@@ -141,6 +141,8 @@
     if (r.t < r.move && r.height) return 'fly';
     return reactFalls(r) ? 'lie' : 'recoil';
   }
+  // 팀전에서 쓰러진 장수 = 누운 그림 fallen/<나라> (맞는 반응 'lie'와 같은 그림, B2-014 후속) — 1대1 KO 연출은 그대로(옅어지고 납작해짐) · 그림 없는 나라도 그대로
+  const downArt = h => h?.dead && G.scene === 'play' && isTeamMatch() && UI.img['fallen/' + h.country.key]?.naturalWidth ? 'fallen/' + h.country.key : null;
   function reactFolder(h) {
     if (!h.react) return 'react';
     const phase = reactPhase(h.react);
@@ -478,7 +480,8 @@
   const syncLang = () => { const l = wantLang(); if (I18N.lang !== l) I18N.set(l); };
   // 게임 1 src/edition.js에서 '스팀판만' 켜는 기능 중 게임 2가 따라가는 것 (v90, EDD2-15): 명대사 외침(EDDIE-119) · 언어 안내(EDDIE-123, 기획 G2 GDD 1-F)
   //   게임 2는 아직 스팀 판(Platform.name 'steam')이 없어서 두 판 모두 켜요(개발팀장 v90 "스팀판·웹판 공통") — 판마다 다르게 하려면 이 표 한 곳만 고쳐요
-  const EDITION = Object.freeze({ famousShout: true, langNotice: true });
+  //   v91 (사용자 확정 12-17, 게임 1 EDDIE-119 · G2 GDD 1-C): 거친 말 명대사 09 독일·20 뉴질랜드는 스팀판만(게임 1 edition.js와 같은 판 구분 Platform.name 'steam') — 웹판은 예전 외침 · ?roughshout=1 = 웹 점검
+  const EDITION = Object.freeze({ famousShout: true, langNotice: true, roughShout: window.Platform?.name === 'steam' || /[?&]roughshout=1\b/.test(location.search) });
   const STORY_ON = /[?&]story=1\b/.test(location.search);   // 스토리(장수 오프닝 영상) 끔 — 게임 2는 스토리 없음(사용자 2026-12-16, GDD 0-3). 코드·영상·자막은 보관, 시험용 ?story=1만 켜요
   // 언어 안내 (기획 G2 GDD 1-F = 게임 1 EDDIE-122·123, v90): Language를 직접 고른 적 없을 때만 ① 장수 고르기 제목 아래 한 줄(영어, 두 문구 이어서) — 첫 판 전까지
   //   ② 첫 판이 시작될 때 한 번, 그 나라 말로 바뀐 바로 뒤 화면 위 3초 알림 lang.notice.change(그 나라 말) — 저장해서 다시 안 나와요. 버튼 없이 글만. 켜는 판은 위 EDITION.langNotice
@@ -626,7 +629,7 @@
     const used = new Set(roster.flatMap(e => countryAssets(e.country)));
     const obsolete = new Set();
     for (const name of [...Object.keys(UI.img), ...assetLoads.keys()]) {
-      const match = /^(?:walk|dir|attack|pose|react2?|fallen|sheet|skill\/seq)\/([^/-]+)/.exec(name);
+      const match = /^(?:walk|dir|attack|pose|react2?|fallen|sheet|skill\/(?:seq|u|prop))\/([^/-]+)/.exec(name);   // skill/u·prop = 나라별 스킬 대표 그림·소품도 비워요 (B2-007 — 경기마다 텍스처 +37씩 쌓임, QA tenmatch.js)
       if (!match || keep.has(match[1]) || used.has(name) || !COUNTRIES.some(c => c.key === match[1])) continue;
       obsolete.add(name);
       releasedArtBytes += artBytes(UI.img[name]);
@@ -928,6 +931,7 @@
     const l = [];   // 장애물 그림을 맨 앞에 — 그림이 오기 전엔 안 보이는데 외계인은 막아서 가장 먼저 받아요 (QA 2026-12-08)
     if (!NO_OBSTACLES) for (const n of [1, 2]) if (OBSTACLE_SKILLS.has(c.key + '-' + n)) l.push('extra/obstacle-' + c.key + '-' + n);   // 스킬 장애물 빼기(NO_OBSTACLES)면 안 받아요
     if (!NO_OBSTACLES && c.key === 'austria') l.push('extra/obstacle-austria-2-long');
+    l.push('extra/torch-flame');   // 맵 화로 불꽃 (B2-017, 3D 모델 맵에서만 그려요)
     l.push('extra/hurt-vignette', 'extra/spotlight-vignette', 'extra/spotlight-beam',
       ...['burst', 'firewhirl', 'shock', 'steam', 'freeze', 'sandstorm', 'radiant', 'shock-chain', 'mark-a', 'mark-b'].map(k => 'extra/react-' + k),   // 원소 반응 (EDDIE-80)
       ...SKILL_AURAS[c.key].map(element => 'extra/weather-' + element));
@@ -968,6 +972,7 @@
     list.push('extra/ui-dots');   // 카드 HUD 점 (게임 1 drawCardPips, 2026-12-08)
     Object.keys(CURRENCY_MUL).forEach(c => list.push('item/' + c));
     Object.keys(ITEM_CARD.effects).forEach(id => list.push('item/card-' + id));
+    list.push(...cardTimerArt);   // 카드 30초 모래시계 (디자인 = 게임 1 3d21b124, 64·256)
     return loadList(list, k => { G.load = k; });
   }
 
@@ -980,7 +985,6 @@
   const ITEM_CARD = {
     limit: 2,
     strong: 3,
-    time: 5,   // 카드 고르기 5초 (사용자 2026-12-12 "둘 다 5초로 해", GDD M-9) — 다시 뽑기도 5초
     effects: {
       atk: { rate: .08, cap: .15, icon: '⚔' },   // 화폐 등급 배율(최대 ×5) 때문에 한 장 +12~40%였어요 → 한 장 최대 +15%
       speed: { attack: .15, move: .10, icon: '➟' },
@@ -1056,18 +1060,46 @@
     c.cur = CURRENCY_ORDER[Math.floor(rng() * CURRENCY_ORDER.length)];
   }
 
+  // 카드 고르는 시간 (GDD M-9, 사용자 2026-12-16 "카드 선택할 때 시간초 30초로 바꿔" · 게임 1 EDDIE-124 CARD_TIMER와 같은 값·이름):
+  //   30초 · 다시 뽑으면 30초 처음부터 · 지나면 무작위 1장 · 마지막 5초는 빨간 모래시계·글자 [임시 — 게임 1 기준 나오면 맞춤] · AI전·온라인 같음
+  const CARD_TIMER = { sec: 30, warn: 5, icon: 'extra/card-timer', iconWarn: 'extra/card-timer-red', size: 28 };
+  const cardTimerArt = [CARD_TIMER.icon, CARD_TIMER.iconWarn].flatMap(n => [n, n + '-256']);
+  // 싸움 멈춤 판정 한 곳 (GDD M-9, 사용자 2026-12-16 "둘다 멈춤"): 누군가 카드 3장을 고르는 동안 모든 장수·탄·스킬·효과·점령 시계·화폐 시계·라운드 시간이 멈춰요.
+  //   업데이트 경로(updateDuel 싸움 단계 · 화면 흔들림 · 스킬 반복음 · 싸움 입력)는 모두 이 함수만 봐요 — 온라인 방장 판정도 여기에 더해요
+  // 일시정지 멈춤 (B2-016, GDD 5-1-5 사용자 확정 12-17 "둘 다 멈춤" cd9427b): Esc 메뉴가 열리면 장수·시간·대시 충전·AI가 다 멈춰요 — AI전·팀 AI전·온라인 모두 (게임 1 혼자 판과 같음)
+  //   온라인은 상대에게 'pause'를 보내 두 화면이 같이 멈추고, 상대 화면엔 pause.oppPaused. 멈추는 판은 이 표에 한 줄 더하기
+  //   온라인 넷코드 때 방장 판정으로 넣을 것: 한 번 최대 30초(사용자 확정 12-17 06568d0) 뒤 3초 세고 다시 시작 · [임시] 한 경기 사람마다 3번 · [임시] 다시 시작은 멈춘 사람만 — 아직 안 넣음
+  const PAUSE_FREEZE_MODES = new Set(['ai', 'teamAi', 'online']);
+  const pauseFreezes = () => !!G.paused && PAUSE_FREEZE_MODES.has(G.run?.mode);
+  const oppPaused = () => G.run?.mode === 'online' && !!G.online?.them?.paused;   // 온라인 상대가 일시정지 중
+  function combatFrozen() { return !!G.itemPick || pauseFreezes() || oppPaused(); }
+  const isPicker = h => !!h && h.ctrl !== 'ai' && !h.clone;   // 카드를 손으로 고르는 장수 (나 · 나중에 온라인 상대) — AI는 먹는 순간 바로 골라요 (M-9 "AI는 안 씀", 멈추지 않음)
   function openItemPick(h, item) {
     const m = CURRENCY_MUL[item.cur];
     const rng = seeded(G.run.itemSeed + Math.imul(G.run.round, 7919) + item.ordinal + 1);
     const cards = cardDraw(h, m, rng);
-    const choice = { m, cards, ends: G.run.roundT + ITEM_CARD.time, ordinal: item.ordinal, rerolled: false };
     if (!cards.length) return;
-    if (h.ctrl === 'ai') applyItemCard(h, cards[Math.floor(rng() * cards.length)], m);
-    else {
-      G.itemPick = choice;
-      AUDIO.play('pickup');
-      cards.forEach((_, i) => later(() => { if (G.itemPick === choice) AUDIO.play('cardDeal'); }, 120 + i * 60));   // 카드 3장 등장 "슥" = 게임 1 sfx/cardDeal (게임 1처럼 카드마다 0.06초 간격)
-    }
+    if (!isPicker(h)) return applyItemCard(h, cards[Math.floor(rng() * cards.length)], m);
+    const choice = { owner: h, m, cards, ordinal: item.ordinal, rerolled: false, timeLeft: CARD_TIMER.sec, age: 0, flipT: null };
+    if (G.itemPick) (G.itemQueue ||= []).push(choice);   // 두 사람이 같은 때 먹으면 한 사람씩 차례로 (온라인 대비 — 지금은 손으로 고르는 장수가 나 하나)
+    else showItemPick(choice);
+  }
+  function showItemPick(choice) {
+    G.itemPick = choice;
+    if (!choice) return;
+    if (choice.owner.ctrl !== 'local') return;
+    AUDIO.play('pickup');
+    choice.cards.forEach((_, i) => later(() => { if (G.itemPick === choice) AUDIO.play('cardDeal'); }, 120 + i * 60));   // 카드 3장 등장 "슥" = 게임 1 sfx/cardDeal (게임 1처럼 카드마다 0.06초 간격)
+  }
+  const pickFlipping = pick => pick.flipT != null && pick.flipT < .2;   // 다시 뽑기 0.2초 뒤집기 — 그동안은 시간이 안 줄어요 (게임 1 rerollFlipping)
+  function updateItemPick(dt) {   // 싸움이 멈춘 동안 카드 시계만 가요 (일시정지 메뉴가 열려 카드가 안 보이면 시계도 멈춤 [제안])
+    const pick = G.itemPick;
+    if (!pick || G.paused) return;
+    pick.age += dt;
+    if (pick.flipT != null) pick.flipT += dt;
+    if (pickFlipping(pick) || (pick.timeLeft -= dt) > 1e-9) return;
+    const r = G.run;
+    chooseItemCard(Math.floor(seeded(r.itemSeed + Math.imul(r.round, 7919) + (pick.ordinal ?? 0) * 13 + (pick.rerolled ? 7 : 3))() * pick.cards.length), false);   // 30초 안에 안 고르면 무작위 — 경기 씨앗 난수(온라인 두 화면이 같게, EDD2-18)
   }
 
   function applyItemCard(h, id, m) { return withFighter(h, () => applyItemCardNow(h, id, m)); }   // 무적 수처럼 장수 문맥에 있는 값도 바뀌어요
@@ -1106,15 +1138,14 @@
     }
   }
 
-  // 카드 다시 뽑기 (기획 M-9, 디자인 ui.md 7-1): 카드 고를 때마다 1번 · 3장 모두 새로 · 남은 시간 5초로 다시 · AI는 안 씀
-  ITEM_CARD.rerollTime = 5;
+  // 카드 다시 뽑기 (기획 M-9, 디자인 ui.md 7-1): 카드 고를 때마다 1번 · 3장 모두 새로 · 남은 시간 30초로 다시 · AI는 안 씀
   function rerollItemCards() {
     const pick = G.itemPick;
-    if (!pick || pick.rerolled) return;
-    const h = myFighter(), rng = seeded(G.run.itemSeed + Math.imul(G.run.round, 7919) + pick.ordinal * 31 + 977);
+    if (!pick || pick.rerolled || pick.owner.ctrl !== 'local') return;
+    const h = pick.owner, rng = seeded(G.run.itemSeed + Math.imul(G.run.round, 7919) + pick.ordinal * 31 + 977);
     pick.cards = cardDraw(h, pick.m, rng, pick.cards);
-    pick.rerolled = true; pick.flip = G.t;
-    pick.ends = G.run.roundT + ITEM_CARD.rerollTime; pick.span = ITEM_CARD.rerollTime;
+    pick.rerolled = true; pick.flipT = 0;
+    pick.timeLeft = CARD_TIMER.sec;   // 다시 뽑으면 30초 처음부터 (게임 1 EDDIE-124)
     G.run.idleT = 0; playerActivity = true;
     AUDIO.play('button');
   }
@@ -1134,13 +1165,14 @@
 
   function chooseItemCard(index, manual = true) {
     const pick = G.itemPick, id = pick?.cards[index];
-    if (!id) return;
-    applyItemCard(G.fighters[0], id, pick.m);
-    G.itemPick = null;
+    if (!id || (manual && (pick.owner.ctrl !== 'local' || pickFlipping(pick)))) return;
+    applyItemCard(pick.owner, id, pick.m);
+    showItemPick(G.itemQueue?.shift() ?? null);   // 다음 사람 차례 (없으면 싸움이 다시 움직여요)
     UI.hits = UI.hits.filter(hit => !hit.id.startsWith('boost:'));
     if (manual) {
       G.run.idleT = 0;
       playerActivity = true;
+      MC.mute |= 3;   // 카드를 누른 마우스 단추는 뗄 때까지 치기·쏘기로 안 나가요
       AUDIO.play('button');
     }
   }
@@ -1169,17 +1201,13 @@
       G.items.push({ spawn: r.roundT, ordinal: 1000 + r.stall, x: (FIELD.floor.x0 + FIELD.floor.x1) / 2, y: (FIELD.floor.y0 + FIELD.floor.y1) / 2, cur, stall: true });   // 바닥 가운데 (맵 v3는 위 띠가 두꺼워요)
       r.stall++; r.stallAt = null; r.lastHurtT = r.roundT;
     }
-    const pick = G.itemPick;
-    if (pick && r.roundT + 1e-9 >= pick.ends) {
-      chooseItemCard(Math.floor(seeded(r.itemSeed + Math.imul(r.round, 7919) + (pick.ordinal ?? 0) * 13 + (pick.rerolled ? 7 : 3))() * pick.cards.length), false);   // 5초 안에 안 고르면 무작위 — 경기 씨앗 난수(온라인 두 화면이 같게, EDD2-18)
-    }
   }
 
   function collectCurrency() {
     G.items = G.items.filter(item => {
       let nearest = null, best = Infinity;
       for (const h of G.fighters) {
-        if (h.hp <= 0 || h.clone || (h.ctrl === 'local' && G.itemPick)) continue;
+        if (h.hp <= 0 || h.clone || (isPicker(h) && (G.itemPick?.owner === h || G.itemQueue?.some(q => q.owner === h)))) continue;   // 카드를 고르는(기다리는) 사람은 그동안 화폐를 더 못 먹어요
         if (DUEL.landmark?.climb && !!h.high !== (groundAt(item.x, item.y) > 0)) continue;   // 단 위 화폐는 단 위에서만, 아래 화폐는 아래에서만   // 분신은 화폐를 안 먹어요
         const distance = Math.hypot(h.x - item.x, h.y - item.y);
         if (distance <= h.r + ITEM_RADIUS && distance < best) {
@@ -1323,7 +1351,7 @@
     cleanHits.clear();
     cleanLingering.clear();
     G.hitstop = G.shake = G.hurtFlash = G.skillFlash = 0;
-    G.kick = G.itemPick = null;
+    G.kick = G.itemPick = null; G.itemQueue = [];
     G.aliens = []; G.eshots = []; G.items = [];
     G.shots = []; G.fx = []; G.stageFx = []; G.fx3 = []; G.spikes = []; G.domes = []; G.obstacles = []; G.newAliens = []; G.parts = []; G.zones = []; G.marks = [];
     G.timers = []; G.ents = []; G.skillBodies = []; G.msgs = [];
@@ -1413,7 +1441,7 @@
     }
     r.winner = winner;
     r.reason = reason;
-    G.itemPick = null;
+    G.itemPick = null; G.itemQueue = [];
     G.items = [];
     r.phase = 'ko';
     r.phaseT = DUEL.koTime;
@@ -1476,8 +1504,9 @@
   let lastMoveTap = null, joyAtEdge = false, playerActivity = false, lastJoyTap = null;
   const moveKeys = { KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0],
     KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1] };
-  const acceptsCombatInput = () => G.scene === 'play' && G.run.phase === 'fight' && !G.paused;
-  const acceptsCamInput = () => G.scene === 'play' && G.run.phase === 'fight' && !G.paused && !G.itemPick && !G.surrenderOpen;   // 자유 카메라 조작 (죽은 뒤 관전에도)
+  const acceptsCombatInput = () => G.scene === 'play' && G.run.phase === 'fight' && !G.paused && !combatFrozen();   // 카드 고르는 동안은 싸움 조작 없음 (이동 키는 기억해 뒀다가 이어요)
+  const acceptsPickInput = () => G.scene === 'play' && G.run.phase === 'fight' && !G.paused && G.itemPick?.owner.ctrl === 'local';   // 카드 3장·다시 뽑기 (내 차례일 때만)
+  const acceptsCamInput = () => G.scene === 'play' && G.run.phase === 'fight' && !G.paused && !combatFrozen() && !G.surrenderOpen;   // 자유 카메라 조작 (죽은 뒤 관전에도)
 
   function moveTap(x, y, now) {
     if (lastMoveTap && now - lastMoveTap.time <= DUEL.dash.tapTime && x * lastMoveTap.x + y * lastMoveTap.y > .7) {
@@ -1594,6 +1623,12 @@
   G.dbgField = (x, y, lift = 0) => { const fb = fieldBox; if (R3D.built) { const q = R3D.proj(x, y, lift); return { x: fb.x + q.x * fb.s, y: fb.y + q.y * fb.s }; } return { x: fb.x + x * fb.s, y: fb.y + y * fb.s }; };
   G.dbgAction = id => action(id);   // 시험용: 버튼 누르기
   G.dbgAct = a => localActs.push(a);   // 시험용: 내 장수 동작 (무적·점프·대시)
+  G.dbgPauseFreezes = () => pauseFreezes();   // 시험용 (B2-016 pausefreeze.js)
+  G.dbgOnlineMsg = data => G.online && onlineMessage(G.online, data);   // 시험용: 온라인 상대 메시지 흉내 (pausefreeze.js)
+  G.dbgFrozen = () => combatFrozen();   // 시험용 (v91 cardpause.js): 카드 고르는 동안 싸움 멈춤
+  G.dbgSideHud = () => sideHudBox();
+  G.dbgShout = (key, n = 2) => { const c = COUNTRIES.find(x => x.key === key); const m = c && shoutMsg({ country: c }, n); return m && { text: m.text, sub: m.sub, part: shoutPart(c, n), rough: EDITION.roughShout }; };   // 시험용 (v91 ④): 외침 글자·뜻·목소리 꼬리
+  G.dbgDown = i => { const f = G.fighters[i]; return f && { dead: f.dead, art: downArt(f), lift: f.platLift || 0, want: liftFor(f), deadT: f.deadT, fellOff: f.fellOff != null }; };   // 시험용 (v91 fallenpose.js): 쓰러짐 그림·내려앉기   // 시험용 (v91 B2-009): 왼쪽 스킬 개수 칸 상자
   G.dbgSound = () => ({ loops: skillLoops.map(L => L.source.id), langNotice: langNoticeOn(), sfxReady: AUDIO.sfxReady?.() ?? 0, shouts: shoutBoxes.map(b => ({ ...b })) });   // 시험용 (v90): 스킬 반복음 · 언어 안내 줄 · 받은 효과음 수
   G.dbgCloaked = i => cloaked(G.fighters[i]);
   G.dbgCard = (h, id) => applyItemCard(h, id, 1);   // 시험용: 카드 바로 주기
@@ -1936,6 +1971,11 @@
         if (G.surrenderOpen) action('surrender:no');
         else setPause(!G.paused);
       } else if (G.surrenderOpen && e.code === 'Enter' && !e.repeat) action('surrender:yes');
+      if (acceptsPickInput() && !e.repeat) {   // 카드 3장: 1·2·3 고르기 · R 다시 뽑기 (싸움이 멈춘 동안 — 싸움 조작보다 먼저)
+        const card = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2 }[e.code];
+        if (card != null) return chooseItemCard(card);
+        if (e.code === 'KeyR') return rerollItemCards();   // 다시 뽑기 (PC 단축키 R)
+      }
       if (!acceptsCombatInput() && e.code in moveKeys) keys.add(e.code);   // '3·2·1·Fight!'·일시정지·카드 창 동안 누른 이동 키를 기억해요 — 열리자마자 바로 움직여요 (사용자 2026-12-14 WASD 안 눌림 예방 ②)
       if (!acceptsCombatInput() || e.code === 'Escape') return;
     }
@@ -1953,11 +1993,6 @@
     }
     const ok = e.code === 'Enter' || e.code === 'Space';
     // 한 번 누른 키가 다음 화면까지 이어서 눌리지 않게 화면마다 하나만 처리해요
-    if (G.scene === 'play' && G.itemPick) {
-      const card = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2 }[e.code];
-      if (card != null) return chooseItemCard(card);
-      if (e.code === 'KeyR') return rerollItemCards();   // 다시 뽑기 (PC 단축키 R)
-    }
     if (G.scene === 'play') {   // [제안] L = 1번 스킬 · ; = 2번 스킬 · Space = 무적 (ESC·P = 일시정지)
       // L·; = 범위 원만 띄우고 좌클릭해야 발사 (사용자 2026-12-16 "제안대로", 기획 전달 GDD 0-3): 같은 키를 다시 누르면 취소 · 다른 스킬 키면 그 스킬로 바꿔요 · 우클릭·Esc = 취소 (횟수 그대로)
       if (e.code === 'KeyL' || e.code === 'Semicolon') { const n = e.code === 'KeyL' ? 1 : 2;
@@ -2060,6 +2095,7 @@
     G.paused = p;
     G.langOpen = G.surrenderOpen = false;
     clearInput();
+    if (G.run?.mode === 'online') onlineSend({ t: 'pause', on: p });   // 온라인: 상대 화면도 멈춤 (GDD 5-1-5)
   }
 
   // ---------- 버튼 동작 ----------
@@ -2148,8 +2184,8 @@
         }
         break;
       case 'play':
-        if (id.startsWith('boost:') && acceptsCombatInput()) chooseItemCard(+id.slice(6));
-        if (id === 'reroll' && acceptsCombatInput()) rerollItemCards();
+        if (id.startsWith('boost:') && acceptsPickInput()) chooseItemCard(+id.slice(6));
+        if (id === 'reroll' && acceptsPickInput()) rerollItemCards();
         if (id === 'pause') setPause(!G.paused);
         if (id === 'camlock') toggleCamAuto();
         if (id === 'resume') setPause(false);
@@ -2960,6 +2996,15 @@
   // 장애물 그림 (디자인 obstacle-<스킬>, 6칸 512, 칸 아래 가운데 = 바닥, 보통 합성):
   // 1 솟음 → 2·3 서 있음(0.3초마다 번갈아) → 부서질 때 4 금 → 5 부서짐 → 6 사라짐 (각 0.08초)
   const OBST_ART = { size: 92 };
+  // 맵 3D 모델 화로 불꽃 (B2-017, 디자인 9bbaed7): 모델의 원뿔 불꽃을 빼고, 숯불 자리(LAND_FLAMES)마다 흔들리는 불꽃 그림을 화면 쪽으로 세워 더하기 섞기로 — 판정 없음, 그림만
+  function drawLandFlames() {
+    const r = G.run, LF = window.LAND_FLAMES, key = r?.map?.key;
+    if (!LF || !r?.land3d || !roomRenderer.landmark3dOn || !LF.has(key)) return;
+    const F = LF.FLAME; if (!UI.img[F.art]?.naturalWidth) return;
+    if (r.flameKey !== key) { r.flameKey = key; r.flameSpots = LF.place(key, FIELD.W / 2, FIELD.H / 2, LAND3D_UNIT, 2 * PLAT_H * (DUEL.LEVEL_H ?? 1) * .5 / 1.25); }   // 모델과 같은 변환 (setLandmark3D unit·unitY)
+    const h = F.height * LAND3D_UNIT, step = Math.floor(cleanTime / F.frameT);
+    for (const f of r.flameSpots) R3D.sprite(R3D.cellTex(F.art, null, F.cells, (step + f.phase) % F.cells), f.x, f.y, h, { oy: h * (1 - F.foot) }, { lift: f.lift, aspect: 1, add: true, shadow: false, depth: true });   // 발밑(칸 88%)을 숯불 윗면에
+  }
   function drawObstacles() {
     const walls = new Map();
     for (const o of G.obstacles) {
@@ -4621,9 +4666,11 @@
   // ---- 외침 (게임 1 최신과 같게, v90 · EDD2-15) ----
   // EDDIE-119 (게임 1 사용자 2026-12-16 "외침 대사 위인의 유명한 말로 바꾸고 진행" · 1~5위 국력 외침도 이걸로 대신): 2번 외침 = 위인 명대사(그 나라 말, 번역 안 함) + 자막 = 뜻(화면 언어 skill2.shout.sub.NN)
   //   목소리 = sound/shout/<NN>-<나라>-2q.mp3 (게임 1 디자인 EDDIE-120) — 파일이 없으면 조용히(옛 목소리는 안 틀어요, 게임 1과 같음). 켜는 판은 위 EDITION.famousShout. 표는 게임 1 game.js SHOUT_FAMOUS 그대로
-  const SHOUT_FAMOUS = {"10": "Gå på!", "11": "A mari usque ad mare!", "12": "Sisu!", "13": "Impossible n'est pas français !", "14": "Bellum parate!", "15": "필사즉생 필생즉사!", "16": "¡Dios, qué buen vassallo, si oviesse buen señor!", "17": "Pravda vítězí!", "18": "שנית מצדה לא תיפול!", "19": "Vienybė težydi!", "20": "We knocked the bastard off!", "21": "我、事において後悔をせず！", "22": "Por mares nunca de antes navegados!", "23": "Za wolność naszą i waszą!", "24": "Vagyok Kinizsi Pál!", "25": "Nad Tatrou sa blýska, hromy divo bijú!", "26": "Μολὼν λαβέ!", "27": "Gelimli gidimli dünya, son ucu ölümlü dünya!", "28": "¡Al abordaje, muchachos!", "29": "¡Viva México!", "30": "¡Oh gloria inmarcesible!", "01": "Ich dien!", "02": "Let my deeds live after me!", "03": "Einer für alle, alle für einen!", "04": "The Regulars are coming out!", "05": "Je maintiendrai!", "06": "Når Danmark er i nød, vågner jeg!", "07": "Prinz Eugen, der edle Ritter!", "08": "She'll be right, mate!", "09": "Er kann mich im Arsche lecken!"};
+  const SHOUT_FAMOUS = {"10": "Gå på!", "11": "A mari usque ad mare!", "12": "Sisu!", "13": "Impossible n'est pas français !", "14": "Bellum parate!", "15": "필사즉생 필생즉사!", "16": "¡Dios, qué buen vassallo, si oviesse buen señor!", "17": "Pravda vítězí!", "18": "שנית מצדה לא תיפול!", "19": "Vienybė težydi!", "20": "We knocked the bastard off!", "21": "我、事において後悔をせず！", "22": "Por mares nunca de antes navegados!", "23": "Za wolność naszą i waszą!", "24": "Én vagyok a molnárlegény!", "25": "Nad Tatrou sa blýska, hromy divo bijú!", "26": "Μολὼν λαβέ!", "27": "Gelimli gidimli dünya, son ucu ölümlü dünya!", "28": "¡Al abordaje, muchachos!", "29": "¡Viva México!", "30": "¡Oh gloria inmarcesible!", "01": "Ich dien!", "02": "Let my deeds live after me!", "03": "Einer für alle, alle für einen!", "04": "The Regulars are coming out!", "05": "Je maintiendrai!", "06": "Når Danmark er i nød, vågner jeg!", "07": "Der edle Ritter!", "08": "She'll be right, mate!", "09": "Er kann mich im Arsche lecken!"};
+  //   v91 (사용자 확정 12-17, 게임 1 EDDIE-119 기획 shout-4lines 안 (가)): 07 오스트리아 "Der edle Ritter!" · 24 헝가리 "Én vagyok a molnárlegény!" — 실존 인물 이름 빼기
+  const SHOUT_ROUGH = new Set(['09', '20']);   // 거친 말 명대사 (09 독일·20 뉴질랜드): 스팀판만 — 웹판은 그 나라 예전 2번 외침·목소리 (EDITION.roughShout)
   const noOf = c => String(c.no).padStart(2, '0');
-  const famousShout = (c, n) => (n === 2 && EDITION.famousShout ? SHOUT_FAMOUS[noOf(c)] : null);
+  const famousShout = (c, n) => (n === 2 && EDITION.famousShout && (EDITION.roughShout || !SHOUT_ROUGH.has(noOf(c))) ? SHOUT_FAMOUS[noOf(c)] : null);
   const shoutPart = (c, n) => (n === 2 && famousShout(c, 2) ? '2q' : n);   // 목소리 파일 꼬리: 1 · 2 · 2q · inv
   const shoutRel = (c, part) => `sound/shout/${noOf(c)}-${c.key}-${part}.mp3`;
   const shoutHas = rel => !window.SHOUT_PATHS || window.SHOUT_PATHS.has(rel);   // 빌드·개발 서버가 넣는 목록 (없는 파일 404 안 나게)
@@ -4666,9 +4713,12 @@
   function stopSkillLoop(i) { const s = skillLoops[i].source; s.sfxLoop?.stop(); s.sfxLoop = null; skillLoops.splice(i, 1); }
   function stopSkillLoops() { for (let i = skillLoops.length - 1; i >= 0; i--) stopSkillLoop(i); }
   function updateSkillLoops() {   // 모두 끝나면 반복을 줄여 꺼요 (최대 8초) · 싸움 화면을 떠나거나 그 장수가 쓰러지면 바로
+    const hush = G.scene === 'play' && combatFrozen();   // 카드 고르는 동안: 스킬 반복음을 0.1초에 줄였다가 다시 움직이면 되살려요 (스킬도 멈춰 있으니까)
     for (let i = skillLoops.length - 1; i >= 0; i--) {
       const L = skillLoops[i], h = L.source.hero;
-      if (G.scene !== 'play' || !h || h.dead || !G.fighters.includes(h) || cleanTime - L.t0 > 8 || !skillLoopBusy(L.source)) stopSkillLoop(i);
+      if (G.scene !== 'play' || !h || h.dead || !G.fighters.includes(h) || cleanTime - L.t0 > 8 || !skillLoopBusy(L.source)) { stopSkillLoop(i); continue; }
+      const g = L.source.sfxLoop?.g;
+      if (g && !!L.hushed !== hush) { L.hushed = hush; try { g.gain.setTargetAtTime(hush ? 0 : SKILL_SFX_VOL.loop, g.context.currentTime, .03); } catch {} }
     }
   }
   function preloadMatchSounds(countries) {   // 공통 효과음 22개 + 이 나라들의 스킬 소리 (소리 꺼짐이면 안 받고, 켜면 그때 받아요 — 게임 1 loadDeferred)
@@ -9493,14 +9543,25 @@
       if (!recording && f.zoneLeft <= 0) { f.hp = 0; r.zoneKoNow = true; }   // 쓰러짐 (팀전은 그 장수만 — 남은 판정은 updateDuel의 KO와 같아요)
     }
   }
+  // 쓰러진 장수 (B2-014 후속): 쓰러진 시간 deadT · 팀전은 누운 그림(fallen)이 공중에 뜨지 않게 점프 높이를 내리고 아래층 바닥까지 내려앉아요(옥상 밖으로 떨어짐 fellOff) — 그림만, 판정 없음
+  function stepDowned(dt) {
+    for (const f of G.fighters) if (f.dead) { f.deadT += dt; if (isTeamMatch()) settleDown(f, dt); }
+  }
+  function settleDown(f, dt) {
+    if (f.jumpT > 0) f.jumpT = Math.max(0, f.jumpT - dt);
+    const want = liftFor(f), cur = f.platLift || 0;
+    if (cur > want) { f.fallV = (f.fallV || 0) + 1400 * dt; f.platLift = Math.max(want, cur - f.fallV * dt); if (f.platLift === want) f.fallV = 0; }   // 산 장수 떨어짐과 같은 중력
+    else f.platLift = want;
+  }
   function updateDuel(dt, rotated) {
     const r = G.run, player = G.fighters[0];
     if (!recording && document.hidden) { checkHiddenForfeit(r); return; }
     if (r.phase === 'wait') { updateEffects(dt, false); return; }   // 다음 상대 그림 받는 중
+    if (pauseFreezes() || oppPaused()) return;   // B2-016: 일시정지(나·온라인 상대) — 인트로·카운트다운·KO 단계도 그대로 멈춰요
     if (r.phase !== 'fight') {
       r.phaseT -= dt;
       if (r.phase === 'ko') {
-        for (const f of G.fighters) if (f.dead) f.deadT += dt;
+        stepDowned(dt);
         updateEffects(dt, false);
         if (r.phaseT <= 1e-9) advanceDuelRound();
       } else if (r.phaseT <= 1e-9) {
@@ -9513,12 +9574,13 @@
       }
       return;
     }
-    for (const f of G.fighters) if (f.dead) f.deadT += dt;   // 팀전에서 싸움 중에 쓰러진 장수도 바로 쓰러짐 모습(옅어지고 납작해짐) — B2-014 (예전엔 라운드 끝 ko 단계에서만 늘어서 서 있는 그대로 보였어요)
+    if (combatFrozen()) { if (!rotated) updateItemPick(dt); return; }   // 카드 고르는 동안 싸움 전체 멈춤 (GDD M-9) — 라운드·조작 없음·쓰러짐 시간도 그대로
+    stepDowned(dt);   // 팀전에서 싸움 중에 쓰러진 장수도 바로 쓰러짐 모습 — B2-014 (예전엔 라운드 끝 ko 단계에서만 늘어서 서 있는 그대로 보였어요)
 
     const heldInput = joy.id != null || rstick.id != null || aim || mArrow.id != null || MC.b ||
       [...keys].some(key => key in moveKeys || key === 'KeyJ' || key === 'KeyK');
     if (!rotated && !G.paused && (playerActivity || heldInput)) r.idleT = 0;
-    else if (rotated || !G.itemPick) r.idleT += dt;
+    else r.idleT += dt;
     playerActivity = false;
     const idle = !recording && !player.dead && r.idleT + 1e-9 >= DUEL.idleTime;
     r.zoneKoNow = false;
@@ -9716,9 +9778,10 @@
           for (const f of G.fighters) if (!f.covered && !unseenBy(f)) { drawStunMark(f); drawCritPop(f); if (f === myFighter()) drawDashDots(f); }
         } else drawDuelBanner();
         if (G.paused) drawPause();
+        else if (oppPaused()) drawOppPaused();   // 온라인 상대가 멈춤 (GDD 5-1-5)
         if (G.run.phase === 'fight') {
           if (!G.paused && G.itemPick) drawItemPick();
-          else drawIdleWarning();
+          else if (!oppPaused()) drawIdleWarning();   // 상대가 멈춘 동안은 '움직이지 않으면 패배' 안내 안 보여요 (시계도 멈춰 있어요)
         }
         return;
       case 'result': return drawResult();
@@ -9884,7 +9947,7 @@
       AUDIO.play('roundClear');
       onlineSend({ t: 'hello', v: ONLINE.v });
     });
-    net.on('disconnected', peer => { if (G.online === o && o.peer === peer) { o.peer = null; onlineFail('online.left'); if (G.scene !== 'onlineWait') G.scene = 'onlineWait'; } });
+    net.on('disconnected', peer => { if (G.online === o && o.peer === peer) { o.peer = null; o.them.paused = false; onlineFail('online.left'); if (G.scene !== 'onlineWait') G.scene = 'onlineWait'; } });
     net.on('message', (peer, channel, data) => { if (G.online === o) onlineMessage(o, data); });
     try {
       await new Promise((resolve, reject) => { net.on('ready', resolve); setTimeout(() => reject(new Error('timeout')), 12000); });
@@ -9916,6 +9979,7 @@
     if (!m || typeof m.t !== 'string') return;
     if (m.t === 'hello' && m.v !== ONLINE.v) onlineFail('online.version');
     else if (m.t === 'pick' && COUNTRIES.some(c => c.key === m.c)) o.them.pick = m.c;   // 확정한 장수 (서로 확정 전엔 화면에 '?')
+    else if (m.t === 'pause') o.them.paused = !!m.on;   // 상대 일시정지 (두 화면 같이 멈춤, GDD 5-1-5)
     else if (m.t === 'ping') onlineSend({ t: 'pong', s: m.s });
     else if (m.t === 'pong' && typeof m.s === 'number') o.ping = Math.round(performance.now() - m.s);
   }
@@ -10091,11 +10155,14 @@
     UI.flag(c.iso, x, y - FH / 2, FW, FH);
     UI.txt(nm, x + FW + GAP, y, size, COL.fg, 'left', 800, max);
   }
+  // 판타지 안내 한 줄 [제안·임시] (G2 GDD 1-C 66287b4, 게임 1 확정 문구 "역사적 인물과 기록에서 영감을 받아 재구성한 판타지"): 사용자 확인 전이라 미리보기에서만 보여요
+  const FANTASY_LINE = { key: 'x.fantasy', on: () => window.__AW_PREVIEW__ === true || /[?&]fantasy=1\b/.test(location.search) };
   function drawSelect() {
     UI.btnSub('back', VW * .08, VH * .11, 44, 'back');
     UI.txt(t_('duel.select'), VW * .14, VH * .09, 18, COL.fg, 'left', 800);
     UI.txt(t_('ui.08'), VW * .14, VH * .143, 12, COL.muted, 'left', 600);
     if (langNoticeOn()) drawLangNoticeLine();
+    if (FANTASY_LINE.on()) { const a0 = selArea(); UI.txt(t_(FANTASY_LINE.key), a0.x + a0.w / 2, VH * .977, 9, COL.muted, 'center', 600, a0.w); }   // 판타지 안내 한 줄 [제안·임시] — 장수 칸 바로 아래 작은 글자
     if (STORY_ON) OpeningVideo.drawStory(COUNTRIES[G.sel].key, VW * .49, VH * .11);
     const a = selArea(), gx = (a.w - CARD.cols * CARD.w) / (CARD.cols - 1);
     ctx.save(); ctx.beginPath(); ctx.rect(a.x - 4, a.y - 4, a.w + 8, a.h + 8); ctx.clip();
@@ -10207,7 +10274,7 @@
   let shakeX = 0, shakeY = 0;
   function updateShake() {
     let sx = 0, sy = 0;
-    if (shakeEnabled()) {
+    if (shakeEnabled() && !(G.scene === 'play' && combatFrozen())) {   // 카드 고르는 동안은 흔들림도 멈춰요 (흔들림 값은 그대로 두었다가 이어요)
       let shake = G.shake / 2;
       if (skillShakeEnabled()) {
         for (let i = 0; i < G.fx.length; i++) {
@@ -10705,6 +10772,7 @@
     drawReactsGround();   // 원소 반응 표식 (게임 1)
     drawBigFxFloor(); drawBigWeather3D();   // 큰 급 스킬 바닥 균열·빛기둥·날씨 (게임 1 BIG_FX)
     if (G.obstacles?.length) drawObstacles();   // 장애물 세우는 스킬 (게임 1 OBST)
+    drawLandFlames();   // 맵 화로 불꽃 (B2-017)
     for (const s of G.shots) if (!s.skill) R3D.blob(s.x, s.y, 7, .3);
     for (const s of G.eshots) R3D.blob(s.x, s.y, 5, .28);
     const zx = fb.x, zy = fb.y, zw = fb.w * fb.s, zh = viewH * fb.s;
@@ -11142,7 +11210,7 @@
     const cannonStill = h.cast?.k === 'cannon' || ridingCannon;
     let mo = { flip: h.dir.x < -0.05 };
     let frame = 0;
-    if (h.dead && G.scene !== 'ending') { const k = Math.min(1, h.deadT / .6); mo.alpha = 1 - k * .5; mo.sy = 1 - k * .35; }
+    if (h.dead && G.scene !== 'ending') { const k = Math.min(1, h.deadT / .6); mo.alpha = 1 - k * (downArt(h) ? .3 : .5); if (!downArt(h)) mo.sy = 1 - k * .35; }   // 누운 그림이면 납작하게 하지 않고 조금만 옅게
     else if (!skillPose && h.swing) {
       const s = h.swing, t1 = SWING.wind, t2 = t1 + SWING.strike, ca = Math.cos(s.ang), sa = Math.sin(s.ang);
       let lunge;
@@ -11576,6 +11644,12 @@
     if (!dead && behind && !(cp && cp.hide) && !atk) dw();
     // 손·무기 끝은 기존 계산을 유지하고, 서 있는 몸 그림만 바로 세워요.
     const upright = { ...bm, rot: G.scene === 'ending' && G.ending.fell ? bm.rot : 0 };
+    { const down = downArt(h);   // 팀전 쓰러짐: 누운 그림 (맞는 반응 'lie'와 같은 크기·자리)
+      if (down) {
+        const dm = { alpha: upright.alpha, flip: Math.cos(aim) < -.05 };
+        fighterCell(down, 1, 0, h.y, 55, 0, dm, () => UI.sprite(down, h.x, h.y, 55, dm));
+        return true;
+      } }
     { const ri = !skillPose && !h.cast && !dead && !h.swing ? reactCell(h) : null;   // 맞기·일어나기·막기 그림 (A-3, 오른쪽 옆모습 → 왼쪽이면 뒤집기)
       if (ri != null) {
         const folder = r ? reactFolder(h) : 'react';
@@ -11625,6 +11699,12 @@
     return { x: Math.max(16 / U, safe.l + 4 / U), y: G.touchUI ? hudBottom() + 8 / U : VH * .35, w: 80 / U, h, step };
   };
   const showSideHud = () => !G.itemPick && !G.paused;
+  function sideHudBox() {   // 왼쪽 스킬·무적 남은 횟수 칸 + 그 아래 먹은 카드 줄 (외침 말풍선이 피해요 — QA B2-009) · 오른쪽에는 같은 칸이 없어요
+    if (G.scene !== 'play' || !G.run || !showSideHud()) return null;
+    const { x, y, w, h } = sideHud(), me = myFighter();
+    const cards = Object.keys(me?.itemCards ?? {}).filter(id => ITEM_CARD.effects[id] && me.itemCards[id] > 0).length;
+    return { x0: x, y0: y, x1: x + w, y1: y + h + (cards ? (26 + (cards - 1) * 38 + 20) / U : 0) };   // 카드 줄 = drawItemCardHUD 자리 (원 16 + 점 아래 4)
+  }
   const HUD_COL = { A: '#5AC8FA', B: '#FF8A3D' };
   function drawHudRow(r, entry, f, edge, cy, width, team, first, mirrored) {
     const size = (isTeamMatch() && !G.touchUI ? 12 : G.touchUI ? 14 : 15) / U, fw = (isTeamMatch() ? 18 : 24) / U;
@@ -11747,17 +11827,36 @@
     }
     return best ? best.lines : [desc];
   }
+  // 카드 남은 시간 (GDD M-9 30초, 게임 1 EDDIE-124 그리기와 같게): 모래시계 그림 + "남은 시간 {n}초" — 마지막 5초는 빨강 [임시 — 게임 1 기준 나오면 맞춤]
+  function drawCardTimer(pick, cx, cy) {
+    const n = Math.max(0, Math.ceil(pick.timeLeft - 1e-9)), warn = n <= CARD_TIMER.warn, size = CARD_TIMER.size;
+    const base = warn ? CARD_TIMER.iconWarn : CARD_TIMER.icon, big = UI.img[base + '-256']?.naturalWidth && size * DPR * U > 64;
+    const icon = big ? base + '-256' : base, hasIcon = !!UI.img[icon]?.naturalWidth;
+    const text = t_('item.timeLeft', { n }), tw = UI.textW(text, 16, 800), gap = hasIcon ? size + 6 : 0, x0 = cx - (gap + tw) / 2;
+    UI.rr(x0 - 10, cy - size / 2 - 3, gap + tw + 20, size + 6, (size + 6) / 2, 'rgba(10,11,15,.62)');
+    if (hasIcon) UI.draw(icon, x0, cy - size / 2, size, size);
+    UI.txt(text, x0 + gap, cy, 16, warn ? COL.red : COL.glow, 'left', 800);
+    G.cardTimerShown = { n, warn, icon: hasIcon ? icon : null, text };   // 시험용 (cardpause.js)
+  }
+  function drawOppPaused() {   // 온라인 상대 일시정지: 화면을 살짝 어둡게 + 가운데 한 줄 (내 메뉴는 안 열림)
+    dimScreen(.45, 'rgba(10,11,15,.45)');
+    const text = t_('pause.oppPaused'), tw = UI.textW(text, 22, 800);
+    UI.rr(VW / 2 - tw / 2 - 18, VH * .45 - 22, tw + 36, 44, 22, 'rgba(10,11,15,.72)');
+    UI.txt(text, VW / 2, VH * .45, 22, COL.fg, 'center', 800);
+  }
   function drawItemPick() {
     const pick = G.itemPick, w = 88, h = 105, step = 96;
     const center = VW / 2, y = Math.min(VH * .88 - h / 2, VH - safeArea().b - h);
-    const left = Math.max(0, pick.ends - G.run.roundT), timerX = center + step + w / 2 + 20;
-    UI.circ(timerX, y + h / 2, 14, '#18161A', '#8C6B32', 2);
-    ctx.beginPath();
-    ctx.arc(timerX, y + h / 2, 14, -Math.PI / 2, Math.PI * 2 * left / (pick.span || ITEM_CARD.time) - Math.PI / 2);
-    ctx.lineWidth = 3; ctx.strokeStyle = COL.glow; ctx.stroke();
-    UI.txt(String(Math.ceil(left)), timerX, y + h / 2, 12, COL.fg, 'center', 800);
+    drawCardTimer(pick, center, y - 24);
+    if (pick.owner.ctrl !== 'local') {   // 다른 사람 차례: 카드는 그 사람 화면에만, 내 화면은 멈춤 + "상대가 카드를 고르는 중" + 남은 시간 (기획 item.oppPicking, GDD M-9)
+      const text = t_('item.oppPicking'), tw = UI.textW(text, 18, 800);
+      UI.rr(center - tw / 2 - 14, y + 6, tw + 28, 34, 17, 'rgba(10,11,15,.62)');
+      UI.txt(text, center, y + 23, 18, COL.fg, 'center', 800);
+      return;
+    }
+    const timerX = center + step + w / 2 + 20;
     {   // 다시 뽑기 ⟳ (디자인 ui.md 7-1): 지름 48 · 터치 56 · 한 번 쓰면 흐리게 + 사선
-      const rx = timerX + 44, ry = y + h / 2, used = pick.rerolled;
+      const rx = timerX + 24, ry = y + h / 2, used = pick.rerolled;
       ctx.save(); ctx.globalAlpha = used ? .4 : 1;
       UI.circ(rx, ry, 24, '#18161A', '#D9AE4F', 2);
       UI.txt('⟳', rx, ry + 1, 26, COL.fg, 'center', 800);
@@ -11765,7 +11864,7 @@
       ctx.restore();
       if (!used) UI.hit('reroll', rx - 28, ry - 28, 56, 56);
     }
-    const flipK = pick.flip != null ? Math.min(1, (G.t - pick.flip) / .2) : 1;   // 다시 뽑으면 카드가 0.2초 뒤집혀요
+    const flipK = pick.flipT != null ? Math.min(1, pick.flipT / .2) : 1;   // 다시 뽑으면 카드가 0.2초 뒤집혀요 (카드 시계로 — 싸움 시계는 멈춰 있어요)
     pick.cards.forEach((id, i) => {
       const cx = center + (i - 1) * step, x = cx - w / 2;
       ctx.save();
@@ -12117,7 +12216,7 @@
           return { left: cx - half, right: cx + half, top: feet - 60 * sc - 4, bottom: feet + 6 };
         })) : [];
         const bars = headBars.map(b => ({ left: b.x0 - 4 / U, right: b.x1 + 4 / U, top: b.y0 - 4 / U, bottom: b.y1 + 4 / U })).concat(noteBox ? [{ left: noteBox.x0 - 4 / U, right: noteBox.x1 + 4 / U, top: noteBox.y0 - 4 / U, bottom: noteBox.y1 + 4 / U }] : [])   // 안내 문구 상자도 피해요 (ui.md 7-4)
-          .concat(shoutBoxes.map(b => ({ left: b.x0 - 4 / U, right: b.x1 + 4 / U, top: b.y0 - 4 / U, bottom: b.y1 + 4 / U })));   // 먼저 놓은 다른 장수 외침도 피해요 — 가장 가까운 빈자리(대개 바로 아래·옆)로 비켜 쌓여요 (QA B2-013)
+          .concat([...shoutBoxes, sideHudBox()].filter(Boolean).map(b => ({ left: b.x0 - 4 / U, right: b.x1 + 4 / U, top: b.y0 - 4 / U, bottom: b.y1 + 4 / U })));   // 왼쪽 스킬 개수 칸도 피해요 (QA B2-009) · 먼저 놓은 다른 장수 외침도 피해요 — 가장 가까운 빈자리(대개 바로 아래·옆)로 비켜 쌓여요 (QA B2-013)
         if (bars.length || (!korea && sceneBodyBounds.length)) {
           const minX = w / 2 + 8, maxX = VW - minX, minY = HUD_B + top, maxY = VH - height + top - 8;
           const xs = [x, minX, maxX], ys = [y, minY, maxY];
