@@ -11,6 +11,7 @@ const step = (p, n = 1) => p.evaluate(n => { for (let i = 0; i < n; i++) G.rec.s
   fs.mkdirSync(OUTDIR, { recursive: true }); fs.rmSync(FRAMES, { recursive: true, force: true }); fs.mkdirSync(FRAMES, { recursive: true });
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 }); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.addInitScript(() => { try { localStorage.setItem('aw.langNoticeDone', 'true'); } catch {} });   // 첫 판 언어 안내(3초 알림)는 트레일러에서 빼요
   await p.goto((process.env.G2 || 'http://localhost:8096') + '/web/?rec=1&recui=1&video=0');
   for (let i = 0; i < 200; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }
   await p.mouse.click(960, 600); await p.waitForTimeout(600);
@@ -32,7 +33,7 @@ const step = (p, n = 1) => p.evaluate(n => { for (let i = 0; i < n; i++) G.rec.s
     if (team) {
       for (const f of G.fighters) f.hp = f.maxHp = Math.max(f.maxHp, 900);
       const fo = foes[0]; fo.x = RF.cx + 330; fo.y = RF.y1 - 35; h.x = RF.cx + 180; h.y = RF.y1 - 125; h.dir = { x: .8, y: .6 }; fo.dir = { x: -1, y: 0 };   // 앞 가장자리 오른쪽(가운데 계단을 피해서)
-      G.cam.auto = false; G.cam.free = true; G.cam.x = RF.cx + 200; G.cam.y = RF.y1 - 150; G.cam.zoom = 1.15; G.cam.shiftX = 0; G.cam.shiftY = .05; G.cam.lift = h.platLift || 0; G.cam.manualAt = 1e12;
+      G.cam.auto = false; G.cam.free = true; G.cam.x = RF.cx + 260; G.cam.y = RF.y1 - 110; G.cam.zoom = 1.7; G.cam.shiftX = 0; G.cam.shiftY = .05; G.cam.lift = h.platLift || 0; G.cam.manualAt = 1e12;
       foes[1].x = RF.cx + 330; foes[1].y = RF.y0 + 170; mates[0].x = RF.cx + 180; mates[0].y = RF.y0 + 200;
       return { RF: [RF.cx | 0, RF.y0 | 0, RF.y1 | 0], foe: fo.country.key, mates: mates.map(f => f.country.key), foes: foes.map(f => f.country.key) };
     }
