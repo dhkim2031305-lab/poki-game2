@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>A World Where Only the Strong Survive Ⅱ</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- PLATFORM_SDK -->
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="fullscreen-controls" hidden>
+    <button id="fullscreen-toggle" type="button" aria-controls="fullscreen-notice" aria-expanded="false"></button>
+    <div id="fullscreen-notice" hidden>
+      <p id="fullscreen-ios" role="status" hidden><span aria-hidden="true">↑</span> <span id="fullscreen-ios-text"></span></p>
+      <button id="fullscreen-newtab" type="button" hidden></button>
+    </div>
+  </div>
+  <script>
+    // ?debug=1: 스크립트가 아예 못 뜨는 오류도 화면에 보여요 (아이폰에서 캡처해 보내기용)
+    if (/[?&]debug=1/.test(location.search)) { window.__DEBUG = true; window.addEventListener('error', function (e) { var d = document.getElementById('early-err') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'early-err' })); d.style.cssText = 'position:fixed;left:4px;top:4px;z-index:10;font:11px monospace;color:#fff;background:#900;padding:4px;max-width:90vw'; d.textContent += (e.message || 'error') + ' @' + String(e.filename).split('/').pop() + ':' + e.lineno + '\n'; }); }
+  </script>
+  <script src="platform.js"></script>
+  <script src="data.js"></script>
+  <script src="i18n.js"></script>
+  <script src="common/audio-mix.js"></script>   <!-- 음량 3버스·효과음 파일 (게임 1과 같은 공통 파일) -->
+  <script src="audio.js"></script>
+  <script src="video.js"></script>
+  <script src="ui.js"></script>
+  <script src="fx.js"></script>
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/netlib.js"></script>   <!-- 포키 Netlib 0.0.21 (ISC): 온라인 대전, 브라우저끼리 직접 연결 -->
+  <script src="render3d.js"></script>
+  <script src="common/fps-meter.js"></script>   <!-- ?fps=1 점검 표시 (게임 1과 같은 공통 파일) -->
+  <!-- ASSET_PATHS -->
+  <script src="game.js"></script>
+</body>
+</html>
