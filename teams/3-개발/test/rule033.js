@@ -1,6 +1,6 @@
 // v92 GDD 0-33 스팀판 스킬 끝 정리 (EDITION.skillCleanEnd · 웹 점검 ?rule033=1, EDD2-15 · 게임 1 zero33-설계와 같은 이름) + B2-018 일본1 파도
 //   ① 돌진이 끝나면 내리기: 탄 그림·주인공 몸(병사·말·배·수레)·거북선이 돌진 끝 0.2초 안에 없음 (예전 탄 그림 6개 나라: 폴란드1·덴마크1·한국1·오스트리아1·핀란드1·리투아니아1)
-//   ②+ 한 몸 시트 11개(일본1 + 디자인 e75567b 10개: 체코1·프랑스1·룩셈부르크1·네덜란드1·2·포르투갈1·스웨덴1·멕시코1·콜롬비아2·튀르키예2): 탄 동안(돌진·탑승 포대) 프레임마다 발밑·장수 판 숨김·옛 몸 그림 없음, 탄 것 끝 0.2초 뒤 없음, 캡처 rule033-ride-<id>.png
+//   ②+ 한 몸 시트 9개(게임 1 RIDE_SEQ와 같음: 일본1·체코1·프랑스1·룩셈부르크1·네덜란드1·포르투갈1·스웨덴1·콜롬비아2·튀르키예2): 탄 동안(돌진·탑승 포대) 프레임마다 발밑·장수 판 숨김·옛 몸 그림 없음, 탄 것 끝 0.2초 뒤 없음, 캡처 rule033-ride-<id>.png
 //   ② 돌진 그림은 장수와 한 몸 (게임 1 RIDE_SEQ와 같게): 일본1 = japan-1-ride 한 장만, 프레임마다 장수 발밑(같은 x·y), 장수 판 숨김, 칸 0(올라탐)→1~3(달림)→4·5(돌진 끝 0.12초 내려섬), 돌진 끝 0.2초 뒤엔 없음 · fx1·fx2·body 안 그림
 //   ③ 스킬 흔적 금지: 스킬 시간(구역·자국·예약·본 그림)이 끝나고 0.2초 뒤 그 스킬 그림·물체 0개 · 구역(장판)·방패 벽은 그 시간 동안은 있음
 //   ④ 2대2: 스킬 쓰는 중 쓰러진 장수의 구역·탄 돌진 그림이 0.2초 안에 없음
@@ -177,7 +177,7 @@ function judge(r) {
   chk.mountsSeenWhileDash = ['poland-1', 'denmark-1', 'korea-1', 'austria-1', 'finland-1', 'lithuania-1'].filter(id => info.dash[id]?.mountWhileDash).length >= 5;
   chk.austriaPrints = info.dash['austria-1']?.maxMarks > 0;   // 말발굽 자국이 생겼다가 스킬 끝에 같이 없어짐
   // ---------- ② 한 몸 시트 11개 (디자인 e75567b + 일본1): 탄 동안 프레임마다 발밑·장수 판 숨김·옛 몸 그림 없음 · 탄 것 끝 0.2초 뒤 없음 + ③ ----------
-  const RIDES = { czechia: [1], france: [1], luxembourg: [1], netherlands: [1, 2], portugal: [1], sweden: [1], mexico: [1], colombia: [2], turkiye: [2] };
+  const RIDES = { czechia: [1], france: [1], luxembourg: [1], netherlands: [1], portugal: [1], sweden: [1], colombia: [2], turkiye: [2] };   // 12-17 디자인 "게임 1과 같게": 멕시코1(독수리)·네덜란드2(단계 장면)는 한 몸 표에 없어요
   info.ride = {};
   for (const [key, ns] of Object.entries(RIDES)) {
     p = await open(b, key);
