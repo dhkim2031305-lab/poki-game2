@@ -1,5 +1,5 @@
 {
- "_설명": "게임 2 카드 이름 20개 언어 (B2-019). en·ko는 src에 있음. ranged·djump·slam·combo·shield1·drain·high = 기획팀(Claude) 번역 [임시]. clone·berserk·atk = 게임 1 src/i18n.js 그대로(두 게임 같게). nl dashplus는 영어와 같던 것을 'Sprint +1'로. 안 쓰는 카드(cloak 투명 망토·thorns 가시 갑옷)는 뺌. 2026-12-17.",
+ "_설명": "게임 2 카드 이름 20개 언어 (B2-019). en·ko는 src에 있음. ranged·djump·slam·combo·shield1·drain·high = 기획팀(Claude) 번역 [임시]. clone·berserk·atk = 게임 1 src/i18n.js 그대로(두 게임 같게). nl dashplus는 영어와 같던 것을 'Sprint +1'로. 안 쓰는 카드(cloak 투명 망토·thorns 가시 갑옷)는 뺌. 2026-12-17. · 12-17 lt shield1 'Nepažeidžiamumas +1' → 'Neliečiamas +1'(짧게, 개발 [제안]).",
  "fr": {
   "item.card.ranged": "À distance",
   "item.card.djump": "Double saut",
@@ -126,7 +126,7 @@
   "item.card.djump": "Dvigubas šuolis",
   "item.card.slam": "Nusileidimo smūgis",
   "item.card.combo": "Greitas kombo",
-  "item.card.shield1": "Nepažeidžiamumas +1",
+  "item.card.shield1": "Neliečiamas +1",
   "item.card.drain": "Vampyro ašmenys",
   "item.card.high": "Aukštuma",
   "item.card.clone": "Klonas",
