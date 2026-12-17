@@ -39,11 +39,12 @@ const step = (p, n = 1) => p.evaluate(n => { for (let i = 0; i < n; i++) G.rec.s
     for (const f of G.fighters) f.hp = f.maxHp = Math.max(f.maxHp, 2000);
     return { RF: [RF.cx | 0, RF.y0 | 0, RF.y1 | 0], foe: foes[0].country.key };
   }, team);
+  if (process.env.FOE && setup.foe !== process.env.FOE) { await b.close(); console.log('foe ' + setup.foe + ' ≠ ' + process.env.FOE); process.exit(3); }   // 상대는 무작위라 원하는 나라가 나올 때까지 다시 (FOE=australia)
   if (!team) {   // 점령 원이 켜질 때까지 (찍지 않고) 시간 넘기기 → 둘을 원 안에, 카메라 고정
     for (let i = 0; i < 2400; i++) { const on = await p.evaluate(() => { G.rec.step(1 / 30); G.run.idleT = 0; G.run.lastHurtT = G.run.roundT; return G.run.zoneOnRound === G.run.round; }); if (on) break; }
     await p.evaluate(() => { const z = G.dbgZoneC?.() || null, h = G.hero, a = G.fighters[1]; for (const f of G.fighters) { f.hp = f.maxHp; f.react = null; f.stun = 0; }
       const cx = z?.x ?? G.dbgRoof().cx, cy = z?.y ?? (G.dbgRoof().y0 + G.dbgRoof().y1) / 2; h.x = cx - 150; h.y = cy + 10; a.x = cx + 60; a.y = cy; h.dir = { x: 1, y: 0 };
-      G.cam.auto = false; G.cam.free = true; G.cam.x = cx; G.cam.y = cy; G.cam.zoom = 1.75; G.cam.shiftX = 0; G.cam.shiftY = .06; G.cam.lift = h.platLift || 0; G.cam.manualAt = 1e12; });
+      G.cam.auto = false; G.cam.free = true; G.cam.x = cx; G.cam.y = cy; G.cam.zoom = 2.6; G.cam.shiftX = 0; G.cam.shiftY = .06; G.cam.lift = h.platLift || 0; G.cam.manualAt = 1e12; });
   }
   for (let i = 0; i < 300; i++) { const ok = await p.evaluate(() => { G.rec.step(1 / 30); return G.rec.ready(); }); if (ok && i > 8) break; }
   const log = [];
@@ -58,7 +59,9 @@ const step = (p, n = 1) => p.evaluate(n => { for (let i = 0; i < n; i++) G.rec.s
     if (team && f === 24) await p.evaluate(() => { const fo = G.fighters.find(x => x.team !== G.hero.team); G.rec.skill(1, fo.x, fo.y); });
     await p.screenshot({ path: path.join(FRAMES, String(f).padStart(4, '0') + '.png') });
     if (f % 15 === 0) log.push(await p.evaluate(f => ({ f, ph: G.run.phase, hp: G.fighters.map(x => Math.round(x.hp)).join('/'), stun: G.fighters.map(x => +(x.stun || 0).toFixed(1)).join('/'), zone: G.run.zoneOnRound === G.run.round, dead: G.fighters.map(x => x.dead ? 1 : 0).join(''), fell: G.fighters.map(x => x.fellOff ? 1 : 0).join('') }), f));
-    await p.evaluate(() => { G.run.idleT = 0; G.run.lastHurtT = G.run.roundT; });   // '움직이지 않으면 짐' 안내 안 나오게
+    await p.evaluate(([f, team]) => { G.run.idleT = 0; G.run.lastHurtT = G.run.roundT;   // '움직이지 않으면 짐' 안내 안 나오게
+      if (!team) { const a = G.fighters[1], h = G.hero, tx = (h.x + a.x) / 2, ty = (h.y + a.y) / 2; if (f === 0) { G.cam.x = tx; G.cam.y = ty; } G.cam.x += (tx - G.cam.x) * .1; G.cam.y += (ty - G.cam.y) * .1; G.cam.lift = h.platLift || 0; }   // 두 장수 가운데를 부드럽게 따라가요 (출시팀 12-16)
+    }, [f, team]);
     await step(p);
   }
   await b.close();
