@@ -1,0 +1,61 @@
+❌ {"id":"usa-1","ok":false,"timers":0,"castMs":1651,"lifeMs":1972,"fxExtra":11,"leftKinds":["skill(남은 1.9초)","skill(남은 2.1초)","skill(남은 2.3초)","skill(남은 0.9초)","skill(남은 0.3초)"],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+❌ {"id":"usa-2","ok":false,"timers":0,"castMs":292,"lifeMs":1785,"fxExtra":5,"leftKinds":["skill(남은 0.5초)","skill(남은 1.3초)"],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"germany-1","ok":true,"timers":0,"castMs":471,"lifeMs":2993,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"germany-2","ok":true,"timers":0,"castMs":551,"lifeMs":4712,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"japan-1","ok":true,"timers":0,"castMs":917,"lifeMs":2916,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"japan-2","ok":true,"timers":0,"castMs":462,"lifeMs":4796,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"france-1","ok":true,"timers":0,"castMs":2797,"lifeMs":4724,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"france-2","ok":true,"timers":0,"castMs":742,"lifeMs":4266,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"italy-1","ok":true,"timers":0,"castMs":329,"lifeMs":3170,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"italy-2","ok":true,"timers":0,"castMs":1654,"lifeMs":2177,"fxExtra":1,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+❌ {"id":"canada-1","ok":false,"timers":0,"castMs":1951,"lifeMs":3334,"fxExtra":3,"leftKinds":["skill(남은 0.6초)","skill(남은 1.1초)"],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"canada-2","ok":true,"timers":0,"castMs":285,"lifeMs":2973,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"korea-1","ok":true,"timers":0,"castMs":1216,"lifeMs":3724,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"korea-2","ok":true,"timers":0,"castMs":4435,"lifeMs":4435,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"mexico-1","ok":true,"timers":0,"castMs":818,"lifeMs":3212,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"mexico-2","ok":true,"timers":0,"castMs":437,"lifeMs":4596,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"australia-1","ok":true,"timers":0,"castMs":1855,"lifeMs":3327,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"australia-2","ok":true,"timers":0,"castMs":275,"lifeMs":5186,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+❌ {"id":"spain-1","ok":false,"timers":0,"castMs":674,"lifeMs":2037,"fxExtra":1,"leftKinds":["skill(남은 0.5초)"],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"spain-2","ok":true,"timers":0,"castMs":425,"lifeMs":3826,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+❌ {"id":"turkiye-1","ok":false,"timers":0,"castMs":532,"lifeMs":3697,"fxExtra":3,"leftKinds":["skill(남은 0.6초)","skill(남은 1.1초)"],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"turkiye-2","ok":true,"timers":0,"castMs":563,"lifeMs":4619,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+❌ {"id":"netherlands-1","ok":false,"timers":0,"castMs":2526,"lifeMs":2526,"fxExtra":4,"leftKinds":["skill(남은 0.7초)"],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"netherlands-2","ok":true,"timers":0,"castMs":424,"lifeMs":5891,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+❌ {"id":"switzerland-1","ok":false,"timers":0,"castMs":385,"lifeMs":2261,"fxExtra":2,"leftKinds":["skill(남은 0.2초)"],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+❌ {"id":"switzerland-2","ok":false,"timers":0,"castMs":1755,"lifeMs":2070,"fxExtra":9,"leftKinds":["skill(남은 0.6초)","skill(남은 0.7초)"],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+❌ {"id":"poland-1","ok":false,"timers":0,"castMs":563,"lifeMs":2020,"fxExtra":1,"leftKinds":["skill(남은 0.4초)"],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+❌ {"id":"poland-2","ok":false,"timers":0,"castMs":433,"lifeMs":2094,"fxExtra":4,"leftKinds":["skill(남은 0.9초)"],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"israel-1","ok":true,"timers":0,"castMs":1922,"lifeMs":4842,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+❌ {"id":"israel-2","ok":false,"timeout":true,"ents":0,"bodies":0}
+✅ {"id":"sweden-1","ok":true,"timers":0,"castMs":603,"lifeMs":2891,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"sweden-2","ok":true,"timers":0,"castMs":300,"lifeMs":5318,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"ireland-1","ok":true,"timers":0,"castMs":649,"lifeMs":3151,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"ireland-2","ok":true,"timers":0,"castMs":549,"lifeMs":4621,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+❌ {"id":"austria-1","ok":false,"timers":0,"castMs":597,"lifeMs":3113,"fxExtra":3,"leftKinds":["skill(남은 0.3초)","skill(남은 0.2초)"],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"austria-2","ok":true,"timers":0,"castMs":482,"lifeMs":5582,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"colombia-1","ok":true,"timers":0,"castMs":435,"lifeMs":2951,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"colombia-2","ok":true,"timers":0,"castMs":601,"lifeMs":4976,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"denmark-1","ok":true,"timers":0,"castMs":1173,"lifeMs":3421,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"denmark-2","ok":true,"timers":0,"castMs":412,"lifeMs":5895,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"czechia-1","ok":true,"timers":0,"castMs":2826,"lifeMs":2826,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"czechia-2","ok":true,"timers":0,"castMs":481,"lifeMs":3213,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"chile-1","ok":true,"timers":0,"castMs":511,"lifeMs":3291,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"chile-2","ok":true,"timers":0,"castMs":252,"lifeMs":5494,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+❌ {"id":"portugal-1","ok":false,"timers":0,"castMs":2652,"lifeMs":2937,"fxExtra":5,"leftKinds":["skill(남은 0.6초)","skill(남은 1.2초)","skill(남은 0.2초)"],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"portugal-2","ok":true,"timers":0,"castMs":1690,"lifeMs":1989,"fxExtra":2,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"finland-1","ok":true,"timers":0,"castMs":454,"lifeMs":2905,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"finland-2","ok":true,"timers":0,"castMs":264,"lifeMs":4991,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"greece-1","ok":true,"timers":0,"castMs":614,"lifeMs":3296,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"greece-2","ok":true,"timers":0,"castMs":688,"lifeMs":5595,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+❌ {"id":"newzealand-1","ok":false,"timers":0,"castMs":373,"lifeMs":4261,"fxExtra":2,"leftKinds":["skill(남은 0.3초)","skill(남은 0.8초)"],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"newzealand-2","ok":true,"timers":0,"castMs":620,"lifeMs":4409,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+❌ {"id":"hungary-1","ok":false,"timers":0,"castMs":1121,"lifeMs":2043,"fxExtra":5,"leftKinds":["skill(남은 0.4초)","skill(남은 2.2초)","skill(남은 0.6초)"],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"hungary-2","ok":true,"timers":0,"castMs":611,"lifeMs":2856,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"slovakia-1","ok":true,"timers":0,"castMs":619,"lifeMs":3767,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"slovakia-2","ok":true,"timers":0,"castMs":1745,"lifeMs":5930,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"luxembourg-1","ok":true,"timers":0,"castMs":736,"lifeMs":3062,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"luxembourg-2","ok":true,"timers":0,"castMs":453,"lifeMs":5521,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"lithuania-1","ok":true,"timers":0,"castMs":704,"lifeMs":3302,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+✅ {"id":"lithuania-2","ok":true,"timers":0,"castMs":167,"lifeMs":5562,"fxExtra":0,"leftKinds":[],"ents":0,"bodies":0,"hero":{"dash":false,"ride":false,"alpha":1,"hidden":false}}
+FAIL 15
