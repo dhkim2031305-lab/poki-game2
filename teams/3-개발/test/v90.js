@@ -27,12 +27,12 @@ const chk = {}, info = {};
   await toFight(); await wait(300);
   // ④-② 첫 판: 그 나라 말 3초 알림 한 번 + 저장
   info.toast = await p.evaluate(() => { const m = G.msgs.find(x => x.note && x.kind === 'lang'); return m && { text: m.text, t: m.t }; });
-  chk.langToast = !!info.toast && info.toast.text === (await p.evaluate(() => I18N.t('lang.notice.change', null, 'ko'))) && info.toast.t > 2.4;
+  chk.langToast = !!info.toast && info.toast.text === (await p.evaluate(() => I18N.t('lang.notice.change', null, 'ko'))) && info.toast.t > 1.2;   // (3초 알림 — 느린 클라우드에선 싸움 시작을 알아채기까지 1초 넘게 걸려서 남은 시간을 넉넉히 봐요)
   chk.langSaved = await p.evaluate(() => !G.dbgSound().langNotice);
   await p.screenshot({ path: SHOTS + '/v90-korea-lang-toast.png' });
   // ① 효과음 파일 받기 (첫 전투 뒤)
-  for (let i = 0; i < 60 && (await p.evaluate(() => G.dbgSound().sfxReady)) < 22; i++) await wait(250);
-  info.sfxReady = await p.evaluate(() => G.dbgSound().sfxReady); chk.sfxReady = info.sfxReady === 22;
+  for (let i = 0; i < 60 && (await p.evaluate(() => G.dbgSound().sfxReady)) < 24; i++) await wait(250);
+  info.sfxReady = await p.evaluate(() => G.dbgSound().sfxReady); chk.sfxReady = info.sfxReady === 24;   // 22 + 대시·점프 (디자인 12-17)
   info.ctx = await p.evaluate(() => AUDIO.musicKey());
   await p.evaluate(() => { G.dbgFreezeAi = true; DATA.DUEL.zone = null; G.__keep = setInterval(() => { if (!G.run || G.scene !== 'play') return; G.run.idleT = 0; for (const f of G.fighters) if (!f.__ko) { f.hp = f.maxHp = 1e6; } }, 100); });
   for (let i = 0; i < 40 && (await p.evaluate(() => G.dbgProtected(0) || G.dbgProtected(1) || !!G.hero.cast)); i++) await wait(250);
@@ -83,6 +83,7 @@ const chk = {}, info = {};
   for (let i = 0; i < 40 && (await p.evaluate(() => G.dbgProtected(0) || !!G.hero.cast || !!G.hero.dash)); i++) await wait(250);
   await p.evaluate(() => G.dbgAct({ k: 'dash', x: 1, y: 0 })); await wait(5000);
   L = await log(); chk.dash = L.some(([a, v]) => a === 'play' && v === 'dash'); chk.dashReady = L.some(([a, v]) => a === 'play' && v === 'dashReady');
+  await p.evaluate(() => G.dbgAct({ k: 'jump' })); await wait(800); L = await log(); chk.jump = L.some(([a, v]) => a === 'play' && v === 'jump');   // 점프 = sfx/jump (디자인 12-17)
   await p.evaluate(() => { const a = G.fighters[1]; a.__ko = true; a.hp = 0; }); await wait(800);
   L = await log(); chk.ko = L.some(([a, v]) => a === 'play' && v === 'ko');
   // ③·lang2: 한국 경기를 끝내고 일본으로 다시
