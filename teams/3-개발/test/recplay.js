@@ -1,8 +1,9 @@
 // 트레일러 실제 플레이 장면 녹화 (출시팀 부탁 2026-12-16, 한 앱 Steam 트레일러 게임 2 부분): HUD 보이게 · 1920×1080 · 30fps
 //   장면: fall = 2대2에서 상대를 밀어 옥상 밖으로 떨어뜨려 쓰러뜨림 · zone = 점령 원 안 1대1 치고받기(대시·막기·3타 기절)
+//         card = 1대1에서 스킬을 쏜 뒤 화폐를 먹어 카드 3장이 열림 → 싸움 전체가 멈추고 30초 모래시계가 줄어듦 → 1번 카드를 고르면 다시 움직임 (v91 GDD M-9)
 //   녹화 모드(?rec=1)는 원래 HUD를 안 그려서, 녹화용 복사본 서버에 recui 패치(HUD·점령 원 보이게)를 한 곳(G2 주소)으로 찍어요
 //   출시팀 12-17: 아래 조작 안내 줄 숨김 · fall 마지막 2초는 쓰러진 상대에 줌
-// 사용: G2=http://localhost:8096 node recplay.js <fall|zone> [프레임=195]  → teams/3-개발/녹화/play-<장면>.mp4
+// 사용: G2=http://localhost:8096 node recplay.js <fall|zone|card> [프레임=195]  → teams/3-개발/녹화/play-<장면>.mp4
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const SCENE = process.argv[2] || 'fall', N = +(process.argv[3] || 195);
@@ -16,7 +17,7 @@ const step = (p, n = 1) => p.evaluate(n => { for (let i = 0; i < n; i++) G.rec.s
   await p.goto((process.env.G2 || 'http://localhost:8096') + '/web/?rec=1&recui=1&video=0');
   for (let i = 0; i < 200; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }
   await p.mouse.click(960, 600); await p.waitForTimeout(600);
-  const team = SCENE === 'fall', me = team ? 'usa' : 'germany', map = team ? 'usa' : 'italy';
+  const team = SCENE === 'fall', me = team || SCENE === 'card' ? 'usa' : 'germany', map = team ? 'usa' : 'italy';   // card: 영어 화면(카드 이름 20개 언어가 아직 다 없어서 B2-019)
   if (team) {
     for (let i = 0; i < 10 && (await p.evaluate(() => G.scene)) !== 'mode'; i++) { await p.keyboard.press('Enter'); await p.waitForTimeout(400); }
     await p.keyboard.press('ArrowRight'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
@@ -42,17 +43,30 @@ const step = (p, n = 1) => p.evaluate(n => { for (let i = 0; i < n; i++) G.rec.s
     return { RF: [RF.cx | 0, RF.y0 | 0, RF.y1 | 0], foe: foes[0].country.key };
   }, team);
   if (process.env.FOE && setup.foe !== process.env.FOE) { await b.close(); console.log('foe ' + setup.foe + ' ≠ ' + process.env.FOE); process.exit(3); }   // 상대는 무작위라 원하는 나라가 나올 때까지 다시 (FOE=australia)
-  if (!team) {   // 점령 원이 켜질 때까지 (찍지 않고) 시간 넘기기 → 둘을 원 안에, 카메라 고정
+  if (SCENE === 'zone') {   // 점령 원이 켜질 때까지 (찍지 않고) 시간 넘기기 → 둘을 원 안에, 카메라 고정
     for (let i = 0; i < 2400; i++) { const on = await p.evaluate(() => { G.rec.step(1 / 30); G.run.idleT = 0; G.run.lastHurtT = G.run.roundT; return G.run.zoneOnRound === G.run.round; }); if (on) break; }
     await p.evaluate(() => { const z = G.dbgZoneC?.() || null, h = G.hero, a = G.fighters[1]; for (const f of G.fighters) { f.hp = f.maxHp; f.react = null; f.stun = 0; }
       const cx = z?.x ?? G.dbgRoof().cx, cy = z?.y ?? (G.dbgRoof().y0 + G.dbgRoof().y1) / 2; h.x = cx - 150; h.y = cy + 10; a.x = cx + 60; a.y = cy; h.dir = { x: 1, y: 0 };
       G.cam.auto = false; G.cam.free = true; G.cam.x = cx; G.cam.y = cy; G.cam.zoom = 2.6; G.cam.shiftX = 0; G.cam.shiftY = .06; G.cam.lift = h.platLift || 0; G.cam.manualAt = 1e12; });
   }
+  if (SCENE === 'card') {   // 옥상 가운데에 둘을 세우고, 내 앞에 화폐 하나 — 걸어가 먹으면 카드가 열려요
+    await p.evaluate(() => { const RF = G.dbgRoof(), h = G.hero, a = G.fighters[1], cx = RF.cx, cy = (RF.y0 + RF.y1) / 2; for (const f of G.fighters) { f.hp = f.maxHp; f.react = null; f.stun = 0; }
+      h.x = cx - 170; h.y = cy + 10; a.x = cx + 90; a.y = cy; h.dir = { x: 1, y: 0 }; G.items = [{ spawn: G.run.roundT, ordinal: 1, x: h.x + 75, y: h.y, cur: DATA.CURRENCY_ORDER[0] }];
+      G.cam.auto = false; G.cam.free = true; G.cam.x = cx - 40; G.cam.y = cy; G.cam.zoom = 2.4; G.cam.shiftX = 0; G.cam.shiftY = .06; G.cam.lift = h.platLift || 0; G.cam.manualAt = 1e12; });
+  }
   for (let i = 0; i < 300; i++) { const ok = await p.evaluate(() => { G.rec.step(1 / 30); return G.rec.ready(); }); if (ok && i > 8) break; }
   await p.evaluate(() => { G.msgs = G.msgs.filter(m => !m.hint); G.rec.step(1 / 30); });   // 첫 칸부터: 조작 안내 줄 숨김 (화로 원뿔 불꽃은 디자인 9bbaed7에서 모델에서 빠짐 — 숨기던 코드 뺌)
   const log = [];
   for (let f = 0; f < N; f++) {
-    if (!team) {   // 대시로 붙어서 3타(기절) → 막기 → 다시 치고받기
+    if (SCENE === 'card') {   // 4칸 스킬 → 10칸부터 오른쪽으로 걸어 화폐 먹기(카드 열리면 손 뗌) → 135칸 1번 카드 → 150칸부터 치기
+      if (f === 4) await p.evaluate(() => { const a = G.fighters[1]; G.rec.skill(1, a.x, a.y); });
+      if (f === 10) await p.keyboard.down('KeyD');
+      if (f >= 10 && f < 135 && await p.evaluate(() => !!G.itemPick)) await p.keyboard.up('KeyD');
+      if (f === 60) await p.keyboard.up('KeyD');
+      if (f === 135) { await p.keyboard.press('Digit1'); }
+      if ([150, 160, 170].includes(f)) { await p.keyboard.down('KeyJ'); await step(p); await p.keyboard.up('KeyJ'); }
+    }
+    if (SCENE === 'zone') {   // 대시로 붙어서 3타(기절) → 막기 → 다시 치고받기
       if (f === 8) await p.evaluate(() => G.dbgAct({ k: 'dash', x: 1, y: 0 }));
       if ([22, 32, 42, 120, 130, 140].includes(f)) { await p.keyboard.down('KeyJ'); await step(p); await p.keyboard.up('KeyJ'); }
       if (f === 70) await p.keyboard.down('KeyE');
@@ -61,7 +75,7 @@ const step = (p, n = 1) => p.evaluate(n => { for (let i = 0; i < n; i++) G.rec.s
     }
     if (team && f === 24) await p.evaluate(() => { const fo = G.fighters.find(x => x.team !== G.hero.team); G.rec.skill(1, fo.x, fo.y); });
     await p.screenshot({ path: path.join(FRAMES, String(f).padStart(4, '0') + '.png') });
-    if (f % 15 === 0) log.push(await p.evaluate(f => ({ f, ph: G.run.phase, hp: G.fighters.map(x => Math.round(x.hp)).join('/'), stun: G.fighters.map(x => +(x.stun || 0).toFixed(1)).join('/'), zone: G.run.zoneOnRound === G.run.round, dead: G.fighters.map(x => x.dead ? 1 : 0).join(''), fell: G.fighters.map(x => x.fellOff ? 1 : 0).join(''), foe: (fo => fo && [fo.x | 0, fo.y | 0, (fo.platLift || 0) | 0])(G.fighters.find(x => x.team !== G.hero.team)) }), f));
+    if (f % 15 === 0) log.push(await p.evaluate(f => ({ f, ph: G.run.phase, hp: G.fighters.map(x => Math.round(x.hp)).join('/'), stun: G.fighters.map(x => +(x.stun || 0).toFixed(1)).join('/'), zone: G.run.zoneOnRound === G.run.round, pick: G.itemPick ? +G.itemPick.timeLeft.toFixed(1) : null, frozen: G.dbgFrozen?.(), dead: G.fighters.map(x => x.dead ? 1 : 0).join(''), fell: G.fighters.map(x => x.fellOff ? 1 : 0).join(''), foe: (fo => fo && [fo.x | 0, fo.y | 0, (fo.platLift || 0) | 0])(G.fighters.find(x => x.team !== G.hero.team)) }), f));
     await p.evaluate(([f, team]) => { G.run.idleT = 0; G.run.lastHurtT = G.run.roundT;   // '움직이지 않으면 짐' 안내 안 나오게
       G.msgs = G.msgs.filter(m => !m.hint);   // 아래 조작 안내 줄(x.keysShort) 숨김 — 녹화 모드는 메시지 시간이 안 줄어 계속 남아요
     }, [f, team]);
