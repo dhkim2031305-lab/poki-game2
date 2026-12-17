@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const SCENE = process.argv[2] || 'fall', N = +(process.argv[3] || 195);
 const OUTDIR = path.join(__dirname, '..', '녹화'), FRAMES = path.join(require('os').tmpdir(), 'recplay-' + SCENE);
-const step = (p, n = 1) => p.evaluate(n => { for (let i = 0; i < n; i++) G.rec.step(1 / 30); }, n);
+const step = (p, n = 1) => p.evaluate(n => { for (let i = 0; i < n; i++) G.rec.step(1 / 30); G.hurtAt = null; G.hurtFlash = 0; }, n);   // 맞음 빨간 테두리 빼요 (출시팀 12-17 — 쓰러진 장면이 '내가 맞는 장면'처럼 보여서)
 (async () => {
   fs.mkdirSync(OUTDIR, { recursive: true }); fs.rmSync(FRAMES, { recursive: true, force: true }); fs.mkdirSync(FRAMES, { recursive: true });
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
