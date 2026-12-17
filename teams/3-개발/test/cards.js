@@ -73,8 +73,8 @@ const { chromium } = require('/opt/node22/lib/node_modules/playwright');
   for (let i = 0; i < 6 && !slow; i++) { await p.keyboard.press('KeyK'); for (let k = 0; k < 8 && !slow; k++) { await p.waitForTimeout(40); slow = await p.evaluate(() => !!G.fighters[1].statuses?.slow?.left); } }
   check('ice', slow, { slow });   // 가시 갑옷은 뺐어요 (2026-12-15 카드 정리 2) — 얼림·3초 규칙은 newcards.js
   // 다시 뽑기: 화폐 주워서 카드 3장 → R
-  const rr = await p.evaluate(async () => { const r = G.run; G.items.push({ spawn: r.roundT, ordinal: 50, x: G.hero.x, y: G.hero.y, cur: 'KRW' }); await new Promise(res => setTimeout(res, 300)); const a = G.itemPick && [...G.itemPick.cards]; const e0 = G.itemPick?.ends - r.roundT; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyR', key: 'r' })); await new Promise(res => setTimeout(res, 100)); const bb = G.itemPick && [...G.itemPick.cards]; return { a, b: bb, rerolled: G.itemPick?.rerolled, left: +(G.itemPick?.ends - r.roundT).toFixed(1), e0: +e0.toFixed(1) }; });
-  check('reroll', !!rr.a && rr.rerolled === true && rr.left > 4, rr);
+  const rr = await p.evaluate(async () => { const r = G.run; G.items.push({ spawn: r.roundT, ordinal: 50, x: G.hero.x, y: G.hero.y, cur: 'KRW' }); await new Promise(res => setTimeout(res, 300)); const a = G.itemPick && [...G.itemPick.cards]; const e0 = G.itemPick?.timeLeft; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyR', key: 'r' })); await new Promise(res => setTimeout(res, 100)); const bb = G.itemPick && [...G.itemPick.cards]; return { a, b: bb, rerolled: G.itemPick?.rerolled, left: +(G.itemPick?.timeLeft).toFixed(1), e0: +e0.toFixed(1) }; });
+  check('reroll', !!rr.a && rr.rerolled === true && rr.left > 29, rr);   // v91: 카드 시간 30초, 다시 뽑으면 30초 처음부터 (GDD M-9 · B2-006)
   await p.screenshot({ path: process.argv[2] || '/tmp/cards.png' });
   out.errs2 = p.errs; if (p.errs.length) fail++;
   console.log(JSON.stringify(out, null, 0)); console.log(fail ? `FAIL ${fail}` : 'PASS');
