@@ -1,5 +1,6 @@
 // 스킬 잔재 금지 (GDD 1-A 95~96행 · 게임 1 GDD 0-33 공통, 2026-12-17): 30개국 스킬 1·2를 쓰고, 스킬이 끝난 뒤(시전 끝 + 스킬 물체 G.ents·G.skillBodies 0) 0.3초에
 // 그 스킬이 만든 효과(G.fx 중 시작 전보다 늘어난 것)가 남아 있지 않은지 · 장수가 원래 모습(돌진·탈것 상태 아님)인지. 캡처는 남은 게 있을 때만.
+// 12-17 기준(게임 1 GDD 0-33 · 기획 정정): 판정·소환체·탈것·타격 3초 끝 + 0.2초 안 소멸 그림만 OK
 // 사용: npm run dev 켠 채  NODE_PATH=$(npm root -g) node teams/4-QA/tools/residue.js <캡처폴더> [나라...]
 const { chromium } = require('playwright');
 const [OUT, ...ONLY] = process.argv.slice(2);
@@ -23,16 +24,17 @@ const [OUT, ...ONLY] = process.argv.slice(2);
         while (performance.now() - t0 < 15000) { await frame();
           const casting = G.dbgCastTail(0).casting || !!(h.dash || h.barrage || h.cast);
           if (!casting && tCastEnd == null) tCastEnd = performance.now();
-          const live = G.ents.length + (G.skillBodies?.length || 0);
+          const live = G.ents.length + (G.skillBodies?.length || 0) + (G.timers || []).filter(t => t.source).length;   // 타격 3초(0.5초×6, GDD 1-A) 남은 타이머도 판정 시간
           if (!casting && !live) { tEnd = performance.now(); break; } }
         if (tEnd == null) return { timeout: true, ents: G.ents.length, bodies: G.skillBodies?.length || 0 };
         await wait(300);
         const OK_KIND = new Set(['hitReactMark']);   // 원소 상태 = 장수 몸 효과, 정해진 시간대로(GDD 3-1)
         const extra = G.fx.length - fx0, leftFx = G.fx.filter(e => !kinds0.has(e.kind) && !OK_KIND.has(e.kind) && !((e.life ?? 0) - (e.t ?? 0) <= 0.2)), left = leftFx.map(e => e.kind + (e.life != null ? '(남은 ' + ((e.life - (e.t || 0))).toFixed(1) + '초)' : ''));
-        return { castMs: Math.round(tCastEnd - t0), lifeMs: Math.round(tEnd - t0), fxExtra: extra, leftKinds: [...new Set(left)], ents: G.ents.length, bodies: G.skillBodies?.length || 0,
+        const timers = (G.timers || []).filter(t => t.source).length;
+        return { timers, castMs: Math.round(tCastEnd - t0), lifeMs: Math.round(tEnd - t0), fxExtra: extra, leftKinds: [...new Set(left)], ents: G.ents.length, bodies: G.skillBodies?.length || 0,
           hero: { dash: !!h.dash, ride: !!(h.ride || h.mount || h.vehicle), alpha: h.alpha ?? 1, hidden: !!h.hidden } };
       }, n);
-      const ok = !r.timeout && r.ents === 0 && r.bodies === 0 && r.leftKinds.length === 0 && !r.hero.dash && !r.hero.ride && !r.hero.hidden;
+      const ok = !r.timeout && !r.timers && r.ents === 0 && r.bodies === 0 && r.leftKinds.length === 0 && !r.hero.dash && !r.hero.ride && !r.hero.hidden;
       if (!ok) { bad++; if (OUT) await p.screenshot({ path: `${OUT}/residue-${key}-${n}.png` }); }
       out.push({ id: `${key}-${n}`, ok, ...r });
       await p.waitForTimeout(800);
