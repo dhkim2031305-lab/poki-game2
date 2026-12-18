@@ -1025,7 +1025,7 @@
     // 효과와 벽 뒤 캐릭터는 깊이를 검사하고, 캐릭터와 효과는 발 위치 순서로 겹쳐요.
     // 장수·스킬 효과·탄·화폐는 언제나 구조물·건물 그림 위에 (사용자 신고 2026-12-12 "캐릭터 안 보여"·"스킬이 구조물에 가려져서", GDD 3-2):
     //   구조물·건물(under)은 다른 모든 판보다 먼저 그리고, 효과는 단·건물 상자에 가려지지 않게 깊이 검사를 안 해요 (맨 위 벽 뒤만 검사)
-    m.material.depthTest = o.top ? false : (!!o.depth || y < y0 + 4);   // top: 항상 맨 앞 (거북선 접촉 불꽃 — QA M20)
+    m.material.depthTest = o.top || o.noFloor ? false : (!!o.depth || y < y0 + 4);   // top: 항상 맨 앞 (거북선 접촉 불꽃 — QA M20) · noFloor: 바닥 아래로 내려간 부분도 보이게 (스팀 스킬 효과판, 게임 1 c416a351 B-026)
     m.renderOrder = o.under ? 49 + y * .0001 + (o.orderOffset || 0) * .01 : o.renderOrder ?? (100 + y + (o.orderOffset || 0));
     m.castShadow = o.shadow !== false;
     if (o.alien) alienSprites.push(m);
