@@ -6,7 +6,7 @@
 //   ④ 2대2: 스킬 쓰는 중 쓰러진 장수의 구역·탄 돌진 그림이 0.2초 안에 없음
 //   ⑤ 꺼짐(?rule033 없음): 일본1은 예전 그대로 fx1(다른 사람 파도) 길 · 탄 그림 안 받음 · 한국1 거북선이 멈춘 자리에 남음(전·후 비교 캡처)
 //   녹화 모드(?rec=1, G.rec.step(1/30))로 프레임을 고정해 재요 · 그린 그림 이름은 G.dbgArtLog(시험용)로 모아요
-// 사용: G2=http://localhost:8111 node rule033.js [캡처폴더=../캡처-v92]
+// 사용: G2=http://localhost:8111 [ONLY=japan] node rule033.js [캡처폴더=../캡처-v92]
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const SHOTS = process.argv[2] || path.join(__dirname, '..', '캡처-v92'), G2 = process.env.G2 || 'http://localhost:8080';
@@ -14,6 +14,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
 const chk = {}, info = {};
 const ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const DT = 1 / 30, FADE = .2;
+const ONLY = process.env.ONLY || '';   // ONLY=japan = 일본1 한 몸 부분만 (약 3~5분)
 async function open(b, key, q = '&rule033=1', team = false) {
   const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
   p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) p.errs.push(m.text()); });
@@ -126,6 +127,11 @@ function judge(r) {
   // 일본2도 흔적
   r = await runSkill(p, 2); info.japan2 = judge(r); chk.j2Leftovers = info.japan2.ok;
   errs.japanOn = p.errs.slice(0, 3); await p.close();
+  if (ONLY === 'japan') {   // ONLY=japan: 일본1 한 몸 파도(켬)만 — QA 12-18 클라우드에서 전체가 15분 넘게 걸려서
+    chk.noConsoleErrors = !errs.japanOn.length; console.log(JSON.stringify(info, null, 1)); console.log(JSON.stringify(chk));
+    console.log(Object.values(chk).every(v => v === true) ? 'PASS' : 'FAIL ' + Object.keys(chk).filter(k => chk[k] !== true).join(','));
+    await b.close(); return;
+  }
   // ---------- ⑤ 일본1 꺼짐: 예전 길 그대로 ----------
   p = await open(b, 'japan', '');
   await setup(p); await camOn(p, 0, 1.7);
