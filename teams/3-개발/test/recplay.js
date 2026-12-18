@@ -3,7 +3,7 @@
 //         card = 1대1에서 스킬을 쏜 뒤 화폐를 먹어 카드 3장이 열림 → 싸움 전체가 멈추고 30초 모래시계가 줄어듦 → 1번 카드를 고르면 다시 움직임 (v91 GDD M-9)
 //   녹화 모드(?rec=1)는 원래 HUD를 안 그려서, 녹화용 복사본 서버에 recui 패치(HUD·점령 원 보이게)를 한 곳(G2 주소)으로 찍어요
 //   출시팀 12-17: 아래 조작 안내 줄 숨김 · fall 마지막 2초는 쓰러진 상대에 줌
-// 사용: G2=http://localhost:8096 node recplay.js <fall|zone|card> [프레임=195]  → teams/3-개발/녹화/play-<장면>.mp4
+// 사용: G2=http://localhost:8096 [STEAM=1] node recplay.js <fall|zone|card> [프레임=195]  → teams/3-개발/녹화/play-<장면>.mp4
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const SCENE = process.argv[2] || 'fall', N = +(process.argv[3] || 195);
@@ -13,7 +13,10 @@ const step = (p, n = 1) => p.evaluate(n => { for (let i = 0; i < n; i++) G.rec.s
   fs.mkdirSync(OUTDIR, { recursive: true }); fs.rmSync(FRAMES, { recursive: true, force: true }); fs.mkdirSync(FRAMES, { recursive: true });
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 }); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.addInitScript(() => { try { localStorage.setItem('aw.langNoticeDone', 'true'); } catch {} });   // 첫 판 언어 안내(3초 알림)는 트레일러에서 빼요
+  await p.addInitScript(() => { try { localStorage.setItem('aw.langNoticeDone', 'true'); } catch {} });
+  if (process.env.STEAM === '1') await p.addInitScript(() => {   // STEAM=1: 스팀판으로 찍어요 (출시팀 12-18 — 스팀 트레일러는 스팀판 화질·규칙 GDD 0-33 등) — platforms/web.js가 넣는 Platform을 이름 'steam'·화질 최대 '높음'으로
+    let P; Object.defineProperty(window, 'Platform', { configurable: true, get: () => P, set: v => { P = v && Object.assign(v, { name: 'steam', qualityMax: 'high' }); } });
+  });   // 첫 판 언어 안내(3초 알림)는 트레일러에서 빼요
   await p.goto((process.env.G2 || 'http://localhost:8096') + '/web/?rec=1&recui=1&video=0');
   for (let i = 0; i < 200; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }
   await p.mouse.click(960, 600); await p.waitForTimeout(600);
