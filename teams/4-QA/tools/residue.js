@@ -11,7 +11,7 @@ const [OUT, ...ONLY] = process.argv.slice(2);
   const out = []; let bad = 0;
   for (const key of keys) {
     const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); const errs = []; p.on('pageerror', e => errs.push(e.message.slice(0, 100)));
-    await p.goto('http://localhost:8080/web/?flat=1'); await p.waitForFunction(() => window.G && G.scene === 'title', null, { timeout: 90000 });
+    await p.goto('http://localhost:8080/web/?flat=1' + (process.env.Q || ''));   // Q='&rule033=1' 스팀판 0-33 켬 await p.waitForFunction(() => window.G && G.scene === 'title', null, { timeout: 90000 });
     await p.evaluate(k => { G.scene = 'select'; G.sel = DATA.COUNTRIES.findIndex(c => c.key === k); }, key); await p.keyboard.press('Enter');
     for (let i = 0; i < 300; i++) { const s = await p.evaluate(() => G.scene === 'map' ? 'map' : (G.scene === 'play' && G.run.phase === 'fight' ? 'f' : '')); if (s === 'f') break; if (s === 'map') await p.keyboard.press('Enter'); await p.waitForTimeout(150); }
     for (const n of [1, 2]) {
