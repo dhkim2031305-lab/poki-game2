@@ -13,13 +13,14 @@ const step = (p, n = 1) => p.evaluate(n => { for (let i = 0; i < n; i++) G.rec.s
   fs.mkdirSync(OUTDIR, { recursive: true }); fs.rmSync(FRAMES, { recursive: true, force: true }); fs.mkdirSync(FRAMES, { recursive: true });
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 }); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.addInitScript(() => { try { localStorage.setItem('aw.langNoticeDone', 'true'); } catch {} });
+  await p.addInitScript(() => { try { localStorage.setItem('aw.langNoticeDone', 'true'); localStorage.setItem('aw.langPick', '"en"'); } catch {} });   // 화면 글자는 영어로 (출시팀 12-18 play-zone — 고른 나라 말로 바뀌지 않게, 외침은 나라말 그대로)
   if (process.env.STEAM === '1') await p.addInitScript(() => {   // STEAM=1: 스팀판으로 찍어요 (출시팀 12-18 — 스팀 트레일러는 스팀판 화질·규칙 GDD 0-33 등) — platforms/web.js가 넣는 Platform을 이름 'steam'·화질 최대 '높음'으로
     let P; Object.defineProperty(window, 'Platform', { configurable: true, get: () => P, set: v => { P = v && Object.assign(v, { name: 'steam', qualityMax: 'high' }); } });
   });   // 첫 판 언어 안내(3초 알림)는 트레일러에서 빼요
   await p.goto((process.env.G2 || 'http://localhost:8096') + '/web/?rec=1&recui=1&video=0');
   for (let i = 0; i < 200; i++) { if (await p.evaluate(() => window.G && G.scene === 'title')) break; await p.waitForTimeout(200); }
   await p.mouse.click(960, 600); await p.waitForTimeout(600);
+  await p.evaluate(() => { for (const [k, v] of [['hurtAt', null], ['hurtFlash', 0]]) Object.defineProperty(G, k, { configurable: true, get: () => v, set() {} }); });   // 맞음 빨간 테두리를 그 칸 그리기 전에도 막아요 (출시팀 12-18 — step 뒤에 지우면 맞은 칸에는 이미 그려져 있었어요)
   const team = SCENE === 'fall', me = team || SCENE === 'card' ? 'usa' : 'germany', map = team ? 'usa' : 'italy';   // card: 영어 화면(카드 이름 20개 언어가 아직 다 없어서 B2-019)
   if (team) {
     for (let i = 0; i < 10 && (await p.evaluate(() => G.scene)) !== 'mode'; i++) { await p.keyboard.press('Enter'); await p.waitForTimeout(400); }
